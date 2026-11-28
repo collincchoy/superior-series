@@ -5,7 +5,7 @@
  * Cache-first for hashed assets (JS, CSS, images).
  */
 
-const CACHE_NAME = "catan-v2";
+const CACHE_NAME = "catan-v1";
 
 const PRECACHE_URLS = [
   "/superior-series/catan/",
