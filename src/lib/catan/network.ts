@@ -16,6 +16,8 @@ import {
 import { applyAction } from "./game.js";
 import { chooseBotAction } from "./ai.js";
 import { getActingPlayerIds } from "./turnActors.js";
+import { buildGraph } from "./board.js";
+import { actionRejection } from "./actionGuards.js";
 
 export type LobbyData = {
   hostName: string;
@@ -29,7 +31,9 @@ export type NetMessage =
   | { type: "join"; name: string; pid?: PlayerId; clientId?: string }
   | { type: "welcome"; pid: PlayerId; state: GameState }
   | { type: "lobby"; hostName: string; pendingNames: string[]; bots: Array<{ name: string }> }
-  | { type: "action"; action: GameAction }
+  // baseVersion: the state version the client chose the action from, so the
+  // host can drop repeats sent before the client saw the first one land.
+  | { type: "action"; action: GameAction; baseVersion?: number }
   | { type: "state"; state: GameState }
   | {
       type: "error";
@@ -411,6 +415,13 @@ export class CatanNetwork {
   /** Host: connections that heartbeat (and so are subject to timeouts). */
   private heartbeatConns: WeakSet<DataConnection> = new WeakSet();
   private resumeProbeTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * Host: the last remote action applied for each seat and the state version
+   * the client sent it from. An identical action from the same (or an older)
+   * version is a repeat tap the client sent before seeing the first result.
+   */
+  private lastRemoteAction: Map<PlayerId, { key: string; baseVersion: number }> =
+    new Map();
   /** Host: pending removals of closed lobby connections (grace period). */
   private lobbyLeaveTimers: Map<DataConnection, ReturnType<typeof setTimeout>> =
     new Map();
@@ -538,6 +549,7 @@ export class CatanNetwork {
 
   initHostState(state: GameState) {
     this.state = state;
+    this.lastRemoteAction.clear();
     // Process any joins that arrived before the game state was ready
     for (const { conn, name, clientId } of this.pendingJoins) {
       // A dead connection must not claim a seat (its owner may have
@@ -708,7 +720,29 @@ export class CatanNetwork {
         } satisfies NetMessage);
         return;
       }
-      this.applyAndBroadcast(msg.action);
+      const key = JSON.stringify(msg.action);
+      const last = this.lastRemoteAction.get(seat);
+      if (
+        msg.baseVersion !== undefined &&
+        last?.key === key &&
+        msg.baseVersion <= last.baseVersion
+      ) {
+        netLog("dropped repeated action from", seat, msg.action.type);
+        this.sendStateTo(conn);
+        return;
+      }
+      if (this.applyAndBroadcast(msg.action, conn) && msg.baseVersion !== undefined) {
+        this.lastRemoteAction.set(seat, { key, baseVersion: msg.baseVersion });
+      }
+    }
+  }
+
+  private sendStateTo(conn: DataConnection) {
+    if (!this.state) return;
+    try {
+      conn.send({ type: "state", state: this.state } satisfies NetMessage);
+    } catch {
+      this.handleHostConnectionClosed(conn, "Connection lost during sync");
     }
   }
 
@@ -858,17 +892,39 @@ export class CatanNetwork {
     );
   }
 
-  private applyAndBroadcast(action: GameAction) {
+  /**
+   * Apply an action on the host and broadcast. `from` is the remote client
+   * that sent it, if any. Returns whether the action was applied.
+   */
+  private applyAndBroadcast(action: GameAction, from?: DataConnection): boolean {
     if (!this.state) {
       this.callbacks.onError("Game not initialized");
-      return;
+      return false;
+    }
+    // Clients gate their UI on their own, possibly stale, copy of the state.
+    const rejection = isAdminAction(action)
+      ? null
+      : actionRejection(this.state, action, buildGraph());
+    if (rejection) {
+      if (from) {
+        // Usually a stale tap: tell the sender and resync just them.
+        try {
+          from.send({ type: "error", msg: rejection } satisfies NetMessage);
+        } catch {
+          /* sendStateTo below handles a dead channel */
+        }
+        this.sendStateTo(from);
+      } else {
+        this.callbacks.onError(rejection);
+      }
+      return false;
     }
     try {
       if (isAdminAction(action)) {
         if (action.type === "ADMIN_UNDO_LAST") {
           if (!this.lastAdminSnapshot) {
             this.callbacks.onError("No master action to undo");
-            return;
+            return false;
           }
           this.state = {
             ...this.lastAdminSnapshot,
@@ -889,6 +945,7 @@ export class CatanNetwork {
       this.callbacks.onStateUpdate(this.state);
       this.broadcastState();
       this.runBotTurns();
+      return true;
     } catch (e: unknown) {
       const msg =
         (e instanceof Error ? e.message : String(e)) ?? "Invalid action";
@@ -902,6 +959,7 @@ export class CatanNetwork {
           .get(pid)!
           .send({ type: "error", msg } satisfies NetMessage);
       }
+      return false;
     }
   }
 
@@ -1595,7 +1653,11 @@ export class CatanNetwork {
         return;
       }
       try {
-        hostConn.send({ type: "action", action } satisfies NetMessage);
+        hostConn.send({
+          type: "action",
+          action,
+          baseVersion: this.state?.version,
+        } satisfies NetMessage);
       } catch {
         this.callbacks.onError("Action not sent — reconnecting to host");
         this.handleHostLost("Failed to send action to host");

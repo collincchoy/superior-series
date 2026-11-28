@@ -30,7 +30,7 @@ import {
   canRelocateDisplacedKnight,
   canDisplaceKnight,
   canChaseRobber,
-  canImproveCity,
+  canImproveCityInState,
   canPlaceFreeRoad,
   canPromoteFreeKnight,
   hasResources,
@@ -1028,7 +1028,7 @@ function pickImprovementTrackToBuy(
 
   // 1. Metropolis push: if we're at L3 and could reach L4/L5 affordably.
   const metroChoice = pickMetropolisTrack(state, pid);
-  if (metroChoice && canImproveCity(state.board, player, metroChoice)) {
+  if (metroChoice && canImproveCityInState(state, pid, metroChoice)) {
     return metroChoice;
   }
 
@@ -1039,14 +1039,14 @@ function pickImprovementTrackToBuy(
   if (
     hasStrong &&
     player.improvements.politics < 3 &&
-    canImproveCity(state.board, player, "politics")
+    canImproveCityInState(state, pid, "politics")
   ) {
     return "politics";
   }
 
   // 3. Take the track whose commodity stockpile is highest (tie-break: lower level).
   const affordable = tracks.filter((t) =>
-    canImproveCity(state.board, player, t),
+    canImproveCityInState(state, pid, t),
   );
   if (affordable.length === 0) return null;
   affordable.sort((a, b) => {
@@ -2012,11 +2012,10 @@ function pickImprovementTrackToBuyWithDiscount(
   pid: PlayerId,
 ): ImprovementTrack | null {
   // Same logic as pickImprovementTrackToBuy but with Crane's -1 commodity.
-  const player = state.players[pid]!;
   if (!playerHasCity(state.board, pid)) return null;
   const tracks: ImprovementTrack[] = ["science", "trade", "politics"];
   const affordable = tracks.filter((t) =>
-    canImproveCity(state.board, player, t, true),
+    canImproveCityInState(state, pid, t, true),
   );
   return affordable[0] ?? null;
 }

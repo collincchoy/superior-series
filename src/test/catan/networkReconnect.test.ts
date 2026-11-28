@@ -825,3 +825,87 @@ describe("client auto-reconnect", () => {
     expect(peers.length).toBe(1);
   });
 });
+
+// ─── Stale / duplicate actions ───────────────────────────────────────────────
+
+describe("host rejects stale and duplicate actions", () => {
+  /** Host with player2 (remote "Guest") seated and on their ACTION phase. */
+  async function hostWithGuestTurn() {
+    const onStateUpdate = vi.fn();
+    const onError = vi.fn();
+    const { net, peers } = makeNetwork({ onStateUpdate, onError });
+    const hosting = net.hostGame("player1");
+    peers[0]!.doOpen("room-1");
+    await hosting;
+    const base = twoHumanState();
+    const state = {
+      ...base,
+      phase: "ACTION" as const,
+      currentPlayerId: "player2" as const,
+      players: {
+        ...base.players,
+        player2: {
+          ...base.players.player2!,
+          resources: { ...base.players.player2!.resources, grain: 20, cloth: 20 },
+        },
+      },
+    };
+    net.initHostState(state);
+    const guest = new FakeConn("g");
+    peers[0]!.emit("connection", guest);
+    guest.doOpen();
+    guest.receive({ type: "join", name: "Guest" });
+    onStateUpdate.mockClear();
+    guest.sent = [];
+    return { net, guest, onStateUpdate, onError };
+  }
+
+  it("applies a repeated action only once when the client hadn't seen the result", async () => {
+    const { net, guest } = await hostWithGuestTurn();
+    const v = net.currentState!.version;
+    const trade = {
+      type: "TRADE_BANK",
+      pid: "player2",
+      give: { grain: 4 },
+      get: { ore: 1 },
+    } as const;
+    guest.receive({ type: "action", action: trade, baseVersion: v });
+    guest.receive({ type: "action", action: trade, baseVersion: v });
+    expect(net.currentState!.players.player2!.resources.grain).toBe(16);
+    // The client is resynced rather than shown an error.
+    expect(guest.sent.at(-1)).toMatchObject({ type: "state" });
+
+    // Once it has seen the new state, the same action is accepted again.
+    guest.receive({
+      type: "action",
+      action: trade,
+      baseVersion: net.currentState!.version,
+    });
+    expect(net.currentState!.players.player2!.resources.grain).toBe(12);
+  });
+
+  it("rejects an illegal remote action without touching state or the host's toast", async () => {
+    const { net, guest, onStateUpdate, onError } = await hostWithGuestTurn();
+    const before = net.currentState!;
+    // player2 has no city on the board, so this can't be legal.
+    guest.receive({
+      type: "action",
+      action: { type: "IMPROVE_CITY", pid: "player2", track: "trade" },
+      baseVersion: before.version,
+    });
+    expect(net.currentState).toBe(before);
+    expect(onStateUpdate).not.toHaveBeenCalled();
+    expect(onError).not.toHaveBeenCalled();
+    expect(guest.sent.some((m) => m.type === "error")).toBe(true);
+    expect(guest.sent.at(-1)).toMatchObject({ type: "state" });
+  });
+
+  it("stamps client actions with the state version they were chosen from", async () => {
+    const { net, conn } = await joinedClient();
+    net.sendAction({ type: "END_TURN", pid: "player2" });
+    expect(conn.sent.at(-1)).toMatchObject({
+      type: "action",
+      baseVersion: net.currentState!.version,
+    });
+  });
+});
