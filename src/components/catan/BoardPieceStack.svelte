@@ -34,7 +34,16 @@
   let dx = $derived(icon ? 0.95 : compact ? 1.2 : 1.75);
   let dyDefault = $derived(icon ? -2.35 : compact ? -2.85 : -3.85);
   let dyRoad = $derived(icon ? -1.95 : compact ? -2.35 : -3.05);
-  let dyStep = $derived(piece === "road" ? dyRoad : dyDefault);
+  /**
+   * City glyph is nearly full-height in its viewBox, so in the ~2rem icon cell a
+   * full-height rise clips the top layer. Cap the total rise so the stack fits.
+   */
+  let maxIconRise = $derived(icon && piece === "city" ? 4.5 : Infinity);
+  let dyStep = $derived.by(() => {
+    const base = piece === "road" ? dyRoad : dyDefault;
+    if (layersShown <= 1) return base;
+    return -Math.min(-base, maxIconRise / (layersShown - 1));
+  });
 </script>
 
 <div
