@@ -21,6 +21,7 @@ import {
   type BotSpeed,
 } from "./botPacing.js";
 import { getActingPlayerIds } from "./turnActors.js";
+import { generateRoomCode, roomCodeToPeerId } from "./roomCode.js";
 import { buildGraph } from "./board.js";
 import { actionRejection } from "./actionGuards.js";
 
@@ -150,6 +151,9 @@ const SEAT_IN_USE_MSG = "That seat is in use on another device";
 export function reconnectDelayMs(attempt: number): number {
   return Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_DELAY_MS);
 }
+
+/** Fresh room codes to try when the PeerJS server says one is taken. */
+const HOST_CODE_ATTEMPTS = 5;
 
 /** PeerJS error types that mean "lost the signaling server", not "bad room". */
 const SIGNALING_ERROR_TYPES = new Set([
@@ -396,7 +400,7 @@ export class CatanNetwork {
   private currentLobbyState: LobbyData | null = null;
   private lastAdminSnapshot: GameState | null = null;
   private connToPid: WeakMap<DataConnection, PlayerId> = new WeakMap();
-  private createPeer: () => Peer;
+  private createPeer: (id?: string) => Peer;
   private clientId: string | undefined;
 
   // Signaling (PeerJS server) reconnect — used by host and client.
@@ -439,17 +443,19 @@ export class CatanNetwork {
 
   constructor(
     callbacks: NetworkCallbacks,
-    options: { createPeer?: () => Peer; clientId?: string } = {},
+    options: { createPeer?: (id?: string) => Peer; clientId?: string } = {},
   ) {
     this.callbacks = callbacks;
     this.clientId = options.clientId;
-    this.createPeer = options.createPeer ?? (() => new Peer());
+    this.createPeer =
+      options.createPeer ?? ((id) => (id ? new Peer(id) : new Peer()));
   }
 
   // ─── Host ──────────────────────────────────────────────────────────────────
 
   /**
-   * Creates a new PeerJS peer. Returns the room code (= peer.id).
+   * Creates a new PeerJS peer under a short room code (see roomCode.ts) and
+   * returns that code. A taken code is retried with a fresh one.
    * The host must call `initHostState(state)` once the game starts.
    */
   async hostGame(hostPid: PlayerId): Promise<string> {
@@ -460,8 +466,24 @@ export class CatanNetwork {
       "Starting host peer",
     );
 
+    for (let attempt = 1; ; attempt++) {
+      const code = generateRoomCode();
+      try {
+        await this.openHostPeer(roomCodeToPeerId(code));
+        return code;
+      } catch (err) {
+        const type = (err as { type?: string })?.type;
+        if (type !== "unavailable-id" || attempt >= HOST_CODE_ATTEMPTS) {
+          throw err;
+        }
+        netLog("room code taken, retrying", code);
+      }
+    }
+  }
+
+  private openHostPeer(peerId: string): Promise<void> {
     return new Promise((resolve, reject) => {
-      const peer = this.createPeer();
+      const peer = this.createPeer(peerId);
       this.peer = peer;
       let opened = false;
 
@@ -479,11 +501,13 @@ export class CatanNetwork {
         this.callbacks.onConnectionStatusChange?.("connected", "Hosting room");
         this.installLifecycleListeners();
         this.startHeartbeat();
-        resolve(id as string);
+        resolve();
       });
       peer.on("error", (err) => {
         const type = (err as { type?: string })?.type;
         if (!opened) {
+          peer.destroy();
+          if (this.peer === peer) this.peer = null;
           reject(err instanceof Error ? err : new Error(String(err)));
           return;
         }
@@ -1322,7 +1346,7 @@ export class CatanNetwork {
           elapsedMs: elapsedMs(),
         });
         startStageTimeout("data-channel-open");
-        const hostConn = peer.connect(roomCode);
+        const hostConn = peer.connect(roomCodeToPeerId(roomCode));
         conn = hostConn;
         hostConn.on("error", (err) => {
           if (!settled) {

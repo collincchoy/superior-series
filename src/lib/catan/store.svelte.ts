@@ -37,6 +37,7 @@ import {
 } from "./profile.js";
 import type { BotSpeed } from "./botPacing.js";
 import type { PendingAction, PendingAdminAction } from "./validTargets.js";
+import { parseRoomCode } from "./roomCode.js";
 import {
   computeBoardChanges,
   computePlayerCardDeltaEvents,
@@ -615,7 +616,7 @@ class CatanStore {
   }
 
   async joinGame(name: string, code: string) {
-    const roomCode = code.trim();
+    const roomCode = parseRoomCode(code) ?? code.trim();
     const stores = browserSeatStores();
     const savedPid = stores ? loadSavedSeat(stores, roomCode, name) : null;
 

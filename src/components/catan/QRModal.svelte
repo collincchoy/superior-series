@@ -1,5 +1,6 @@
 <script lang="ts">
   import Modal from "./Modal.svelte";
+  import { joinUrlFor } from "../../lib/catan/roomCode.js";
 
   let { roomCode, open = $bindable() }: { roomCode: string; open: boolean } =
     $props();
@@ -8,7 +9,7 @@
 
   $effect(() => {
     if (!open || !canvas) return;
-    const joinUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+    const joinUrl = joinUrlFor(roomCode, window.location);
     import("qrcode").then((QRCode) => {
       QRCode.toCanvas(canvas, joinUrl, {
         width: 220,

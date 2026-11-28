@@ -7,7 +7,7 @@
   import type { BoardPreset } from "../../lib/catan/game.js";
   import { BOT_SPEEDS, BOT_SPEED_LABELS, type BotSpeed } from "../../lib/catan/botPacing.js";
   import QRModal from "./QRModal.svelte";
-  import CopyRoomCode from "./CopyRoomCode.svelte";
+  import ShareInvite from "./ShareInvite.svelte";
 
   let isHost = $derived(store.isHostPlayer);
   let totalSlots = $derived(1 + store.pendingHumans.length + store.bots.length);
@@ -68,7 +68,7 @@
         </span>
       </div>
       {#if store.roomCode}
-        <CopyRoomCode roomCode={store.roomCode} />
+        <ShareInvite roomCode={store.roomCode} />
       {/if}
       <button class="btn-secondary" onclick={() => (showQR = true)}>QR Code</button>
     </div>
