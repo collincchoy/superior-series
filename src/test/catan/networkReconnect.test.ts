@@ -1080,3 +1080,74 @@ describe("lobby colors", () => {
     expect(conn.sent.at(-1)).toEqual({ type: "set-color", color: "teal" });
   });
 });
+
+describe("lobby name uniqueness", () => {
+  it("refuses a second lobby join with a name already waiting", async () => {
+    const onPendingJoin = vi.fn();
+    const { connect } = await lobbyHost({ onPendingJoin });
+    connect("a").receive({ type: "join", name: "Alex", clientId: "tab-1" });
+    const second = connect("b");
+    second.receive({ type: "join", name: " alex ", clientId: "tab-2" });
+    expect(second.sent.at(-1)).toMatchObject({
+      type: "error",
+      msg: expect.stringMatching(/name/i),
+    });
+    expect(second.sent.at(-1)).not.toHaveProperty("retryable", true);
+    expect(onPendingJoin).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets a same-named join without tab ids retry (may be the same player reconnecting)", async () => {
+    const { connect } = await lobbyHost();
+    const first = connect("a");
+    first.receive({ type: "join", name: "Alex" });
+    first.receive({ type: "ping" });
+    const again = connect("b");
+    again.receive({ type: "join", name: "Alex" });
+    expect(again.sent.at(-1)).toMatchObject({ type: "error", retryable: true });
+  });
+
+  it("refuses a lobby join using the host's or a bot's name", async () => {
+    const onPendingJoin = vi.fn();
+    const { connect } = await lobbyHost({
+      onPendingJoin,
+      isLobbyNameTaken: (name: string) => name === "Host",
+    });
+    const c = connect("a");
+    c.receive({ type: "join", name: "Host" });
+    expect(c.sent.at(-1)).toMatchObject({ type: "error" });
+    expect(onPendingJoin).not.toHaveBeenCalled();
+  });
+});
+
+describe("lobby color across a reconnect", () => {
+  it("applies a color picked while disconnected when the same tab reconnects", async () => {
+    const onColorRequest = vi.fn(() => true);
+    const { connect } = await lobbyHost({ onColorRequest });
+    const first = connect("a");
+    first.receive({ type: "join", name: "Alice", clientId: "tab-1", color: "blue" });
+    await vi.advanceTimersByTimeAsync(7000); // old connection goes quiet
+    const again = connect("b");
+    again.receive({ type: "join", name: "Alice", clientId: "tab-1", color: "teal" });
+    expect(onColorRequest).toHaveBeenCalledWith("Alice", "teal");
+  });
+
+  it("client rejoins asking for the color the host last assigned it", async () => {
+    const ctx = makeNetwork();
+    const joined = ctx.net.joinGame("room-1", "Guest", undefined, "black");
+    const peer = ctx.peers[0]!;
+    peer.doOpen("client-a");
+    const conn = peer.conns[0]!;
+    conn.doOpen();
+    // Saved Black was taken; host assigned Red.
+    conn.receive({
+      type: "lobby",
+      hostName: "Host",
+      hostColor: "black",
+      pendingNames: ["Guest"],
+      pendingColors: ["red"],
+      bots: [],
+    });
+    await joined;
+    expect((ctx.net as any).lobbyColor).toBe("red");
+  });
+});

@@ -891,6 +891,17 @@
                 stroke-linecap="round"
                 fill="none"
               />
+              {#if roadCasingFor(color)}
+                <line
+                  x1={pts[0].x}
+                  y1={pts[0].y}
+                  x2={pts[1].x}
+                  y2={pts[1].y}
+                  stroke={roadCasingFor(color)}
+                  stroke-width={ROAD_STROKE + 4}
+                  stroke-linecap="square"
+                />
+              {/if}
               <line
                 x1={pts[0].x}
                 y1={pts[0].y}

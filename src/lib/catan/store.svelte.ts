@@ -21,7 +21,7 @@ import type {
 } from "./types.js";
 import { createInitialState } from "./game.js";
 import type { BoardPreset } from "./game.js";
-import { CatanNetwork, isJoinFailureError } from "./network.js";
+import { CatanNetwork, isJoinFailureError, sameName } from "./network.js";
 import {
   getOrCreateClientId,
   loadSavedSeat,
@@ -135,6 +135,10 @@ class CatanStore {
   roomCode = $state<string | null>(null);
   hostName = $state("Player 1");
   hostColor = $state<PlayerColorId>("red");
+  /** False for a lobby from an older host build that ignores color picks. */
+  lobbyColorsSupported = $state(true);
+  /** Client: color requested but not yet confirmed by a host broadcast. */
+  private pendingColorPick: PlayerColorId | null = null;
   pendingHumans = $state<LobbySeat[]>([]);
   bots = $state<LobbySeat[]>([]);
   boardPreset = $state<BoardPreset>(loadCatanProfile().boardPreset);
@@ -522,15 +526,22 @@ class CatanStore {
 
   /** Local player picks a color in the lobby. Saved for next time. */
   chooseColor(color: PlayerColorId) {
-    savePlayerColor(color);
     if (this.isHostPlayer) {
-      if (!this.applySeatColor(0, color)) {
-        this.showToast("That color is taken", "error");
-      }
+      if (this.applySeatColor(0, color)) savePlayerColor(color);
+      else this.showToast("That color is taken", "error");
     } else {
       // Wait for the host's broadcast; it may refuse a color just taken.
+      // Saved to the profile once the broadcast shows it was accepted.
+      this.pendingColorPick = color;
       this.net?.requestColor(color);
     }
+  }
+
+  /** Host: is `name` used by the host or a bot (waiting players: network)? */
+  private isLobbyNameTaken(name: string): boolean {
+    return (
+      sameName(name, this.hostName) || this.bots.some((b) => sameName(b.name, name))
+    );
   }
 
   broadcastCurrentLobby() {
@@ -546,8 +557,12 @@ class CatanStore {
   addBot() {
     const total = 1 + this.pendingHumans.length + this.bots.length;
     if (total >= 4) return;
+    // Lobby names must be unique (a waiting player may be called "Bot 3").
+    let n = total + 1;
+    const used = this.lobbySeats.map((s) => s.name);
+    while (used.some((u) => sameName(u, `Bot ${n}`))) n++;
     this.bots.push({
-      name: `Bot ${total + 1}`,
+      name: `Bot ${n}`,
       color: pickColor(null, this.takenColors()),
     });
     this.broadcastCurrentLobby();
@@ -572,6 +587,8 @@ class CatanStore {
   async hostGame(name: string) {
     this.hostName = name;
     this.hostColor = pickColor(loadCatanProfile().playerColor, []);
+    this.lobbyColorsSupported = true;
+    this.pendingColorPick = null;
     this.setLobbyStatus("Creating room…");
     this.pendingHumans = [];
     this.bots = [];
@@ -623,6 +640,7 @@ class CatanStore {
         this.broadcastCurrentLobby();
       },
       onPlayerJoined: (pname) => this.showToast(`${pname} joined`, "info"),
+      isLobbyNameTaken: (pname) => this.isLobbyNameTaken(pname),
       onColorRequest: (pname, color) => {
         const idx = this.pendingHumans.findIndex((p) => p.name === pname);
         return idx !== -1 && this.applySeatColor(1 + idx, color);
@@ -697,6 +715,8 @@ class CatanStore {
     const savedPid = stores ? loadSavedSeat(stores, roomCode, name) : null;
 
     this.joiningName = name;
+    this.pendingColorPick = null;
+    this.lobbyColorsSupported = true;
     this.setLobbyStatus("Connecting…");
     this.setConnectionStatus("connecting", "Connecting to host…");
     this.resetJoinDiagnostics();
@@ -725,6 +745,12 @@ class CatanStore {
           this.hostColor = seats[0]!.color;
           this.pendingHumans = seats.slice(1, 1 + data.pendingNames.length);
           this.bots = seats.slice(1 + data.pendingNames.length);
+          // An older host sends no colors and ignores picks: hide the picker.
+          this.lobbyColorsSupported = data.hostColor !== undefined;
+          if (this.pendingColorPick && this.localLobbyColor === this.pendingColorPick) {
+            savePlayerColor(this.pendingColorPick);
+            this.pendingColorPick = null;
+          }
           this.roomCode = roomCode;
           this.screen = "lobby";
           this.setLobbyStatus("");
@@ -745,11 +771,11 @@ class CatanStore {
 
     try {
       await net.joinGame(
-      roomCode,
-      name,
-      savedPid ?? undefined,
-      loadCatanProfile().playerColor ?? undefined,
-    );
+        roomCode,
+        name,
+        savedPid ?? undefined,
+        loadCatanProfile().playerColor ?? undefined,
+      );
       if (this.net !== net) return;
       this.setConnectionStatus("connected", "Connected to host");
       this.lastJoinFailure = null;

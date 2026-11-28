@@ -124,7 +124,7 @@
         </div>
       {/each}
     </div>
-    {#if myColor}
+    {#if myColor && store.lobbyColorsSupported}
       <div class="color-picker">
         <h3 id="color-picker-label">Your color</h3>
         <div class="color-swatches" role="group" aria-labelledby="color-picker-label">
