@@ -114,6 +114,7 @@ Full rules in `catan_base_rules.txt` and `catan_ck_rules.txt` (converted from PD
 ## Dev Notes
 
 - `pnpm check` runs `lint` + `typecheck` + `test` — same gates as CI before `build`
+- Hundreds of `pnpm typecheck` errors in `src/lib/arni/` (Phaser types) mean `node_modules` is stale, not broken code — run `pnpm install` and re-check before investigating
 - `pnpm dev` may pick port 4322 if 4321 is occupied — HMR websocket will fail in that case; use hard-refresh (Cmd+Shift+R) or kill stale servers first
 - Errors from `applyAction` on the host are surfaced via toast and `console.error`; check browser console if actions appear to do nothing
 - `ActionPanel.svelte` does **not** wrap its phase ladder in `{#key gameState.version}` — `phase`, `pendingAction`, and derived props already update the tree; keyed remounts ran on every reducer bump and thrashed the HUD.
