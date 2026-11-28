@@ -8,6 +8,7 @@ import type {
   Resources,
   KnightStrength,
   TerrainType,
+  GameState,
 } from "./types.js";
 import type { CatanGraph } from "./board.js";
 import { BUILD_COSTS, TRACK_COMMODITY } from "./constants.js";
@@ -400,6 +401,32 @@ export function canImproveCity(
   const cost = Math.max(0, targetLevel - (hasCraneDiscount ? 1 : 0));
 
   return (player.resources[commodity] ?? 0) >= cost;
+}
+
+/**
+ * `canImproveCity` with every state-derived argument filled in (Crane
+ * discount, metropolis ownership). Use this wherever a full GameState is at
+ * hand so the UI, bots and host-side guard agree.
+ */
+export function canImproveCityInState(
+  state: GameState,
+  pid: PlayerId,
+  track: ImprovementTrack,
+  /** Override the Crane discount, e.g. to preview playing Crane. */
+  hasCraneDiscount = state.progressEffects.craneDiscountPlayerId === pid,
+): boolean {
+  const player = state.players[pid];
+  if (!player) return false;
+  const owner = state.metropolisOwner[track];
+  const ownerLevel = owner ? (state.players[owner]?.improvements[track] ?? 0) : 0;
+  return canImproveCity(
+    state.board,
+    player,
+    track,
+    hasCraneDiscount,
+    state.metropolisOwner,
+    ownerLevel,
+  );
 }
 
 // ─── Discard Validation ───────────────────────────────────────────────────────

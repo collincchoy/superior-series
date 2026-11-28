@@ -3,6 +3,7 @@ import { createInitialState, applyAction } from "../../lib/catan/game.js";
 import { chooseBotAction } from "../../lib/catan/ai.js";
 import { getActingPlayerIds } from "../../lib/catan/turnActors.js";
 import { buildGraph } from "../../lib/catan/board.js";
+import { actionRejection } from "../../lib/catan/actionGuards.js";
 import type {
   GameState,
   TurnPhase,
@@ -332,6 +333,23 @@ describe("chooseBotAction - extended simulation", () => {
     }
     // Bots should at minimum progress past setup into real action phases.
     expect(state.phase).not.toBe("SETUP_R1_SETTLEMENT");
+  });
+});
+
+describe("chooseBotAction - host action guards", () => {
+  it("never chooses an action the host-side guard would reject", () => {
+    for (let game = 0; game < 5; game++) {
+      let state = createInitialState(makeBotPlayers(3));
+      for (let steps = 0; state.phase !== "GAME_OVER" && steps < 1500; steps++) {
+        const acting = getActingPlayerIds(state).filter(
+          (p) => state.players[p]?.isBot,
+        );
+        const actorId = acting[0] ?? state.currentPlayerId;
+        const action = chooseBotAction(state, actorId);
+        expect(actionRejection(state, action, graph), JSON.stringify(action)).toBeNull();
+        state = applyAction(state, action);
+      }
+    }
   });
 });
 
