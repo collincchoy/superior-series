@@ -343,6 +343,12 @@ function resourceCostTokens(cost: Partial<Resources>): string[] {
   return logResourceDeltaTokens(cost, -1);
 }
 
+function hasResources(have: Resources, need: Partial<Resources>): boolean {
+  return Object.entries(need).every(
+    ([k, v]) => (have[k as keyof Resources] ?? 0) >= (v ?? 0),
+  );
+}
+
 function tradeDetailsText(
   give: Partial<Resources>,
   get: Partial<Resources>,
@@ -1743,9 +1749,14 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           initiatorPid: from,
           targetPids,
           willingPids: [],
+          declinedPids: [],
           offer,
           want,
-          autoComplete: targetPids.every((pid) => s.players[pid]?.isBot),
+          // Only bot-to-bot trades skip the confirm step; a human initiator
+          // always sees every response and picks the partner.
+          autoComplete:
+            !!s.players[from]?.isBot &&
+            targetPids.every((pid) => s.players[pid]?.isBot),
         },
       };
       const targetNames = targetPids.map((p) => s.players[p]?.name).join(", ");
@@ -1760,14 +1771,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
         return s;
       const initiator = s.players[from]!;
       const responder = s.players[to]!;
-      for (const [k, v] of Object.entries(pending.want)) {
-        if (
-          (responder.resources[k as keyof Resources] ?? 0) < (v ?? 0)
-        )
-          return s;
-      }
-      // Fast path: all targets are bots — execute immediately (no confirm step)
+      if (!hasResources(responder.resources, pending.want)) return s;
+      // Fast path: a bot offered only to bots — execute immediately (no confirm step)
       if (pending.autoComplete) {
+        if (!hasResources(initiator.resources, pending.offer)) return s;
         s = {
           ...s,
           players: {
@@ -1816,11 +1823,16 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       const pending = s.pendingTradeOffer;
       if (!pending || pending.initiatorPid !== from || !pending.targetPids.includes(to))
         return s;
-      const remaining = pending.targetPids.filter((p) => p !== to);
-      // Keep offer alive if anyone is still waiting to respond OR has already accepted
-      s = (remaining.length > 0 || pending.willingPids.length > 0)
-        ? { ...s, pendingTradeOffer: { ...pending, targetPids: remaining } }
-        : { ...s, pendingTradeOffer: null };
+      // Keep the offer open even after everyone declines: the initiator sees
+      // the outcome in the trade dialog and closes it with TRADE_CANCEL.
+      s = {
+        ...s,
+        pendingTradeOffer: {
+          ...pending,
+          targetPids: pending.targetPids.filter((p) => p !== to),
+          declinedPids: [...pending.declinedPids, to],
+        },
+      };
       s = log(s, `${s.players[to]?.name} declined the trade offer.`);
       return s;
     }
@@ -1835,13 +1847,12 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       if (pending.targetPids.length > 0) return s;
       const initiator = s.players[from]!;
       const responder = s.players[to]!;
-      // Defensive check: resources can't change mid-turn, but guard anyway
-      for (const [k, v] of Object.entries(pending.want)) {
-        if (
-          (responder.resources[k as keyof Resources] ?? 0) < (v ?? 0)
-        )
-          return s;
-      }
+      // Either side may have spent cards since the offer went out.
+      if (
+        !hasResources(initiator.resources, pending.offer) ||
+        !hasResources(responder.resources, pending.want)
+      )
+        return s;
       s = {
         ...s,
         players: {

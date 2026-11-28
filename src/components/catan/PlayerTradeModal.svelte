@@ -207,6 +207,25 @@
         </div>
       </div>
 
+      <!-- Every response so far, so the initiator sees who said what. -->
+      <ul class="response-list">
+        {#each [...pendingOffer.willingPids, ...pendingOffer.declinedPids, ...pendingOffer.targetPids] as pid (pid)}
+          {@const p = gameState.players[pid]}
+          {@const status = pendingOffer.willingPids.includes(pid)
+            ? "accepted"
+            : pendingOffer.declinedPids.includes(pid)
+              ? "declined"
+              : "waiting"}
+          <li class="response-row {status}">
+            <span class="player-dot" style="background:{p?.color}"></span>
+            <span class="response-name">{p?.name}</span>
+            <span class="response-status">
+              {status === "accepted" ? "✓ Accepted" : status === "declined" ? "✗ Declined" : "⏳ Thinking…"}
+            </span>
+          </li>
+        {/each}
+      </ul>
+
       <!-- Partners stay hidden until everyone has responded, so instant bot
            accepts don't get picked before humans can answer. -->
       {#if pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length > 0}
@@ -233,7 +252,11 @@
       {/if}
 
       <div class="respond-btns">
-        <button class="btn-reject" onclick={cancelOffer}>✗ Cancel Offer</button>
+        <button class="btn-reject" onclick={cancelOffer}>
+          {pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length === 0
+            ? "Close"
+            : "✗ Cancel Offer"}
+        </button>
       </div>
     </div>
   </Modal>
@@ -510,6 +533,39 @@
   }
 
   /* ── Confirming mode ── */
+  .response-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .response-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.88rem;
+    color: #f0e8d0;
+  }
+
+  .response-name {
+    flex: 1;
+  }
+
+  .response-row.accepted .response-status {
+    color: #7fd46a;
+  }
+
+  .response-row.declined .response-status {
+    color: #e08a7a;
+  }
+
+  .response-row.waiting .response-status {
+    color: #a0b0a0;
+  }
+
   .willing-section {
     display: flex;
     flex-direction: column;

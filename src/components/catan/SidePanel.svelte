@@ -53,7 +53,7 @@
       </div>
       <button
         class="cancel-offer-btn"
-        onclick={() => store.sendAction({ type: "TRADE_CANCEL", from: localPid, to: pendingTrade!.targetPids[0]! })}
+        onclick={() => store.sendAction({ type: "TRADE_CANCEL", from: localPid, to: localPid })}
       >
         Cancel Offer
       </button>

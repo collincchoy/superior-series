@@ -356,11 +356,13 @@ export interface PendingTradeOffer {
   targetPids: PlayerId[];
   /** Players who accepted; initiator picks one via TRADE_CONFIRM to complete the trade */
   willingPids: PlayerId[];
+  /** Players who declined, shown to the initiator alongside the accepts */
+  declinedPids: PlayerId[];
   /** Resources the initiator gives to the accepting player */
   offer: Partial<Resources>;
   /** Resources the initiator wants from the accepting player */
   want: Partial<Resources>;
-  /** True when all original targets are bots — TRADE_ACCEPT executes immediately */
+  /** True when a bot offered only to bots — TRADE_ACCEPT executes immediately */
   autoComplete: boolean;
 }
 

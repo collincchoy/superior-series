@@ -1,14 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../../lib/catan/game.js";
-import { getActingPlayerIds } from "../../lib/catan/turnActors.js";
+import { getActingPlayerIds, nextBotActor } from "../../lib/catan/turnActors.js";
 
-function makePlayers(count = 3) {
+function makePlayers(count = 3, bots: number[] = []) {
   return Array.from({ length: count }, (_, i) => ({
     id: `p${i + 1}`,
     name: `Player ${i + 1}`,
     color: ["#e74c3c", "#3498db", "#f39c12", "#2ecc71"][i]!,
-    isBot: false,
+    isBot: bots.includes(i + 1),
   }));
+}
+
+function tradeState(
+  bots: number[],
+  targetPids: string[],
+  willingPids: string[] = [],
+) {
+  const initial = createInitialState(makePlayers(3, bots));
+  return {
+    ...initial,
+    phase: "ACTION" as const,
+    currentPlayerId: "p1",
+    pendingTradeOffer: {
+      initiatorPid: "p1",
+      targetPids,
+      willingPids,
+      declinedPids: [],
+      offer: { brick: 1 },
+      want: { ore: 1 },
+      autoComplete: false,
+    },
+  };
 }
 
 describe("turn actor resolution", () => {
@@ -22,6 +44,7 @@ describe("turn actor resolution", () => {
         initiatorPid: "p1",
         targetPids: ["p2"],
         willingPids: [],
+        declinedPids: [],
         offer: { brick: 1 },
         want: { ore: 1 },
         autoComplete: false,
@@ -57,5 +80,74 @@ describe("turn actor resolution", () => {
     };
 
     expect(getActingPlayerIds(state)).toEqual(["p2"]);
+  });
+
+  it("hands a trade back to the initiator once every target has responded", () => {
+    expect(getActingPlayerIds(tradeState([], [], ["p2"]))).toEqual(["p1"]);
+    expect(getActingPlayerIds(tradeState([], [], []))).toEqual(["p1"]);
+  });
+
+  it("waits on Commercial Harbor responders, not the player who played it", () => {
+    const initial = createInitialState(makePlayers(3));
+    const state = {
+      ...initial,
+      phase: "ACTION" as const,
+      currentPlayerId: "p1",
+      pendingCommercialHarbor: {
+        initiatorPid: "p1",
+        offeredResource: "brick" as const,
+        remainingPids: ["p2", "p3"],
+      },
+    };
+    expect(getActingPlayerIds(state)).toEqual(["p2", "p3"]);
+  });
+});
+
+describe("nextBotActor", () => {
+  it("does not let a bot initiator act while a human still owes a trade response", () => {
+    // p1 (bot) offered to p2 (bot) and p3 (human); p2 already answered.
+    const state = tradeState([1, 2], ["p3"], ["p2"]);
+    expect(nextBotActor(state)).toBeNull();
+  });
+
+  it("runs a bot responder before anything else", () => {
+    const state = tradeState([1, 2], ["p2", "p3"]);
+    expect(nextBotActor(state)).toBe("p2");
+  });
+
+  it("lets the bot initiator resolve its trade once everyone has responded", () => {
+    const state = tradeState([1, 2], [], ["p2"]);
+    expect(nextBotActor(state)).toBe("p1");
+  });
+
+  it("lets bots answer a human's Commercial Harbor", () => {
+    const initial = createInitialState(makePlayers(3, [2, 3]));
+    const state = {
+      ...initial,
+      phase: "ACTION" as const,
+      currentPlayerId: "p1",
+      pendingCommercialHarbor: {
+        initiatorPid: "p1",
+        offeredResource: "brick" as const,
+        remainingPids: ["p2", "p3"],
+      },
+    };
+    expect(nextBotActor(state)).toBe("p2");
+  });
+
+  it("runs the current bot player on its normal turn", () => {
+    const initial = createInitialState(makePlayers(3, [1]));
+    const state = { ...initial, phase: "ACTION" as const, currentPlayerId: "p1" };
+    expect(nextBotActor(state)).toBe("p1");
+  });
+
+  it("stays idle in break phases that wait on humans or the host", () => {
+    const initial = createInitialState(makePlayers(3, [1]));
+    const state = {
+      ...initial,
+      phase: "RESOLVE_BARBARIANS" as const,
+      currentPlayerId: "p1",
+    };
+    expect(nextBotActor(state)).toBeNull();
   });
 });

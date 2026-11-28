@@ -95,11 +95,11 @@ export function chooseBotAction(state: GameState, pid: PlayerId): GameAction {
         return chooseBotTradeResponse(state, pid, graph);
       if (state.pendingTradeOffer?.initiatorPid === pid) {
         const { willingPids, targetPids } = state.pendingTradeOffer;
-        if (willingPids.length > 0)
+        // The host only asks the initiator once every target has answered
+        // (nextBotActor); cancel defensively if called earlier.
+        if (targetPids.length === 0 && willingPids.length > 0)
           return { type: "TRADE_CONFIRM", from: pid, to: willingPids[0]! };
-        // Defensive: cancel if still waiting on targets so the turn can progress
-        const to = targetPids[0];
-        if (to) return { type: "TRADE_CANCEL", from: pid, to };
+        return { type: "TRADE_CANCEL", from: pid, to: pid };
       }
       if (state.pendingCommercialHarbor?.remainingPids.includes(pid))
         return chooseBotCommercialHarborResponse(state, pid);

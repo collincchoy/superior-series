@@ -1,4 +1,4 @@
-import type { GameState, PlayerId } from "./types.js";
+import type { GameState, PlayerId, TurnPhase } from "./types.js";
 
 export function getActingPlayerIds(state: GameState): PlayerId[] {
   switch (state.phase) {
@@ -33,7 +33,12 @@ export function getActingPlayerIds(state: GameState): PlayerId[] {
 
     default:
       if (state.phase === "ACTION" && state.pendingTradeOffer) {
-        return state.pendingTradeOffer.targetPids;
+        const { targetPids, initiatorPid } = state.pendingTradeOffer;
+        // Once everyone has answered, the initiator picks a partner or cancels.
+        return targetPids.length > 0 ? targetPids : [initiatorPid];
+      }
+      if (state.phase === "ACTION" && state.pendingCommercialHarbor) {
+        return [...state.pendingCommercialHarbor.remainingPids];
       }
       if (state.pendingTreasonOpponentRemoveKnight) {
         return [state.pendingTreasonOpponentRemoveKnight.opponentPid];
@@ -44,4 +49,36 @@ export function getActingPlayerIds(state: GameState): PlayerId[] {
 
 export function isPlayerActing(state: GameState, pid: PlayerId): boolean {
   return getActingPlayerIds(state).includes(pid);
+}
+
+/**
+ * Phases where the bot loop stops for humans or the host, even when the
+ * current player is a bot (bots listed as acting still get to move).
+ */
+export const BOT_BREAK_PHASES: readonly TurnPhase[] = [
+  "RESOLVE_PROGRESS_DRAW",
+  "DISCARD",
+  "DISCARD_PROGRESS",
+  "KNIGHT_DISPLACE_RESPONSE",
+  // Cinematic is playing on all clients; host dispatches EXECUTE_BARBARIAN_ATTACK
+  // from the overlay when done. Stop the bot loop until then.
+  "RESOLVE_BARBARIANS",
+];
+
+/**
+ * Host: which bot should make the next move, or null to wait for a human.
+ * A bot on the acting list goes first. Otherwise the current player moves
+ * only if it is a bot and the game is not waiting on someone else (a human
+ * answering a trade, Commercial Harbor or Treason).
+ */
+export function nextBotActor(state: GameState): PlayerId | null {
+  if (state.phase === "GAME_OVER") return null;
+  const acting = getActingPlayerIds(state);
+  const queuedBot = acting.find((pid) => state.players[pid]?.isBot);
+  if (queuedBot) return queuedBot;
+  if (BOT_BREAK_PHASES.includes(state.phase)) return null;
+  const current = state.currentPlayerId;
+  if (!state.players[current]?.isBot) return null;
+  if (acting.length > 0 && !acting.includes(current)) return null;
+  return current;
 }
