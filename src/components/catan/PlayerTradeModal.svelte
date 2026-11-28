@@ -532,6 +532,16 @@
     cursor: default;
   }
 
+  .player-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.4);
+    vertical-align: middle;
+  }
+
   /* ── Confirming mode ── */
   .response-list {
     list-style: none;
