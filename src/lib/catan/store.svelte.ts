@@ -28,13 +28,20 @@ import {
   saveSeat,
   type SeatStores,
 } from "./seatStorage.js";
-import type { JoinDiagnosticEvent, JoinFailure } from "./network.js";
-import { PLAYER_COLORS } from "./constants.js";
+import type { JoinDiagnosticEvent, JoinFailure, LobbyData } from "./network.js";
 import {
   loadCatanProfile,
   saveBoardPreset,
   saveBotSpeed,
+  savePlayerColor,
 } from "./profile.js";
+import {
+  applyColorRequest,
+  colorHex,
+  fillSeatColors,
+  pickColor,
+  type PlayerColorId,
+} from "./playerColors.js";
 import type { BotSpeed } from "./botPacing.js";
 import type { PendingAction, PendingAdminAction } from "./validTargets.js";
 import { parseRoomCode } from "./roomCode.js";
@@ -109,6 +116,12 @@ export type InfoModalState =
       track: ImprovementTrack;
     };
 
+/** A lobby seat and the color it holds (host only changes it on request). */
+export interface LobbySeat {
+  name: string;
+  color: PlayerColorId;
+}
+
 class CatanStore {
   // ── Screens & game ────────────────────────────────────────────────────────
   screen = $state<Screen>("start");
@@ -121,8 +134,9 @@ class CatanStore {
   // ── Lobby / waiting room ──────────────────────────────────────────────────
   roomCode = $state<string | null>(null);
   hostName = $state("Player 1");
-  pendingHumans = $state<string[]>([]);
-  bots = $state<Array<{ name: string }>>([]);
+  hostColor = $state<PlayerColorId>("red");
+  pendingHumans = $state<LobbySeat[]>([]);
+  bots = $state<LobbySeat[]>([]);
   boardPreset = $state<BoardPreset>(loadCatanProfile().boardPreset);
   /** Host-only: bot pacing (applied by CatanNetwork). */
   botSpeed = $state<BotSpeed>(loadCatanProfile().botSpeed);
@@ -471,18 +485,71 @@ class CatanStore {
     this.pendingAdminAction = pa;
   }
 
+  /** Every lobby seat in seat order: host, waiting humans, bots. */
+  get lobbySeats(): LobbySeat[] {
+    return [
+      { name: this.hostName, color: this.hostColor },
+      ...this.pendingHumans,
+      ...this.bots,
+    ];
+  }
+
+  /** The color this device's seat holds in the lobby, if seated. */
+  get localLobbyColor(): PlayerColorId | null {
+    if (this.isHostPlayer) return this.hostColor;
+    return (
+      this.pendingHumans.find((p) => p.name === this.joiningName)?.color ?? null
+    );
+  }
+
+  private takenColors(): PlayerColorId[] {
+    return this.lobbySeats.map((s) => s.color);
+  }
+
+  /**
+   * Host: seat `index` (lobbySeats order) asks for `color`. Applies it and
+   * broadcasts if no other seat holds it; returns whether it was accepted.
+   */
+  private applySeatColor(index: number, color: PlayerColorId): boolean {
+    const next = applyColorRequest(this.lobbySeats, index, color);
+    if (!next) return false;
+    this.hostColor = next[0]!.color;
+    this.pendingHumans = next.slice(1, 1 + this.pendingHumans.length);
+    this.bots = next.slice(1 + this.pendingHumans.length);
+    this.broadcastCurrentLobby();
+    return true;
+  }
+
+  /** Local player picks a color in the lobby. Saved for next time. */
+  chooseColor(color: PlayerColorId) {
+    savePlayerColor(color);
+    if (this.isHostPlayer) {
+      if (!this.applySeatColor(0, color)) {
+        this.showToast("That color is taken", "error");
+      }
+    } else {
+      // Wait for the host's broadcast; it may refuse a color just taken.
+      this.net?.requestColor(color);
+    }
+  }
+
   broadcastCurrentLobby() {
     this.net?.broadcastLobbyState({
       hostName: this.hostName,
-      pendingNames: [...this.pendingHumans],
-      bots: [...this.bots],
+      hostColor: this.hostColor,
+      pendingNames: this.pendingHumans.map((p) => p.name),
+      pendingColors: this.pendingHumans.map((p) => p.color),
+      bots: this.bots.map((b) => ({ ...b })),
     });
   }
 
   addBot() {
     const total = 1 + this.pendingHumans.length + this.bots.length;
     if (total >= 4) return;
-    this.bots.push({ name: `Bot ${total + 1}` });
+    this.bots.push({
+      name: `Bot ${total + 1}`,
+      color: pickColor(null, this.takenColors()),
+    });
     this.broadcastCurrentLobby();
   }
 
@@ -504,6 +571,7 @@ class CatanStore {
 
   async hostGame(name: string) {
     this.hostName = name;
+    this.hostColor = pickColor(loadCatanProfile().playerColor, []);
     this.setLobbyStatus("Creating room…");
     this.pendingHumans = [];
     this.bots = [];
@@ -533,8 +601,12 @@ class CatanStore {
           this.showToast(detail ?? `${playerName} connected`, "info");
         }
       },
-      onPendingJoin: (pname) => {
-        this.pendingHumans.push(pname);
+      onPendingJoin: (pname, requestedColor) => {
+        // Saved color if free, else the next free one. Never moves others.
+        this.pendingHumans.push({
+          name: pname,
+          color: pickColor(requestedColor, this.takenColors()),
+        });
         this.recordLobbyConnectionEvent(
           pname,
           "pending",
@@ -544,13 +616,17 @@ class CatanStore {
         this.broadcastCurrentLobby();
       },
       onPendingJoinClosed: (pname, detail) => {
-        const idx = this.pendingHumans.indexOf(pname);
+        const idx = this.pendingHumans.findIndex((p) => p.name === pname);
         if (idx !== -1) this.pendingHumans.splice(idx, 1);
         this.recordLobbyConnectionEvent(pname, "disconnected", detail);
         this.showToast(`${pname} left lobby`, "error");
         this.broadcastCurrentLobby();
       },
       onPlayerJoined: (pname) => this.showToast(`${pname} joined`, "info"),
+      onColorRequest: (pname, color) => {
+        const idx = this.pendingHumans.findIndex((p) => p.name === pname);
+        return idx !== -1 && this.applySeatColor(1 + idx, color);
+      },
     });
 
     try {
@@ -580,19 +656,19 @@ class CatanStore {
       {
         id: "player1" as PlayerId,
         name: this.hostName,
-        color: PLAYER_COLORS[0]!,
+        color: colorHex(this.hostColor),
         isBot: false,
       },
-      ...this.pendingHumans.map((pname, i) => ({
+      ...this.pendingHumans.map((p, i) => ({
         id: `player${2 + i}` as PlayerId,
-        name: pname,
-        color: PLAYER_COLORS[1 + i] ?? "#999",
+        name: p.name,
+        color: colorHex(p.color),
         isBot: false,
       })),
       ...this.bots.map((bot, i) => ({
         id: `player${2 + this.pendingHumans.length + i}` as PlayerId,
         name: bot.name,
-        color: PLAYER_COLORS[1 + this.pendingHumans.length + i] ?? "#999",
+        color: colorHex(bot.color),
         isBot: true,
       })),
     ];
@@ -644,9 +720,11 @@ class CatanStore {
           this.applyStateUpdate(state);
         },
         onLobbyUpdate: (data) => {
+          const seats = lobbySeatsFromData(data);
           this.hostName = data.hostName;
-          this.pendingHumans = [...data.pendingNames];
-          this.bots = [...data.bots];
+          this.hostColor = seats[0]!.color;
+          this.pendingHumans = seats.slice(1, 1 + data.pendingNames.length);
+          this.bots = seats.slice(1 + data.pendingNames.length);
           this.roomCode = roomCode;
           this.screen = "lobby";
           this.setLobbyStatus("");
@@ -666,7 +744,12 @@ class CatanStore {
     this.net = net;
 
     try {
-      await net.joinGame(roomCode, name, savedPid ?? undefined);
+      await net.joinGame(
+      roomCode,
+      name,
+      savedPid ?? undefined,
+      loadCatanProfile().playerColor ?? undefined,
+    );
       if (this.net !== net) return;
       this.setConnectionStatus("connected", "Connected to host");
       this.lastJoinFailure = null;
@@ -689,6 +772,15 @@ class CatanStore {
       this.showToast(`Failed to join: ${msg}`, "error");
     }
   }
+}
+
+/** Lobby seats (host, waiting humans, bots) from a host broadcast. */
+function lobbySeatsFromData(data: LobbyData): LobbySeat[] {
+  return fillSeatColors([
+    { name: data.hostName, color: data.hostColor },
+    ...data.pendingNames.map((name, i) => ({ name, color: data.pendingColors?.[i] })),
+    ...data.bots,
+  ]);
 }
 
 function browserSeatStores(): SeatStores | null {

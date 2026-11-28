@@ -1,3 +1,4 @@
+import { PLAYER_COLOR_PRESETS } from "./playerColors.js";
 import type {
   HexCoord,
   TerrainType,
@@ -207,7 +208,8 @@ export function rollProductionDie(): number {
 
 // ─── Player Colors ─────────────────────────────────────────────────────────────
 
-export const PLAYER_COLORS = ["#e74c3c", "#3498db", "#f39c12", "#2ecc71"];
+/** Default seat colors (first four presets); see playerColors.ts for the full palette. */
+export const PLAYER_COLORS: string[] = PLAYER_COLOR_PRESETS.slice(0, 4).map((p) => p.hex);
 
 // ─── Bank Totals (C&K starting supply) ───────────────────────────────────────
 

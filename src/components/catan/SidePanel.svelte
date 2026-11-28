@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type { GameState, PlayerId } from "../../lib/catan/types.js";
   import type { PendingAction } from "../../lib/catan/validTargets.js";
   import type { BoardPendingBannerModel } from "../../lib/catan/boardPendingUi.js";
@@ -46,7 +47,7 @@
       <p class="trade-wait-msg">⏳ Waiting for responses…</p>
       <div class="trade-wait-targets">
         {#each pendingTrade.targetPids as pid}
-          <span class="target-chip" style="color:{gameState.players[pid]?.color}">
+          <span class="target-chip" style="color:{playerTextColor(gameState.players[pid]?.color ?? '')}">
             {gameState.players[pid]?.name}
           </span>
         {/each}

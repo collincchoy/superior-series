@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type {
     GameState,
     PlayerId,
@@ -522,7 +523,7 @@
           {#each pending.tiedDefenders as pid}
             {@const p = gameState.players[pid]}
             {#if p}
-              <span class="tie-chip" style="color:{p.color};border-color:{p.color}">
+              <span class="tie-chip" style="color:{playerTextColor(p.color)};border-color:{playerTextColor(p.color)}">
                 {p.name}
               </span>
             {/if}

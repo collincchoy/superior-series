@@ -960,3 +960,123 @@ describe("host rejects stale and duplicate actions", () => {
     });
   });
 });
+
+// ─── Lobby colors ─────────────────────────────────────────────────────────────
+
+async function lobbyHost(callbacks: Partial<ConstructorParameters<typeof CatanNetwork>[0]> = {}) {
+  const ctx = makeNetwork(callbacks);
+  const hosting = ctx.net.hostGame("player1");
+  ctx.peers[0]!.doOpen("room-1");
+  await hosting;
+  const connect = (id: string) => {
+    const c = new FakeConn(id);
+    ctx.peers[0]!.emit("connection", c);
+    c.doOpen();
+    return c;
+  };
+  return { ...ctx, connect };
+}
+
+describe("lobby colors", () => {
+  it("passes the joiner's saved color to onPendingJoin", async () => {
+    const onPendingJoin = vi.fn();
+    const { connect } = await lobbyHost({ onPendingJoin });
+    connect("a").receive({ type: "join", name: "Alice", color: "purple" });
+    expect(onPendingJoin).toHaveBeenCalledWith("Alice", "purple");
+  });
+
+  it("ignores an invalid join color", async () => {
+    const onPendingJoin = vi.fn();
+    const { connect } = await lobbyHost({ onPendingJoin });
+    connect("a").receive({ type: "join", name: "Alice", color: "chartreuse" as any });
+    expect(onPendingJoin).toHaveBeenCalledWith("Alice", undefined);
+  });
+
+  it("asks the host to approve a color change for that lobby seat", async () => {
+    const onColorRequest = vi.fn(() => true);
+    const { connect } = await lobbyHost({ onColorRequest });
+    const alice = connect("a");
+    alice.receive({ type: "join", name: "Alice" });
+    alice.receive({ type: "set-color", color: "red" });
+    expect(onColorRequest).toHaveBeenCalledWith("Alice", "red");
+    expect(alice.sent.some((m) => m.type === "error")).toBe(false);
+  });
+
+  it("tells only the requester when the color is taken", async () => {
+    const onColorRequest = vi.fn((name: string) => name !== "Bob");
+    const { connect } = await lobbyHost({ onColorRequest });
+    const alice = connect("a");
+    alice.receive({ type: "join", name: "Alice" });
+    const bob = connect("b");
+    bob.receive({ type: "join", name: "Bob" });
+    alice.receive({ type: "set-color", color: "red" });
+    bob.receive({ type: "set-color", color: "red" });
+    expect(bob.sent.at(-1)).toEqual({ type: "error", msg: "Red is taken" });
+    expect(alice.sent.some((m) => m.type === "error")).toBe(false);
+  });
+
+  it("ignores color requests from connections that never joined, invalid colors, and after start", async () => {
+    const onColorRequest = vi.fn(() => true);
+    const { net, connect } = await lobbyHost({ onColorRequest });
+    const stranger = connect("s");
+    stranger.receive({ type: "set-color", color: "red" });
+    const alice = connect("a");
+    alice.receive({ type: "join", name: "Alice" });
+    alice.receive({ type: "set-color", color: "chartreuse" as any });
+    expect(onColorRequest).not.toHaveBeenCalled();
+
+    net.initHostState(
+      createInitialState([
+        { id: "player1", name: "Host", color: "#e74c3c", isBot: false },
+        { id: "player2", name: "Alice", color: "#3498db", isBot: false },
+      ]),
+    );
+    alice.receive({ type: "set-color", color: "pink" });
+    expect(onColorRequest).not.toHaveBeenCalled();
+  });
+
+  it("includes seat colors in the lobby broadcast", async () => {
+    const { net, connect } = await lobbyHost();
+    const alice = connect("a");
+    alice.receive({ type: "join", name: "Alice" });
+    net.broadcastLobbyState({
+      hostName: "Host",
+      hostColor: "blue",
+      pendingNames: ["Alice"],
+      pendingColors: ["red"],
+      bots: [{ name: "Bot 3", color: "green" }],
+    });
+    expect(alice.sent.at(-1)).toEqual({
+      type: "lobby",
+      hostName: "Host",
+      hostColor: "blue",
+      pendingNames: ["Alice"],
+      pendingColors: ["red"],
+      bots: [{ name: "Bot 3", color: "green" }],
+    });
+  });
+
+  it("client sends its saved color on join and forwards lobby colors", async () => {
+    const onLobbyUpdate = vi.fn();
+    const ctx = makeNetwork({ onLobbyUpdate });
+    const joined = ctx.net.joinGame("room-1", "Guest", undefined, "pink");
+    const peer = ctx.peers[0]!;
+    peer.doOpen("client-a");
+    const conn = peer.conns[0]!;
+    conn.doOpen();
+    expect(conn.sent[0]).toEqual({ type: "join", name: "Guest", color: "pink" });
+    const lobby = {
+      hostName: "Host",
+      hostColor: "red" as const,
+      pendingNames: ["Guest"],
+      pendingColors: ["pink" as const],
+      bots: [],
+    };
+    conn.receive({ type: "lobby", ...lobby });
+    await joined;
+    expect(onLobbyUpdate).toHaveBeenCalledWith(lobby);
+
+    ctx.net.requestColor("teal");
+    expect(conn.sent.at(-1)).toEqual({ type: "set-color", color: "teal" });
+  });
+});

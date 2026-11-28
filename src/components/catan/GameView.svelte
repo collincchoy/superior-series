@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import { untrack } from "svelte";
   import type { GameState, PlayerId } from "../../lib/catan/types.js";
   import type { PendingAction } from "../../lib/catan/validTargets.js";
@@ -277,7 +278,7 @@
   {@const localPlayer = gameState.players[localPid]}
   <VPMilestoneOverlay
     vp={milestoneVP}
-    color={localPlayer?.color ?? "#f5c842"}
+    color={playerTextColor(localPlayer?.color ?? "#f5c842")}
     onDone={() => (milestoneVP = null)}
   />
 {/if}

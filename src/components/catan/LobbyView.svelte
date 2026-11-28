@@ -3,7 +3,11 @@
   import { createCopiedFlash } from "../../lib/copiedFlash.js";
   import { copyToClipboard } from "../../lib/copyToClipboard.js";
   import { store } from "../../lib/catan/store.svelte.js";
-  import { PLAYER_COLORS } from "../../lib/catan/constants.js";
+  import {
+    PLAYER_COLOR_PRESETS,
+    colorHex,
+    type PlayerColorId,
+  } from "../../lib/catan/playerColors.js";
   import type { BoardPreset } from "../../lib/catan/game.js";
   import { BOT_SPEEDS, BOT_SPEED_LABELS, type BotSpeed } from "../../lib/catan/botPacing.js";
   import QRModal from "./QRModal.svelte";
@@ -14,6 +18,23 @@
   let canAddBot = $derived(totalSlots < 4);
   let canStart = $derived(totalSlots >= 2);
   let showQR = $state(false);
+  let myColor = $derived(store.localLobbyColor);
+  /** Colors held by other seats → who holds them (for the disabled tooltip). */
+  let heldByOthers = $derived.by(() => {
+    const held = new Map<PlayerColorId, string>();
+    let skippedSelf = false;
+    store.lobbySeats.forEach((seat, i) => {
+      const isMe = isHost
+        ? i === 0
+        : !skippedSelf && i > 0 && seat.name === store.joiningName;
+      if (isMe) {
+        skippedSelf = true;
+        return;
+      }
+      held.set(seat.color, seat.name);
+    });
+    return held;
+  });
   let codeCopied = $state(false);
   const copiedRoomCode = createCopiedFlash((v) => (codeCopied = v), onDestroy);
 
@@ -78,15 +99,15 @@
     <h2>🎮 Players ({totalSlots}/4)</h2>
     <div class="waiting-player-list">
       <div class="waiting-player-row">
-        <span class="slot-color" style="background:{PLAYER_COLORS[0]}"></span>
+        <span class="slot-color" style="background:{colorHex(store.hostColor)}"></span>
         <span class="waiting-player-name">
           {store.hostName}
           {#if isHost}(You){/if}
         </span>
       </div>
-      {#each store.pendingHumans as name, i}
+      {#each store.pendingHumans as { name, color }}
         <div class="waiting-player-row">
-          <span class="slot-color" style="background:{PLAYER_COLORS[1 + i] ?? '#999'}"></span>
+          <span class="slot-color" style="background:{colorHex(color)}"></span>
           <span class="waiting-player-name">
             {name}
             {#if !isHost && name === store.joiningName}(You){:else}⏳{/if}
@@ -94,9 +115,8 @@
         </div>
       {/each}
       {#each store.bots as bot, i}
-        {@const colorIdx = 1 + store.pendingHumans.length + i}
         <div class="waiting-player-row">
-          <span class="slot-color" style="background:{PLAYER_COLORS[colorIdx] ?? '#999'}"></span>
+          <span class="slot-color" style="background:{colorHex(bot.color)}"></span>
           <span class="waiting-player-name">{bot.name} (Bot)</span>
           {#if isHost}
             <button class="btn-remove" onclick={() => store.removeBot(i)}>✕</button>
@@ -104,6 +124,27 @@
         </div>
       {/each}
     </div>
+    {#if myColor}
+      <div class="color-picker">
+        <h3 id="color-picker-label">Your color</h3>
+        <div class="color-swatches" role="group" aria-labelledby="color-picker-label">
+          {#each PLAYER_COLOR_PRESETS as preset (preset.id)}
+            {@const holder = heldByOthers.get(preset.id)}
+            <button
+              type="button"
+              class="color-swatch"
+              class:selected={myColor === preset.id}
+              style="--swatch:{preset.hex}"
+              aria-pressed={myColor === preset.id}
+              aria-label={holder ? `${preset.label} (taken by ${holder})` : preset.label}
+              title={holder ? `${preset.label}: taken by ${holder}` : preset.label}
+              disabled={!!holder}
+              onclick={() => myColor !== preset.id && store.chooseColor(preset.id)}
+            ></button>
+          {/each}
+        </div>
+      </div>
+    {/if}
     {#if isHost && canAddBot}
       <button class="btn-secondary" onclick={() => store.addBot()}>+ Add Bot</button>
     {/if}
@@ -441,7 +482,70 @@
     box-shadow: 0 0 4px rgba(0, 0, 0, 0.3);
   }
 
+  .color-picker {
+    margin: 0.75rem 0;
+  }
+
+  .color-picker h3 {
+    margin: 0 0 0.4rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #9cb29c;
+  }
+
+  .color-swatches {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(36px, 1fr));
+    gap: 8px;
+    max-width: 22rem;
+  }
+
+  .color-swatch {
+    aspect-ratio: 1;
+    width: 100%;
+    max-width: 44px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: var(--swatch);
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+  }
+
+  .color-swatch:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+
+  .color-swatch.selected {
+    border-color: #f5c842;
+    box-shadow: 0 0 0 2px #1a3a1a, 0 0 0 4px #f5c842;
+  }
+
+  .color-swatch:focus-visible {
+    outline: 2px solid #f5c842;
+    outline-offset: 3px;
+  }
+
+  /* Taken by another seat: dimmed with a slash. */
+  .color-swatch:disabled {
+    cursor: not-allowed;
+    opacity: 0.3;
+  }
+
+  .color-swatch:disabled::after {
+    content: "";
+    position: absolute;
+    inset: 45% -2px;
+    background: #f0e8d0;
+    transform: rotate(-45deg);
+    border-radius: 1px;
+  }
+
   @media (prefers-reduced-motion: reduce) {
+    .color-swatch { transition: none; }
     .btn-primary, .btn-secondary { transition: none; }
     .btn-primary:hover, .btn-secondary:hover { transform: none; box-shadow: none; }
   }

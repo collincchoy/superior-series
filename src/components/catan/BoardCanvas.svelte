@@ -42,6 +42,7 @@
     hexId,
   } from "../../lib/catan/svgHelpers.js";
   import { EVENT_COLORS } from "../../lib/catan/constants.js";
+  import { pieceStrokeFor } from "../../lib/catan/playerColors.js";
   import { buildGraph } from "../../lib/catan/board.js";
   import { resolveRobberVictimChoice } from "../../lib/catan/robberVictims.js";
   import CatanPopover from "./CatanPopover.svelte";
@@ -718,25 +719,25 @@
               {#if building.type === "settlement"}
                 <g transform={`translate(${p.x} ${p.y}) scale(${SETTLEMENT_BOARD_SCALE}) translate(${-p.x} ${-p.y})`}>
                   <!-- Base -->
-                  <rect x={p.x - 11} y={p.y - 5} width="22" height="15" rx="1" fill={color} stroke="#fff" stroke-width="2" />
+                  <rect x={p.x - 11} y={p.y - 5} width="22" height="15" rx="1" fill={color} stroke={pieceStrokeFor(color)} stroke-width="2" />
                   <rect x={p.x - 11} y={p.y - 5} width="22" height="15" rx="1" fill={`url(#piece-shade-${color.replace('#','')})`} />
                   <!-- Roof -->
-                  <polygon points={`${p.x},${p.y - 21} ${p.x + 13},${p.y - 5} ${p.x - 13},${p.y - 5}`} fill={color} stroke="#fff" stroke-width="2" />
+                  <polygon points={`${p.x},${p.y - 21} ${p.x + 13},${p.y - 5} ${p.x - 13},${p.y - 5}`} fill={color} stroke={pieceStrokeFor(color)} stroke-width="2" />
                   <polygon points={`${p.x},${p.y - 21} ${p.x + 13},${p.y - 5} ${p.x - 13},${p.y - 5}`} fill={`url(#piece-shade-${color.replace('#','')})`} />
                   <!-- Ridge shadow -->
                   <line x1={p.x - 11} y1={p.y - 5} x2={p.x + 11} y2={p.y - 5} stroke="rgba(0,0,0,0.18)" stroke-width="1.2" />
                 </g>
               {:else if building.type === "city"}
                 <!-- City body: single stepped path (base + left house + tower), no internal seams -->
-                <path d={`M ${p.x-15},${p.y+8} L ${p.x+15},${p.y+8} L ${p.x+15},${p.y-21} L ${p.x-2},${p.y-21} L ${p.x-2},${p.y-10} L ${p.x-15},${p.y-10} Z`} fill={color} stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+                <path d={`M ${p.x-15},${p.y+8} L ${p.x+15},${p.y+8} L ${p.x+15},${p.y-21} L ${p.x-2},${p.y-21} L ${p.x-2},${p.y-10} L ${p.x-15},${p.y-10} Z`} fill={color} stroke={pieceStrokeFor(color)} stroke-width="2" stroke-linejoin="round" />
                 <path d={`M ${p.x-15},${p.y+8} L ${p.x+15},${p.y+8} L ${p.x+15},${p.y-21} L ${p.x-2},${p.y-21} L ${p.x-2},${p.y-10} L ${p.x-15},${p.y-10} Z`} fill={`url(#piece-shade-${color.replace('#','')})`} />
                 <!-- Right tower roof -->
-                <polygon points={`${p.x + 6},${p.y - 30} ${p.x + 15},${p.y - 21} ${p.x - 2},${p.y - 21}`} fill={color} stroke="#fff" stroke-width="2" stroke-linejoin="round" />
+                <polygon points={`${p.x + 6},${p.y - 30} ${p.x + 15},${p.y - 21} ${p.x - 2},${p.y - 21}`} fill={color} stroke={pieceStrokeFor(color)} stroke-width="2" stroke-linejoin="round" />
                 <polygon points={`${p.x + 6},${p.y - 30} ${p.x + 15},${p.y - 21} ${p.x - 2},${p.y - 21}`} fill={`url(#piece-shade-${color.replace('#','')})`} />
                 <line x1={p.x - 2} y1={p.y - 21} x2={p.x + 15} y2={p.y - 21} stroke="rgba(0,0,0,0.18)" stroke-width="1.2" />
                 {#if building.hasWall}
                   <!-- City wall: flat platform below the city, city sits on top -->
-                  <rect x={p.x - 18} y={p.y + 8} width="36" height="7" rx="2" fill={color} stroke="#fff" stroke-width="1.5" />
+                  <rect x={p.x - 18} y={p.y + 8} width="36" height="7" rx="2" fill={color} stroke={pieceStrokeFor(color)} stroke-width="1.5" />
                   <rect x={p.x - 18} y={p.y + 8} width="36" height="7" rx="2" fill={`url(#piece-shade-${color.replace('#','')})`} />
                 {/if}
                 {#if building.metropolis !== null}
@@ -810,7 +811,8 @@
           {#if p}
             {@const color = gameState.players[knight.playerId]?.color ?? "#999"}
             {@const fill = knight.active ? color : "#f0ede8"}
-            {@const stroke = knight.active ? "#fff" : color}
+            {@const pieceStroke = pieceStrokeFor(color)}
+            {@const stroke = knight.active ? pieceStroke : pieceStroke === "#fff" ? color : pieceStroke}
             <g filter="url(#drop-shadow)">
               <title>
                 {`${gameState.players[knight.playerId]?.name ?? knight.playerId} level ${knight.strength} knight (${knight.active ? "active" : "inactive"})`}
