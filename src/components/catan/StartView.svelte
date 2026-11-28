@@ -6,6 +6,7 @@
   import { createCopiedFlash } from "../../lib/copiedFlash.js";
   import { copyToClipboard } from "../../lib/copyToClipboard.js";
   import { store } from "../../lib/catan/store.svelte.js";
+  import { parseRoomCode } from "../../lib/catan/roomCode.js";
 
   let hostNameInput = $state("Player 1");
   let joinNameInput = $state("");
@@ -14,6 +15,7 @@
   let inviteMode = $state(false);
   let showScanner = $state(false);
   let showJoinDiagnostics = $state(false);
+  let pasteHint = $state<string | null>(null);
   let diagnosticsCopied = $state(false);
   let joinNameInputEl: HTMLInputElement | undefined = $state();
 
@@ -31,7 +33,7 @@
 
     const urlRoom = new URLSearchParams(window.location.search).get("room");
     if (urlRoom) {
-      joinCodeInput = urlRoom;
+      joinCodeInput = parseRoomCode(urlRoom) ?? urlRoom;
       inviteMode = true;
       tick().then(() => joinNameInputEl?.focus());
     }
@@ -46,7 +48,7 @@
   function joinExistingGame(roomCode = joinCodeInput) {
     savePlayerName(joinNameInput || "Guest");
     showJoinDiagnostics = false;
-    store.joinGame(joinNameInput || "Guest", roomCode);
+    store.joinGame(joinNameInput || "Guest", parseRoomCode(roomCode) ?? roomCode);
   }
 
   function copyDiagnostics() {
@@ -55,14 +57,8 @@
     );
   }
 
-  async function handleScan(text: string) {
-    let roomCode: string | null = null;
-    try {
-      roomCode = new URL(text).searchParams.get("room");
-    } catch { /* not a URL — keep scanner open */ }
-    if (!roomCode) return;
-
-    showScanner = false;
+  /** Got a code from a scan or paste: join right away if we have a name. */
+  async function acceptRoomCode(roomCode: string) {
     joinCodeInput = roomCode;
     inviteMode = true;
 
@@ -73,6 +69,37 @@
       await tick();
       joinNameInputEl?.focus();
     }
+  }
+
+  function handleScan(text: string) {
+    const roomCode = parseRoomCode(text);
+    if (!roomCode) return; // not one of ours — keep scanner open
+    showScanner = false;
+    void acceptRoomCode(roomCode);
+  }
+
+  // Reads an invite (code, link or message text) pasted from another app.
+  // iOS shows its own "Paste" confirmation for this call.
+  async function pasteAndJoin() {
+    pasteHint = null;
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      pasteHint = "Couldn't read the clipboard — type the code instead.";
+      return;
+    }
+    const roomCode = parseRoomCode(text);
+    if (!roomCode) {
+      pasteHint = "No room code found on the clipboard.";
+      return;
+    }
+    void acceptRoomCode(roomCode);
+  }
+
+  function normalizeTypedCode() {
+    const parsed = parseRoomCode(joinCodeInput);
+    if (parsed) joinCodeInput = parsed;
   }
 </script>
 
@@ -134,9 +161,15 @@
             />
             <input
               type="text"
+              class="room-code-input"
               placeholder="Room code"
-              maxlength="36"
+              autocapitalize="characters"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
               bind:value={joinCodeInput}
+              onblur={normalizeTypedCode}
+              onkeydown={handleJoinKeydown}
             />
             <button
               class="btn-primary"
@@ -145,11 +178,17 @@
               Join
             </button>
           </div>
-          <button
-            class="btn-scan-qr"
-            onclick={() => (showScanner = !showScanner)}
-            aria-pressed={showScanner}
-          >{showScanner ? "✕ Close Scanner" : "📷 Scan QR Code"}</button>
+          <div class="join-shortcuts">
+            <button class="btn-scan-qr" onclick={pasteAndJoin}>📋 Paste invite</button>
+            <button
+              class="btn-scan-qr"
+              onclick={() => (showScanner = !showScanner)}
+              aria-pressed={showScanner}
+            >{showScanner ? "✕ Close Scanner" : "📷 Scan QR Code"}</button>
+          </div>
+          {#if pasteHint}
+            <p class="paste-hint" aria-live="polite">{pasteHint}</p>
+          {/if}
           {#if showScanner}
             <QRScanner onScan={handleScan} />
           {/if}
@@ -488,6 +527,28 @@
     font-size: 0.82rem;
     cursor: pointer;
     letter-spacing: 0.02em;
+  }
+
+  .join-shortcuts {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .paste-hint {
+    margin: 0.4rem 0 0;
+    font-size: 0.8rem;
+    color: #c8b47a;
+  }
+
+  .room-code-input {
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+  }
+
+  .room-code-input::placeholder {
+    text-transform: none;
+    letter-spacing: normal;
   }
 
   .btn-scan-qr:hover {

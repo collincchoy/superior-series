@@ -48,6 +48,9 @@ class FakeConn extends Emitter {
 
 class FakePeer extends Emitter {
   id: string | null = null;
+  constructor(public requestedId?: string) {
+    super();
+  }
   disconnected = false;
   destroyed = false;
   conns: FakeConn[] = [];
@@ -88,8 +91,8 @@ function makeNetwork(
       ...callbacks,
     },
     {
-      createPeer: () => {
-        const p = new FakePeer();
+      createPeer: (id?: string) => {
+        const p = new FakePeer(id);
         peers.push(p);
         return p as any;
       },
@@ -128,6 +131,54 @@ afterEach(() => {
 });
 
 // ─── Host ─────────────────────────────────────────────────────────────────────
+
+describe("host short room codes", () => {
+  it("registers a namespaced short code and resolves with the bare code", async () => {
+    const { net, peers } = makeNetwork();
+    const hosting = net.hostGame("player1");
+    const peer = peers[0]!;
+    expect(peer.requestedId).toMatch(/^ssc-catan-[A-Z0-9]{4}$/);
+    peer.doOpen(peer.requestedId!);
+    const code = await hosting;
+    expect(`ssc-catan-${code}`).toBe(peer.requestedId);
+  });
+
+  it("retries with a fresh code when the id is taken", async () => {
+    const { net, peers } = makeNetwork();
+    const hosting = net.hostGame("player1");
+    const first = peers[0]!;
+    first.emit("error", Object.assign(new Error("taken"), { type: "unavailable-id" }));
+    expect(first.destroyed).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    const second = peers[1]!;
+    expect(second).toBeDefined();
+    second.doOpen(second.requestedId!);
+    const code = await hosting;
+    expect(`ssc-catan-${code}`).toBe(second.requestedId);
+  });
+
+  it("gives up after repeated id collisions", async () => {
+    const { net, peers } = makeNetwork();
+    const hosting = net.hostGame("player1");
+    const rejected = expect(hosting).rejects.toThrow();
+    for (let i = 0; i < 10 && peers[i]; i++) {
+      peers[i]!.emit("error", Object.assign(new Error("taken"), { type: "unavailable-id" }));
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    await rejected;
+    expect(peers.length).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("client connects to namespaced room ids", () => {
+  it("maps a short code to its PeerJS id", () => {
+    const { net, peers } = makeNetwork();
+    void net.joinGame("K7QM", "Guest");
+    const peer = peers[0]!;
+    peer.doOpen("client-a");
+    expect(peer.conns[0]!.peer).toBe("ssc-catan-K7QM");
+  });
+});
 
 describe("host signaling reconnect", () => {
   it("reconnects to the signaling server when the host peer is disconnected", async () => {

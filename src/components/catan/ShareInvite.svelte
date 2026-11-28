@@ -2,23 +2,36 @@
   import { onDestroy } from "svelte";
   import { createCopiedFlash } from "../../lib/copiedFlash.js";
   import { copyToClipboard } from "../../lib/copyToClipboard.js";
+  import { joinUrlFor, shareInviteText } from "../../lib/catan/roomCode.js";
 
   interface Props {
     roomCode: string;
   }
   let { roomCode }: Props = $props();
 
-  let linkCopied = $state(false);
-  const linkCopiedFlash = createCopiedFlash((v) => (linkCopied = v), onDestroy);
+  let copied = $state(false);
+  const copiedFlash = createCopiedFlash((v) => (copied = v), onDestroy);
 
-  function copyLink() {
-    const url = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-    void copyToClipboard(url).then(() => linkCopiedFlash.flash());
+  // Native share sheet (iMessage etc.) where available; otherwise copy the
+  // invite text. The text leads with the code so the joiner can paste it into
+  // the installed app — links open in the browser, not the home-screen app.
+  async function shareInvite() {
+    const text = shareInviteText(roomCode, joinUrlFor(roomCode, window.location));
+    if (typeof navigator.share === "function") {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (err) {
+        if ((err as { name?: string })?.name === "AbortError") return;
+      }
+    }
+    await copyToClipboard(text);
+    copiedFlash.flash();
   }
 </script>
 
-<button class="btn-secondary" onclick={copyLink}>
-  {linkCopied ? "Copied" : "Copy link"}
+<button class="btn-secondary" onclick={shareInvite}>
+  {copied ? "Copied invite" : "Share invite"}
 </button>
 
 <style>
