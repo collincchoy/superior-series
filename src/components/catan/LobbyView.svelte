@@ -5,6 +5,7 @@
   import { store } from "../../lib/catan/store.svelte.js";
   import { PLAYER_COLORS } from "../../lib/catan/constants.js";
   import type { BoardPreset } from "../../lib/catan/game.js";
+  import { BOT_SPEEDS, BOT_SPEED_LABELS, type BotSpeed } from "../../lib/catan/botPacing.js";
   import QRModal from "./QRModal.svelte";
   import CopyRoomCode from "./CopyRoomCode.svelte";
 
@@ -27,6 +28,14 @@
 
   function setBoardPreset(preset: BoardPreset) {
     store.setBoardPreset(preset);
+  }
+
+  function getBotSpeed() {
+    return store.botSpeed;
+  }
+
+  function setBotSpeed(speed: BotSpeed) {
+    store.setBotSpeed(speed);
   }
 
   function formatEventTime(at: number) {
@@ -137,6 +146,15 @@
       </select>
       <p class="setting-help">
         Random shuffles hex terrain, number tokens, harbor placement, and player turn order. 6 and 8 tokens will not be adjacent.
+      </p>
+      <label class="setting-label" for="botSpeed">Bot speed</label>
+      <select id="botSpeed" class="setting-select" bind:value={getBotSpeed, setBotSpeed}>
+        {#each BOT_SPEEDS as speed}
+          <option value={speed}>{BOT_SPEED_LABELS[speed]}</option>
+        {/each}
+      </select>
+      <p class="setting-help">
+        How long bots pause between moves. Every speed waits for dice to be revealed; Slow lets you follow each placement. Changeable mid-game from the Control Panel.
       </p>
     </div>
     <button

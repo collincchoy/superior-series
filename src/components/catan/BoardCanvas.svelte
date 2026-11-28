@@ -23,7 +23,7 @@
     canPromoteKnight,
     canRecruitKnight,
   } from "../../lib/catan/rules.js";
-  import { store } from "../../lib/catan/store.svelte.js";
+  import { store, type BoardChangeEvent } from "../../lib/catan/store.svelte.js";
   import { isPlayerActing } from "../../lib/catan/turnActors.js";
   import {
     HEX_SIZE,
@@ -50,11 +50,14 @@
     localPid,
     pendingAction,
     activeHexGlows = [],
+    recentMoves = [],
   }: {
     gameState: GameState;
     localPid: PlayerId;
     pendingAction: PendingAction | null;
     activeHexGlows?: HexId[];
+    /** Other players' just-made moves, pulsed so they're easy to follow. */
+    recentMoves?: BoardChangeEvent[];
   } = $props();
 
   const graph = buildGraph();
@@ -853,6 +856,51 @@
       {/if}
     </g>
 
+    <!-- ── Recent moves by other players (keyed per event so the pulse replays) ── -->
+    <g id="recent-moves">
+      {#each recentMoves as move (move.id)}
+        {#each move.edges as eid (eid)}
+          {@const pts = getEdgePoints(eid)}
+          {#if pts}
+            {@const color = gameState.players[gameState.board.edges[eid]?.playerId ?? ""]?.color ?? "#fff"}
+            <line
+              class="recent-move"
+              x1={pts[0].x}
+              y1={pts[0].y}
+              x2={pts[1].x}
+              y2={pts[1].y}
+              stroke={color}
+              stroke-width={ROAD_STROKE + 8}
+              stroke-linecap="round"
+              fill="none"
+            />
+          {/if}
+        {/each}
+        {#each move.vertices as vid (vid)}
+          {@const p = getVertexPixel(vid)}
+          {#if p}
+            {@const owner = gameState.board.vertices[vid]?.playerId ?? gameState.board.knights[vid]?.playerId}
+            <circle
+              class="recent-move"
+              cx={p.x}
+              cy={p.y}
+              r="22"
+              fill="none"
+              stroke={gameState.players[owner ?? ""]?.color ?? "#fff"}
+              stroke-width="5"
+            />
+          {/if}
+        {/each}
+        {#each move.hexes as hid (hid)}
+          {@const coord = CATAN_HEX_COORDS.find((c) => hexId(c) === hid)}
+          {#if coord}
+            {@const { x, y } = hexCenter(coord)}
+            <circle class="recent-move" cx={x} cy={y} r="34" fill="none" stroke="#fff" stroke-width="5" />
+          {/if}
+        {/each}
+      {/each}
+    </g>
+
     <!-- ── Valid Targets (rendered last so they appear on top of all pieces) ── -->
     <g id="targets">
       {#each targets.validEdges as eid}
@@ -951,8 +999,33 @@
   /* Decorative overlays should not block hex hit-testing. */
   .board-svg :global(#hexes text),
   .board-svg :global(#numbers),
-  .board-svg :global(#event-glows) {
+  .board-svg :global(#event-glows),
+  .board-svg :global(#recent-moves) {
     pointer-events: none;
+  }
+
+  /* Pulses three times then fades, so a bot's move is noticeable but brief. */
+  .recent-move {
+    opacity: 0;
+    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.9));
+    animation: recent-move-pulse 0.9s ease-in-out 3;
+  }
+
+  @keyframes recent-move-pulse {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 0.85;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .recent-move {
+      animation: none;
+      opacity: 0.6;
+    }
   }
 
   .event-glow {

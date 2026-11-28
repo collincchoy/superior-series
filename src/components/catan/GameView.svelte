@@ -194,6 +194,7 @@
         {localPid}
         {pendingAction}
         activeHexGlows={activeHexGlows}
+        recentMoves={store.boardChangeEvents}
       />
       <LogOverlay log={gameState.log} bind:this={logOverlay} />
     </div>

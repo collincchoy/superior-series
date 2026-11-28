@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { BOT_SPEEDS, BOT_SPEED_LABELS, type BotSpeed } from "../../lib/catan/botPacing.js";
   import type {
     GameState,
     PlayerId,
@@ -364,6 +365,21 @@
           >
             Swap Hexes (select on board)
           </button>
+        </div>
+      </div>
+
+      <div class="section">
+        <h4>Bot Speed</h4>
+        <div class="row">
+          <select
+            aria-label="Bot speed"
+            value={store.botSpeed}
+            onchange={(e) => store.setBotSpeed((e.currentTarget as HTMLSelectElement).value as BotSpeed)}
+          >
+            {#each BOT_SPEEDS as speed}
+              <option value={speed}>{BOT_SPEED_LABELS[speed]}</option>
+            {/each}
+          </select>
         </div>
       </div>
 

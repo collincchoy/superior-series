@@ -13,6 +13,8 @@ import type {
   PlayerId,
   ProgressCard,
   HexId,
+  VertexId,
+  EdgeId,
   TerrainType,
   ImprovementTrack,
   TurnPhase,
@@ -28,9 +30,15 @@ import {
 } from "./seatStorage.js";
 import type { JoinDiagnosticEvent, JoinFailure } from "./network.js";
 import { PLAYER_COLORS } from "./constants.js";
-import { loadCatanProfile, saveBoardPreset } from "./profile.js";
+import {
+  loadCatanProfile,
+  saveBoardPreset,
+  saveBotSpeed,
+} from "./profile.js";
+import type { BotSpeed } from "./botPacing.js";
 import type { PendingAction, PendingAdminAction } from "./validTargets.js";
 import {
+  computeBoardChanges,
   computePlayerCardDeltaEvents,
   getProducingHexIds,
   getTerrainGlowHexesForPlayer,
@@ -47,6 +55,15 @@ export interface PlayerCardDeltaToast {
 export interface HexGlowEvent {
   id: number;
   hexIds: HexId[];
+  expiresAt: number;
+}
+
+/** Another player's move on the board, highlighted briefly. */
+export interface BoardChangeEvent {
+  id: number;
+  vertices: VertexId[];
+  edges: EdgeId[];
+  hexes: HexId[];
   expiresAt: number;
 }
 
@@ -106,6 +123,8 @@ class CatanStore {
   pendingHumans = $state<string[]>([]);
   bots = $state<Array<{ name: string }>>([]);
   boardPreset = $state<BoardPreset>(loadCatanProfile().boardPreset);
+  /** Host-only: bot pacing (applied by CatanNetwork). */
+  botSpeed = $state<BotSpeed>(loadCatanProfile().botSpeed);
   lobbyStatus = $state("");
   lobbyStatusKind = $state<"info" | "error">("info");
 
@@ -127,6 +146,7 @@ class CatanStore {
   masterControlOpen = $state(false);
   cardDeltaToasts = $state<PlayerCardDeltaToast[]>([]);
   hexGlowEvents = $state<HexGlowEvent[]>([]);
+  boardChangeEvents = $state<BoardChangeEvent[]>([]);
   /** Phase from the PREVIOUS state update — used by the barbarian cinematic
    *  to detect late-joiners who missed the ROLL_DICE→RESOLVE_BARBARIANS edge. */
   prevPhase = $state<TurnPhase | null>(null);
@@ -321,6 +341,8 @@ class CatanStore {
       this.pushCardDeltaToast(delta.pid, delta.tokens);
     }
 
+    this.pushBoardChangeEvent(previous, next);
+
     const roll = next.lastRoll;
     if (previous.lastRoll?.id !== roll?.id && roll) {
       const production = roll.dice[0] + roll.dice[1];
@@ -389,8 +411,34 @@ class CatanStore {
     ];
   }
 
+  /** Highlight pieces other players just placed so their moves are visible. */
+  private pushBoardChangeEvent(previous: GameState, next: GameState) {
+    const local = this.localPid;
+    const changes = computeBoardChanges(previous, next);
+    const byOther = (owner: PlayerId | undefined) => !!owner && owner !== local;
+    const vertices = changes.vertices.filter(
+      (vid) =>
+        byOther(next.board.vertices[vid]?.playerId) ||
+        byOther(next.board.knights[vid]?.playerId),
+    );
+    const edges = changes.edges.filter((eid) =>
+      byOther(next.board.edges[eid]?.playerId),
+    );
+    const hexes = next.currentPlayerId !== local ? changes.hexes : [];
+    if (vertices.length + edges.length + hexes.length === 0) return;
+
+    const id = this.visualEventSeq++;
+    this.boardChangeEvents = [
+      ...this.boardChangeEvents,
+      { id, vertices, edges, hexes, expiresAt: Date.now() + 3000 },
+    ];
+  }
+
   private pruneVisualEvents() {
     const now = Date.now();
+    this.boardChangeEvents = this.boardChangeEvents.filter(
+      (event) => event.expiresAt > now,
+    );
     this.cardDeltaToasts = this.cardDeltaToasts.filter(
       (event) => event.expiresAt > now,
     );
@@ -440,6 +488,12 @@ class CatanStore {
   removeBot(idx: number) {
     this.bots.splice(idx, 1);
     this.broadcastCurrentLobby();
+  }
+
+  setBotSpeed(speed: BotSpeed) {
+    this.botSpeed = speed;
+    saveBotSpeed(speed);
+    this.net?.setBotSpeed(speed);
   }
 
   setBoardPreset(preset: BoardPreset) {
@@ -556,6 +610,7 @@ class CatanStore {
     this.net.updateCallbacks({
       onStateUpdate: (state) => this.applyStateUpdate(state),
     });
+    this.net.setBotSpeed(this.botSpeed);
     this.net.initHostState(initialState);
   }
 

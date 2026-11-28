@@ -1,4 +1,5 @@
 import type { BoardPreset } from "./game.js";
+import { DEFAULT_BOT_SPEED, isBotSpeed, type BotSpeed } from "./botPacing.js";
 
 export const CATAN_PROFILE_STORAGE_KEY = "catan:profile";
 export const LEGACY_PLAYER_NAME_STORAGE_KEY = "catan:last-used-player-name";
@@ -8,6 +9,8 @@ const DEFAULT_BOARD_PRESET: BoardPreset = "A";
 export interface CatanProfile {
   playerName: string | null;
   boardPreset: BoardPreset;
+  /** Host-only: how quickly bots play (see botPacing.ts). */
+  botSpeed: BotSpeed;
 }
 
 export interface CatanProfileStorage {
@@ -18,6 +21,7 @@ export interface CatanProfileStorage {
 type StoredCatanProfile = Partial<{
   playerName: unknown;
   boardPreset: unknown;
+  botSpeed: unknown;
 }>;
 
 function getBrowserStorage(): CatanProfileStorage | null {
@@ -51,7 +55,11 @@ export function loadCatanProfile(
   storage: CatanProfileStorage | null = getBrowserStorage(),
 ): CatanProfile {
   if (!storage) {
-    return { playerName: null, boardPreset: DEFAULT_BOARD_PRESET };
+    return {
+      playerName: null,
+      boardPreset: DEFAULT_BOARD_PRESET,
+      botSpeed: DEFAULT_BOT_SPEED,
+    };
   }
 
   const stored = readStoredProfile(storage);
@@ -63,7 +71,11 @@ export function loadCatanProfile(
     ? stored.boardPreset
     : DEFAULT_BOARD_PRESET;
 
-  return { playerName, boardPreset };
+  const botSpeed = isBotSpeed(stored.botSpeed)
+    ? stored.botSpeed
+    : DEFAULT_BOT_SPEED;
+
+  return { playerName, boardPreset, botSpeed };
 }
 
 export function saveCatanProfile(
@@ -89,4 +101,11 @@ export function saveBoardPreset(
   storage?: CatanProfileStorage | null,
 ): CatanProfile {
   return saveCatanProfile({ boardPreset }, storage);
+}
+
+export function saveBotSpeed(
+  botSpeed: BotSpeed,
+  storage?: CatanProfileStorage | null,
+): CatanProfile {
+  return saveCatanProfile({ botSpeed }, storage);
 }

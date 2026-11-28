@@ -6,6 +6,8 @@ import type {
   TerrainType,
   HexId,
   ProgressCard,
+  VertexId,
+  EdgeId,
 } from "./types.js";
 import { RESOURCE_KEYS } from "./types.js";
 
@@ -102,4 +104,49 @@ export function getProducingHexIds(
       return true;
     })
     .map(([hid]) => hid);
+}
+
+export interface BoardChanges {
+  /** Vertices whose building or knight was placed, upgraded or (de)activated. */
+  vertices: VertexId[];
+  /** Edges that gained (or changed owner of) a road. */
+  edges: EdgeId[];
+  /** Hexes the robber moved onto. */
+  hexes: HexId[];
+}
+
+function samePiece(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Where on the board something just happened, so the UI can briefly
+ * highlight another player's move. Removals are ignored: a piece that moved
+ * is highlighted where it landed.
+ */
+export function computeBoardChanges(
+  prev: GameState,
+  next: GameState,
+): BoardChanges {
+  const vertices = new Set<VertexId>();
+  for (const [vid, b] of Object.entries(next.board.vertices)) {
+    if (b && !samePiece(prev.board.vertices[vid], b)) vertices.add(vid);
+  }
+  for (const [vid, k] of Object.entries(next.board.knights)) {
+    if (k && !samePiece(prev.board.knights[vid], k)) vertices.add(vid);
+  }
+
+  const edges: EdgeId[] = [];
+  for (const [eid, r] of Object.entries(next.board.edges)) {
+    if (r && !samePiece(prev.board.edges[eid], r)) edges.push(eid);
+  }
+
+  const hexes: HexId[] = [];
+  for (const [hid, hex] of Object.entries(next.board.hexes)) {
+    if (hex.hasRobber && !prev.board.hexes[hid]?.hasRobber) hexes.push(hid);
+  }
+
+  return { vertices: [...vertices], edges, hexes };
 }
