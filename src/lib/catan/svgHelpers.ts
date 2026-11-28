@@ -171,3 +171,22 @@ export function metropolisOverlayLayout(p: {
     shaftTopY,
   };
 }
+
+/**
+ * A lighter tint of a player color for "just placed" pulses. Using the raw
+ * player color made a pulsing road look like a fatter road that bled into the
+ * owner's neighbouring pieces; the tint reads as a highlight around it.
+ */
+export function pulseTint(color: string, amount = 0.6): string {
+  const m = color.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return "#ffffff";
+  let hex = m[1]!;
+  if (hex.length === 3) hex = hex.split("").map((c) => c + c).join("");
+  const channel = (i: number) => {
+    const v = parseInt(hex.slice(i, i + 2), 16);
+    return Math.round(v + (255 - v) * amount)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(2)}${channel(4)}`;
+}

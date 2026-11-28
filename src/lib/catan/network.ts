@@ -969,6 +969,10 @@ export class CatanNetwork {
               ...this.lastAdminSnapshot.log,
               "[MASTER] Last master action undone",
             ],
+            logMeta: [
+              ...(this.lastAdminSnapshot.logMeta ?? []),
+              { level: "notable" },
+            ],
           };
           this.lastAdminSnapshot = null;
         } else {

@@ -97,6 +97,14 @@
     }
   });
 
+  // While the local player is picking a spot on the board, the log preview
+  // stays a pill so it can't cover the spot they're aiming for.
+  let isTargetingBoard = $derived.by(() => {
+    if (store.pendingAdminAction) return true;
+    const t = computeValidTargets(gameState, localPid, pendingAction);
+    return t.validVertices.size + t.validEdges.size + t.validHexes.size > 0;
+  });
+
   let boardPendingBanner = $derived(
     getBoardPendingUi(
       gameState,
@@ -196,7 +204,13 @@
         activeHexGlows={activeHexGlows}
         recentMoves={store.boardChangeEvents}
       />
-      <LogOverlay log={gameState.log} bind:this={logOverlay} />
+      <LogOverlay
+        log={gameState.log}
+        logMeta={gameState.logMeta}
+        {localPid}
+        targeting={isTargetingBoard}
+        bind:this={logOverlay}
+      />
     </div>
     <SidePanel
       {gameState}

@@ -462,6 +462,25 @@ export interface GameState {
   winner: PlayerId | null;
   /** Game log entries */
   log: string[];
+  /** Per-entry tags, same length as `log` (who caused it, who it affects, how much it matters). */
+  logMeta: LogMeta[];
+}
+
+/**
+ * How much a log line matters, so the mobile log preview only pops for things
+ * the board doesn't already show.
+ * - routine: builds, trades, rolls, your own actions
+ * - notable: another player's progress card, metropolis / Longest Road, master controls
+ * - alert: barbarian attacks and pillaging
+ */
+export type LogLevel = "routine" | "notable" | "alert";
+
+export interface LogMeta {
+  level: LogLevel;
+  /** Player whose action produced the line (stamped by applyAction). */
+  actor?: PlayerId;
+  /** Players the line directly affects (robbed, pillaged, offered a trade). */
+  about?: PlayerId[];
 }
 
 // ─── Actions ──────────────────────────────────────────────────────────────────

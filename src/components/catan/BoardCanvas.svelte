@@ -36,6 +36,7 @@
     getVertexPixel,
     getEdgePoints,
     metropolisOverlayLayout,
+    pulseTint,
     SETTLEMENT_BOARD_SCALE,
     CATAN_HEX_COORDS,
     hexId,
@@ -863,17 +864,29 @@
           {@const pts = getEdgePoints(eid)}
           {#if pts}
             {@const color = gameState.players[gameState.board.edges[eid]?.playerId ?? ""]?.color ?? "#fff"}
-            <line
-              class="recent-move"
-              x1={pts[0].x}
-              y1={pts[0].y}
-              x2={pts[1].x}
-              y2={pts[1].y}
-              stroke={color}
-              stroke-width={ROAD_STROKE + 8}
-              stroke-linecap="round"
-              fill="none"
-            />
+            <!-- Tinted halo, then the road redrawn on top so it keeps its own
+                 shape instead of reading as a fatter road. -->
+            <g class="recent-move">
+              <line
+                x1={pts[0].x}
+                y1={pts[0].y}
+                x2={pts[1].x}
+                y2={pts[1].y}
+                stroke={pulseTint(color)}
+                stroke-width={ROAD_STROKE + 9}
+                stroke-linecap="round"
+                fill="none"
+              />
+              <line
+                x1={pts[0].x}
+                y1={pts[0].y}
+                x2={pts[1].x}
+                y2={pts[1].y}
+                stroke={color}
+                stroke-width={ROAD_STROKE}
+                stroke-linecap="square"
+              />
+            </g>
           {/if}
         {/each}
         {#each move.vertices as vid (vid)}
@@ -886,7 +899,7 @@
               cy={p.y}
               r="22"
               fill="none"
-              stroke={gameState.players[owner ?? ""]?.color ?? "#fff"}
+              stroke={pulseTint(gameState.players[owner ?? ""]?.color ?? "#fff")}
               stroke-width="5"
             />
           {/if}
