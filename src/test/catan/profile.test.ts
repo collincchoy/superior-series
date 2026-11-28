@@ -4,6 +4,7 @@ import {
   LEGACY_PLAYER_NAME_STORAGE_KEY,
   loadCatanProfile,
   saveBoardPreset,
+  saveBotSpeed,
   savePlayerName,
   type CatanProfileStorage,
 } from "../../lib/catan/profile.js";
@@ -25,6 +26,7 @@ describe("Catan profile preferences", () => {
     expect(loadCatanProfile(new MemoryStorage())).toEqual({
       playerName: null,
       boardPreset: "A",
+      botSpeed: "normal",
     });
   });
 
@@ -48,6 +50,7 @@ describe("Catan profile preferences", () => {
     expect(loadCatanProfile(storage)).toEqual({
       playerName: null,
       boardPreset: "A",
+      botSpeed: "normal",
     });
   });
 
@@ -67,6 +70,19 @@ describe("Catan profile preferences", () => {
     expect(loadCatanProfile(storage)).toEqual({
       playerName: "Ava",
       boardPreset: "random",
+      botSpeed: "normal",
     });
+  });
+
+  it("persists the bot speed and rejects unknown speeds", () => {
+    const storage = new MemoryStorage();
+    saveBotSpeed("slow", storage);
+    expect(loadCatanProfile(storage).botSpeed).toBe("slow");
+
+    storage.setItem(
+      CATAN_PROFILE_STORAGE_KEY,
+      JSON.stringify({ botSpeed: "ludicrous" }),
+    );
+    expect(loadCatanProfile(storage).botSpeed).toBe("normal");
   });
 });

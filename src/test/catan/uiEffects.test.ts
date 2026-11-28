@@ -136,3 +136,62 @@ describe("uiEffects", () => {
     expect(glowHexes).toContain(targetHex.id);
   });
 });
+
+describe("computeBoardChanges", () => {
+  it("reports new/upgraded buildings, new roads, knight changes and robber moves", async () => {
+    const { computeBoardChanges } = await import("../../lib/catan/uiEffects.js");
+    const prev = createInitialState(makePlayers());
+    const vid = Object.keys(graph.verticesOfEdge).length
+      ? (graph.verticesOfEdge[Object.keys(graph.verticesOfEdge)[0]!]![0] as VertexId)
+      : ("" as VertexId);
+    const eid = Object.keys(graph.verticesOfEdge)[0]!;
+    const hexIds = Object.keys(prev.board.hexes);
+    const oldRobber = hexIds.find((h) => prev.board.hexes[h]!.hasRobber);
+    const newRobber = hexIds.find((h) => !prev.board.hexes[h]!.hasRobber)!;
+
+    const next: GameState = {
+      ...prev,
+      board: {
+        ...prev.board,
+        vertices: { ...prev.board.vertices, [vid]: { type: "settlement", playerId: "p2" } },
+        edges: { ...prev.board.edges, [eid]: { playerId: "p2" } },
+        knights: { ...prev.board.knights, [vid]: { playerId: "p2", strength: 1, active: false } },
+        hexes: {
+          ...prev.board.hexes,
+          ...(oldRobber ? { [oldRobber]: { ...prev.board.hexes[oldRobber]!, hasRobber: false } } : {}),
+          [newRobber]: { ...prev.board.hexes[newRobber]!, hasRobber: true },
+        },
+      },
+    };
+
+    const changes = computeBoardChanges(prev, next);
+    expect(changes.vertices).toContain(vid);
+    expect(changes.edges).toContain(eid);
+    expect(changes.hexes).toEqual([newRobber]);
+  });
+
+  it("reports nothing when the board is unchanged", async () => {
+    const { computeBoardChanges } = await import("../../lib/catan/uiEffects.js");
+    const s = createInitialState(makePlayers());
+    expect(computeBoardChanges(s, { ...s, version: s.version + 1 })).toEqual({
+      vertices: [],
+      edges: [],
+      hexes: [],
+    });
+  });
+
+  it("reports a knight activation/promotion on its vertex", async () => {
+    const { computeBoardChanges } = await import("../../lib/catan/uiEffects.js");
+    const s = createInitialState(makePlayers());
+    const vid = graph.verticesOfEdge[Object.keys(graph.verticesOfEdge)[0]!]![0] as VertexId;
+    const prev: GameState = {
+      ...s,
+      board: { ...s.board, knights: { ...s.board.knights, [vid]: { playerId: "p1", strength: 1, active: false } } },
+    };
+    const next: GameState = {
+      ...prev,
+      board: { ...prev.board, knights: { ...prev.board.knights, [vid]: { playerId: "p1", strength: 1, active: true } } },
+    };
+    expect(computeBoardChanges(prev, next).vertices).toEqual([vid]);
+  });
+});

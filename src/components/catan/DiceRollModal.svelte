@@ -32,8 +32,14 @@
   let displayD1 = $state(Math.ceil(Math.random() * 6));
   let displayD2 = $state(Math.ceil(Math.random() * 6));
 
+  // The prop getter depends on the parent's `lastRoll` object, which is a new
+  // ref on every state broadcast. A primitive $derived only notifies when the
+  // id actually changes, so rebroadcasts don't restart the shake or reset the
+  // auto-acknowledge timer (paced bots broadcast after every move).
+  const rollKey = $derived(animationKey);
+
   $effect(() => {
-    void animationKey;
+    void rollKey;
     const target1 = untrack(() => die1);
     const target2 = untrack(() => die2);
 

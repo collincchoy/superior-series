@@ -328,3 +328,77 @@ describe("CatanNetwork connection diagnostics", () => {
     expect(onError).toHaveBeenCalledWith("Not connected to host");
   });
 });
+
+describe("CatanNetwork bot pacing", () => {
+  function makeBotSetupState(): GameState {
+    const state = createInitialState([
+      { id: "p1", name: "Bot 1", color: "#e74c3c", isBot: true },
+      { id: "p2", name: "Human", color: "#3498db", isBot: false },
+    ]);
+    return { ...state, currentPlayerId: "p1" };
+  }
+
+  it("applies one bot action per tick and emits every intermediate state", () => {
+    vi.useFakeTimers();
+    try {
+      const onStateUpdate = vi.fn();
+      const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
+      (network as any).isHost = true;
+      (network as any).state = makeBotSetupState();
+      const v0 = network.currentState!.version;
+
+      (network as any).runBotTurns();
+      expect(onStateUpdate).toHaveBeenCalledTimes(1);
+      expect(network.currentState!.version).toBe(v0 + 1);
+      expect(network.currentState!.phase).toBe("SETUP_R1_ROAD");
+
+      // Nothing more happens until the pacing delay elapses.
+      vi.advanceTimersByTime(50);
+      expect(onStateUpdate).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(5000);
+      expect(onStateUpdate).toHaveBeenCalledTimes(2);
+      expect(network.currentState!.currentPlayerId).toBe("p2");
+      network.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("paces faster on the fast setting than on slow", () => {
+    vi.useFakeTimers();
+    try {
+      const timeToSecondAction = (speed: "fast" | "slow") => {
+        const onStateUpdate = vi.fn();
+        const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
+        (network as any).isHost = true;
+        network.setBotSpeed(speed);
+        (network as any).state = makeBotSetupState();
+        (network as any).runBotTurns();
+        let elapsed = 0;
+        while (onStateUpdate.mock.calls.length < 2 && elapsed < 10_000) {
+          vi.advanceTimersByTime(50);
+          elapsed += 50;
+        }
+        network.destroy();
+        return elapsed;
+      };
+      expect(timeToSecondAction("fast")).toBeLessThan(timeToSecondAction("slow"));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not throw when a bot action is rejected by the reducer", () => {
+    const onError = vi.fn();
+    const network = new CatanNetwork({ onStateUpdate: vi.fn(), onError });
+    (network as any).isHost = true;
+    // A bot "current player" in a phase it cannot act in validly.
+    (network as any).state = {
+      ...makeBotSetupState(),
+      board: null,
+    };
+    expect(() => (network as any).runBotTurns()).not.toThrow();
+    network.destroy();
+  });
+});

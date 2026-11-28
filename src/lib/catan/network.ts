@@ -15,6 +15,11 @@ import {
 } from "./types.js";
 import { applyAction } from "./game.js";
 import { chooseBotAction } from "./ai.js";
+import {
+  DEFAULT_BOT_SPEED,
+  botDelayAfterTransition,
+  type BotSpeed,
+} from "./botPacing.js";
 import { getActingPlayerIds } from "./turnActors.js";
 import { buildGraph } from "./board.js";
 import { actionRejection } from "./actionGuards.js";
@@ -375,6 +380,10 @@ export class CatanNetwork {
   private state: GameState | null = null;
   private destroyed = false;
   private botTurnTimer: ReturnType<typeof setTimeout> | null = null;
+  /** Host: earliest time the next bot action may run (see scheduleBotTurns). */
+  private botReadyAt = 0;
+  private botNoOpStreak = 0;
+  private botSpeed: BotSpeed = DEFAULT_BOT_SPEED;
   private callbacks: NetworkCallbacks;
   private pendingJoins: Array<{
     conn: DataConnection;
@@ -575,7 +584,9 @@ export class CatanNetwork {
     this.currentLobbyState = null;
     if (this.connections.size > 0) this.broadcastState();
     this.callbacks.onReady?.();
-    this.runBotTurns();
+    this.scheduleBotTurns(
+      botDelayAfterTransition(this.state, this.state, this.botSpeed),
+    );
   }
 
   broadcastLobbyState(data: LobbyData) {
@@ -919,6 +930,7 @@ export class CatanNetwork {
       }
       return false;
     }
+    const prevState = this.state;
     try {
       if (isAdminAction(action)) {
         if (action.type === "ADMIN_UNDO_LAST") {
@@ -944,7 +956,10 @@ export class CatanNetwork {
       }
       this.callbacks.onStateUpdate(this.state);
       this.broadcastState();
-      this.runBotTurns();
+      // Let the UI show this action (e.g. a human's roll) before bots react.
+      this.scheduleBotTurns(
+        botDelayAfterTransition(prevState, this.state, this.botSpeed),
+      );
       return true;
     } catch (e: unknown) {
       const msg =
@@ -980,55 +995,74 @@ export class CatanNetwork {
     return !!this.state.players[this.state.currentPlayerId]?.isBot;
   }
 
+  /**
+   * Host: apply ONE bot action, broadcast it, and schedule the next after a
+   * pacing delay (botPacing.ts) so humans see each roll and move. Safe to
+   * call after any applied action; it reschedules rather than stacking.
+   */
   private runBotTurns() {
     if (this.destroyed || !this.state) return;
-    const BATCH_SIZE = 100;
-    let guard = 0;
-    let prevVersion = -1;
-    let noOpStreak = 0;
-    const shouldBreakAfterAction = (before: number): boolean => {
-      if (!this.state) return true;
-      if (this.state.version === before) {
-        return ++noOpStreak >= 2;
-      }
-      noOpStreak = 0;
-      return this.state.version === before + 1 && prevVersion === before;
-    };
+    if (this.botTurnTimer) {
+      clearTimeout(this.botTurnTimer);
+      this.botTurnTimer = null;
+    }
+    if (this.state.phase === "GAME_OVER") return;
 
-    while (this.state.phase !== "GAME_OVER" && guard++ < BATCH_SIZE) {
-      const queuedBotPid = this.findQueuedBotPid();
-      if (queuedBotPid) {
-        const before = this.state.version;
-        const action = chooseBotAction(this.state, queuedBotPid);
-        this.state = applyAction(this.state, action);
-        if (shouldBreakAfterAction(before)) break;
-        prevVersion = before;
-        continue;
-      }
+    const pid =
+      this.findQueuedBotPid() ??
+      (!this.BOT_BREAK_PHASES.includes(this.state.phase) &&
+      this.state.players[this.state.currentPlayerId]?.isBot
+        ? this.state.currentPlayerId
+        : null);
+    if (!pid) return;
 
-      if (this.BOT_BREAK_PHASES.includes(this.state.phase)) break;
-
-      if (!this.state.players[this.state.currentPlayerId]?.isBot) break;
-
-      const before = this.state.version;
-      const action = chooseBotAction(this.state, this.state.currentPlayerId);
-      this.state = applyAction(this.state, action);
-      if (shouldBreakAfterAction(before)) break;
-      prevVersion = before;
+    const prev = this.state;
+    try {
+      const action = chooseBotAction(prev, pid);
+      this.state = applyAction(prev, action);
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e);
+      console.error("[catan] bot action failed:", msg);
+      this.botNoOpStreak = 0;
+      return;
     }
 
-    if (guard > 0) {
+    if (this.state.version === prev.version) {
+      // A bot that cannot make progress would otherwise spin forever.
+      if (++this.botNoOpStreak >= 2) {
+        this.botNoOpStreak = 0;
+        return;
+      }
+    } else {
+      this.botNoOpStreak = 0;
       this.callbacks.onStateUpdate(this.state);
       this.broadcastState();
     }
 
-    if (this.botTurnPending() && !this.destroyed) {
-      if (this.botTurnTimer) clearTimeout(this.botTurnTimer);
-      this.botTurnTimer = setTimeout(() => {
-        this.botTurnTimer = null;
-        this.runBotTurns();
-      }, 0);
-    }
+    this.scheduleBotTurns(
+      botDelayAfterTransition(prev, this.state, this.botSpeed),
+    );
+  }
+
+  /**
+   * Host: run the next bot action after `delayMs`, never sooner than a delay
+   * already promised (e.g. a dice reveal) when a human acts in between.
+   */
+  private scheduleBotTurns(delayMs: number) {
+    if (this.destroyed || !this.botTurnPending()) return;
+    const now = Date.now();
+    const at = Math.max(now + delayMs, this.botReadyAt);
+    this.botReadyAt = at;
+    if (this.botTurnTimer) clearTimeout(this.botTurnTimer);
+    this.botTurnTimer = setTimeout(() => {
+      this.botTurnTimer = null;
+      this.runBotTurns();
+    }, at - now);
+  }
+
+  /** Host: change how quickly bots play. Takes effect from the next move. */
+  setBotSpeed(speed: BotSpeed) {
+    this.botSpeed = speed;
   }
 
   private findQueuedBotPid(): PlayerId | null {
