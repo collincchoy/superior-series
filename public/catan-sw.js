@@ -14,6 +14,7 @@ const PRECACHE_URLS = [
   "/superior-series/catan-icons/icon-512.png",
   "/superior-series/catan-icons/icon-192.svg",
   "/superior-series/catan-icons/icon-512.svg",
+  "/superior-series/catan-icons/apple-touch-icon.png",
 ];
 
 // Install: precache shell
