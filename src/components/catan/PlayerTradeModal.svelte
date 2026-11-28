@@ -23,6 +23,21 @@
   let isConfirming = $derived(
     pendingOffer?.initiatorPid === localPid && !isResponding,
   );
+  let allAnswered = $derived(pendingOffer?.targetPids.length === 0);
+  // Everyone the offer went to, in seat order, with their answer so far.
+  let respondents = $derived.by(() => {
+    if (!pendingOffer) return [];
+    const { willingPids, declinedPids, targetPids } = pendingOffer;
+    return gameState.playerOrder.flatMap((pid) =>
+      willingPids.includes(pid)
+        ? [{ pid, status: "accepted" as const }]
+        : declinedPids.includes(pid)
+          ? [{ pid, status: "declined" as const }]
+          : targetPids.includes(pid)
+            ? [{ pid, status: "waiting" as const }]
+            : [],
+    );
+  });
 
   // ── Initiate mode state ────────────────────────────────────────────────────
   let selectedTargetPids = $state(new Set<PlayerId>());
@@ -207,33 +222,53 @@
         </div>
       </div>
 
-      <!-- Partners stay hidden until everyone has responded, so instant bot
-           accepts don't get picked before humans can answer. -->
-      {#if pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length > 0}
-        <div class="willing-section">
-          <div class="pane-title">Ready to trade:</div>
-          <div class="willing-list">
-            {#each pendingOffer.willingPids as pid}
-              {@const partner = gameState.players[pid]}
-              <button class="btn-confirm-trade" onclick={() => confirmOffer(pid)}>
-                <span class="player-dot" style="background:{partner?.color}"></span>
-                Trade with {partner?.name}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
+      <!-- One row per target in seat order, so rows never jump around as
+           answers arrive. Accepted rows become the partner buttons, but only
+           once everyone has answered, so instant bot accepts can't be picked
+           before humans respond. -->
+      <div class="response-list">
+        {#each respondents as { pid, status } (pid)}
+          {@const p = gameState.players[pid]}
+          {@const pickable = allAnswered && status === "accepted"}
+          <button
+            class="response-row {status}"
+            class:pickable
+            disabled={!pickable}
+            onclick={() => confirmOffer(pid)}
+          >
+            <span class="player-dot" style="background:{p?.color}"></span>
+            <span class="response-name">{p?.name}</span>
+            <span class="response-status">
+              {#if pickable}
+                Trade ›
+              {:else if status === "accepted"}
+                ✓ Accepted
+              {:else if status === "declined"}
+                ✗ Declined
+              {:else}
+                ⏳ Thinking…
+              {/if}
+            </span>
+          </button>
+        {/each}
+      </div>
 
-      {#if pendingOffer.targetPids.length > 0}
+      {#if !allAnswered}
         <p class="waiting-note">
-          ⏳ Waiting for {pendingOffer.targetPids.length} more player{pendingOffer.targetPids.length > 1 ? "s" : ""}…
+          Waiting for {pendingOffer.targetPids.length} more player{pendingOffer.targetPids.length > 1 ? "s" : ""}…
         </p>
-      {:else if pendingOffer.willingPids.length === 0}
+      {:else if pendingOffer.willingPids.length > 0}
+        <p class="waiting-note">Pick who to trade with.</p>
+      {:else}
         <p class="waiting-note">Nobody accepted the offer.</p>
       {/if}
 
       <div class="respond-btns">
-        <button class="btn-reject" onclick={cancelOffer}>✗ Cancel Offer</button>
+        <button class="btn-reject" onclick={cancelOffer}>
+          {pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length === 0
+            ? "Close"
+            : "✗ Cancel Offer"}
+        </button>
       </div>
     </div>
   </Modal>
@@ -509,37 +544,75 @@
     cursor: default;
   }
 
+  .player-dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    border: 1px solid rgba(0, 0, 0, 0.4);
+    vertical-align: middle;
+  }
+
   /* ── Confirming mode ── */
-  .willing-section {
+  .response-list {
     display: flex;
     flex-direction: column;
     gap: 0.35rem;
   }
 
-  .willing-list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-
-  .btn-confirm-trade {
+  .response-row {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    background: #2a5e1e;
-    color: #f0e8d0;
-    border: 1px solid #4a9e3e;
-    border-radius: 6px;
-    padding: 0.55rem 1rem;
+    width: 100%;
     min-height: 44px;
+    padding: 0.45rem 0.85rem;
+    border-radius: 6px;
+    border: 1px solid rgba(240, 232, 208, 0.12);
+    background: rgba(255, 255, 255, 0.03);
+    color: #f0e8d0;
     font-size: 0.9rem;
-    cursor: pointer;
-    font-weight: 600;
-    transition: background 100ms ease;
     text-align: left;
   }
 
-  .btn-confirm-trade:hover {
+  .response-row:disabled {
+    cursor: default;
+  }
+
+  .response-name {
+    flex: 1;
+  }
+
+  .response-row.accepted .response-status {
+    color: #7fd46a;
+  }
+
+  .response-row.declined {
+    opacity: 0.5;
+  }
+
+  .response-row.declined .response-status {
+    color: #e08a7a;
+  }
+
+  .response-row.waiting .response-status {
+    color: #a0b0a0;
+  }
+
+  .response-row.pickable {
+    background: #2a5e1e;
+    border-color: #4a9e3e;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 100ms ease;
+  }
+
+  .response-row.pickable .response-status {
+    color: #f0e8d0;
+  }
+
+  .response-row.pickable:hover {
     background: #3a7e28;
   }
 

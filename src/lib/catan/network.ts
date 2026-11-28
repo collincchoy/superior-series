@@ -10,7 +10,6 @@ import {
   type GameState,
   type GameAction,
   type PlayerId,
-  type TurnPhase,
   isAdminAction,
 } from "./types.js";
 import { applyAction } from "./game.js";
@@ -20,7 +19,7 @@ import {
   botDelayAfterTransition,
   type BotSpeed,
 } from "./botPacing.js";
-import { getActingPlayerIds } from "./turnActors.js";
+import { nextBotActor } from "./turnActors.js";
 import { generateRoomCode, roomCodeToPeerId } from "./roomCode.js";
 import { buildGraph } from "./board.js";
 import { actionRejection } from "./actionGuards.js";
@@ -1006,21 +1005,9 @@ export class CatanNetwork {
     }
   }
 
-  private readonly BOT_BREAK_PHASES: TurnPhase[] = [
-    "RESOLVE_PROGRESS_DRAW",
-    "DISCARD",
-    "DISCARD_PROGRESS",
-    "KNIGHT_DISPLACE_RESPONSE",
-    // Cinematic is playing on all clients; host dispatches EXECUTE_BARBARIAN_ATTACK
-    // from the overlay when done. Stop the bot loop until then.
-    "RESOLVE_BARBARIANS",
-  ];
-
   private botTurnPending(): boolean {
     if (!this.state || this.state.phase === "GAME_OVER") return false;
-    if (this.findQueuedBotPid()) return true;
-    if (this.BOT_BREAK_PHASES.includes(this.state.phase)) return false;
-    return !!this.state.players[this.state.currentPlayerId]?.isBot;
+    return nextBotActor(this.state) !== null;
   }
 
   /**
@@ -1036,12 +1023,7 @@ export class CatanNetwork {
     }
     if (this.state.phase === "GAME_OVER") return;
 
-    const pid =
-      this.findQueuedBotPid() ??
-      (!this.BOT_BREAK_PHASES.includes(this.state.phase) &&
-      this.state.players[this.state.currentPlayerId]?.isBot
-        ? this.state.currentPlayerId
-        : null);
+    const pid = nextBotActor(this.state);
     if (!pid) return;
 
     const prev = this.state;
@@ -1093,15 +1075,6 @@ export class CatanNetwork {
     this.botSpeed = speed;
   }
 
-  private findQueuedBotPid(): PlayerId | null {
-    if (!this.state) return null;
-
-    return (
-      getActingPlayerIds(this.state).find(
-        (pid) => this.state!.players[pid]?.isBot,
-      ) ?? null
-    );
-  }
 
   broadcastState() {
     if (!this.state) return;

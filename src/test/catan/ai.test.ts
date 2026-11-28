@@ -1210,6 +1210,7 @@ describe("chooseBotAction - trade response", () => {
           initiatorPid,
           targetPids: [botPid],
           willingPids: [],
+          declinedPids: [],
           offer: opts.offer ?? { brick: 2 },
           want: opts.want ?? { ore: 2 },
           autoComplete: false,
@@ -1285,6 +1286,42 @@ describe("chooseBotAction - trade response", () => {
     };
     const action = chooseBotAction(state, botPid);
     expect(action.type).toBe("TRADE_REJECT");
+  });
+});
+
+describe("chooseBotAction - bot as trade initiator", () => {
+  function initiatorState(targetPids: string[], willingPids: string[]) {
+    const base = buildActionState();
+    const [botPid, p2] = base.playerOrder as [string, string];
+    return {
+      state: {
+        ...base,
+        currentPlayerId: botPid,
+        phase: "ACTION" as const,
+        pendingTradeOffer: {
+          initiatorPid: botPid,
+          targetPids,
+          willingPids,
+          declinedPids: [],
+          offer: { brick: 1 },
+          want: { ore: 1 },
+          autoComplete: false,
+        },
+      },
+      botPid,
+      p2,
+    };
+  }
+
+  it("confirms a willing partner once everyone has responded", () => {
+    const { state, botPid, p2 } = initiatorState([], []);
+    const s = { ...state, pendingTradeOffer: { ...state.pendingTradeOffer, willingPids: [p2] } };
+    expect(chooseBotAction(s, botPid)).toEqual({ type: "TRADE_CONFIRM", from: botPid, to: p2 });
+  });
+
+  it("cancels once everyone has declined", () => {
+    const { state, botPid } = initiatorState([], []);
+    expect(chooseBotAction(state, botPid).type).toBe("TRADE_CANCEL");
   });
 });
 
