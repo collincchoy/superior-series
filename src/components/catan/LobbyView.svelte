@@ -124,6 +124,9 @@
         </div>
       {/each}
     </div>
+    {#if isHost && canAddBot}
+      <button class="btn-secondary" onclick={() => store.addBot()}>+ Add Bot</button>
+    {/if}
     {#if myColor && store.lobbyColorsSupported}
       <div class="color-picker">
         <h3 id="color-picker-label">Your color</h3>
@@ -144,9 +147,6 @@
           {/each}
         </div>
       </div>
-    {/if}
-    {#if isHost && canAddBot}
-      <button class="btn-secondary" onclick={() => store.addBot()}>+ Add Bot</button>
     {/if}
     {#if !isHost}
       {#if store.connectionStatus === "disconnected"}
