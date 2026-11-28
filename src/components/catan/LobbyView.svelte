@@ -540,6 +540,8 @@
     position: absolute;
     inset: 45% -2px;
     background: #f0e8d0;
+    /* Dark edge keeps the slash visible on light swatches (White). */
+    box-shadow: 0 0 0 1.5px #1a3a1a;
     transform: rotate(-45deg);
     border-radius: 1px;
   }

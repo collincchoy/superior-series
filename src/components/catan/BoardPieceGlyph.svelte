@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { SETTLEMENT_BOARD_SCALE } from "../../lib/catan/svgHelpers.js";
-  import { pieceStrokeFor } from "../../lib/catan/playerColors.js";
+  import { pieceStrokeFor, roadCasingFor } from "../../lib/catan/playerColors.js";
 
   let {
     piece,
@@ -69,6 +69,9 @@
   </defs>
 
   {#if piece === "road"}
+    {#if !ghost && roadCasingFor(playerColor)}
+      <line x1="11" y1="40" x2="37" y2="16" stroke={roadCasingFor(playerColor)} stroke-width="10" stroke-linecap="square" />
+    {/if}
     <line x1="11" y1="40" x2="37" y2="16" stroke={roadStroke} stroke-width="7" stroke-linecap="square" />
   {:else if piece === "settlement"}
     <!-- Match board: scale from bottom-center (24,44) so city reads larger in HUD -->

@@ -10,6 +10,7 @@ import {
   isPlayerColorId,
   pickColor,
   pieceStrokeFor,
+  roadCasingFor,
   playerTextColor,
   type PlayerColorId,
 } from "../../lib/catan/playerColors.js";
@@ -155,6 +156,13 @@ describe("readability helpers", () => {
     expect(pieceStrokeFor(colorHex("white"))).not.toBe("#fff");
     expect(pieceStrokeFor(colorHex("red"))).toBe("#fff");
     expect(pieceStrokeFor(colorHex("black"))).toBe("#fff");
+  });
+
+  it("gives dark roads a light casing so they show on the dark hex borders", () => {
+    expect(roadCasingFor(colorHex("black"))).not.toBeNull();
+    expect(roadCasingFor(colorHex("red"))).toBeNull();
+    expect(roadCasingFor(colorHex("white"))).toBeNull();
+    expect(roadCasingFor("not-a-hex")).toBeNull();
   });
 
   it("lightens dark colors used as text on the HUD panel", () => {

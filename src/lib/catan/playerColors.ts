@@ -136,6 +136,18 @@ export function pieceStrokeFor(hex: string): string {
   return rgb && luminance(rgb) > 0.6 ? "#2a2a2a" : "#fff";
 }
 
+/** Hex border stroke on the board, which roads are drawn over. */
+const HEX_BORDER = "#3a2a1a";
+
+/**
+ * Roads have no outline, so a road nearly as dark as the hex borders (Black)
+ * disappears. Returns a light casing color to draw underneath, or null.
+ */
+export function roadCasingFor(hex: string): string | null {
+  if (!parseHex(hex)) return null;
+  return contrastRatio(hex, HEX_BORDER) < 2 ? "#d8d2c2" : null;
+}
+
 /**
  * Color to use when a player's color is drawn as text on the dark HUD.
  * Dark presets (Black, Brown) are mixed toward white until readable; others

@@ -42,7 +42,7 @@
     hexId,
   } from "../../lib/catan/svgHelpers.js";
   import { EVENT_COLORS } from "../../lib/catan/constants.js";
-  import { pieceStrokeFor } from "../../lib/catan/playerColors.js";
+  import { pieceStrokeFor, roadCasingFor } from "../../lib/catan/playerColors.js";
   import { buildGraph } from "../../lib/catan/board.js";
   import { resolveRobberVictimChoice } from "../../lib/catan/robberVictims.js";
   import CatanPopover from "./CatanPopover.svelte";
@@ -693,6 +693,18 @@
           {@const pts = getEdgePoints(eid as EdgeId)}
           {#if pts}
             {@const color = gameState.players[road.playerId]?.color ?? "#999"}
+            {@const casing = roadCasingFor(color)}
+            {#if casing}
+              <line
+                x1={pts[0].x}
+                y1={pts[0].y}
+                x2={pts[1].x}
+                y2={pts[1].y}
+                stroke={casing}
+                stroke-width={ROAD_STROKE + 4}
+                stroke-linecap="square"
+              />
+            {/if}
             <line
               x1={pts[0].x}
               y1={pts[0].y}
