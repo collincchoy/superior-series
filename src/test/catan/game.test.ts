@@ -3356,6 +3356,29 @@ describe("player trading", () => {
     expect(after.log.at(-1)).toContain("deal");
   });
 
+  it("TRADE_CONFIRM rejected while other targets have not yet responded", () => {
+    // Bots respond near-instantly; the initiator must wait for every target so
+    // a fast bot accept can't be picked before slower humans answer.
+    const { state, p1, p2, p3 } = makeTradeState();
+    const offered = applyAction(state, {
+      type: "TRADE_OFFER",
+      from: p1,
+      to: [p2, p3],
+      offer: { brick: 1 },
+      want: { ore: 1 },
+    });
+    const willing = applyAction(offered, { type: "TRADE_ACCEPT", from: p1, to: p2 });
+    const early = applyAction(willing, { type: "TRADE_CONFIRM", from: p1, to: p2 });
+    expect(early.pendingTradeOffer?.willingPids).toEqual([p2]);
+    expect(early.players[p1]!.resources.brick).toBe(3);
+
+    // Once the last target responds, confirm goes through
+    const allIn = applyAction(willing, { type: "TRADE_REJECT", from: p1, to: p3 });
+    const after = applyAction(allIn, { type: "TRADE_CONFIRM", from: p1, to: p2 });
+    expect(after.pendingTradeOffer).toBeNull();
+    expect(after.players[p1]!.resources.brick).toBe(2);
+  });
+
   it("TRADE_CONFIRM rejected when to not in willingPids", () => {
     const { state, p1, p2, p3 } = makeTradeState();
     const offered = applyAction(state, {

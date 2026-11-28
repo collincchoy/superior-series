@@ -207,7 +207,9 @@
         </div>
       </div>
 
-      {#if pendingOffer.willingPids.length > 0}
+      <!-- Partners stay hidden until everyone has responded, so instant bot
+           accepts don't get picked before humans can answer. -->
+      {#if pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length > 0}
         <div class="willing-section">
           <div class="pane-title">Ready to trade:</div>
           <div class="willing-list">

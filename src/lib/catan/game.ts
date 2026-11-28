@@ -1789,6 +1789,9 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       const pending = s.pendingTradeOffer;
       if (!pending || pending.initiatorPid !== from || !pending.willingPids.includes(to))
         return s;
+      // Wait for every target to respond so near-instant bot accepts can't be
+      // picked before slower human players have answered.
+      if (pending.targetPids.length > 0) return s;
       const initiator = s.players[from]!;
       const responder = s.players[to]!;
       // Defensive check: resources can't change mid-turn, but guard anyway
