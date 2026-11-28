@@ -1202,7 +1202,9 @@
     gap: 4px;
   }
   .improve-tracks-compact .track-label {
-    width: 56px;
+    /* Grow a few px instead of wrapping when device font metrics run wide */
+    width: auto;
+    min-width: 56px;
     font-size: 10px;
   }
   .improve-tracks-compact .track-bar {
@@ -1253,6 +1255,7 @@
     font-weight: 600;
     flex-shrink: 0;
     width: 74px;
+    white-space: nowrap;
   }
   .track-bar {
     display: flex;
