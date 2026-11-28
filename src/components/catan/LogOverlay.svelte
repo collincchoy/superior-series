@@ -1,6 +1,11 @@
 <script lang="ts">
-  import { tick } from "svelte";
-  import type { EventDieFace, ProgressCardName } from "../../lib/catan/types.js";
+  import { tick, untrack } from "svelte";
+  import type { LogMeta, PlayerId, ProgressCardName } from "../../lib/catan/types.js";
+  import {
+    previewLineIndices,
+    shouldPopPreview,
+    unreadLevel,
+  } from "../../lib/catan/logPreview.js";
   import { parseLogLineSegments } from "../../lib/catan/logParsing.js";
   import {
     TRACK_BADGE_COLOR,
@@ -15,50 +20,96 @@
   import Die from "./Die.svelte";
   import DeltaChip from "./DeltaChip.svelte";
 
-  let { log }: { log: string[] } = $props();
+  let {
+    log,
+    logMeta = [],
+    localPid,
+    targeting = false,
+  }: {
+    log: string[];
+    logMeta?: LogMeta[];
+    localPid: PlayerId;
+    /** Local player is picking a spot on the board: don't pop over it. */
+    targeting?: boolean;
+  } = $props();
+
+  const PREVIEW_MS = 5000;
 
   let isExpanded = $state(false);
-  let isPill = $state(false);
+  let isPreviewOpen = $state(false);
+  /** Log length the player has already been shown (lines before it aren't "unread"). */
+  let seenIndex = $state(untrack(() => log.length));
+  /** Where the open preview's unseen lines started, so it keeps showing them. */
+  let previewFrom = $state(0);
   let scrollEl = $state<HTMLDivElement | undefined>(undefined);
-  let pillTimer: ReturnType<typeof setTimeout> | undefined;
+  let previewTimer: ReturnType<typeof setTimeout> | undefined;
 
   function openCardInfo(name: ProgressCardName) {
     store.openInfoModal({ kind: "card-info", card: getProgressCardByName(name) });
   }
 
-  function startPillTimer() {
-    clearTimeout(pillTimer);
-    pillTimer = setTimeout(() => { isPill = true; }, 5000);
+  function closePreview() {
+    clearTimeout(previewTimer);
+    isPreviewOpen = false;
   }
 
-  let recentLines = $derived(log.slice(-3));
+  function openPreview(from: number) {
+    previewFrom = from;
+    seenIndex = log.length;
+    isPreviewOpen = true;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(closePreview, PREVIEW_MS);
+  }
+
+  let previewLines = $derived(
+    previewLineIndices(logMeta, log.length, previewFrom, localPid).map((i) => log[i] ?? ""),
+  );
+  let unreadCount = $derived(Math.max(0, log.length - seenIndex));
+  let unread = $derived(unreadLevel(logMeta.slice(seenIndex, log.length), localPid));
   let allLines = $derived([...log]);
 
   $effect(() => {
-    // Pop open preview on new events and restart collapse timer
-    void log.length;
-    if (!isExpanded) {
-      isPill = false;
-      startPillTimer();
-    }
-    return () => clearTimeout(pillTimer);
+    const len = log.length;
+    const isTargeting = targeting;
+    untrack(() => {
+      if (seenIndex > len) seenIndex = len; // log replaced (undo / resync)
+      if (isExpanded) {
+        seenIndex = len;
+        return;
+      }
+      if (isTargeting) {
+        if (isPreviewOpen) closePreview();
+        return;
+      }
+      const unseen = logMeta.slice(seenIndex, len);
+      if (shouldPopPreview(unseen, localPid, false)) {
+        // Keep earlier lines of an open preview; only restart its timer.
+        openPreview(isPreviewOpen ? previewFrom : seenIndex);
+      } else if (isPreviewOpen) {
+        seenIndex = len; // routine lines while open don't extend it
+      }
+    });
   });
 
+  $effect(() => () => clearTimeout(previewTimer));
+
   export function collapsePreview() {
-    if (!isExpanded) {
-      isPill = true;
-      clearTimeout(pillTimer);
-    }
+    if (!isExpanded) closePreview();
   }
 
   function handleOverlayClick() {
-    if (isPill) {
-      isPill = false;
-      startPillTimer();
+    if (!isPreviewOpen) {
+      openPreview(seenIndex);
     } else {
-      clearTimeout(pillTimer);
+      closePreview();
+      seenIndex = log.length;
       isExpanded = true;
     }
+  }
+
+  function closeDrawer() {
+    isExpanded = false;
+    seenIndex = log.length;
   }
 
   $effect(() => {
@@ -72,16 +123,25 @@
 {#if !isExpanded}
   <button
     class="log-overlay"
+    class:unread-notable={!isPreviewOpen && unread === "notable"}
+    class:unread-alert={!isPreviewOpen && unread === "alert"}
     onclick={handleOverlayClick}
-    aria-label="Show event log"
+    aria-label={isPreviewOpen
+      ? "Open event log"
+      : unreadCount > 0
+        ? `Show recent events (${unreadCount} new)`
+        : "Show recent events"}
     type="button"
   >
     <div class="overlay-header">
       <span class="recent-label">Recent</span>
+      {#if !isPreviewOpen && unreadCount > 0}
+        <span class="unread-count">{unreadCount > 99 ? "99+" : unreadCount}</span>
+      {/if}
       <span class="expand-arrow">▲</span>
     </div>
-    {#if !isPill}
-    {#each recentLines as line}
+    {#if isPreviewOpen}
+    {#each previewLines as line}
       <div class="overlay-row">
         {#each parseLogLineSegments(line) as segment}
           {#if segment.type === "text"}
@@ -106,7 +166,7 @@
   <div class="log-drawer" role="dialog" aria-label="Event log">
     <div class="drawer-header">
       <span class="drawer-title">Event Log</span>
-      <button class="close-btn" onclick={() => { isExpanded = false; isPill = true; }} type="button" aria-label="Close event log">&times;</button>
+      <button class="close-btn" onclick={closeDrawer} type="button" aria-label="Close event log">&times;</button>
     </div>
     <div class="drawer-content" bind:this={scrollEl}>
       {#each allLines as line}
@@ -185,6 +245,48 @@
     color: rgba(255, 255, 255, 0.4);
     letter-spacing: 0.1em;
     text-transform: uppercase;
+  }
+
+  .unread-count {
+    margin-left: 6px;
+    margin-right: auto;
+    min-width: 14px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    color: rgba(255, 255, 255, 0.8);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 13px;
+    text-align: center;
+  }
+
+  .log-overlay.unread-notable {
+    border-color: rgba(243, 196, 84, 0.7);
+  }
+
+  .log-overlay.unread-notable .unread-count {
+    background: #f3c454;
+    color: #2a1f05;
+  }
+
+  .log-overlay.unread-alert {
+    border-color: rgba(231, 90, 76, 0.9);
+    animation: unread-alert-pulse 1.4s ease-in-out 3;
+  }
+
+  .log-overlay.unread-alert .unread-count {
+    background: #e75a4c;
+    color: #fff;
+  }
+
+  @keyframes unread-alert-pulse {
+    0%, 100% { box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4); }
+    50% { box-shadow: 0 0 0 3px rgba(231, 90, 76, 0.45), 0 4px 20px rgba(0, 0, 0, 0.4); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .log-overlay.unread-alert { animation: none; }
   }
 
   .expand-arrow {

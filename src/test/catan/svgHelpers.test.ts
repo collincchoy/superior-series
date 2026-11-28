@@ -4,6 +4,7 @@ import {
   getVertexPixel,
   getEdgePoints,
   metropolisOverlayLayout,
+  pulseTint,
   HEX_SIZE,
   CATAN_HEX_COORDS,
   hexId,
@@ -140,5 +141,20 @@ describe("metropolisOverlayLayout", () => {
     const L = metropolisOverlayLayout(p);
     expect(L.crossbar.x).toBe(L.leftShaft.x);
     expect(L.crossbar.x + L.crossbar.width).toBe(L.rightShaft.x + L.rightShaft.width);
+  });
+});
+
+describe("pulseTint", () => {
+  it("mixes a player color toward white so it stands apart from the piece", () => {
+    expect(pulseTint("#000000", 0.5)).toBe("#808080");
+    expect(pulseTint("#3498db", 0)).toBe("#3498db");
+    expect(pulseTint("#3498db", 1)).toBe("#ffffff");
+  });
+  it("accepts 3-digit hex and falls back to white for anything else", () => {
+    expect(pulseTint("#f00", 0.5)).toBe("#ff8080");
+    expect(pulseTint("red", 0.5)).toBe("#ffffff");
+  });
+  it("defaults to a strong tint", () => {
+    expect(pulseTint("#e74c3c")).not.toBe("#e74c3c");
   });
 });

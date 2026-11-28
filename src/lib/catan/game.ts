@@ -1,6 +1,7 @@
 import type {
   GameState,
   GameAction,
+  LogMeta,
   Player,
   PlayerId,
   BoardState,
@@ -289,8 +290,45 @@ function subtractResources(r: Resources, delta: Partial<Resources>): Resources {
   return result;
 }
 
-function log(state: GameState, msg: string): GameState {
-  return { ...state, log: [...state.log, msg] };
+function log(
+  state: GameState,
+  msg: string,
+  meta: Partial<LogMeta> = {},
+): GameState {
+  return {
+    ...state,
+    log: [...state.log, msg],
+    logMeta: [
+      ...alignLogMeta(state.log, state.logMeta),
+      { level: msg.startsWith("[MASTER]") ? "notable" : "routine", ...meta },
+    ],
+  };
+}
+
+/** Pad (or trim) logMeta to match log, for lines written without `log()`. */
+function alignLogMeta(lines: string[], meta: LogMeta[] | undefined): LogMeta[] {
+  const m = meta ?? [];
+  if (m.length === lines.length) return m;
+  if (m.length > lines.length) return m.slice(0, lines.length);
+  return [...m, ...Array.from({ length: lines.length - m.length }, () => ({ level: "routine" as const }))];
+}
+
+/**
+ * Keep logMeta aligned with log and stamp the acting player on new lines.
+ * Master-control lines have no actor: they come from the host, not a seat.
+ */
+function stampLogMeta(prev: GameState, next: GameState, action: GameAction): GameState {
+  const meta = alignLogMeta(next.log, next.logMeta);
+  const actor =
+    !action.type.startsWith("ADMIN_") && "pid" in action ? (action.pid as PlayerId) : undefined;
+  const start = Math.min(prev.log.length, next.log.length);
+  let changed = meta !== next.logMeta;
+  const stamped = meta.map((m, i) => {
+    if (i < start || m.actor !== undefined || actor === undefined) return m;
+    changed = true;
+    return { ...m, actor };
+  });
+  return changed ? { ...next, logMeta: stamped } : next;
 }
 
 function progressCardTag(cardName: string): string {
@@ -459,6 +497,7 @@ export function createInitialState(
     },
     winner: null,
     log: [],
+    logMeta: [],
   };
 }
 
@@ -644,6 +683,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           s = log(
             s,
             `Barbarians approach the island! Strength ${pendingBarbarian.barbarianStrength} vs Defense ${pendingBarbarian.totalDefense}`,
+            { level: "alert" },
           );
           return {
             ...s,
@@ -791,6 +831,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
         stealFrom
           ? `${s.players[pid]?.name} moved the robber and stole a card from ${s.players[stealFrom]?.name}.`
           : `${s.players[pid]?.name} moved the robber.`,
+        stealFrom ? { about: [stealFrom] } : {},
       );
 
       s = { ...s, phase: "ACTION" };
@@ -2102,6 +2143,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           ...s.log,
           `[MASTER] Game ended${action.reason ? ` (${action.reason})` : ""}`,
         ],
+        logMeta: [...alignLogMeta(s.log, s.logMeta), { level: "notable" }],
       };
     }
 
@@ -2141,7 +2183,8 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
 }
 
 export function applyAction(state: GameState, action: GameAction): GameState {
-  return checkWin(applyActionReducer(state, action));
+  const next = checkWin(applyActionReducer(state, action));
+  return next === state ? state : stampLogMeta(state, next, action);
 }
 
 // ─── Resource Distribution ────────────────────────────────────────────────────
@@ -2383,6 +2426,7 @@ export function commitBarbarianAttack(
   s = log(
     s,
     `Barbarians attack! Strength: ${pending.barbarianStrength}, Defense: ${pending.totalDefense}`,
+    { level: "alert" },
   );
 
   if (pending.outcome === "defenders_win") {
@@ -2401,16 +2445,20 @@ export function commitBarbarianAttack(
       s = log(
         s,
         `${s.players[winnerId]?.name} got 1 VP token for defending Catan!`,
+        { level: "notable", about: [winnerId] },
       );
     }
   } else if (pending.outcome === "tie_draw") {
-    s = log(s, "Top defenders tied and must each choose a progress track.");
+    s = log(s, "Top defenders tied and must each choose a progress track.", {
+      level: "notable",
+    });
   } else {
     // barbarians_win: pillage each city in the pre-computed list
     if (pending.citiesPillaged.length === 0) {
       s = log(
         s,
         "Barbarians won, but no cities were pillaged because all cities were protected by metropolises.",
+        { level: "alert" },
       );
     }
 
@@ -2442,7 +2490,10 @@ export function commitBarbarianAttack(
           },
         },
       };
-      s = log(s, `${s.players[pid]?.name}'s city was pillaged!`);
+      s = log(s, `${s.players[pid]?.name}'s city was pillaged!`, {
+        level: "alert",
+        about: [pid],
+      });
     }
   }
 
@@ -2521,7 +2572,11 @@ function checkMetropolis(
     }
 
     s = { ...s, board: { ...s.board, vertices: newVertices } };
-    s = log(s, `${s.players[pid]?.name} claimed the ${track} metropolis!`);
+    s = log(s, `${s.players[pid]?.name} claimed the ${track} metropolis!`, {
+      level: "notable",
+      actor: pid,
+      ...(currentOwner ? { about: [currentOwner] } : {}),
+    });
   }
 
   return s;
@@ -2552,8 +2607,13 @@ function updateLongestRoad(state: GameState): GameState {
 
   if (bestOwner) {
     // A challenger strictly exceeded the current owner — transfer the award
+    const previousOwner = s.longestRoadOwner;
     s = { ...s, longestRoadOwner: bestOwner, longestRoadLength: bestLen };
-    s = log(s, `${s.players[bestOwner]?.name} took the Longest Road!`);
+    s = log(s, `${s.players[bestOwner]?.name} took the Longest Road!`, {
+      level: "notable",
+      actor: bestOwner,
+      ...(previousOwner ? { about: [previousOwner] } : {}),
+    });
   } else if (s.longestRoadOwner) {
     // No challenger — check if the current owner still has at least 5 roads
     if (ownerLen >= 5) {
@@ -2699,7 +2759,10 @@ function applyProgressCard(
     ...s,
     players: { ...s.players, [pid]: { ...player, progressCards: newCards } },
   };
-  s = log(s, `${player.name} played ${progressCardTag(cardName)}.`);
+  s = log(s, `${player.name} played ${progressCardTag(cardName)}.`, {
+    level: "notable",
+    actor: pid,
+  });
 
   // Update player reference to the card-removed version for use in switch cases
   const playerAfterCardRemoval = s.players[pid]!;
