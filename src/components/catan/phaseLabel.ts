@@ -44,8 +44,8 @@ export function phaseLabel(state: GameState, localPid: PlayerId): string {
       ? "Relocate your displaced knight! ⚔️"
       : "Waiting for knight relocation… ⏳",
     SCIENCE_SELECT_RESOURCE: isMe
-      ? `${prefix} — Claim a free resource! 🎁`
-      : `${prefix} — Claiming a free resource…`,
+      ? "No harvest — claim a free resource! 🎁"
+      : "Waiting for free resource picks… ⏳",
     GAME_OVER: state.winner
       ? `👑 ${state.players[state.winner]?.name ?? "Unknown"} wins! All hail! 🎉`
       : "Game over!",

@@ -2965,7 +2965,7 @@ describe("Science level 3 — no-production bonus", () => {
       result: [d1, d2, "politics" as const],
     });
     expect(after.phase).toBe("SCIENCE_SELECT_RESOURCE");
-    expect(after.pendingScienceBonus?.pid).toBe(pid);
+    expect(after.pendingScienceBonus?.remaining).toEqual([pid]);
   });
 
   it("rolling 7 never triggers the science L3 bonus", () => {
@@ -3052,7 +3052,7 @@ describe("Science level 3 — no-production bonus", () => {
     state = {
       ...state,
       phase: "SCIENCE_SELECT_RESOURCE" as const,
-      pendingScienceBonus: { pid },
+      pendingScienceBonus: { remaining: [pid] },
     };
     const before = state.players[pid]!.resources.ore;
     const after = applyAction(state, {
@@ -3071,7 +3071,7 @@ describe("Science level 3 — no-production bonus", () => {
     state = {
       ...state,
       phase: "SCIENCE_SELECT_RESOURCE" as const,
-      pendingScienceBonus: { pid },
+      pendingScienceBonus: { remaining: [pid] },
       pendingProgressDraw: { remaining: [pid], track: "trade" },
     };
     const after = applyAction(state, {
@@ -3081,6 +3081,102 @@ describe("Science level 3 — no-production bonus", () => {
     });
     expect(after.phase).toBe("RESOLVE_PROGRESS_DRAW");
     expect(after.pendingScienceBonus).toBeNull();
+  });
+
+  /** Strip a player's buildings so no roll can produce for them. */
+  function withoutBuildings(state: GameState, pids: PlayerId[]): GameState {
+    const vertices = { ...state.board.vertices };
+    for (const [vid, b] of Object.entries(vertices)) {
+      if (b && pids.includes(b.playerId)) vertices[vid as VertexId] = null;
+    }
+    return { ...state, board: { ...state.board, vertices } };
+  }
+
+  function withScience(
+    state: GameState,
+    pids: PlayerId[],
+    level: number,
+  ): GameState {
+    const players = { ...state.players };
+    for (const id of pids) {
+      players[id] = {
+        ...players[id]!,
+        improvements: { ...players[id]!.improvements, science: level },
+      };
+    }
+    return { ...state, players };
+  }
+
+  it("offers the bonus to a non-rolling player who got nothing", () => {
+    let state = buildActionState();
+    const roller = state.currentPlayerId;
+    const other = state.playerOrder.find((p) => p !== roller)!;
+    state = withoutBuildings(withScience(state, [other], 3), [other]);
+    state = { ...state, phase: "ROLL_DICE" };
+    const after = applyAction(state, {
+      type: "ROLL_DICE",
+      pid: roller,
+      result: [3, 3, "politics" as const],
+    });
+    expect(after.phase).toBe("SCIENCE_SELECT_RESOURCE");
+    expect(after.pendingScienceBonus?.remaining).toEqual([other]);
+  });
+
+  it("queues every eligible player in turn order starting with the roller", () => {
+    let state = buildActionState();
+    const order = state.playerOrder;
+    const roller = order[1]!;
+    state = withoutBuildings(withScience(state, order, 3), order);
+    state = { ...state, phase: "ROLL_DICE", currentPlayerId: roller };
+    const after = applyAction(state, {
+      type: "ROLL_DICE",
+      pid: roller,
+      result: [3, 3, "politics" as const],
+    });
+    expect(after.pendingScienceBonus?.remaining).toEqual([
+      order[1],
+      order[2],
+      order[0],
+    ]);
+  });
+
+  it("waits for every queued player before moving on", () => {
+    let state = buildActionState();
+    const [a, b] = state.playerOrder as [PlayerId, PlayerId];
+    state = {
+      ...state,
+      phase: "SCIENCE_SELECT_RESOURCE" as const,
+      pendingScienceBonus: { remaining: [a, b] },
+    };
+    // Out of order is fine: each choice is independent.
+    const afterB = applyAction(state, {
+      type: "SELECT_SCIENCE_RESOURCE",
+      pid: b,
+      resource: "wool",
+    });
+    expect(afterB.phase).toBe("SCIENCE_SELECT_RESOURCE");
+    expect(afterB.pendingScienceBonus?.remaining).toEqual([a]);
+    expect(afterB.players[b]!.resources.wool).toBe(
+      state.players[b]!.resources.wool + 1,
+    );
+
+    // A second pick by the same player is ignored.
+    const again = applyAction(afterB, {
+      type: "SELECT_SCIENCE_RESOURCE",
+      pid: b,
+      resource: "wool",
+    });
+    expect(again.players[b]!.resources.wool).toBe(
+      afterB.players[b]!.resources.wool,
+    );
+
+    const afterA = applyAction(afterB, {
+      type: "SELECT_SCIENCE_RESOURCE",
+      pid: a,
+      resource: "ore",
+    });
+    expect(afterA.phase).toBe("ACTION");
+    expect(afterA.pendingScienceBonus).toBeNull();
   });
 
   it("SELECT_SCIENCE_RESOURCE is ignored when phase is not SCIENCE_SELECT_RESOURCE", () => {

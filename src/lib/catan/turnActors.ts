@@ -24,7 +24,7 @@ export function getActingPlayerIds(state: GameState): PlayerId[] {
     }
 
     case "SCIENCE_SELECT_RESOURCE":
-      return state.pendingScienceBonus ? [state.pendingScienceBonus.pid] : [];
+      return [...(state.pendingScienceBonus?.remaining ?? [])];
 
     case "RESOLVE_BARBARIANS":
       // Host-driven: the cinematic plays on every client, then the host alone

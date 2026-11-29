@@ -503,7 +503,7 @@
         Return Knight to Supply
       </button>
     {/if}
-  {:else if phase === "SCIENCE_SELECT_RESOURCE" && gameState.pendingScienceBonus?.pid === pid}
+  {:else if phase === "SCIENCE_SELECT_RESOURCE" && gameState.pendingScienceBonus?.remaining.includes(pid)}
     <div class="science-bonus">
       <p class="action-instruction">🔬 Science level 3: take 1 free resource</p>
       <div class="science-picks">

@@ -233,22 +233,28 @@ function applyProductionAfterRoll(
     return { ...s, phase: "ACTION" };
   }
 
-  const beforeTotal = Object.values(s.players[rollerPid]!.resources).reduce(
-    (a, b) => a + b,
-    0,
-  );
-  let next = distributeResources(s, production, graph);
-  const afterTotal = Object.values(next.players[rollerPid]!.resources).reduce(
-    (a, b) => a + b,
-    0,
-  );
-  const playerGained = afterTotal > beforeTotal;
+  const handTotal = (st: GameState, pid: PlayerId) =>
+    Object.values(st.players[pid]!.resources).reduce((a, b) => a + b, 0);
+  const next = distributeResources(s, production, graph);
 
-  if (!playerGained && next.players[rollerPid]!.improvements.science >= 3) {
+  // Aqueduct (science 3) applies to every player who got nothing, not just
+  // the roller. Queue them in turn order starting with the roller.
+  const start = Math.max(0, s.playerOrder.indexOf(rollerPid));
+  const fromRoller = [
+    ...s.playerOrder.slice(start),
+    ...s.playerOrder.slice(0, start),
+  ];
+  const bonusPids = fromRoller.filter(
+    (pid) =>
+      next.players[pid] &&
+      next.players[pid]!.improvements.science >= 3 &&
+      handTotal(next, pid) <= handTotal(s, pid),
+  );
+  if (bonusPids.length > 0) {
     return {
       ...next,
       phase: "SCIENCE_SELECT_RESOURCE",
-      pendingScienceBonus: { pid: rollerPid },
+      pendingScienceBonus: { remaining: bonusPids },
     };
   }
   if (
@@ -1660,7 +1666,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     case "SELECT_SCIENCE_RESOURCE": {
       const { pid, resource } = action;
       if (s.phase !== "SCIENCE_SELECT_RESOURCE") return s;
-      if (s.pendingScienceBonus?.pid !== pid) return s;
+      if (!s.pendingScienceBonus?.remaining.includes(pid)) return s;
       // Only basic resources (not commodities)
       const basicResources = new Set<keyof Resources>([
         "brick",
@@ -1681,12 +1687,18 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
             }),
           },
         },
-        pendingScienceBonus: null,
       };
       s = log(
         s,
         `${s.players[pid]?.name} took 1 ${resource} (Science level 3 ability).`,
       );
+      const stillWaiting = s.pendingScienceBonus!.remaining.filter(
+        (p) => p !== pid,
+      );
+      if (stillWaiting.length > 0) {
+        return { ...s, pendingScienceBonus: { remaining: stillWaiting } };
+      }
+      s = { ...s, pendingScienceBonus: null };
       // Transition: progress draw first if pending, else action
       if (s.pendingProgressDraw && s.pendingProgressDraw.remaining.length > 0) {
         s = { ...s, phase: "RESOLVE_PROGRESS_DRAW" };

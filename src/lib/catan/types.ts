@@ -270,7 +270,7 @@ export type TurnPhase =
   | "ROBBER_MOVE" // current player places robber
   | "ACTION" // trade / build / knight actions
   | "KNIGHT_DISPLACE_RESPONSE" // displaced player must move their knight
-  | "SCIENCE_SELECT_RESOURCE" // active player claims 1 free resource (science L3)
+  | "SCIENCE_SELECT_RESOURCE" // players with no production claim 1 free resource (science L3)
   | "GAME_OVER";
 
 export interface PendingDisplace {
@@ -346,8 +346,11 @@ export interface PendingVpCardAnnouncement {
 }
 
 export interface PendingScienceBonus {
-  /** The player who must select their free resource */
-  pid: PlayerId;
+  /**
+   * Players with science ≥ 3 who got nothing from this roll and still owe a
+   * free-resource pick, in turn order from the roller. Any order may resolve.
+   */
+  remaining: PlayerId[];
 }
 
 export interface PendingTradeOffer {
@@ -454,7 +457,7 @@ export interface GameState {
   pendingBarbarian: PendingBarbarian | null;
   /** Populated while phase === "RESOLVE_BARBARIAN_TIE_DRAW" */
   pendingBarbarianTieDraw: PendingBarbarianTieDraw | null;
-  /** Science level 3: active player must choose a free resource (non-7 zero-production roll) */
+  /** Science level 3: players who got nothing on a non-7 roll choose a free resource */
   pendingScienceBonus: PendingScienceBonus | null;
   /** Active player-to-player trade offer waiting for the target to accept or reject */
   pendingTradeOffer: PendingTradeOffer | null;

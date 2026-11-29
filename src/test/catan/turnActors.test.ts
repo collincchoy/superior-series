@@ -135,6 +135,20 @@ describe("nextBotActor", () => {
     expect(nextBotActor(state)).toBe("p2");
   });
 
+  it("waits for a human's science bonus pick even when bots are queued with them", () => {
+    const initial = createInitialState(makePlayers(3, [1, 3]));
+    const state = {
+      ...initial,
+      phase: "SCIENCE_SELECT_RESOURCE" as const,
+      currentPlayerId: "p1",
+      pendingScienceBonus: { remaining: ["p2", "p3"] },
+    };
+    expect(getActingPlayerIds(state)).toEqual(["p2", "p3"]);
+    expect(nextBotActor(state)).toBe("p3");
+    const humanOnly = { ...state, pendingScienceBonus: { remaining: ["p2"] } };
+    expect(nextBotActor(humanOnly)).toBeNull();
+  });
+
   it("runs the current bot player on its normal turn", () => {
     const initial = createInitialState(makePlayers(3, [1]));
     const state = { ...initial, phase: "ACTION" as const, currentPlayerId: "p1" };
