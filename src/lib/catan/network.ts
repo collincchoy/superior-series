@@ -23,19 +23,27 @@ import { nextBotActor } from "./turnActors.js";
 import { generateRoomCode, roomCodeToPeerId } from "./roomCode.js";
 import { buildGraph } from "./board.js";
 import { actionRejection } from "./actionGuards.js";
+import { colorLabel, isPlayerColorId, type PlayerColorId } from "./playerColors.js";
 
 export type LobbyData = {
   hostName: string;
   pendingNames: string[];
-  bots: Array<{ name: string }>;
+  bots: Array<{ name: string; color?: PlayerColorId }>;
+  // Optional so a lobby from an older host build still parses.
+  hostColor?: PlayerColorId;
+  /** Parallel to pendingNames. */
+  pendingColors?: PlayerColorId[];
 };
 
 export type NetMessage =
   // pid: saved seat (reconnect). clientId: stable per-tab id, so the host can
   // recognise the same tab coming back without guessing from names.
-  | { type: "join"; name: string; pid?: PlayerId; clientId?: string }
+  // color: the joiner's saved color, requested for their lobby seat.
+  | { type: "join"; name: string; pid?: PlayerId; clientId?: string; color?: PlayerColorId }
   | { type: "welcome"; pid: PlayerId; state: GameState }
-  | { type: "lobby"; hostName: string; pendingNames: string[]; bots: Array<{ name: string }> }
+  | ({ type: "lobby" } & LobbyData)
+  /** Client → host, lobby only: switch my seat to this color. */
+  | { type: "set-color"; color: PlayerColorId }
   // baseVersion: the state version the client chose the action from, so the
   // host can drop repeats sent before the client saw the first one land.
   | { type: "action"; action: GameAction; baseVersion?: number }
@@ -352,7 +360,14 @@ export interface NetworkCallbacks {
   onError(msg: string): void;
   onLobbyUpdate?(data: LobbyData): void;
   onPlayerJoined?(name: string, pid: PlayerId): void;
-  onPendingJoin?(name: string): void;
+  onPendingJoin?(name: string, requestedColor?: PlayerColorId): void;
+  /**
+   * Host, lobby only: a waiting player asked for `color`. Return false if
+   * another seat holds it; the requester is told and keeps their color.
+   */
+  onColorRequest?(name: string, color: PlayerColorId): boolean;
+  /** Host, lobby only: is `name` already used by the host or a bot? */
+  isLobbyNameTaken?(name: string): boolean;
   onConnectionStatusChange?(
     status:
       | "idle"
@@ -393,6 +408,8 @@ export class CatanNetwork {
     name: string;
     clientId?: string;
   }> = [];
+  /** Client: color to request when (re)joining a lobby. */
+  private lobbyColor: PlayerColorId | undefined;
   /** Host: clientId of the tab bound to each seat. */
   private seatClientId: Map<PlayerId, string> = new Map();
   private preGameConns: DataConnection[] = [];
@@ -682,6 +699,29 @@ export class CatanNetwork {
               conn.send({ type: "lobby", ...this.currentLobbyState } satisfies NetMessage);
             } catch { /* ignore */ }
           }
+          // The client asks for its current color, or one picked while it
+          // was disconnected. A refusal needs no toast: the lobby broadcast
+          // already shows the seat's real color.
+          if (isPlayerColorId(msg.color)) {
+            this.callbacks.onColorRequest?.(prior.name, msg.color);
+          }
+          return;
+        }
+        // Lobby seats are matched by name (colors, and seating at game
+        // start), so two waiting players can't share one.
+        const sameNamed = this.pendingJoins.find((j) => sameName(j.name, msg.name));
+        if (sameNamed || this.callbacks.isLobbyNameTaken?.(msg.name)) {
+          try {
+            conn.send({
+              type: "error",
+              msg: `"${msg.name.trim()}" is already in this lobby — pick another name`,
+              // Without tab ids this may be the same player whose old
+              // connection hasn't gone quiet yet: retry until it does.
+              ...(sameNamed && !sameNamed.clientId && !msg.clientId
+                ? { retryable: true }
+                : {}),
+            } satisfies NetMessage);
+          } catch { /* ignore */ }
           return;
         }
         this.pendingJoins.push({ conn, name: msg.name, clientId: msg.clientId });
@@ -691,7 +731,10 @@ export class CatanNetwork {
             conn.send({ type: "lobby", ...this.currentLobbyState } satisfies NetMessage);
           } catch { /* ignore */ }
         }
-        this.callbacks.onPendingJoin?.(msg.name);
+        this.callbacks.onPendingJoin?.(
+          msg.name,
+          isPlayerColorId(msg.color) ? msg.color : undefined,
+        );
         return;
       }
 
@@ -732,6 +775,19 @@ export class CatanNetwork {
         `${msg.name} connected`,
       );
       this.broadcastState();
+    } else if (msg.type === "set-color") {
+      // Colors lock once the game starts.
+      if (this.state) return;
+      const join = this.pendingJoins.find((j) => j.conn === conn);
+      if (!join || !isPlayerColorId(msg.color)) return;
+      if (this.callbacks.onColorRequest?.(join.name, msg.color) === false) {
+        try {
+          conn.send({
+            type: "error",
+            msg: `${colorLabel(msg.color)} is taken`,
+          } satisfies NetMessage);
+        } catch { /* ignore */ }
+      }
     } else if (msg.type === "action") {
       const seat = this.connToPid.get(conn);
       const actor = actionActorPid(msg.action);
@@ -1110,8 +1166,10 @@ export class CatanNetwork {
     roomCode: string,
     playerName: string,
     existingPid?: PlayerId,
+    color?: PlayerColorId,
   ): Promise<void> {
     this.isHost = false;
+    this.lobbyColor = color;
     this.session = { roomCode, name: playerName };
     if (existingPid) this.localPid = existingPid;
     // After a reload the host may still hold our seat on the old (dead)
@@ -1362,6 +1420,7 @@ export class CatanNetwork {
           const joinMsg: NetMessage = { type: "join", name: playerName };
           if (this.localPid) joinMsg.pid = this.localPid;
           if (this.clientId) joinMsg.clientId = this.clientId;
+          if (this.lobbyColor) joinMsg.color = this.lobbyColor;
           hostConn.send(joinMsg);
           const markJoined = (source: string, message: string) => {
             this.emitJoinDiagnostic({
@@ -1395,8 +1454,15 @@ export class CatanNetwork {
               this.callbacks.onStateUpdate(m.state);
               markJoined("message.welcome", "Received game state from host");
             } else if (m.type === "lobby") {
-              const { hostName, pendingNames, bots } = m;
-              this.callbacks.onLobbyUpdate?.({ hostName, pendingNames, bots });
+              const { type: _type, ...lobby } = m;
+              // Rejoins ask for the color the host last gave this seat.
+              const myName = this.session?.name;
+              const idx = myName
+                ? lobby.pendingNames.findIndex((n) => sameName(n, myName))
+                : -1;
+              const assigned = idx >= 0 ? lobby.pendingColors?.[idx] : undefined;
+              if (isPlayerColorId(assigned)) this.lobbyColor = assigned;
+              this.callbacks.onLobbyUpdate?.(lobby);
               markJoined("message.lobby", "Received lobby state from host");
             } else if (m.type === "state") {
               this.state = m.state;
@@ -1665,6 +1731,22 @@ export class CatanNetwork {
   }
 
   // ─── Shared ────────────────────────────────────────────────────────────────
+
+  /** Client, lobby only: ask the host to switch this seat's color. */
+  requestColor(color: PlayerColorId) {
+    // Rejoins after a dropped connection ask for the latest pick.
+    this.lobbyColor = color;
+    const hostConn = this.connections.get("host");
+    if (!hostConn) {
+      this.callbacks.onError("Not connected — your color will be sent when you reconnect");
+      return;
+    }
+    try {
+      hostConn.send({ type: "set-color", color } satisfies NetMessage);
+    } catch {
+      this.callbacks.onError("Not connected — your color will be sent when you reconnect");
+    }
+  }
 
   sendAction(action: GameAction) {
     if (this.isHost) {

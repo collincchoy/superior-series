@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type { GameState, PlayerId } from "../../lib/catan/types.js";
 
   let {
@@ -42,7 +43,7 @@
           class:selected={selectedSingle === pid}
           class:dim={!on}
           disabled={!on}
-          style="--player-color: {player.color}"
+          style="--player-color: {player.color}; --player-accent: {playerTextColor(player.color)}"
           onclick={() => (selectedSingle = pid)}
         >
           <span class="color-dot"></span>
@@ -55,7 +56,7 @@
           class:selected={selectedMulti.has(pid)}
           class:dim={!on}
           disabled={!on}
-          style="--player-color: {player.color}"
+          style="--player-color: {player.color}; --player-accent: {playerTextColor(player.color)}"
           onclick={() => toggleMulti(pid)}
         >
           <span class="color-dot"></span>
@@ -102,9 +103,9 @@
   }
 
   .player-chip.selected {
-    border-color: var(--player-color);
+    border-color: var(--player-accent, var(--player-color));
     background: #223322;
-    box-shadow: 0 0 0 1px var(--player-color);
+    box-shadow: 0 0 0 1px var(--player-accent, var(--player-color));
   }
 
   .player-chip:disabled {

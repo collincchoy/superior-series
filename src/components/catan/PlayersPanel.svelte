@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type {
     GameState,
     ImprovementTrack,
@@ -138,7 +139,7 @@
     {@const metropolisTracks = metropolisTracksByPlayer(gameState, pid)}
     <div
       class="player-card{pid === gameState.currentPlayerId ? ' active' : ''}"
-      style="border-top: 3px solid {p.color};{pid === gameState.currentPlayerId ? `--glow-color: ${p.color}` : ''}"
+      style="border-top: 3px solid {playerTextColor(p.color)};{pid === gameState.currentPlayerId ? `--glow-color: ${playerTextColor(p.color)}` : ''}"
     >
       <span class="name">
         {p.name}{p.isBot ? " 🤖" : ""}

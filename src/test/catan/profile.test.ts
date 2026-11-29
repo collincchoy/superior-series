@@ -5,6 +5,7 @@ import {
   loadCatanProfile,
   saveBoardPreset,
   saveBotSpeed,
+  savePlayerColor,
   savePlayerName,
   type CatanProfileStorage,
 } from "../../lib/catan/profile.js";
@@ -27,6 +28,7 @@ describe("Catan profile preferences", () => {
       playerName: null,
       boardPreset: "A",
       botSpeed: "normal",
+      playerColor: null,
     });
   });
 
@@ -51,6 +53,7 @@ describe("Catan profile preferences", () => {
       playerName: null,
       boardPreset: "A",
       botSpeed: "normal",
+      playerColor: null,
     });
   });
 
@@ -71,6 +74,7 @@ describe("Catan profile preferences", () => {
       playerName: "Ava",
       boardPreset: "random",
       botSpeed: "normal",
+      playerColor: null,
     });
   });
 
@@ -84,5 +88,28 @@ describe("Catan profile preferences", () => {
       JSON.stringify({ botSpeed: "ludicrous" }),
     );
     expect(loadCatanProfile(storage).botSpeed).toBe("normal");
+  });
+
+  it("persists the player color alongside the other profile fields", () => {
+    const storage = new MemoryStorage();
+    savePlayerName("Ava", storage);
+    saveBotSpeed("fast", storage);
+    savePlayerColor("purple", storage);
+
+    expect(loadCatanProfile(storage)).toEqual({
+      playerName: "Ava",
+      boardPreset: "A",
+      botSpeed: "fast",
+      playerColor: "purple",
+    });
+  });
+
+  it("drops an unknown stored player color", () => {
+    const storage = new MemoryStorage();
+    storage.setItem(
+      CATAN_PROFILE_STORAGE_KEY,
+      JSON.stringify({ playerColor: "chartreuse" }),
+    );
+    expect(loadCatanProfile(storage).playerColor).toBeNull();
   });
 });

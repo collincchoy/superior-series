@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   let {
     name,
     color,
@@ -9,6 +10,9 @@
     onDone: () => void;
   } = $props();
 
+  // Dark colors (Black) get a lighter glow and ring so the orb shows.
+  let glow = $derived(playerTextColor(color));
+
   $effect(() => {
     const t = setTimeout(onDone, 2200);
     return () => clearTimeout(t);
@@ -17,7 +21,7 @@
 
 <div class="transition-overlay" onclick={onDone} role="presentation">
   <div class="content">
-    <div class="player-orb" style="background:{color};box-shadow:0 0 30px {color}88,0 0 60px {color}33"></div>
+    <div class="player-orb" style="background:{color};box-shadow:0 0 30px {glow}88,0 0 60px {glow}33{glow !== color ? `,0 0 0 2px ${glow}` : ''}"></div>
     <div class="now-playing-label">Now Playing</div>
     <div class="player-name">{name}</div>
     <div class="subtitle">Roll the dice to begin</div>

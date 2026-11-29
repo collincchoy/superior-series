@@ -1,5 +1,6 @@
 import type { BoardPreset } from "./game.js";
 import { DEFAULT_BOT_SPEED, isBotSpeed, type BotSpeed } from "./botPacing.js";
+import { isPlayerColorId, type PlayerColorId } from "./playerColors.js";
 
 export const CATAN_PROFILE_STORAGE_KEY = "catan:profile";
 export const LEGACY_PLAYER_NAME_STORAGE_KEY = "catan:last-used-player-name";
@@ -11,6 +12,8 @@ export interface CatanProfile {
   boardPreset: BoardPreset;
   /** Host-only: how quickly bots play (see botPacing.ts). */
   botSpeed: BotSpeed;
+  /** Last color this device picked in a lobby; requested on the next join. */
+  playerColor: PlayerColorId | null;
 }
 
 export interface CatanProfileStorage {
@@ -22,6 +25,7 @@ type StoredCatanProfile = Partial<{
   playerName: unknown;
   boardPreset: unknown;
   botSpeed: unknown;
+  playerColor: unknown;
 }>;
 
 function getBrowserStorage(): CatanProfileStorage | null {
@@ -59,6 +63,7 @@ export function loadCatanProfile(
       playerName: null,
       boardPreset: DEFAULT_BOARD_PRESET,
       botSpeed: DEFAULT_BOT_SPEED,
+      playerColor: null,
     };
   }
 
@@ -75,7 +80,11 @@ export function loadCatanProfile(
     ? stored.botSpeed
     : DEFAULT_BOT_SPEED;
 
-  return { playerName, boardPreset, botSpeed };
+  const playerColor = isPlayerColorId(stored.playerColor)
+    ? stored.playerColor
+    : null;
+
+  return { playerName, boardPreset, botSpeed, playerColor };
 }
 
 export function saveCatanProfile(
@@ -108,4 +117,11 @@ export function saveBotSpeed(
   storage?: CatanProfileStorage | null,
 ): CatanProfile {
   return saveCatanProfile({ botSpeed }, storage);
+}
+
+export function savePlayerColor(
+  playerColor: PlayerColorId,
+  storage?: CatanProfileStorage | null,
+): CatanProfile {
+  return saveCatanProfile({ playerColor }, storage);
 }

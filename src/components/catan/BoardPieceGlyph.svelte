@@ -4,6 +4,7 @@
 
 <script lang="ts">
   import { SETTLEMENT_BOARD_SCALE } from "../../lib/catan/svgHelpers.js";
+  import { pieceStrokeFor, roadCasingFor } from "../../lib/catan/playerColors.js";
 
   let {
     piece,
@@ -23,11 +24,11 @@
   let fillMain = $derived(
     ghost ? "rgba(120,120,120,0.28)" : playerColor || "#888",
   );
-  let strokeOuter = $derived(ghost ? "rgba(200,200,200,0.45)" : "#fff");
+  let strokeOuter = $derived(ghost ? "rgba(200,200,200,0.45)" : pieceStrokeFor(playerColor));
   let roadStroke = $derived(ghost ? "rgba(150,150,150,0.75)" : playerColor || "#888");
   let wallFill = "#8b6914";
   let knightFill = $derived(ghost ? "rgba(168,168,168,0.45)" : playerColor || "#888");
-  let knightStroke = $derived(ghost ? "#7a7a7a" : "#fff");
+  let knightStroke = $derived(ghost ? "#7a7a7a" : pieceStrokeFor(playerColor));
 
   /**
    * Knight figure: round helmet-head on top of a wider body.
@@ -68,6 +69,9 @@
   </defs>
 
   {#if piece === "road"}
+    {#if !ghost && roadCasingFor(playerColor)}
+      <line x1="11" y1="40" x2="37" y2="16" stroke={roadCasingFor(playerColor)} stroke-width="10" stroke-linecap="square" />
+    {/if}
     <line x1="11" y1="40" x2="37" y2="16" stroke={roadStroke} stroke-width="7" stroke-linecap="square" />
   {:else if piece === "settlement"}
     <!-- Match board: scale from bottom-center (24,44) so city reads larger in HUD -->

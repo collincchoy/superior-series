@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type {
     GameState,
     PlayerId,
@@ -499,7 +500,7 @@
 
     <!-- 6. Outcome -->
     {#if step === "outcome" && pending.outcome === "defenders_win" && pending.vpWinners.length === 1}
-      <div class="shield shield-win" style="--hero:{heroColor}">
+      <div class="shield shield-win" style="--hero:{playerTextColor(heroColor)}">
         <div class="shield-icon">🛡️</div>
         <div class="shield-title">Defender of Catan</div>
         <div class="shield-hero">
@@ -522,7 +523,7 @@
           {#each pending.tiedDefenders as pid}
             {@const p = gameState.players[pid]}
             {#if p}
-              <span class="tie-chip" style="color:{p.color};border-color:{p.color}">
+              <span class="tie-chip" style="color:{playerTextColor(p.color)};border-color:{playerTextColor(p.color)}">
                 {p.name}
               </span>
             {/if}
