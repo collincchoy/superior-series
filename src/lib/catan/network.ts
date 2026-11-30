@@ -19,7 +19,7 @@ import {
   botDelayAfterTransition,
   type BotSpeed,
 } from "./botPacing.js";
-import { nextBotActor } from "./turnActors.js";
+import { nextBotActors } from "./turnActors.js";
 import { generateRoomCode, roomCodeToPeerId } from "./roomCode.js";
 import { buildGraph } from "./board.js";
 import { actionRejection } from "./actionGuards.js";
@@ -1063,12 +1063,13 @@ export class CatanNetwork {
 
   private botTurnPending(): boolean {
     if (!this.state || this.state.phase === "GAME_OVER") return false;
-    return nextBotActor(this.state) !== null;
+    return nextBotActors(this.state).length > 0;
   }
 
   /**
-   * Host: apply ONE bot action, broadcast it, and schedule the next after a
-   * pacing delay (botPacing.ts) so humans see each roll and move. Safe to
+   * Host: apply ONE bot action (or every bot's trade answer at once), broadcast
+   * it, and schedule the next after a pacing delay (botPacing.ts) so humans
+   * see each roll and move. Safe to
    * call after any applied action; it reschedules rather than stacking.
    */
   private runBotTurns() {
@@ -1079,13 +1080,15 @@ export class CatanNetwork {
     }
     if (this.state.phase === "GAME_OVER") return;
 
-    const pid = nextBotActor(this.state);
-    if (!pid) return;
+    // Usually one bot; every bot answering a trade offer answers together.
+    const pids = nextBotActors(this.state);
+    if (pids.length === 0) return;
 
     const prev = this.state;
     try {
-      const action = chooseBotAction(prev, pid);
-      this.state = applyAction(prev, action);
+      let next = prev;
+      for (const pid of pids) next = applyAction(next, chooseBotAction(next, pid));
+      this.state = next;
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
       console.error("[catan] bot action failed:", msg);

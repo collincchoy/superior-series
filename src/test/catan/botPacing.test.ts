@@ -3,6 +3,7 @@ import { createInitialState } from "../../lib/catan/game.js";
 import type { GameState } from "../../lib/catan/types.js";
 import {
   BOT_SPEEDS,
+  tradeRevealDelays,
   DICE_REVEAL_MS,
   TURN_TRANSITION_MS,
   botDelayAfterTransition,
@@ -95,5 +96,25 @@ describe("isBotSpeed", () => {
     expect(isBotSpeed("slow")).toBe(true);
     expect(isBotSpeed("instant")).toBe(false);
     expect(isBotSpeed(undefined)).toBe(false);
+  });
+});
+
+describe("tradeRevealDelays", () => {
+  it("staggers answers a beat apart, in increasing order", () => {
+    const delays = tradeRevealDelays(3, () => 0.5);
+    expect(delays).toHaveLength(3);
+    for (let i = 1; i < delays.length; i++) {
+      expect(delays[i]!).toBeGreaterThan(delays[i - 1]!);
+    }
+  });
+
+  it("keeps a full batch of bot answers short (under ~1.5s)", () => {
+    const slowest = tradeRevealDelays(3, () => 0.999);
+    expect(slowest.at(-1)!).toBeLessThanOrEqual(1500);
+    expect(tradeRevealDelays(1, () => 0)[0]!).toBeGreaterThan(0);
+  });
+
+  it("is empty when nothing needs revealing", () => {
+    expect(tradeRevealDelays(0)).toEqual([]);
   });
 });

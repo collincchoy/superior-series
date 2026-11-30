@@ -1213,7 +1213,6 @@ describe("chooseBotAction - trade response", () => {
           declinedPids: [],
           offer: opts.offer ?? { brick: 2 },
           want: opts.want ?? { ore: 2 },
-          autoComplete: false,
         },
       },
       botPid,
@@ -1305,7 +1304,6 @@ describe("chooseBotAction - bot as trade initiator", () => {
           declinedPids: [],
           offer: { brick: 1 },
           want: { ore: 1 },
-          autoComplete: false,
         },
       },
       botPid,
@@ -1322,6 +1320,58 @@ describe("chooseBotAction - bot as trade initiator", () => {
   it("cancels once everyone has declined", () => {
     const { state, botPid } = initiatorState([], []);
     expect(chooseBotAction(state, botPid).type).toBe("TRADE_CANCEL");
+  });
+
+  // Partner choice: lowest VP among those who accepted, so the bot does not feed
+  // the leader; seat order and answer order must not matter.
+  function withVpTokens(state: GameState, tokens: Record<string, number>): GameState {
+    const players = { ...state.players };
+    for (const [pid, n] of Object.entries(tokens)) {
+      players[pid] = { ...players[pid]!, vpTokens: players[pid]!.vpTokens + n };
+    }
+    return { ...state, players };
+  }
+
+  it("picks the willing partner with the lowest VP, not the first to accept", () => {
+    const { state, botPid, p2 } = initiatorState([], []);
+    const p3 = state.playerOrder[2]!;
+    const s = withVpTokens(
+      { ...state, pendingTradeOffer: { ...state.pendingTradeOffer, willingPids: [p2, p3] } },
+      { [p2]: 3 },
+    );
+    expect(chooseBotAction(s, botPid)).toEqual({ type: "TRADE_CONFIRM", from: botPid, to: p3 });
+  });
+
+  it("breaks VP ties at random", () => {
+    const { state, botPid, p2 } = initiatorState([], []);
+    const p3 = state.playerOrder[2]!;
+    const s = { ...state, pendingTradeOffer: { ...state.pendingTradeOffer, willingPids: [p2, p3] } };
+    const spy = vi.spyOn(Math, "random");
+    try {
+      spy.mockReturnValue(0);
+      expect(chooseBotAction(s, botPid)).toMatchObject({ to: p2 });
+      spy.mockReturnValue(0.99);
+      expect(chooseBotAction(s, botPid)).toMatchObject({ to: p3 });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it("skips a willing partner who no longer has the wanted cards", () => {
+    const { state, botPid, p2 } = initiatorState([], []);
+    const p3 = state.playerOrder[2]!;
+    let s: GameState = withVpTokens(
+      { ...state, pendingTradeOffer: { ...state.pendingTradeOffer, willingPids: [p2, p3] } },
+      { [p3]: 3 },
+    );
+    s = {
+      ...s,
+      players: {
+        ...s.players,
+        [p2]: { ...s.players[p2]!, resources: { ...s.players[p2]!.resources, ore: 0 } },
+      },
+    };
+    expect(chooseBotAction(s, botPid)).toEqual({ type: "TRADE_CONFIRM", from: botPid, to: p3 });
   });
 });
 
