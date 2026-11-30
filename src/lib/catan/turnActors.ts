@@ -82,3 +82,17 @@ export function nextBotActor(state: GameState): PlayerId | null {
   if (acting.length > 0 && !acting.includes(current)) return null;
   return current;
 }
+
+/**
+ * Host: the bots to move in one tick. Bots answering a trade offer all answer
+ * together, as people at a table would, instead of one pacing delay each.
+ * Anything else is one bot at a time (see `nextBotActor`).
+ */
+export function nextBotActors(state: GameState): PlayerId[] {
+  const offer = state.phase === "ACTION" ? state.pendingTradeOffer : null;
+  if (offer && offer.targetPids.length > 0) {
+    return offer.targetPids.filter((pid) => state.players[pid]?.isBot);
+  }
+  const pid = nextBotActor(state);
+  return pid ? [pid] : [];
+}

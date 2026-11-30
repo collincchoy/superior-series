@@ -3238,7 +3238,6 @@ describe("player trading", () => {
       declinedPids: [],
       offer: { brick: 2 },
       want: { ore: 1 },
-      autoComplete: false,
     });
     expect(after.log.at(-1)).toContain("offered");
   });
@@ -3399,7 +3398,7 @@ describe("player trading", () => {
     expect(after.players[p1]!.resources.brick).toBe(3);
   });
 
-  it("human initiator offering only to bots still picks the partner (no autoComplete)", () => {
+  it("human initiator offering only to bots still picks the partner", () => {
     const { state, p1, p2, p3 } = makeTradeState();
     const botState = {
       ...state,
@@ -3416,7 +3415,6 @@ describe("player trading", () => {
       offer: { brick: 1 },
       want: { ore: 1 },
     });
-    expect(offered.pendingTradeOffer?.autoComplete).toBe(false);
     const rejected = applyAction(offered, { type: "TRADE_REJECT", from: p1, to: p2 });
     const accepted = applyAction(rejected, { type: "TRADE_ACCEPT", from: p1, to: p3 });
     // The offer stays open so the human sees who accepted and confirms
@@ -3443,35 +3441,29 @@ describe("player trading", () => {
     expect(cancelled.pendingTradeOffer).toBeNull();
   });
 
-  it("TRADE_ACCEPT executes immediately when a bot offers only to bots (autoComplete)", () => {
-    const { state, p1, p2 } = makeTradeState();
+  it("a bot offering only to bots still waits for every answer, then confirms", () => {
+    const { state, p1, p2, p3 } = makeTradeState();
     const botState = {
       ...state,
       players: {
         ...state.players,
         [p1]: { ...state.players[p1]!, isBot: true },
         [p2]: { ...state.players[p2]!, isBot: true },
+        [p3]: { ...state.players[p3]!, isBot: true },
       },
     };
     const offered = applyAction(botState, {
       type: "TRADE_OFFER",
       from: p1,
-      to: [p2],
-      offer: { brick: 2 },
-      want: { ore: 3 },
+      to: [p2, p3],
+      offer: { brick: 1 },
+      want: { ore: 1 },
     });
-    expect(offered.pendingTradeOffer?.autoComplete).toBe(true);
-    const after = applyAction(offered, {
-      type: "TRADE_ACCEPT",
-      from: p1,
-      to: p2,
-    });
-    expect(after.pendingTradeOffer).toBeNull();
-    expect(after.players[p1]!.resources.brick).toBe(1);
-    expect(after.players[p1]!.resources.ore).toBe(3);
-    expect(after.players[p2]!.resources.ore).toBe(1);
-    expect(after.players[p2]!.resources.brick).toBe(2);
-    expect(after.log.at(-1)).toContain("deal");
+    // The first accept must not close the deal: a later bot may be a better partner.
+    const accepted = applyAction(offered, { type: "TRADE_ACCEPT", from: p1, to: p2 });
+    expect(accepted.pendingTradeOffer?.willingPids).toEqual([p2]);
+    expect(accepted.pendingTradeOffer?.targetPids).toEqual([p3]);
+    expect(accepted.players[p1]!.resources.brick).toBe(3);
   });
 
   it("TRADE_CONFIRM transfers resources and clears pending", () => {

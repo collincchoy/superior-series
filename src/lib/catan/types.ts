@@ -365,8 +365,6 @@ export interface PendingTradeOffer {
   offer: Partial<Resources>;
   /** Resources the initiator wants from the accepting player */
   want: Partial<Resources>;
-  /** True when a bot offered only to bots — TRADE_ACCEPT executes immediately */
-  autoComplete: boolean;
 }
 
 /**

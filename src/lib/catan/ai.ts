@@ -94,11 +94,13 @@ export function chooseBotAction(state: GameState, pid: PlayerId): GameAction {
       if (state.pendingTradeOffer?.targetPids.includes(pid))
         return chooseBotTradeResponse(state, pid, graph);
       if (state.pendingTradeOffer?.initiatorPid === pid) {
-        const { willingPids, targetPids } = state.pendingTradeOffer;
         // The host only asks the initiator once every target has answered
         // (nextBotActor); cancel defensively if called earlier.
-        if (targetPids.length === 0 && willingPids.length > 0)
-          return { type: "TRADE_CONFIRM", from: pid, to: willingPids[0]! };
+        const partner =
+          state.pendingTradeOffer.targetPids.length === 0
+            ? chooseTradePartner(state, pid)
+            : null;
+        if (partner) return { type: "TRADE_CONFIRM", from: pid, to: partner };
         return { type: "TRADE_CANCEL", from: pid, to: pid };
       }
       if (state.pendingCommercialHarbor?.remainingPids.includes(pid))
@@ -672,6 +674,27 @@ const TRADE_WEIGHTS: Record<string, number> = {
   lumber: 2,
   wool: 1.5,
 };
+
+/**
+ * Bot initiator: who to trade with among the players who accepted. Picks the
+ * lowest VP so the bot does not feed the leader, breaking ties at random so
+ * neither seat order nor who answered first decides. Skips anyone who can no
+ * longer cover the trade (TRADE_CONFIRM would be a no-op and stall the bot).
+ */
+function chooseTradePartner(state: GameState, pid: PlayerId): PlayerId | null {
+  const pending = state.pendingTradeOffer;
+  const initiator = state.players[pid];
+  if (!pending || !initiator || !hasResources(initiator, pending.offer)) return null;
+  const able = pending.willingPids.filter((p) => {
+    const player = state.players[p];
+    return player !== undefined && hasResources(player, pending.want);
+  });
+  if (able.length === 0) return null;
+  const vp = new Map(able.map((p) => [p, computeVP(state, p)]));
+  const lowest = Math.min(...vp.values());
+  const tied = able.filter((p) => vp.get(p) === lowest);
+  return tied[Math.floor(Math.random() * tied.length)]!;
+}
 
 function chooseBotTradeResponse(
   state: GameState,

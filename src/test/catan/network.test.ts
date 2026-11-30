@@ -143,6 +143,39 @@ describe("CatanNetwork bot sub-phase handling", () => {
   });
 });
 
+describe("CatanNetwork bot trade answers", () => {
+  it("answers for every bot target in one tick and broadcasts once", () => {
+    const initial = createInitialState([
+      { id: "p1", name: "Player 1", color: "#e74c3c", isBot: false },
+      { id: "p2", name: "Bot 2", color: "#3498db", isBot: true },
+      { id: "p3", name: "Bot 3", color: "#f39c12", isBot: true },
+    ]);
+    const onStateUpdate = vi.fn();
+    const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
+    (network as any).state = {
+      ...initial,
+      phase: "ACTION",
+      currentPlayerId: "p1",
+      pendingTradeOffer: {
+        initiatorPid: "p1",
+        targetPids: ["p2", "p3"],
+        willingPids: [],
+        declinedPids: [],
+        offer: { brick: 1 },
+        want: { ore: 1 },
+      },
+    } satisfies GameState;
+
+    (network as any).runBotTurns();
+
+    const offer = network.currentState!.pendingTradeOffer!;
+    expect(offer.targetPids).toEqual([]);
+    expect([...offer.willingPids, ...offer.declinedPids].sort()).toEqual(["p2", "p3"]);
+    expect(onStateUpdate).toHaveBeenCalledTimes(1);
+    network.destroy();
+  });
+});
+
 describe("CatanNetwork destroy and deferred bot work", () => {
   it("does not run bot logic or emit state after destroy", () => {
     const onStateUpdate = vi.fn();

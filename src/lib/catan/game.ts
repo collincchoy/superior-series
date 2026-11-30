@@ -1764,11 +1764,6 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           declinedPids: [],
           offer,
           want,
-          // Only bot-to-bot trades skip the confirm step; a human initiator
-          // always sees every response and picks the partner.
-          autoComplete:
-            !!s.players[from]?.isBot &&
-            targetPids.every((pid) => s.players[pid]?.isBot),
         },
       };
       const targetNames = targetPids.map((p) => s.players[p]?.name).join(", ");
@@ -1781,44 +1776,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       const pending = s.pendingTradeOffer;
       if (!pending || pending.initiatorPid !== from || !pending.targetPids.includes(to))
         return s;
-      const initiator = s.players[from]!;
       const responder = s.players[to]!;
       if (!hasResources(responder.resources, pending.want)) return s;
-      // Fast path: a bot offered only to bots — execute immediately (no confirm step)
-      if (pending.autoComplete) {
-        if (!hasResources(initiator.resources, pending.offer)) return s;
-        s = {
-          ...s,
-          players: {
-            ...s.players,
-            [from]: {
-              ...initiator,
-              resources: addResources(
-                subtractResources(initiator.resources, pending.offer),
-                pending.want,
-              ),
-            },
-            [to]: {
-              ...responder,
-              resources: addResources(
-                subtractResources(responder.resources, pending.want),
-                pending.offer,
-              ),
-            },
-          },
-          pendingTradeOffer: null,
-        };
-        const tradeDetails = tradeDetailsText(pending.offer, pending.want);
-        s = log(
-          s,
-          appendLogTokens(
-            `${s.players[from]?.name} and ${s.players[to]?.name} made a deal.`,
-            tradeDetails.length > 0 ? tradeDetails.split(" ") : [],
-          ),
-        );
-        return s;
-      }
-      // Normal path: mark responder as willing; initiator confirms via TRADE_CONFIRM
+      // Mark the responder willing. The initiator (human or bot) picks a
+      // partner via TRADE_CONFIRM once everyone has answered.
       s = {
         ...s,
         pendingTradeOffer: {

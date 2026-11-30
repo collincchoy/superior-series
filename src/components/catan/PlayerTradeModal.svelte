@@ -7,6 +7,8 @@
   import ResourcePill from "./ResourcePill.svelte";
   import PlayerChipBar from "./PlayerChipBar.svelte";
   import ResourceKeyTapRow from "./ResourceKeyTapRow.svelte";
+  import { onDestroy } from "svelte";
+  import { tradeRevealDelays } from "../../lib/catan/botPacing.js";
 
   let {
     gameState,
@@ -23,21 +25,65 @@
   let isConfirming = $derived(
     pendingOffer?.initiatorPid === localPid && !isResponding,
   );
-  let allAnswered = $derived(pendingOffer?.targetPids.length === 0);
-  // Everyone the offer went to, in seat order, with their answer so far.
+  // The host answers for all bots in one tick. Show each bot's answer a beat
+  // apart (random order) so the list doesn't snap; humans show immediately.
+  let revealedPids = $state(new Set<PlayerId>());
+  const revealTimers = new Map<PlayerId, ReturnType<typeof setTimeout>>();
+
+  function clearRevealTimers() {
+    for (const t of revealTimers.values()) clearTimeout(t);
+    revealTimers.clear();
+  }
+
+  $effect(() => {
+    if (!pendingOffer) {
+      clearRevealTimers();
+      if (revealedPids.size > 0) revealedPids = new Set();
+      return;
+    }
+    const answered = [...pendingOffer.willingPids, ...pendingOffer.declinedPids];
+    const fresh = answered.filter(
+      (pid) => !revealedPids.has(pid) && !revealTimers.has(pid),
+    );
+    if (fresh.length === 0) return;
+    const humans = fresh.filter((pid) => !gameState.players[pid]?.isBot);
+    if (humans.length > 0) revealedPids = new Set([...revealedPids, ...humans]);
+    const bots = fresh
+      .filter((pid) => gameState.players[pid]?.isBot)
+      .sort(() => Math.random() - 0.5);
+    tradeRevealDelays(bots.length).forEach((delay, i) => {
+      const pid = bots[i]!;
+      revealTimers.set(
+        pid,
+        setTimeout(() => {
+          revealTimers.delete(pid);
+          revealedPids = new Set([...revealedPids, pid]);
+        }, delay),
+      );
+    });
+  });
+
+  onDestroy(clearRevealTimers);
+
+  // Everyone the offer went to, in seat order, with their (revealed) answer.
   let respondents = $derived.by(() => {
     if (!pendingOffer) return [];
     const { willingPids, declinedPids, targetPids } = pendingOffer;
     return gameState.playerOrder.flatMap((pid) =>
-      willingPids.includes(pid)
-        ? [{ pid, status: "accepted" as const }]
-        : declinedPids.includes(pid)
-          ? [{ pid, status: "declined" as const }]
-          : targetPids.includes(pid)
-            ? [{ pid, status: "waiting" as const }]
+      !revealedPids.has(pid) &&
+      (willingPids.includes(pid) || declinedPids.includes(pid) || targetPids.includes(pid))
+        ? [{ pid, status: "waiting" as const }]
+        : willingPids.includes(pid)
+          ? [{ pid, status: "accepted" as const }]
+          : declinedPids.includes(pid)
+            ? [{ pid, status: "declined" as const }]
             : [],
     );
   });
+  let waitingCount = $derived(
+    respondents.filter((r) => r.status === "waiting").length,
+  );
+  let allAnswered = $derived(!!pendingOffer && waitingCount === 0);
 
   // ── Initiate mode state ────────────────────────────────────────────────────
   let selectedTargetPids = $state(new Set<PlayerId>());
@@ -238,24 +284,26 @@
           >
             <span class="player-dot" style="background:{p?.color}"></span>
             <span class="response-name">{p?.name}</span>
-            <span class="response-status">
-              {#if pickable}
-                Trade ›
-              {:else if status === "accepted"}
-                ✓ Accepted
-              {:else if status === "declined"}
-                ✗ Declined
-              {:else}
-                ⏳ Thinking…
-              {/if}
-            </span>
+            {#key status}
+              <span class="response-status" class:answered={status !== "waiting"}>
+                {#if pickable}
+                  Trade ›
+                {:else if status === "accepted"}
+                  ✓ Accepted
+                {:else if status === "declined"}
+                  ✗ Declined
+                {:else}
+                  ⏳ Thinking…
+                {/if}
+              </span>
+            {/key}
           </button>
         {/each}
       </div>
 
       {#if !allAnswered}
         <p class="waiting-note">
-          Waiting for {pendingOffer.targetPids.length} more player{pendingOffer.targetPids.length > 1 ? "s" : ""}…
+          Waiting for {waitingCount} more player{waitingCount > 1 ? "s" : ""}…
         </p>
       {:else if pendingOffer.willingPids.length > 0}
         <p class="waiting-note">Pick who to trade with.</p>
@@ -265,7 +313,7 @@
 
       <div class="respond-btns">
         <button class="btn-reject" onclick={cancelOffer}>
-          {pendingOffer.targetPids.length === 0 && pendingOffer.willingPids.length === 0
+          {allAnswered && pendingOffer.willingPids.length === 0
             ? "Close"
             : "✗ Cancel Offer"}
         </button>
@@ -582,6 +630,23 @@
 
   .response-name {
     flex: 1;
+  }
+
+  .response-status.answered {
+    animation: answer-pop 220ms ease-out;
+  }
+
+  @keyframes answer-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.85);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .response-status.answered {
+      animation: none;
+    }
   }
 
   .response-row.accepted .response-status {

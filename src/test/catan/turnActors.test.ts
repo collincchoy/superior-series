@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createInitialState } from "../../lib/catan/game.js";
-import { getActingPlayerIds, nextBotActor } from "../../lib/catan/turnActors.js";
+import { getActingPlayerIds, nextBotActor, nextBotActors } from "../../lib/catan/turnActors.js";
 
 function makePlayers(count = 3, bots: number[] = []) {
   return Array.from({ length: count }, (_, i) => ({
@@ -28,7 +28,6 @@ function tradeState(
       declinedPids: [],
       offer: { brick: 1 },
       want: { ore: 1 },
-      autoComplete: false,
     },
   };
 }
@@ -47,7 +46,6 @@ describe("turn actor resolution", () => {
         declinedPids: [],
         offer: { brick: 1 },
         want: { ore: 1 },
-        autoComplete: false,
       },
     };
 
@@ -163,5 +161,24 @@ describe("nextBotActor", () => {
       currentPlayerId: "p1",
     };
     expect(nextBotActor(state)).toBeNull();
+  });
+});
+
+describe("nextBotActors (bots that move together in one host tick)", () => {
+  it("returns every bot still answering a trade offer at once", () => {
+    expect(nextBotActors(tradeState([2, 3], ["p2", "p3"]))).toEqual(["p2", "p3"]);
+  });
+
+  it("batches only the bots when a human is also answering", () => {
+    expect(nextBotActors(tradeState([3], ["p2", "p3"]))).toEqual(["p3"]);
+  });
+
+  it("is empty while only humans still need to answer", () => {
+    expect(nextBotActors(tradeState([1], ["p2"]))).toEqual([]);
+  });
+
+  it("falls back to the single next bot outside trade answers", () => {
+    // Everyone answered: the bot initiator moves alone.
+    expect(nextBotActors(tradeState([1, 2], [], ["p2"]))).toEqual(["p1"]);
   });
 });

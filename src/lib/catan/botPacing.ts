@@ -68,3 +68,21 @@ export function botDelayAfterTransition(
 
   return delay;
 }
+
+/**
+ * The host answers for every bot in a trade at once (nextBotActors), so the
+ * trade dialog reveals those answers a beat apart, the way people answer at a
+ * table. Returns a cumulative delay (ms) per answer, random but increasing.
+ */
+export function tradeRevealDelays(
+  count: number,
+  random: () => number = Math.random,
+): number[] {
+  const delays: number[] = [];
+  let at = 0;
+  for (let i = 0; i < count; i++) {
+    at += 200 + Math.floor(random() * 250);
+    delays.push(at);
+  }
+  return delays;
+}
