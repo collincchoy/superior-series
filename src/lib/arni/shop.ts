@@ -60,13 +60,17 @@ export function canAfford(s: SaveData, id: string): boolean {
 
 export type BuyResult = { ok: true; save: SaveData } | { ok: false; save: SaveData; reason: "unknown" | "owned" | "coins" };
 
-/** Buy an item: coins come out of the wallet, and a cosmetic goes on straight away. */
+/**
+ * Buy an item: coins come out of the wallet, and it works straight away: a
+ * cosmetic goes on, and the Power Pack starts with the first power-up picked.
+ */
 export function buy(s: SaveData, id: string): BuyResult {
   const item = itemById(id);
   if (!item) return { ok: false, save: s, reason: "unknown" };
   if (owns(s, id)) return { ok: false, save: s, reason: "owned" };
   if (s.wallet < item.price) return { ok: false, save: s, reason: "coins" };
   const bought: SaveData = { ...s, wallet: s.wallet - item.price, purchases: s.purchases.concat([id]) };
+  if (id === "up-start-power") return { ok: true, save: equip(bought, "power", TIMED_POWERS[0]) };
   return { ok: true, save: item.kind === "upgrade" ? bought : equip(bought, item.kind, id) };
 }
 

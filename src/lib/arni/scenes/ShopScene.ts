@@ -112,8 +112,8 @@ export class ShopScene extends Phaser.Scene {
       const x = CX + (i - (items.length - 1) / 2) * CELL_W;
       const frame = this.add.rectangle(x, CARD_Y, CELL_W - 16, 230, 0xfff8ea).setStrokeStyle(5, 0xd9a066);
       frame.setInteractive({ useHandCursor: true });
-      frame.on("pointerover", () => this.select(i, false));
-      frame.on("pointerdown", () => (this.selected === i ? this.press() : this.select(i)));
+      // A tap or click only picks the card; the big button below buys (so one click never spends coins).
+      frame.on("pointerdown", () => this.select(i));
       this.frames.push(frame);
       box.add(frame);
       box.add(this.preview(item, look, x, CARD_Y + 30));

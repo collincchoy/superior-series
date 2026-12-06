@@ -98,6 +98,12 @@ describe("wearing", () => {
     expect(equip(buy(s, first("color").id).save, "hat", first("color").id).equipped.hat).toBe(b.id);
   });
 
+  it("buying the Power Pack starts levels with a power-up straight away", () => {
+    const s = buy(rich(), "up-start-power").save;
+    expect(s.equipped.power).toBe("fire");
+    expect(upgradesOf(s).startPower).toBe("fire");
+  });
+
   it("the start-with power-up is chosen once the upgrade is owned", () => {
     let s = rich();
     expect(equip(s, "power", "fire").equipped.power).toBeNull();
