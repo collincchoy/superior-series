@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">
+  <!-- peaks egg -->
+  <defs><clipPath id="egg"><path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z"/></clipPath></defs>
+  <path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z" fill="#e3f4ff"/><g clip-path="url(#egg)"><path d="M0 0 H44 V13 Q38 18 33 13 Q28 19 22 13 Q16 19 11 13 Q6 18 0 13 Z" fill="#ffffff"/><g fill="none" stroke="#8cc8e8" stroke-width="1.6"><path d="M10 28 h7 M11.7 25 l3.5 6 M15.2 25 l-3.5 6"/><path d="M27 37 h8 M29 34 l4 6.6 M33 34 l-4 6.6"/><path d="M28 22 h5 M29.2 20 l2.5 4.2 M31.7 20 l-2.5 4.2"/></g></g><path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z" fill="none" stroke="#4f97bd" stroke-width="3"/>
+</svg>

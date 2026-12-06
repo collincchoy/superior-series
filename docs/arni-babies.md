@@ -1,0 +1,330 @@
+# Arni vs. Rex: baby dinos (Egg Rescue update)
+
+The design for the 84 rescuable babies: how hatching works, what makes it exciting, who every baby is, and how the art is built.
+It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothing here is wired into the game yet.
+
+| File | What it is |
+| --- | --- |
+| `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Glimmer), plus the pure `pickHatch()` draw |
+| `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe, the hatch draw |
+| `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
+| `scripts/arni/build-babies.ts` | Writes every sprite and egg, and refreshes the roster in this doc and in the Baby Lab |
+| `public/arni/assets/babies/` | 85 babies, 6 species bases, 6 silhouettes, 19 egg shells (+ top/bottom halves), 2 crack overlays |
+| `docs/arni-baby-lab.html` | **Baby Lab**: browse, play the hatch and quirks, and review every baby (open the file in a browser) |
+
+Regenerate everything after changing the roster or the parts: `node scripts/arni/build-babies.ts` (Node 22.18+ runs the TypeScript directly).
+
+## Already decided (from the plan)
+
+- 6 species, one per area, and each species is a buddy with a fixed perk: Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (bonus heart).
+- 84 eggs: 15 in the Volcanic Jungle (levels 1–5) and 15 in the Banana Factory (levels 6–10), which together are the 30 v1 eggs, then 15 each in Frozen Peaks, Lagoon and Sky, and 9 in Goat Keep.
+- Eggs never gate progress. A species unlocks as a buddy after you hatch 3 of its babies.
+
+## The collection design
+
+### Recommendation: a surprise draw from the area's pool, no repeats
+
+**When an egg hatches, its baby is drawn at random from that area's babies not hatched yet, weighted by rarity.** The rule is `pickHatch(area, hatchedIds, Math.random())` in `babies.ts`, and it is tested.
+
+- Every egg is a surprise ("who's in this one?"), which is the whole point of a hatching moment.
+- **Finishing an area's eggs always finishes its set.** No duplicates, no grinding, no luck needed for 100%. That matters for the younger kids.
+- Rarity changes **when** you meet a baby, not **whether** you do. Weights are common 6 : rare 3 : super-rare 1. In a fresh 15-egg world the super-rare has a 1 in 73 chance per egg early on. In a simulation of 20,000 runs it hatched on average as egg 12.6 of 15, and among the last 3 eggs 69% of the time. So the end of a set builds up nicely: "only 3 eggs left and Comet still hasn't come out!"
+- Kids on different iPads get babies in a different order, so they compare: "I got Patch first!" "I'm still waiting for Nessie."
+
+**Why not fixed babies per egg?** Fixed eggs (egg 2 of Branch Hop is always Mango) are simpler and let the egg sprite in the level show its rarity. But hatching would stop being a surprise after the first playthrough, siblings would always get the same babies in the same order, and the hardest-to-reach egg might hold a common baby anyway. The random draw costs one extra map in the save and keeps the magic. Babies from eggs already in the nest stay put: once hatched, a baby is saved for good.
+
+**Save shape** (for whoever does `save.ts` v2; nothing is changed here):
+- `eggs: Record<levelId, boolean[3]>` (already planned) says which eggs were picked up.
+- `hatched: Record<eggKey, babyId>` (new) where `eggKey` is like `"w3-2#1"`. Eggs that were picked up but don't have a key here are **waiting in the nest**.
+- `buddy: babyId | null` (the plan has `buddy`; it becomes a baby id instead of a species).
+- Book "NEW" badges: `seenBabies: babyId[]`, or just treat babies hatched this session as new.
+
+### Rarity tiers
+
+| Tier | Per world (Goat Keep) | Total | Feels like |
+| --- | --- | --- | --- |
+| Common | 10 (6) | 56 | Bright, funny everyday babies, each with its own hat, prop or face |
+| Rare | 4 (2) | 22 | A bigger idea: glowing patterns, a pet friend, a pirate, a storm cloud |
+| Super-rare | 1 (1) | 6 | Show-stoppers: Prismo, Astro, Lumi, Nessie, Comet, Princess Bleatrice |
+| Legendary | 1 overall | 1 | **Glimmer**, from the Golden Egg at the ending (not one of the 84) |
+
+### Egg shells
+
+Each area has its own shell (`egg-<area>.svg`, the same 44×52 size and foot anchor as today's `egg.svg`):
+Jungle cream with leaves, Factory steel with a hazard band and a lightning bolt, Peaks icy with a snow cap and snowflakes, Lagoon peach with waves, Sky blue with clouds and a sun, Goat Keep oatmeal with curly horns and hoof prints.
+**In a level the egg shows the area shell**, so the kids know what kind of baby they're rescuing (and the v1 eggs switch from `egg.svg` to `egg-jungle`/`egg-factory`).
+
+Rare and super-rare versions (`-rare`: a lilac outline, a shimmer band and sparkles; `-super`: a gold outline, a gold zigzag, stars and a soft halo) **only appear during the hatch**, as the rarity tell. Since the baby is drawn when the egg hatches, the egg doesn't "know" its rarity before that.
+Every shell also has `-top` and `-bottom` halves with a zigzag edge for the pop, and `egg-crack-1`/`egg-crack-2` overlays work on any shell.
+
+### The hatch moment (about 4 seconds; tap to skip ahead)
+
+Eggs you pick up in levels fly home to the nest. In the hub, the nest shows a bouncing "3 eggs!" bubble. Walk up and press JUMP/↑ (or tap the nest) to hatch the next egg:
+
+1. **Close-up.** The view dims, and the egg sits in a big nest in the middle of the screen.
+2. **Wobble, wobble.** Two wobbles, each with a little thump. Tapping the egg makes it wobble right away, so kids can "help".
+3. **Rarity tell** (rare and super only). The shell glints and turns into its rare or super version. A rare shell gets a silver glow and a bright 3-note chime. A super shell gets a gold glow, a drumroll and a rising arpeggio, and the background dims a little more. Commons skip this beat, so a glint always means something.
+4. **Crack, CRACK.** The small crack, then the big crack round the middle, each with a sharper wobble and a crunch.
+5. **Pop!** The top half flies off spinning, a light burst goes off, and confetti in the baby's own colours falls. The baby bounces out with squash and stretch. A super-rare gets twice the confetti and a starburst.
+6. **Hello!** A fanfare (longer for rarer babies). Then the baby chirps in its own voice and does its quirk once.
+7. **Name card.** Slides in at the top: name, a **NEW!** badge, rarity, species and area, and the one-line personality, plus a counter: "Raptors 7/15". Buttons: **Hi, Pip!** (continue) and, once the species is unlocked, **Make buddy**.
+8. If more eggs are waiting: "2 more eggs!" and the next one rolls in.
+
+**Old saves** arrive with up to 30 waiting eggs. They get a "Welcome home!" party: the first 3 hatch one by one in full, then a **Hatch them all!** button plays the remaining pops quickly, one after another, and ends with a group photo of everyone who came out.
+
+**Goat Keep gag:** the first goat egg wobbles, cracks… and a goat kid hops out. Arni gets a "?!" bubble. (Goats don't hatch from eggs. These ones do.)
+
+### The Nest Book (collection page)
+
+An overlay opened from the nest (like `PauseScene`):
+- **One page per area** (6 tabs, shown once that world's door has opened), with a slot for every baby: 15 per world, 9 in Goat Keep, and a page counter like "Raptors 11/15". The total is on the cover: "47/84 babies rescued".
+- **Unhatched slots** show the species silhouette (`silhouette-<species>.svg`) with a "?" and the slot's rarity frame: plain wood, silver or gold. So the kids know a gold one is still out there, without knowing who.
+- **Hatched slots** show the baby, its name and a NEW badge until you tap it. Tapping opens its card: a big sprite, personality, quirk, and the species perk. The baby plays its quirk and chirps. The card has a **Make buddy** button too.
+- Page order is the roster order, which keeps each world's super-rare in the last slot.
+- A **Golden Egg** slot on the cover stays dark until the ending.
+
+### Set complete (per species)
+
+When the last baby of an area hatches, the name card is followed by "**Set complete!**": the whole species lines up for a photo and the page gets a gold border and a stamp. Each set also unlocks one hub decoration (computed from the save, like the other decorations):
+
+| Set | Reward in the hub |
+| --- | --- |
+| Raptors | A vine swing in the nest that the raptors take turns on |
+| Bolt-babies | A little conveyor belt that the bolt-babies ride round and round |
+| Woollies | A snow-dino snowman and a snowball pile |
+| Plesiosaurs | A splash pool next to the nest |
+| Pterodactyls | A cloud mobile and a windsock over the nest |
+| Goat kids | A climbing rock with a bell on top |
+
+Plus a small coin prize (say 50, tuned in Milestone 9). Optional: a free species-themed hat for Arni, using the shop hats that are already planned (leaf crown, antenna headband, earmuffs, snorkel, propeller cap, goat horns).
+
+### Buddies are individual babies
+
+- In the nest or the book you pick **one baby** (not just a species) to be your buddy. The perk comes from its species; the look, the chirp and the quirk are its own. Picking Patch gives you a pirate plesiosaur who makes power-ups last longer.
+- The buddy follows Arni at game size (64×64, below Arni's 96). When Arni stands still for a couple of seconds the buddy plays its quirk, and it chirps in its own voice when its perk fires (a coin pulled in, an egg spotted, a hit blocked, a fall caught).
+- A species unlocks as a buddy after 3 of its babies hatch (from the plan), so any of those 3 can be the first buddy.
+- In goat mode, every baby and buddy becomes a goat kid (`goatified()`), but each one keeps its worn item. The art is built from parts, so a goat-kid version of each baby is just "goat base + the same palette and wear". The generator can make those later.
+
+### Babies in the hub
+
+Hatched babies wander around the nest, hop and play their quirks. For the old iPads, show at most about 12 at once: the buddy, the newest hatches, and a random rotation of the rest. With the "Hatch them all!" flow and set rewards, the nest gets visibly busier as the kids progress, which is the point.
+
+## The roster
+
+84 babies plus Glimmer. The data, and the source for these tables, is `src/lib/arni/babies.ts`. Browse the art and play the hatches in the Baby Lab.
+
+<!-- ROSTER:BEGIN -->
+<!-- Generated from src/lib/arni/babies.ts by scripts/arni/build-babies.ts. Edit the roster there. -->
+
+### Volcanic Jungle: Raptors (15)
+
+Buddy perk: Coin magnet: pulls in nearby coins.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Pip** `pip` | common | Lime green with a sunny belly, orange back spikes and a leaf stuck on its head. | First to hatch and first to say hi. To everyone. Twice. | Waves a tiny arm at anything that moves, coins included. *(wave)* |
+| 2 | **Mango** `mango` | common | Orange with golden spots, a feather crest and a pink flower behind its ear. | Sweet, sunny and always smells a little bit like fruit. | Sniffs the air, closes its eyes and sighs happily. *(nod)* |
+| 3 | **Zigzag** `zigzag` | common | Teal with a yellow lightning zigzag down its side and spiky yellow crest. | Can't walk in a straight line and won't try. | Follows Arni in a left-right-left zigzag instead of a straight line. *(zigzag)* |
+| 4 | **Nibbles** `nibbles` | common | Sandy tan with freckles, one big front tooth and a half-eaten leaf. | Always snacking, never full. | Chomps its leaf, which gets one bite smaller every time. *(chomp)* |
+| 5 | **Fern** `fern` | common | Deep green with pale stripes and a fern sprig on its head; eyes always half shut. | Quiet and calm, and loves the shady spots. | Keeps falling asleep mid-hop, then wakes up with a start. *(doze)* |
+| 6 | **Bongo** `bongo` | common | Purple with dark patches, an orange mohawk and a leafy headband. | Drums on everything: rocks, logs, Arni's head. | Taps out a beat with its tail, then answers it with its feet. *(drum)* |
+| 7 | **Puddle** `puddle` | common | Rain-blue and dappled, holding a leaf umbrella upside down to catch the rain. | Loves puddles. Hates being dry. | Stomps, splashes, then shakes off like a wet puppy. *(shiver)* |
+| 8 | **Pebble** `pebble` | common | Mossy grey with speckles, shy eyes and its favourite pebble in hand. | Collects pebbles. Has a favourite. (It's a pebble.) | Shows you its favourite pebble, then hides it behind its back. *(peek)* |
+| 9 | **Kiwi** `kiwi` | common | Bright yellow-green with a dark green mohawk and a red sweatband. | Runs everywhere. Even to bed. | Jogs on the spot whenever Arni stands still. *(jog)* |
+| 10 | **Coconut** `coconut` | common | Leaf green wearing half a coconut shell as a helmet. | Thinks the coconut helmet makes it brave. It totally does. | Bonks its helmet on things (clonk!), then checks the helmet is OK. *(bonk)* |
+| 11 | **Ember** `ember` | rare | Lava red with glowing golden cracks, like a cooling volcano rock. | Born right next to the volcano, and toasty to cuddle. | Hiccups little puffs of smoke (and once, a spark). *(puff)* |
+| 12 | **Glowbug** `glowbug` | rare | Dark jungle teal with glowing lime dots and a firefly buzzing over its head. | Best friends with a firefly named Blink. | Blink blinks, Glowbug blinks back. They never get bored of it. *(blink)* |
+| 13 | **Rumba** `rumba` | rare | Bubblegum pink with hot pink stripes, a yellow plume and a flower necklace. | Dances when the music plays, and when it doesn't. | Wiggles its hips in time with the level music. *(dance)* |
+| 14 | **Vinny** `vinny` | rare | Jungle green with a leafy vine wound round its neck like a scarf, and a cheeky wink. | Swings from vines, lands on its face, takes a bow anyway. | Does a front flip, wobbles, and bows. *(flip)* |
+| 15 | **Prismo** `prismo` | super | Sky blue with white star marks, star-shaped pupils and a rainbow feather fan. | A show-off with a heart of gold who shares its shine. | Fans out its rainbow crest like a peacock every time a coin is picked up. *(sparkle)* |
+
+### Banana Factory: Bolt-babies (15)
+
+Buddy perk: Egg radar: chirps and points when an egg is on screen.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Sprocket** `sprocket` | common | Brushed silver with orange pistons and a little gear on its antenna. | Tinkers with anything it can reach. | Unscrews its own antenna, looks at it, and screws it back on. *(nod)* |
+| 2 | **Beep** `beep` | common | Baby blue with a red ball antenna and big green screen eyes. | Only ever says 'beep', but means a lot by it. | Beeps a happy three-note tune whenever Arni finds an egg. *(bounce)* |
+| 3 | **Rivet** `rivet` | common | Shiny copper covered in rivets, with a lightning-bolt antenna. | Tough as nails, soft as a sock. | Flexes a tiny arm until a bolt pops off. Pretends that didn't happen. *(pose)* |
+| 4 | **Widget** `widget` | common | Safety yellow with black hazard stripes and a little hard hat. | Safety first! And safety second, just to be sure. | Knocks on the ground twice before every step. *(stomp)* |
+| 5 | **Dynamo** `dynamo` | common | Battery green with a yellow lightning stripe and a springy antenna. | Fully charged, all the time. | Sneezes sparks: a-a-a-ZAP! *(puff)* |
+| 6 | **Clank** `clank` | common | Dented gunmetal grey with a dish antenna and a wrench it never puts down. | Sleepy, clanky and very, very loyal. | Powers down mid-step (eyes go to dots) and reboots with a ding. *(doze)* |
+| 7 | **Whirly** `whirly` | common | Lavender with a pink propeller on top. | Wants to fly so badly. Mostly spins. | Spins up its propeller, lifts one pixel off the ground, and plops down. *(float)* |
+| 8 | **Nugget** `nugget` | common | Extra small and minty, with a glowing heart light on its chest. | The smallest bolt-baby with the biggest heart. | Its heart light blinks faster when Arni is close. *(bounce)* |
+| 9 | **Socket** `socket` | common | Fire-engine red wearing a stripy lost sock as a hat. | Collects lost socks from the factory. Never a matching pair. | Pulls a sock out of nowhere and offers it to you. *(wave)* |
+| 10 | **Piston** `piston` | common | Steel blue with dark stripes and steam puffing from the top. | Never walks when it could stomp. | Stomps in rhythm and puffs steam out of its ears. *(stomp)* |
+| 11 | **Glitch** `glitch` | rare | Midnight purple with hot pink pixels and one square eye, one round eye. | Its screen-face glitches into silly faces. | Its face flickers through a heart, a star and a question mark, then back. *(glitch)* |
+| 12 | **Jukebolt** `jukebolt` | rare | Tangerine with a speaker in its belly, chunky headphones and music notes floating up. | Plays music from the speaker in its belly. | Its belly speaker thumps along to the level music. *(dance)* |
+| 13 | **Professor Cog** `professor-cog` | rare | Sage green with round glasses, a red bow tie and a brass gear antenna. | Very small, very smart, very polite. | Pushes up its glasses and goes 'hmm-beep'. *(nod)* |
+| 14 | **Shiny** `shiny` | rare | Mirror chrome with sparkles, star eyes and a gold ball antenna. | Polishes itself every five minutes. Squeaky clean. | Huffs on its tummy and polishes it with a tiny arm. *(sparkle)* |
+| 15 | **Astro** `astro` | super | Space-suit white with gold stars, a glass bubble helmet and a navy chest panel. | Built for outer space, but likes the hub better. | Fires its rocket boots, hovers, and drifts down like a feather. *(float)* |
+
+### Frozen Peaks: Woollys (15)
+
+Buddy perk: Fluff guard: blocks the first hit in each level.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Snowball** `snowball` | common | Snow-white wool, a blue-grey face and a blue beanie. | Rolls more than it walks. | Tucks into a ball, rolls a little way, then pops back up. *(roll)* |
+| 2 | **Mittens** `mittens` | common | Cream wool, a cocoa-brown face and fluffy red earmuffs. | Always a bit cold, always very cuddly. | Shivers, then fluffs up twice as big. *(shiver)* |
+| 3 | **Biscuit** `biscuit` | common | Golden-tan wool with crumb speckles, little horns and a cookie. | Smells like warm cookies. Nobody knows why. | Nibbles its cookie; the crumbs fall into its wool and stay there. *(chomp)* |
+| 4 | **Puff** `puff` | common | Cotton-candy pink wool, huge eyes and a pink bow. | So fluffy it bounces off walls. | Sneezes and puffs up into a perfectly round ball. *(puff)* |
+| 5 | **Flurry** `flurry` | common | Ice-blue wool with white snowflakes, tongue always out. | Catches snowflakes on its tongue. Counts them. Loses count. | Looks up with its tongue out, waiting for snow. *(nod)* |
+| 6 | **Grumble** `grumble` | common | Storm-grey wool, a frowny brow and two little horns. | Grumpy face, softest heart in the mountains. | Huffs and turns away, then sneaks back for a hug. *(puff)* |
+| 7 | **Cocoa** `cocoa` | common | Chocolate-brown wool, a creamy face and a steaming mug. | Hot cocoa every day, extra marshmallows. | Sips its cocoa and gets a foam moustache. *(chomp)* |
+| 8 | **Yodel** `yodel` | common | Snowy white wool, little horns and a green mountain hat with a red feather. | Sings from every mountaintop. | Throws its head back for a 'yo-de-lay-hee!' *(sing)* |
+| 9 | **Snooze** `snooze` | common | Lavender wool and a droopy purple nightcap. | Hibernates. Whenever. Wherever. | Falls asleep standing up and blows a snore bubble. *(doze)* |
+| 10 | **Pom-Pom** `pom-pom` | common | Buttercream wool and a stripy red bobble hat. | Bounces like a pom-pom when it's excited, which is always. | Bounces so hard its hat's bobble flops around. *(bounce)* |
+| 11 | **Twinkle** `twinkle` | rare | Night-sky navy wool full of yellow stars. | Its wool sparkles like the night sky. | The stars in its fluff twinkle on and off. *(sparkle)* |
+| 12 | **Avalanche** `avalanche` | rare | Extra-shaggy white wool, tiny tusks and a very serious face. | Small, but thinks it's an avalanche. | Charges three steps, runs out of puff and sits down. *(charge)* |
+| 13 | **Fuzzbert** `fuzzbert` | rare | Tangerine wool, orange snow goggles and a blue racing scarf. | A downhill daredevil who hasn't learned to stop yet. | Slides past Arni on its tummy, can't stop, bumps into him. *(slide)* |
+| 14 | **Icebeard** `icebeard` | rare | Frosty white wool, curly horns and a long icicle beard. | Acts like a wise old mountain grandpa. Is three days old. | Strokes its icicle beard and nods slowly at everything. *(nod)* |
+| 15 | **Lumi** `lumi` | super | Shimmering white wool rippling with northern lights, star eyes and an ice tiara. | Lights up the whole mountain when it's happy. | Waves of green and purple light wash through its wool. *(sparkle)* |
+
+### Lagoon: Plesiosaurs (15)
+
+Buddy perk: Power-up timers last 25% longer.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Splash** `splash` | common | Sky blue with a white tummy and a little blue head fin. | Splashes everyone. It means it as a hug. | Slaps the ground with a flipper: splish! *(stomp)* |
+| 2 | **Bubbles** `bubbles` | common | Sea-glass aqua with pale spots and a stream of bubbles. | Talks in bubbles. Nobody minds. | Blows a chain of bubbles that pop one by one. *(puff)* |
+| 3 | **Shelly** `shelly` | common | Coral pink wearing a scallop shell as a hat. | Collects shells and wears the very best one. | Holds a shell to its ear and listens to the sea. *(nod)* |
+| 4 | **Kelp** `kelp` | common | Seaweed green with pale stripes and seaweed draped round its neck. | Slow and mellow. Goes with the flow. | Sways side to side like seaweed in a current. *(sway)* |
+| 5 | **Pearl** `pearl` | common | Creamy white with a lilac fin and a pearl necklace; looks at the floor a lot. | Shy and shiny. | Hides its face behind a flipper, then peeks out. *(peek)* |
+| 6 | **Squirt** `squirt` | common | Extra small and teal, with a little water fountain on top. | Squirts water when it's surprised. Is surprised a lot. | A tiny fountain spurts out of its head. *(puff)* |
+| 7 | **Noodle** `noodle` | common | Sunshine yellow with freckles and an extra-long neck. | Neck too long, curiosity longer. | Stretches its neck way up to peek at things. *(peek)* |
+| 8 | **Dipper** `dipper` | common | Deep blue with a yellow snorkel mask. | Always ready for a deep dive. | Puffs out its cheeks and holds its breath for no reason. *(puff)* |
+| 9 | **Sandy** `sandy` | common | Sandy beige and dappled, with a red sand bucket. | Builds sandcastles, knocks them down, laughs every time. | Digs a little hole with its flipper and peers into it. *(dig)* |
+| 10 | **Ripple** `ripple` | common | Lilac with pale wavy lines and a purple fin. | Its giggles come out in little ripples. | Hums, and rings of ripples spread out around it. *(sing)* |
+| 11 | **Patch** `patch` | rare | Lagoon teal in a pirate hat (with a heart, not a skull) and an eyepatch. | A tiny pirate who only ever steals hugs. | Squeaks 'Arrr!' and points a flipper at the horizon. *(point)* |
+| 12 | **Glowfin** `glowfin` | rare | Deep-sea navy with glowing cyan dots and a glowing lure on its head. | Lights the way in the dark, deep water. | The lure on its head blinks on and off. *(blink)* |
+| 13 | **Coral** `coral` | rare | Peachy orange with pink coral growing on its back and a tiny fish living in it. | Has a tiny fish roommate living in the coral on its back. | The fish peeks out, sees Arni, and ducks back in. *(peek)* |
+| 14 | **Tubular** `tubular` | rare | Turquoise with an orange fin, shades and a surfboard. | Surf's up. Always. Even on land. | Rides an invisible wave, flippers out, wobbling. *(sway)* |
+| 15 | **Nessie** `nessie` | super | Misty loch green with pale star marks, a long neck, a tartan scarf and a cloud of mist. | Mysterious, misty, and the most famous baby in the Lagoon. | Vanishes in a puff of mist and pops up somewhere else. *(vanish)* |
+
+### Sky: Pterodactyls (15)
+
+Buddy perk: Catch: once per level, saves you from falling out of the world.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Swoop** `swoop` | common | Sky blue with an orange beak and wings always up, ready for a hug. | Swoops in for hugs from very far away. | Does a loop-the-loop and lands a little dizzy. *(spin)* |
+| 2 | **Breezy** `breezy` | common | Mint green with a round crest and a pink scarf that's always flying. | Light as a breeze and twice as chatty. | Its scarf flutters even when there's no wind. *(sway)* |
+| 3 | **Gusty** `gusty` | common | Silver grey with flying goggles and a determined face. | Wants to be a stunt flyer when it grows up. | Salutes with a wing, then wobbles. *(wave)* |
+| 4 | **Nimbus** `nimbus` | common | Cloud white with a little cloud resting on its head. | Naps on clouds. Sometimes gets mistaken for one. | Dozes off and floats up a little while it sleeps. *(float)* |
+| 5 | **Peep** `peep` | common | Extra small and lemon yellow, with a bright orange beak. | Small, loud and very proud. | Peeps at everything: coins, clouds, its own feet. *(hop)* |
+| 6 | **Kite** `kite` | common | Kite red with yellow diamonds and a ribbon bow on its tail. | Lives for windy days. | The ribbon on its tail dances in the wind. *(sway)* |
+| 7 | **Doodle** `doodle` | common | Purple with white scribbles all over and a pencil under its wing. | Draws pictures in the sky with its contrail. | Draws a little heart in the air with its wingtip. *(sparkle)* |
+| 8 | **Sunny** `sunny` | common | Sunset orange with a red beak and cool shades. | Always finds the sunny side. | Spreads its wings and sunbathes, even indoors. *(pose)* |
+| 9 | **Hiccup** `hiccup` | common | Candy pink with freckles and a double crest. | Has the hiccups. Has always had the hiccups. | Every hiccup bounces it a little into the air: hic! *(hop)* |
+| 10 | **Twirl** `twirl` | common | Turquoise in a rainbow propeller cap. | Spins when it's happy, gets dizzy, stays happy. | Spins until little stars circle its head. *(spin)* |
+| 11 | **Captain Cumulus** `captain-cumulus` | rare | Navy blue in a white captain's cap with a gold badge. | Captain of a crew of one, and very proud of the crew. | Points forward heroically and shouts 'Onward!' (it comes out as a squeak). *(point)* |
+| 12 | **Stormy** `stormy` | rare | Thundercloud grey with a yellow lightning stripe and its own little rain cloud. | A moody little storm with thunder burps. | Its own tiny rain cloud follows it and drizzles on its head. *(shiver)* |
+| 13 | **Dusky** `dusky` | rare | Twilight purple with a pink tummy, tiny stars and a crescent-moon clip. | Comes alive at sunset, yawns at sunrise. | Yawns all day, then sparkles when the hub turns to night. *(doze)* |
+| 14 | **Plume** `plume` | rare | Flamingo pink with a feathery purple plume and a fluffy feather boa. | The fanciest flyer in the whole sky. | Fluffs its feather boa and strikes a pose. *(pose)* |
+| 15 | **Comet** `comet` | super | Midnight blue covered in stars, with a shooting-star crest and star eyes. | Says it fell from the stars. Might be true. | Leaves a trail of sparkles everywhere it flies. *(sparkle)* |
+
+### Goat Keep: Goat kids (9)
+
+Buddy perk: Head-start: begin each level with a golden bonus heart.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Bleat** `bleat` | common | Snowy white with pink cheeks and two tiny horn nubs; mouth wide open. | Bleats at everything, especially nothing. | Shouts a tiny 'MEH!' and looks very proud of it. *(sing)* |
+| 2 | **Clover** `clover` | common | Oatmeal with brown patches and a four-leaf clover in its mouth. | Eats flowers, clovers and, once, a sock. | Chews and chews and chews and chews. *(chomp)* |
+| 3 | **Hopscotch** `hopscotch` | common | Chestnut brown with a light dapple and huge excited eyes. | Can't stop boinging. | Boings straight up in the air on stiff little legs. *(bounce)* |
+| 4 | **Jingle** `jingle` | common | Silver grey with curly horns and a gold bell on a red collar. | Its bell rings when it giggles, so you always know. | Shakes its head to jingle its bell, then giggles. *(shiver)* |
+| 5 | **Butterscotch** `butterscotch` | common | Golden caramel with freckles, sleepy eyes and a daisy crown. | Sweet and dozy. Naps standing up. | Nods off, tips over stiff as a board, wakes up and carries on. *(topple)* |
+| 6 | **Pickles** `pickles` | common | White with black patches, a little beard and a green bandana. | Climbs everything, including you. | Hops onto the nearest thing and stands on top, very pleased. *(hop)* |
+| 7 | **Bonk** `bonk` | rare | Cocoa brown with curly horns and a plaster on its forehead. | Headbutts with love. Lots of love. | Lowers its head, does a tiny run-up, bonk! Sees stars, very happy. *(bonk)* |
+| 8 | **Squeaker** `squeaker` | rare | Extra small and lilac, with huge eyes and a huge open mouth. | Tries to scream like the big goats. Squeaks. | Takes a huuuuge breath and lets out the tiniest squeak. *(puff)* |
+| 9 | **Princess Bleatrice** `princess-bleatrice` | super | Cream white with golden curly horns, star eyes, a little crown and a royal purple cape. | The Goat King's littlest kid: royal, regal and ridiculous. | Demands that you bow, then bows back even lower. *(nod)* |
+
+### The Golden Egg (finale, not one of the 84)
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Glimmer** `glimmer` | legendary | A golden little dino of Arni's own kind, with amber back spikes, star eyes and a soft glow. | The last egg home. Calm, kind, and glad to finally meet everyone. | Hums a lullaby, and every baby in the nest hums along. *(sing)* |
+
+<!-- ROSTER:END -->
+
+## How the art is built
+
+Hand-drawing 85 sprites one by one would take ages and they'd drift apart in style. Instead, each baby is **a species base plus parts**, composed by `scripts/arni/baby-art.ts`:
+
+| Layer | Options |
+| --- | --- |
+| **Species base** | raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid (+ Glimmer, a little dino of Arni's kind) |
+| **Palette** | body, belly (the face/legs for woollies, the muzzle for goats), accent (crest, beak, horns, antenna), glow (bolt-baby screen eyes). Outlines are computed as a dark shade of the body colour, like the existing sprites. |
+| **Species feature** | raptor crest (spiky, feather, mohawk, rainbow) · bolt antenna (ball, bolt, spring, propeller, gear, dish) · woolly horns, tusks, shaggy · plesiosaur fin, glowing lure, long neck · pterodactyl crest (long, round, double, plume, star) and wings up · goat horns (nubs, curly, long) and beard |
+| **Pattern** (clipped to the body) | spots, stripes, hazard, dapple, patches, zigzag, stars, belly heart, waves, lava cracks, pixels, rivets, aurora, speckles, glow dots, scribbles, diamonds, snowflakes, speaker |
+| **Eyes** | round, big, sleepy, happy, wink, determined, shy, star, glitch. Bolt-babies draw them as glowing shapes on a screen, and goats get goat-shaped pupils. |
+| **Mouth** | smile, open, grin, tongue, tooth, smirk, o, flat, bleat (and a beak version for pterodactyls) |
+| **Wear** (65 items, each anchored to the head, eyes, neck, chin, hand, above or behind) | hats (beanie, bobble hat, nightcap, hard hat, captain's cap, pirate hat, propeller cap, shell hat, cloud hat…), eyewear (glasses, shades, snow goggles, flying goggles, snorkel, eyepatch), neckwear (lei, scarves, bow tie, pearls, bell, boa, icicle beard…), held props (leaf, pebble, cookie, mug, wrench, bucket, pencil, clover, upside-down leaf umbrella), floating extras (firefly, smoke, steam, notes, bubbles, a fountain, mist, a rain cloud, sparkles) and backs (cape, surfboard, coral with a fish, tail ribbon) |
+| **Size** | 1.0, or a little smaller for Nugget, Puff, Squirt, Peep and Squeaker |
+
+**Sprite format.** 64×64, facing right, feet on the bottom edge, so `feet("babies/<id>.svg", 64, 64)` (origin 0.5, 1) works like every other character in `assets.ts`. Eggs stay 44×52 with the same anchor as `egg.svg`. Files are 2–4 KB, using only paths, basic shapes, transforms, one `clipPath` and one gradient (the golden egg). There are no filters, `<style>`, masks or CSS variables, so Safari 12 is fine. A test enforces this.
+
+**Adding or changing a baby:** edit its entry in `babies.ts` (the `art` field), run the generator, check it in the Baby Lab, then run `pnpm test`.
+**Swapping in hand-drawn art later:** drop a 64×64 PNG or SVG with the same file name. Nothing else changes.
+
+**Registering (later, not now):** add `"baby-<id>"` keys in `assets.ts`, or, so the 85 sprites don't bloat level loading, load them only in the hub and nest scenes, plus just the buddy's sprite in levels.
+
+## Hatch and baby sounds
+
+Recipes in the `sfx.ts` format (tune by ear):
+
+```ts
+eggWobble:  { wave: "triangle", freq: 180, freqEnd: 240, ms: 120, volume: 0.35 },
+eggCrack:   { wave: "noise", freq: 0, ms: 70, volume: 0.3, layers: [{ wave: "square", freq: 1800, ms: 40, volume: 0.08, duty: 0.2 }] },
+eggCrackBig:{ wave: "noise", freq: 0, ms: 110, volume: 0.35, layers: [{ wave: "square", freq: 1500, freqEnd: 900, ms: 60, volume: 0.1 }] },
+eggRare:    { wave: "sine", freq: 1046, ms: 260, volume: 0.3, arp: [0, 7, 12] },
+eggSuper:   { wave: "triangle", freq: 784, ms: 700, volume: 0.32, arp: [0, 4, 7, 12, 16, 19], layers: [{ wave: "noise", freq: 0, ms: 600, volume: 0.06, vibrato: { hz: 24, depth: 0.5 } }] },
+eggPop:     { wave: "sine", freq: 300, freqEnd: 1200, ms: 180, volume: 0.45, layers: [{ wave: "noise", freq: 0, ms: 120, volume: 0.2 }] },
+hatchCommon:{ wave: "triangle", freq: 523, ms: 420, volume: 0.38, arp: [0, 4, 7, 12] },
+hatchRare:  { wave: "triangle", freq: 523, ms: 560, volume: 0.4, arp: [0, 4, 7, 12, 16], layers: [{ wave: "sine", freq: 1046, ms: 560, volume: 0.15, arp: [0, 4, 7, 12, 16] }] },
+hatchSuper: { wave: "triangle", freq: 523, ms: 900, volume: 0.42, arp: [0, 4, 7, 12, 16, 19, 24, 24], layers: [{ wave: "sine", freq: 262, ms: 900, volume: 0.25, arp: [0, 0, 7, 7, 12, 12, 12, 12] }] },
+setComplete:{ wave: "square", freq: 392, ms: 1100, volume: 0.28, duty: 0.25, arp: [0, 4, 7, 12, 7, 12, 16, 19, 24] },
+```
+
+**Baby voices:** one chirp recipe per species, pitched by each baby's `voice` (0.7 for old Icebeard up to 1.45 for tiny Squeaker), so every baby sounds a bit different with no extra recipes:
+- raptor: two quick rising square chirps ("pip-pip")
+- bolt-baby: a two-note square "beep-boop"
+- woolly: a low, soft triangle "mrrp" with a slow wobble
+- plesiosaur: a bubbly sine glide with fast vibrato
+- pterodactyl: a high saw "kree" sliding down
+- goat kid: a short saw bleat with a 7 Hz wobble ("meh")
+- Glimmer: a gentle triangle arpeggio, like a music box
+
+The Baby Lab plays rough versions of all of these, so you can hear the idea.
+
+## Idle quirks
+
+Each baby's `idle` is one of 31 small animations, built from tweens (hop, squash, tilt, slide, spin, scale, flash) plus an optional particle or emote bubble. The Baby Lab has a CSS version of every one.
+
+| Idle | Tween recipe | Extra |
+| --- | --- | --- |
+| hop / bounce / jog | jumps of different heights and speeds with squash and stretch | |
+| wave, nod, sing, point, pose | tilt or lean and hold | "♪" for sing, "!" for point |
+| doze, topple | slow tilt, hold, startled pop back (topple: tip over 90°, hold, spring back) | "z z z" |
+| zigzag, slide, charge, roll | moves sideways and back (roll: shrink, spin 360°) | dust puffs |
+| chomp, drum, dig, stomp | quick small squashes | crumbs, notes, dust |
+| shiver | fast side-to-side jitter | |
+| peek, vanish | slides away and back, or fades out and in somewhere else | mist puff for vanish |
+| puff | swells up 30%, holds, pops back | "!" |
+| spin, flip | full rotations with a dizzy wobble | stars |
+| float | rises and drifts down | |
+| sparkle, blink, glitch | brightness or tint flashes | sparkle particles, "?!" |
+| dance, sway | rocking side to side | |
+
+The quirk text in the roster says what the full version adds (Mango sighs, Clank's eyes go to dots, Stormy's cloud drizzles). Those extras are small overlay sprites or particles, added when the hub gets built.
+
+## Decisions for you
+
+1. **Random draw vs fixed babies.** I recommend the random draw described above. If you'd rather have fixed eggs, `pickHatch` becomes a lookup table and the level egg sprite can show its rarity.
+2. **Glimmer and the Golden Egg.** I made the Golden Egg's baby an 85th "legendary" that isn't part of the 84, so 100% stays 84. Should Glimmer be a buddy? Options: hub-only (it sits on Rex's empty throne), or a buddy with no perk, or a buddy that lets you pick any unlocked perk.
+3. **Set rewards:** a decoration plus coins (as proposed), and maybe a free species hat?
+4. **The v1 eggs:** switch their sprite to the area shells (`egg-jungle`/`egg-factory`) in levels? I'd say yes, for consistency.
+5. **Names and personalities.** Review them in the Baby Lab and export your notes. Names to check in particular: "Princess Bleatrice" (the Goat King's kid, so it tells a little story) and "Nessie" (a nod to the Loch Ness legend, not to any toy line).
