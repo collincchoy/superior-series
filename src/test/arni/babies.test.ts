@@ -65,7 +65,9 @@ describe("baby roster", () => {
     expect(SPECIES_PERK.golden).toMatch(/roar/i);
     expect(SPECIES_PERK.golden).toMatch(/beam/i);
     expect(ROCCO_BEAM.lights).toHaveLength(3);
-    expect(ROCCO_BEAM.usesPerLevel).toBe(1);
+    // Decided: no limit on how often the beam can be used.
+    expect(ROCCO_BEAM).not.toHaveProperty("usesPerLevel");
+    expect(SPECIES_PERK.golden).not.toMatch(/once per level/i);
     // Short enough that a kid mid-jump doesn't wait around.
     const total = ROCCO_BEAM.lights.length * ROCCO_BEAM.lightBeatMs + ROCCO_BEAM.flashMs + ROCCO_BEAM.roarMs + ROCCO_BEAM.beamMs;
     expect(total).toBeLessThanOrEqual(3000);

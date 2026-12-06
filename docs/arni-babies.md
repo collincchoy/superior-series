@@ -116,10 +116,11 @@ Rocco is a buddy too, and his perk is the only one you trigger yourself. The res
 
 The timings and the light spots are data (`ROCCO_BEAM` in `babies.ts`), so the game and the Baby Lab use the same numbers. The whole sequence is under 3 seconds. Play it in the Baby Lab with **▶ Roar beam** (key B), or open `arni-baby-lab.html#rocco:beam`.
 
+Decided: **no limit.** Use it as often as you like. The sequence itself (about 2.8 s) is the only cooldown.
+
 Proposed rules, not decided yet:
-- **Once per level.** It's a big move, so it's an event rather than the way you play. It could recharge at checkpoints instead.
-- **Arni can't be hurt** while the sequence plays, so a kid isn't punished for using it.
-- **The beam defeats every minion in its path** and breaks breakable blocks. **On a boss it counts as one hit**, so it can't skip a fight.
+- **Arni can be hurt** while the sequence plays. Otherwise unlimited beams would mean you can never get hurt.
+- **The beam defeats every minion in its path** and breaks breakable blocks. On a boss it counts as one hit, the same as a stomp.
 
 ### Babies in the hub
 
@@ -340,7 +341,7 @@ The quirk text in the roster says what the full version adds (Mango sighs, Clank
 ## Decisions for you
 
 1. **Random draw vs fixed babies.** I recommend the random draw described above. If you'd rather have fixed eggs, `pickHatch` becomes a lookup table and the level egg sprite can show its rarity.
-2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. He's also a buddy, with his own ability: the roar beam (see "Rocco's roar beam" above). Still open: the beam's proposed rules (once per level, no damage during it, one hit on a boss).
+2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. He's also a buddy, with his own ability: the roar beam (see "Rocco's roar beam" above). Use it as often as you like. Still open: whether Arni can be hurt mid-beam, and how it hits bosses.
 3. **Set rewards:** a decoration plus coins (as proposed), and maybe a free species hat?
 4. **The v1 eggs:** switch their sprite to the area shells (`egg-jungle`/`egg-factory`) in levels? I'd say yes, for consistency.
 5. **Names and personalities.** Review them in the Baby Lab and export your notes. Names to check in particular: "Princess Bleatrice" (the Goat King's kid, so it tells a little story) and "Nessie" (a nod to the Loch Ness legend, not to any toy line).

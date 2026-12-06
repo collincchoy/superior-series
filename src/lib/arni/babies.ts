@@ -61,7 +61,7 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   plesio: "Power-up timers last 25% longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
   goat: "Head-start: begin each level with a golden bonus heart",
-  golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (once per level)",
+  golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",
 };
 
 /**
@@ -873,7 +873,6 @@ export const ROCCO_BEAM = {
   roarMs: 550,
   beamMs: 900,
   beamFrom: [62, 27] as readonly [number, number],
-  usesPerLevel: 1,
 } as const;
 
 export function babiesIn(a: BabyArea): Baby[] {
