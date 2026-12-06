@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
-import { BOSSES, type BossDef, type BossId } from "../../bossDef.js";
+import { BOSSES, type BossId, type BossInstance } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
@@ -23,9 +23,7 @@ export type BossContact = "stomp" | "bounce" | "none";
  */
 export class Boss {
   readonly arena: Arena | null;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  private def: BossDef<any>;
-  private state: unknown;
+  private boss: BossInstance;
   private voice: BossVoice;
   private voiceApi: VoiceApi;
   private started = false;
@@ -51,16 +49,15 @@ export class Boss {
     /** The boss starts on a throne behind the arena's guards. */
     throne = false,
   ) {
-    this.def = BOSSES[bossId];
+    this.boss = BOSSES[bossId](difficulty, { throne });
     this.voice = BOSS_VOICES[bossId]();
     this.voiceApi = this.makeVoiceApi();
-    this.state = this.def.initial(difficulty, { throne });
     this.arena = findArena(ctx.level);
     const a = this.arena;
     if (!a) return;
     const { host: scene } = ctx;
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
-    const { width, height } = this.def;
+    const { width, height } = this.boss;
     this.body = scene.physics.add.body(x - width / 2, y - height, width, height);
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
@@ -68,7 +65,7 @@ export class Boss {
       // The boss lounges in front of the golden throne until the guards are beaten.
       scene.add.image(x + 6, y, "throne").setOrigin(0.5, 1).setDepth(7);
     }
-    this.view = scene.add.image(x, y, this.def.texture(this.state)).setOrigin(0.5, 1).setDepth(8);
+    this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8);
     scene.tweens.add({ targets: this.view, scaleY: 0.96, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
 
@@ -81,16 +78,16 @@ export class Boss {
   }
 
   get active(): boolean {
-    return this.started && !this.def.defeated(this.state);
+    return this.started && !this.boss.defeated();
   }
 
   /** Total hits needed to beat the boss in this level. */
   get maxHits(): number {
-    return this.def.maxHits(this.state);
+    return this.boss.maxHits();
   }
 
   get hitsLeft(): number {
-    return this.def.hitsLeft(this.state);
+    return this.boss.hitsLeft();
   }
 
   // ── Per-frame ──────────────────────────────────────────────────
@@ -103,31 +100,26 @@ export class Boss {
       if (centerX(arni) > (a.leftTx + 1.5) * TILE_SIZE) this.start();
       else return;
     }
-    const def = this.def;
-    if (def.defeated(this.state)) return;
+    const boss = this.boss;
+    if (boss.defeated()) return;
 
     // Throne: once every guard in the arena is beaten, the boss joins the fight.
-    if (def.waitingForGuards(this.state) && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
-      this.state = def.guardsBeaten(this.state);
+    if (boss.waitingForGuards() && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
+      boss.guardsBeaten();
     }
 
     const b = this.body;
-    const facing = def.facing(this.state);
+    const facing = boss.facing();
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
-    const out = def.step(
-      this.state,
-      { arniDx: centerX(arni) - b.center.x, arniDy: arni.bottom - b.bottom, wallAhead: atWall, grounded: b.blocked.down },
-      dtMs,
-    );
-    this.state = out.state;
+    const out = boss.step({ arniDx: centerX(arni) - b.center.x, arniDy: arni.bottom - b.bottom, wallAhead: atWall, grounded: b.blocked.down }, dtMs);
     b.setVelocityX(out.vx);
     if (out.jump) b.setVelocityY(out.jump);
     for (const act of out.actions) {
       if (act.kind === "lob") {
         // Lob from the boss's raised hand toward Arni's middle.
-        const hx = b.center.x + def.facing(this.state) * 30;
+        const hx = b.center.x + boss.facing() * 30;
         const hy = b.top + 20;
         // act.dx is relative to the boss (Arni's position plus a little spread).
         this.enemies.lobPeel(hx, hy, b.center.x + act.dx - hx, arni.top + 20 - hy);
@@ -142,10 +134,10 @@ export class Boss {
   }
 
   syncView(): void {
-    if (!this.body || !this.view || this.def.defeated(this.state)) return;
+    if (!this.body || !this.view || this.boss.defeated()) return;
     this.view.setPosition(this.body.center.x, this.body.bottom);
-    this.view.setFlipX(this.def.facing(this.state) > 0);
-    this.view.setTexture(this.def.texture(this.state));
+    this.view.setFlipX(this.boss.facing() > 0);
+    this.view.setTexture(this.boss.texture());
   }
 
   private start(): void {
@@ -169,7 +161,7 @@ export class Boss {
     // Lock the camera to the arena.
     const cam = scene.cameras.main;
     cam.setBounds(a.gateTx * TILE_SIZE, 0, (a.rightTx - a.gateTx + 1) * TILE_SIZE, this.ctx.level.height * TILE_SIZE);
-    this.onHits?.(this.def.hitsLeft(this.state));
+    this.onHits?.(this.boss.hitsLeft());
     this.onStart?.(a);
   }
 
@@ -196,11 +188,11 @@ export class Boss {
       return "none";
     }
     if (result === "stomp") {
-      const wasOpen = this.def.vulnerable(this.state);
+      const wasOpen = this.boss.vulnerable();
       this.tryHit();
       return wasOpen ? "stomp" : "bounce";
     }
-    if (result === "hurt" && !this.def.harmless(this.state)) {
+    if (result === "hurt" && !this.boss.harmless()) {
       this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(this.ctx.arniRect())) || 1) as -1 | 1);
     }
     return "none";
@@ -209,7 +201,7 @@ export class Boss {
   /** Ground-pound shockwave. */
   poundShock(x: number, feetY: number, radius: number): void {
     if (!this.active || !this.body) return;
-    if (Math.abs(this.body.center.x - x) <= radius + this.def.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
+    if (Math.abs(this.body.center.x - x) <= radius + this.boss.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
       this.tryHit();
     }
   }
@@ -227,15 +219,15 @@ export class Boss {
   }
 
   private tryHit(): void {
-    const { state, result } = this.def.hit(this.state);
+    const wasMode = this.boss.mode();
+    const result = this.boss.hit();
     const { host: scene } = this.ctx;
     const v = this.view!;
     if (result === "immune") {
-      this.voice.onImmune(this.def.mode(this.state), this.voiceApi);
+      this.voice.onImmune(wasMode, this.voiceApi);
       return;
     }
-    this.state = state;
-    const hitsLeft = this.def.hitsLeft(state);
+    const hitsLeft = this.boss.hitsLeft();
     this.onHits?.(hitsLeft);
     this.ctx.sparks(this.body!.center.x, this.body!.center.y, 30);
     scene.cameras.main.shake(200, 0.01);
@@ -257,7 +249,7 @@ export class Boss {
     const b = this.body!;
     b.enable = false;
     scene.tweens.killTweensOf(v);
-    v.setTexture(this.def.defeatedTexture).setScale(1);
+    v.setTexture(this.boss.defeatedTexture).setScale(1);
     this.say(this.voice.defeatLine, "#fff6e0", 1600);
     scene.cameras.main.flash(400, 255, 246, 214);
     scene.tweens.add({ targets: v, y: v.y - 40, duration: 300, yoyo: true, ease: "Quad.out" });
@@ -283,7 +275,7 @@ export class Boss {
       shake: (ms, intensity) => scene.cameras.main.shake(ms, intensity),
       dust: (forward, up, count) => {
         const b = this.body!;
-        this.ctx.dust(b.center.x + this.def.facing(this.state) * forward, b.bottom - up, count);
+        this.ctx.dust(b.center.x + this.boss.facing() * forward, b.bottom - up, count);
       },
       wobble: () => {
         scene.tweens.add({ targets: this.view, angle: { from: -8, to: 8 }, duration: 200, yoyo: true, repeat: 5, onComplete: () => this.view?.setAngle(0) });

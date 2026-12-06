@@ -1,9 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { BOSSES, type BossSense } from "../../lib/arni/bossDef.js";
+import { BOSSES, REX, instantiate, type BossSense } from "../../lib/arni/bossDef.js";
 import { bossConfig, initialBoss, stepBoss } from "../../lib/arni/boss.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 
-const rex = BOSSES.rex;
+const rex = REX;
 const sense: BossSense = { arniDx: -200, arniDy: 0, wallAhead: false, grounded: true };
 
 /** Step until `pred` holds (or give up). */
@@ -90,5 +90,29 @@ describe("Rex as a BossDef", () => {
     const dizzy = runUntil(s, (x) => rex.step(x, sense, 16).state, (x) => rex.vulnerable(x));
     expect(rex.texture(dizzy)).toBe("rex-dizzy");
     expect(rex.defeatedTexture).toBe("rex-defeated");
+  });
+});
+
+describe("a boss instance", () => {
+  it("carries its own state through steps and hits", () => {
+    const boss = instantiate(REX, 3, {});
+    let mirror = REX.initial(3, {});
+    for (let i = 0; i < 2000 && !boss.vulnerable(); i++) {
+      const out = boss.step(sense, 16);
+      const ref = REX.step(mirror, sense, 16);
+      mirror = ref.state;
+      expect(out.vx).toBe(ref.vx);
+    }
+    expect(boss.vulnerable()).toBe(true);
+    expect(boss.hit()).toBe("hit");
+    expect(boss.hitsLeft()).toBe(2);
+  });
+
+  it("is made by id with the level's difficulty and throne", () => {
+    const boss = BOSSES.rex(10, { throne: true });
+    expect(boss.maxHits()).toBe(3);
+    expect(boss.waitingForGuards()).toBe(true);
+    boss.guardsBeaten();
+    expect(boss.waitingForGuards()).toBe(false);
   });
 });

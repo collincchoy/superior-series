@@ -89,9 +89,63 @@ export const REX: BossDef<BossState> = {
   texture: (s) => (s.mode === "dizzy" ? "rex-dizzy" : "rex"),
 };
 
-// One entry per BossId. `BossDef<any>`: each boss keeps its own state type;
-// the runtime only ever hands a boss back the state it produced.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const BOSSES: Record<BossId, BossDef<any>> = {
-  rex: REX,
+/**
+ * A boss in play: a BossDef bundled with its own state, so the runtime can
+ * hold any boss without knowing its state type.
+ */
+export interface BossInstance {
+  readonly id: BossId;
+  readonly width: number;
+  readonly height: number;
+  readonly defeatedTexture: string;
+  /** Advance one frame; returns what the boss wants to do. */
+  step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
+  hit(): "hit" | "immune" | "defeated";
+  guardsBeaten(): void;
+  vulnerable(): boolean;
+  harmless(): boolean;
+  defeated(): boolean;
+  waitingForGuards(): boolean;
+  hitsLeft(): number;
+  maxHits(): number;
+  facing(): 1 | -1;
+  mode(): string;
+  texture(): string;
+}
+
+export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { throne?: boolean }): BossInstance {
+  let state = def.initial(difficulty, opts);
+  return {
+    id: def.id,
+    width: def.width,
+    height: def.height,
+    defeatedTexture: def.defeatedTexture,
+    step(sense, dtMs) {
+      const out = def.step(state, sense, dtMs);
+      state = out.state;
+      return { vx: out.vx, jump: out.jump, actions: out.actions, events: out.events };
+    },
+    hit() {
+      const out = def.hit(state);
+      state = out.state;
+      return out.result;
+    },
+    guardsBeaten() {
+      state = def.guardsBeaten(state);
+    },
+    vulnerable: () => def.vulnerable(state),
+    harmless: () => def.harmless(state),
+    defeated: () => def.defeated(state),
+    waitingForGuards: () => def.waitingForGuards(state),
+    hitsLeft: () => def.hitsLeft(state),
+    maxHits: () => def.maxHits(state),
+    facing: () => def.facing(state),
+    mode: () => def.mode(state),
+    texture: () => def.texture(state),
+  };
+}
+
+/** Make the boss with this id, at a level's difficulty (1–10). */
+export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolean }) => BossInstance> = {
+  rex: (difficulty, opts) => instantiate(REX, difficulty, opts),
 };
