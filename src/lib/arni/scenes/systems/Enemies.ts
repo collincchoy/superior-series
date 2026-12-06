@@ -166,6 +166,9 @@ export class Enemies {
           wallAhead:
             wallAhead(level, b.center.x, b.bottom, b.height, facing, halfW) ||
             (facing < 0 ? b.blocked.left : b.blocked.right),
+          wallBehind:
+            wallAhead(level, b.center.x, b.bottom, b.height, -facing as Facing, halfW) ||
+            (facing < 0 ? b.blocked.right : b.blocked.left),
           groundAhead: groundAhead(level, b.center.x, b.bottom, facing, halfW),
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,

@@ -62,6 +62,8 @@ export interface AiState {
 export interface AiSense {
   grounded: boolean;
   wallAhead: boolean;
+  /** A wall right behind too: boxed in (say, a one-tile pit). */
+  wallBehind: boolean;
   groundAhead: boolean;
   /** Arni's position relative to this minion (px). dy < 0 means Arni is above. */
   arniDx: number;
@@ -115,6 +117,8 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
   };
   /** Patrol helper: turn at walls (and optionally ledges), then walk. */
   const patrol = (speed: number, turnAtLedges: boolean) => {
+    // Boxed in: turning would only face the other wall, every frame. Wait instead.
+    if (sense.grounded && sense.wallAhead && sense.wallBehind) return;
     if (sense.grounded && (sense.wallAhead || (turnAtLedges && !sense.groundAhead))) turn();
     out.vx = s.facing * speed;
   };
@@ -140,8 +144,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
         }
       }
       // Too jittery to notice ledges — happily runs right off them.
-      if (sense.wallAhead) turn();
-      out.vx = s.facing * A.speed;
+      patrol(A.speed, false);
       break;
     }
 

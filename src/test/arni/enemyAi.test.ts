@@ -13,7 +13,7 @@ import {
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 
 const DT = 1000 / 60;
-const FAR: AiSense = { grounded: true, wallAhead: false, groundAhead: true, arniDx: 5000, arniDy: 0 };
+const FAR: AiSense = { grounded: true, wallAhead: false, wallBehind: false, groundAhead: true, arniDx: 5000, arniDy: 0 };
 const never = () => 0.99; // rand that never triggers random behavior
 
 function run(state: AiState, sense: Partial<AiSense>, frames: number, rand = never) {
@@ -37,6 +37,13 @@ describe("Bunchling (green, jittery)", () => {
     const { last, events } = run(initialAi("bunchling", -1), { wallAhead: true }, 1);
     expect(events).toContain("turn");
     expect(last.vx).toBeGreaterThan(0);
+  });
+
+  it("stands still instead of flipping every frame when boxed in (a one-tile spike pit)", () => {
+    const { last, events } = run(initialAi("bunchling", -1), { wallAhead: true, wallBehind: true }, 5);
+    expect(events).not.toContain("turn");
+    expect(last.vx).toBe(0);
+    expect(last.state.facing).toBe(-1);
   });
 
   it("does NOT turn at a ledge — it panics right off it", () => {
