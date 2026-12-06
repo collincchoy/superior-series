@@ -47,6 +47,15 @@ Status: `planned` → `building` → `done`
 - `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
 - `planned (decide at release)` Eggs you already found count as rescued babies.
+- `planned` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
+- `planned` Hatch your eggs in the nest: watch them wobble and crack, and find out who pops out. You never know who's inside!
+- `planned` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
+- `planned` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
+- `planned` The Nest Book: a page for every world, with a mystery shadow for each baby still to find.
+- `planned` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
+- `planned` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
+- `planned` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
+- `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
 ## Goats 🐐
 - `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…

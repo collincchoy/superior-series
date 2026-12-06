@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="52" viewBox="0 0 44 52">
+  <!-- goat egg -->
+  <defs><clipPath id="egg"><path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z"/></clipPath></defs>
+  <path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z" fill="#f3e6cc"/><g clip-path="url(#egg)"><path d="M9 24 Q5 15 12 13 Q18 13 16 19 Q14 22 12 19 M35 24 Q39 15 32 13 Q26 13 28 19 Q30 22 32 19" fill="none" stroke="#a9773a" stroke-width="2.4"/><g fill="#a9773a"><ellipse cx="15" cy="38" rx="1.5" ry="2.2" transform="rotate(-10 15 38)"/><ellipse cx="18.5" cy="38" rx="1.5" ry="2.2" transform="rotate(10 18.5 38)"/><ellipse cx="26" cy="43" rx="1.5" ry="2.2" transform="rotate(-10 26 43)"/><ellipse cx="29.5" cy="43" rx="1.5" ry="2.2" transform="rotate(10 29.5 43)"/></g></g><path d="M22 2 C36 2 42 26 42 34 C42 45 33 50 22 50 C11 50 2 45 2 34 C2 26 8 2 22 2 Z" fill="none" stroke="#8a6a4a" stroke-width="3"/>
+</svg>

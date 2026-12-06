@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arni vs. Rex: Baby Lab</title>
+<!--
+  Baby Lab: review every baby dino, play its hatch and quirk, and leave feedback.
+  Served with the site (unlisted) at /superior-series/arni/baby-lab.html, and
+  also works opened straight from disk. Sprites come from assets/babies/. The roster block below is rewritten by
+  `node scripts/arni/build-babies.ts`; edit the roster in src/lib/arni/babies.ts.
+  Reviews are saved in this browser's localStorage.
+-->
+<style>
+  :root { --ink:#2b2350; --muted:#6c6590; --card:#ffffff; --bg:#eef6ff; --line:#d8e2f2; --accent:#ff8a3d;
+          --common:#7aa67a; --rare:#7b6cf0; --super:#d99a00; --legendary:#e05fa0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 "Trebuchet MS", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; background:#fff; border-bottom:2px solid var(--line); padding:10px 16px; }
+  h1 { margin:0 0 6px; font-size:20px; }
+  h1 small { font-weight:normal; color:var(--muted); font-size:13px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input[type=search], select, textarea { font:inherit; padding:5px 8px; border:2px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  button { font:inherit; cursor:pointer; padding:5px 10px; border:2px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  button:hover { border-color:#b9c7e2; }
+  button.primary { background:var(--accent); border-color:#d96a1f; color:#fff; font-weight:bold; }
+  .progress { margin-left:auto; color:var(--muted); font-size:13px; }
+  .progress b { color:var(--ink); }
+  .meter { height:6px; background:#e6ecf7; border-radius:3px; overflow:hidden; margin-top:6px; }
+  .meter span { display:block; height:100%; background:linear-gradient(90deg,#7ee04a,#3ec6e0); }
+  main { padding:16px; }
+  .area-head { margin:18px 0 8px; font-size:16px; display:flex; gap:8px; align-items:baseline; }
+  .area-head span { color:var(--muted); font-size:13px; font-weight:normal; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(132px,1fr)); gap:10px; }
+  .card { position:relative; background:var(--card); border:2px solid var(--line); border-radius:12px; padding:6px 6px 8px; text-align:center; cursor:pointer; }
+  .card:hover { border-color:#9fb4dc; transform:translateY(-1px); }
+  .card img { width:96px; height:96px; display:block; margin:0 auto; }
+  .card .nm { font-weight:bold; font-size:14px; }
+  .card .sub { font-size:11px; color:var(--muted); }
+  .card .st { position:absolute; top:4px; right:6px; font-size:16px; }
+  .card .nt { position:absolute; top:6px; left:6px; font-size:12px; }
+  .card.r-rare { border-color:#c9c2ff; } .card.r-super { border-color:#f3cf6b; background:#fffbea; } .card.r-legendary { border-color:#f4a6cb; background:#fff2f8; }
+  .pill { display:inline-block; padding:0 7px; border-radius:9px; font-size:11px; font-weight:bold; color:#fff; vertical-align:middle; }
+  .pill.common { background:var(--common); } .pill.rare { background:var(--rare); } .pill.super { background:var(--super); } .pill.legendary { background:var(--legendary); }
+  .empty { color:var(--muted); padding:40px; text-align:center; }
+
+  /* detail */
+  #detail { position:fixed; inset:0; background:rgba(30,24,60,.55); display:none; z-index:10; overflow:auto; }
+  #detail.open { display:block; }
+  .sheet { background:#fff; max-width:1100px; margin:24px auto; border-radius:16px; padding:16px 20px 20px; position:relative; }
+  .sheet-top { display:flex; align-items:center; gap:10px; }
+  .sheet-top h2 { margin:0; font-size:26px; }
+  .sheet-top .nav { margin-left:auto; display:flex; gap:6px; align-items:center; color:var(--muted); font-size:13px; }
+  .cols { display:grid; grid-template-columns: 1.15fr 1fr; gap:18px; margin-top:12px; }
+  @media (max-width:860px) { .cols { grid-template-columns:1fr; } }
+  .views { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .view { border-radius:12px; display:flex; align-items:flex-end; justify-content:center; height:240px; position:relative; }
+  .view.light { background:linear-gradient(#bfe6ff,#e8f7ff 70%,#bde59a 70%,#9fd27a); }
+  .view.dark { background:linear-gradient(#1d1b3a,#36306b 70%,#2c3b2a 70%,#22301f); }
+  .view img.big { width:224px; height:224px; margin-bottom:4px; }
+  .view .lbl { position:absolute; top:6px; left:8px; font-size:11px; color:#4a5a7a; background:rgba(255,255,255,.7); padding:0 6px; border-radius:6px; }
+  .view.dark .lbl { color:#dcd6ff; background:rgba(0,0,0,.35); }
+  .view.game { height:130px; gap:6px; padding-bottom:6px; }
+  .view.game img { image-rendering:auto; }
+  .stagewrap { display:grid; grid-template-columns: 1fr auto; gap:8px; margin-top:8px; }
+  .stage { position:relative; height:300px; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 50% 70%, #fff8d6, #ffe3a3 45%, #f7b267); }
+  .stage.night { background:radial-gradient(circle at 50% 70%, #4a3f8a, #2a2356 60%, #18142f); }
+  .stage .nest { position:absolute; left:50%; bottom:14px; width:170px; height:38px; margin-left:-85px; border-radius:50%; background:#a0703c; box-shadow: inset 0 6px 0 #c48a4c, 0 4px 0 #6b4a2b; }
+  .stage .egg, .stage .half { position:absolute; left:50%; width:110px; height:130px; margin-left:-55px; bottom:30px; transform-origin:50% 90%; }
+  .stage .crack { position:absolute; left:50%; width:110px; height:130px; margin-left:-55px; bottom:30px; opacity:0; transform-origin:50% 90%; }
+  .stage .baby { position:absolute; left:50%; width:150px; height:150px; margin-left:-75px; bottom:26px; opacity:0; transform-origin:50% 100%; }
+  .stage .glow { position:absolute; left:50%; bottom:20px; width:220px; height:220px; margin-left:-110px; border-radius:50%; opacity:0; }
+  /* Rocco's roar beam: the 32x24 strip at the baby's 150/64 scale, starting at his mouth (x 62, y 27) */
+  .stage .beam { position:absolute; left:calc(50% + 70px); bottom:85px; width:0; height:56px; background:url(assets/babies/rocco-beam.svg) repeat-x; background-size:75px 56px; opacity:0; }
+  @keyframes beamOut { 0%{width:0; opacity:1} 30%{width:420px; opacity:1} 85%{width:420px; opacity:1} 100%{width:420px; opacity:0} }
+  @keyframes roarShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px) rotate(-2deg)} 75%{transform:translateX(3px) rotate(1deg)} }
+  .stage .glow.rare { background:radial-gradient(circle, rgba(190,180,255,.95), rgba(190,180,255,0) 65%); }
+  .stage .glow.super, .stage .glow.legendary { background:radial-gradient(circle, rgba(255,226,110,1), rgba(255,226,110,0) 65%); }
+  .stage .glow.common { background:radial-gradient(circle, rgba(255,255,255,.9), rgba(255,255,255,0) 60%); }
+  .stage .namecard { position:absolute; left:10px; right:10px; top:-130px; background:#fff; border-radius:12px; padding:8px 12px; box-shadow:0 4px 0 rgba(0,0,0,.15); transition:top .45s cubic-bezier(.2,1.4,.4,1); text-align:center; }
+  .stage .namecard.show { top:8px; }
+  .stage .namecard .n { font-size:22px; font-weight:bold; }
+  .stage .namecard .new { background:#ff5fa2; color:#fff; font-size:11px; font-weight:bold; border-radius:8px; padding:1px 6px; margin-left:6px; vertical-align:middle; }
+  .stage .namecard .p { font-size:13px; color:var(--muted); }
+  .stage .emote { position:absolute; left:50%; bottom:170px; margin-left:30px; font-size:22px; opacity:0; font-weight:bold; color:#5a4a9a; }
+  .stage .bit { position:absolute; width:10px; height:10px; border-radius:2px; left:50%; bottom:90px; opacity:0; }
+  .stagebtns { display:flex; flex-direction:column; gap:6px; }
+  .stagebtns button { white-space:nowrap; }
+  .eggs { display:flex; gap:6px; align-items:flex-end; margin-top:8px; flex-wrap:wrap; }
+  .eggs figure { margin:0; text-align:center; font-size:11px; color:var(--muted); }
+  .eggs img { width:44px; height:52px; display:block; margin:0 auto; }
+  .eggs img.sil { width:52px; height:52px; }
+  dl { margin:0; display:grid; grid-template-columns:auto 1fr; gap:4px 12px; }
+  dt { color:var(--muted); font-size:13px; padding-top:2px; }
+  dd { margin:0; }
+  .review { margin-top:14px; padding-top:12px; border-top:2px dashed var(--line); }
+  .review .st-btns { display:flex; gap:6px; margin-bottom:8px; }
+  .review .st-btns button { flex:1; font-size:15px; padding:8px; }
+  .review .st-btns button.on.keep { background:#e5f8de; border-color:#6cbf4a; }
+  .review .st-btns button.on.change { background:#fff4d8; border-color:#e0a800; }
+  .review .st-btns button.on.cut { background:#ffe3e3; border-color:#e05a5a; }
+  .review textarea { width:100%; min-height:110px; resize:vertical; }
+  .hint { font-size:12px; color:var(--muted); }
+  kbd { font:12px monospace; border:1px solid #c9d2e6; border-bottom-width:2px; border-radius:4px; padding:0 4px; background:#f7f9ff; }
+  #io { position:fixed; inset:0; background:rgba(30,24,60,.55); display:none; z-index:20; }
+  #io.open { display:block; }
+  #io .sheet { max-width:820px; }
+  #io textarea { width:100%; min-height:360px; font:13px/1.4 monospace; }
+  #general { width:100%; min-height:60px; }
+  details.gen { margin-top:8px; }
+  .toast { position:fixed; bottom:18px; left:50%; transform:translateX(-50%); background:#2b2350; color:#fff; padding:8px 14px; border-radius:10px; opacity:0; transition:opacity .2s; z-index:30; pointer-events:none; }
+  .toast.show { opacity:1; }
+
+  /* hatch keyframes */
+  @keyframes wobble { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-9deg)} 40%{transform:rotate(8deg)} 60%{transform:rotate(-6deg)} 80%{transform:rotate(4deg)} }
+  @keyframes wobbleBig { 0%,100%{transform:rotate(0) scale(1)} 15%{transform:rotate(-14deg) scale(1.04,.96)} 35%{transform:rotate(12deg) scale(.97,1.03)} 55%{transform:rotate(-10deg)} 75%{transform:rotate(8deg)} }
+  @keyframes topOff { 0%{transform:translate(0,0) rotate(0)} 100%{transform:translate(70px,-170px) rotate(160deg); opacity:0} }
+  @keyframes pop { 0%{opacity:0; transform:translateY(30px) scale(.4,.4)} 45%{opacity:1; transform:translateY(-40px) scale(.9,1.2)} 70%{transform:translateY(0) scale(1.2,.82)} 85%{transform:scale(.95,1.06)} 100%{opacity:1; transform:scale(1)} }
+  @keyframes glowIn { 0%{opacity:0; transform:scale(.4)} 40%{opacity:1} 100%{opacity:.0; transform:scale(1.5)} }
+  @keyframes glowHold { 0%{opacity:0} 100%{opacity:.85} }
+  @keyframes bit { 0%{opacity:1; transform:translate(0,0) rotate(0)} 100%{opacity:0; transform:translate(var(--dx),var(--dy)) rotate(540deg)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes emote { 0%{opacity:0; transform:translateY(8px)} 20%{opacity:1; transform:translateY(0)} 80%{opacity:1} 100%{opacity:0; transform:translateY(-10px)} }
+
+  /* idle quirks (same names as IdleAnim in babies.ts) */
+  .q-hop{animation:q-hop .9s ease 2} @keyframes q-hop{0%,100%{transform:translateY(0) scale(1)} 15%{transform:scale(1.1,.88)} 45%{transform:translateY(-34px) scale(.92,1.1)} 75%{transform:translateY(0) scale(1.12,.86)}}
+  .q-bounce{animation:q-bounce .45s ease 5} @keyframes q-bounce{0%,100%{transform:translateY(0) scale(1.08,.92)} 50%{transform:translateY(-22px) scale(.95,1.06)}}
+  .q-jog{animation:q-jog .22s linear 10} @keyframes q-jog{0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px) rotate(3deg)}}
+  .q-wave{animation:q-wave .5s ease-in-out 4} @keyframes q-wave{0%,100%{transform:rotate(0)} 50%{transform:rotate(-8deg) translateY(-4px)}}
+  .q-nod{animation:q-nod .7s ease-in-out 3} @keyframes q-nod{0%,100%{transform:rotate(0)} 50%{transform:rotate(7deg) translateY(3px)}}
+  .q-zigzag{animation:q-zigzag 1.6s ease-in-out 1} @keyframes q-zigzag{0%,100%{transform:translateX(0)} 20%{transform:translateX(-40px) rotate(-6deg)} 40%{transform:translateX(30px) rotate(6deg)} 60%{transform:translateX(-30px) rotate(-6deg)} 80%{transform:translateX(20px) rotate(4deg)}}
+  .q-chomp{animation:q-chomp .3s ease 6} @keyframes q-chomp{0%,100%{transform:scale(1)} 50%{transform:scale(1.06,.92)}}
+  .q-doze{animation:q-doze 3s ease-in-out 1} @keyframes q-doze{0%{transform:rotate(0)} 30%,80%{transform:rotate(-9deg) translateY(4px)} 88%{transform:rotate(3deg) translateY(-12px)} 100%{transform:rotate(0)}}
+  .q-drum{animation:q-drum .18s linear 12} @keyframes q-drum{0%,100%{transform:translateY(0)} 50%{transform:translateY(3px) scale(1.03,.97)}}
+  .q-shiver{animation:q-shiver .08s linear 18} @keyframes q-shiver{0%,100%{transform:translateX(0)} 50%{transform:translateX(3px)}}
+  .q-peek{animation:q-peek 2.4s ease-in-out 1} @keyframes q-peek{0%,100%{transform:translateX(0)} 25%,65%{transform:translateX(-60px) scale(.9); opacity:.3} 80%{transform:translateX(-10px); opacity:1}}
+  .q-bonk{animation:q-bonk 1.4s ease 1} @keyframes q-bonk{0%{transform:rotate(0)} 30%{transform:translateX(-20px) rotate(-8deg)} 50%{transform:translateX(30px) rotate(14deg)} 55%{transform:translateX(24px) rotate(-4deg)} 100%{transform:translateX(0)}}
+  .q-puff{animation:q-puff 1.6s ease 1} @keyframes q-puff{0%,100%{transform:scale(1)} 40%,70%{transform:scale(1.28)} 50%{transform:scale(1.33,1.24)}}
+  .q-blink{animation:q-blink .5s steps(2) 5} @keyframes q-blink{0%{filter:brightness(1)} 50%{filter:brightness(1.35)}}
+  .q-dance{animation:q-dance .5s ease-in-out 6} @keyframes q-dance{0%,100%{transform:rotate(-8deg) translateX(-6px)} 50%{transform:rotate(8deg) translateX(6px) translateY(-6px)}}
+  .q-flip{animation:q-flip 1.4s ease 1} @keyframes q-flip{0%{transform:rotate(0)} 20%{transform:translateY(-50px) rotate(-180deg)} 40%{transform:translateY(0) rotate(-360deg)} 55%{transform:rotate(-370deg) translateX(-4px)} 65%{transform:rotate(-350deg)} 100%{transform:rotate(-360deg) scale(1,.9)}}
+  .q-sparkle{animation:q-sparkle .6s ease-in-out 4} @keyframes q-sparkle{0%,100%{filter:brightness(1) drop-shadow(0 0 0 #fff59d)} 50%{filter:brightness(1.25) drop-shadow(0 0 12px #fff59d)}}
+  .q-stomp{animation:q-stomp .4s ease 5} @keyframes q-stomp{0%,100%{transform:translateY(0) scale(1)} 40%{transform:translateY(-10px)} 60%{transform:translateY(0) scale(1.1,.88)}}
+  .q-float{animation:q-float 2.4s ease-in-out 1} @keyframes q-float{0%,100%{transform:translateY(0)} 30%,70%{transform:translateY(-40px)} 50%{transform:translateY(-46px)}}
+  .q-glitch{animation:q-glitch 1.2s steps(6) 2} @keyframes q-glitch{0%{filter:hue-rotate(0)} 33%{filter:hue-rotate(120deg); transform:translateX(3px)} 66%{filter:hue-rotate(240deg); transform:translateX(-3px)} 100%{filter:hue-rotate(360deg)}}
+  .q-roll{animation:q-roll 1.6s ease 1} @keyframes q-roll{0%{transform:translateX(0) rotate(0) scale(1)} 15%{transform:scale(.8)} 60%{transform:translateX(60px) rotate(360deg) scale(.8)} 80%{transform:translateX(60px) rotate(360deg) scale(1.1,.9)} 100%{transform:translateX(0) rotate(360deg) scale(1)}}
+  .q-sing{animation:q-sing .6s ease-in-out 4} @keyframes q-sing{0%,100%{transform:rotate(0)} 50%{transform:rotate(-10deg) translateY(-3px) scale(1.04)}}
+  .q-charge{animation:q-charge 2s ease 1} @keyframes q-charge{0%{transform:translateX(0)} 10%{transform:translateX(-8px) rotate(-5deg)} 40%{transform:translateX(50px) rotate(6deg)} 55%{transform:translateX(50px) scale(1.1,.85)} 100%{transform:translateX(0)}}
+  .q-slide{animation:q-slide 1.6s ease 1} @keyframes q-slide{0%{transform:translateX(-80px) rotate(-12deg)} 60%{transform:translateX(50px) rotate(-12deg)} 70%{transform:translateX(44px) rotate(10deg)} 100%{transform:translateX(0) rotate(0)}}
+  .q-sway{animation:q-sway 1.4s ease-in-out 2} @keyframes q-sway{0%,100%{transform:rotate(-7deg)} 50%{transform:rotate(7deg)}}
+  .q-dig{animation:q-dig .35s ease 6} @keyframes q-dig{0%,100%{transform:rotate(0)} 50%{transform:rotate(14deg) translateY(6px)}}
+  .q-point{animation:q-point 1.8s ease 1} @keyframes q-point{0%,100%{transform:rotate(0)} 25%,75%{transform:rotate(10deg) translateX(10px) scale(1.06)}}
+  .q-vanish{animation:q-vanish 2s ease 1} @keyframes q-vanish{0%{opacity:1} 20%{opacity:0; transform:scale(.6)} 60%{opacity:0; transform:translateX(70px)} 80%{opacity:1; transform:translateX(70px) scale(1.1)} 100%{transform:translateX(0)}}
+  .q-spin{animation:q-spin 1.2s ease 1} @keyframes q-spin{0%{transform:rotate(0)} 70%{transform:rotate(720deg)} 80%{transform:rotate(700deg)} 100%{transform:rotate(720deg)}}
+  .q-pose{animation:q-pose 1.6s ease 1} @keyframes q-pose{0%,100%{transform:scale(1)} 20%,80%{transform:scale(1.12) rotate(-6deg) translateY(-6px)}}
+  .q-topple{animation:q-topple 2.4s ease 1} @keyframes q-topple{0%{transform:rotate(0)} 30%{transform:rotate(-6deg)} 45%,70%{transform:rotate(-90deg) translateX(10px)} 85%{transform:rotate(4deg)} 100%{transform:rotate(0)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Baby Lab <small>Arni vs. Rex: 84 rescue babies + the Golden Egg. Click a baby to review it.</small></h1>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search name, look, quirk…" size="22">
+    <select id="fArea"><option value="">All areas</option></select>
+    <select id="fRarity"><option value="">All rarities</option><option>common</option><option>rare</option><option>super</option><option>legendary</option></select>
+    <select id="fStatus">
+      <option value="">Any review</option><option value="none">Not reviewed</option><option value="keep">👍 Keep</option>
+      <option value="change">✏️ Change</option><option value="cut">❌ Cut</option><option value="notes">Has notes</option>
+    </select>
+    <button id="exportBtn" class="primary">Export feedback</button>
+    <button id="importBtn">Import</button>
+    <span class="progress" id="progress"></span>
+  </div>
+  <div class="meter"><span id="meter" style="width:0"></span></div>
+  <details class="gen"><summary class="hint">General notes (included in the export)</summary><textarea id="general" placeholder="Anything about the whole collection: naming, rarity, art style…"></textarea></details>
+</header>
+<main id="main"></main>
+
+<div id="detail" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="sheet-top">
+      <h2 id="dName"></h2><span id="dRarity"></span>
+      <div class="nav"><span id="dPos"></span><button id="prev" title="Previous (←)">◀</button><button id="next" title="Next (→)">▶</button><button id="close" title="Close (Esc)">✕</button></div>
+    </div>
+    <div class="cols">
+      <div>
+        <div class="views">
+          <div class="view light"><span class="lbl">large, light</span><img class="big" id="dBigL" alt=""></div>
+          <div class="view dark"><span class="lbl">large, dark</span><img class="big" id="dBigD" alt=""></div>
+          <div class="view light game"><span class="lbl">game size next to Arni</span><img src="assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameL" width="64" height="64" alt=""></div>
+          <div class="view dark game"><span class="lbl">game size, dark</span><img src="assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameD" width="64" height="64" alt=""></div>
+        </div>
+        <div class="stagewrap">
+          <div class="stage" id="stage">
+            <div class="glow" id="sGlow"></div>
+            <div class="nest"></div>
+            <img class="egg" id="sEgg" alt="">
+            <img class="half" id="sBottom" alt="" style="display:none">
+            <img class="crack" id="sCrack1" src="assets/babies/egg-crack-1.svg" alt="">
+            <img class="crack" id="sCrack2" src="assets/babies/egg-crack-2.svg" alt="">
+            <img class="baby" id="sBaby" alt="">
+            <img class="half" id="sTop" alt="" style="display:none">
+            <div class="emote" id="sEmote"></div>
+            <div class="beam" id="sBeam"></div>
+            <div class="namecard" id="sCard"><div><span class="n" id="cName"></span><span class="new">NEW!</span></div><div class="p" id="cSub"></div><div class="p" id="cPers"></div></div>
+          </div>
+          <div class="stagebtns">
+            <button id="hatchBtn" class="primary" title="H">▶ Hatch</button>
+            <button id="quirkBtn" title="Q">▶ Quirk</button>
+            <button id="beamBtn" title="B" style="display:none">▶ Roar beam</button>
+            <button id="nightBtn">☾ Night</button>
+            <label class="hint"><input type="checkbox" id="sound" checked> Sound</label>
+          </div>
+        </div>
+        <div class="eggs" id="dEggs"></div>
+      </div>
+      <div>
+        <dl>
+          <dt>Species</dt><dd id="dSpecies"></dd>
+          <dt>Area</dt><dd id="dArea"></dd>
+          <dt>Personality</dt><dd id="dPers"></dd>
+          <dt>Look</dt><dd id="dLook"></dd>
+          <dt>Quirk</dt><dd id="dQuirk"></dd>
+          <dt>Buddy perk</dt><dd id="dPerk"></dd>
+          <dt>Id</dt><dd><code id="dId"></code> <span class="hint" id="dVoice"></span></dd>
+        </dl>
+        <div class="review">
+          <div class="st-btns">
+            <button class="keep" data-st="keep" title="1">👍 Keep</button>
+            <button class="change" data-st="change" title="2">✏️ Change</button>
+            <button class="cut" data-st="cut" title="3">❌ Cut</button>
+          </div>
+          <textarea id="dNote" placeholder="Notes for this baby: name ideas, look tweaks, quirk ideas…"></textarea>
+          <p class="hint"><kbd>←</kbd> <kbd>→</kbd> previous / next · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> keep / change / cut · <kbd>H</kbd> hatch · <kbd>Q</kbd> quirk · <kbd>B</kbd> roar beam (Rocco) · <kbd>Esc</kbd> close. Notes save as you type.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="io">
+  <div class="sheet">
+    <div class="sheet-top"><h2 id="ioTitle">Export feedback</h2><div class="nav"><button id="ioClose">✕</button></div></div>
+    <p class="hint" id="ioHint"></p>
+    <textarea id="ioText" spellcheck="false"></textarea>
+    <div class="bar" style="margin-top:8px"><button id="ioCopy" class="primary">Copy</button><button id="ioApply" class="primary">Load into the lab</button><button id="ioReset">Clear all reviews…</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="roster" type="application/json">{"areas":[{"id":"jungle","label":"Volcanic Jungle","species":"raptor"},{"id":"factory","label":"Banana Factory","species":"bolt"},{"id":"peaks","label":"Frozen Peaks","species":"woolly"},{"id":"lagoon","label":"Lagoon","species":"plesio"},{"id":"sky","label":"Sky","species":"ptero"},{"id":"goat","label":"Goat Keep","species":"goat"}],"species":{"raptor":"Raptor","bolt":"Bolt-baby","woolly":"Woolly","plesio":"Plesiosaur","ptero":"Pterodactyl","goat":"Goat kid","golden":"Plush T. rex"},"perks":{"raptor":"Coin magnet: pulls in nearby coins","bolt":"Egg radar: chirps and points when an egg is on screen","woolly":"Fluff guard: blocks the first hit in each level","plesio":"Power-up timers last 25% longer","ptero":"Catch: once per level, saves you from falling out of the world","goat":"Head-start: begin each level with a golden bonus heart","golden":"Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)"},"roccoBeam":{"id":"rocco","lights":[[28,40],[37,46],[27,51]],"lightBeatMs":300,"flashMs":450,"roarMs":550,"beamMs":900,"beamFrom":[62,27],"hurtsArni":false},"babies":[{"id":"pip","name":"Pip","species":"raptor","area":"jungle","rarity":"common","look":"Lime green with a sunny belly, orange back spikes and a leaf stuck on its head.","personality":"First to hatch and first to say hi. To everyone. Twice.","quirk":"Waves a tiny arm at anything that moves, coins included.","idle":"wave","voice":1.2,"body":"#8be05a","accent":"#ff8a3d"},{"id":"mango","name":"Mango","species":"raptor","area":"jungle","rarity":"common","look":"Orange with golden spots, a feather crest and a pink flower behind its ear.","personality":"Sweet, sunny and always smells a little bit like fruit.","quirk":"Sniffs the air, closes its eyes and sighs happily.","idle":"nod","voice":1.05,"body":"#ffa53a","accent":"#ff5f6d"},{"id":"zigzag","name":"Zigzag","species":"raptor","area":"jungle","rarity":"common","look":"Teal with a yellow lightning zigzag down its side and spiky yellow crest.","personality":"Can't walk in a straight line and won't try.","quirk":"Follows Arni in a left-right-left zigzag instead of a straight line.","idle":"zigzag","voice":1.1,"body":"#2ec4b6","accent":"#ffd23f"},{"id":"nibbles","name":"Nibbles","species":"raptor","area":"jungle","rarity":"common","look":"Sandy tan with freckles, one big front tooth and a half-eaten leaf.","personality":"Always snacking, never full.","quirk":"Chomps its leaf, which gets one bite smaller every time.","idle":"chomp","voice":1,"body":"#c8a46e","accent":"#8a5a2b"},{"id":"fern","name":"Fern","species":"raptor","area":"jungle","rarity":"common","look":"Deep green with pale stripes and a fern sprig on its head; eyes always half shut.","personality":"Quiet and calm, and loves the shady spots.","quirk":"Keeps falling asleep mid-hop, then wakes up with a start.","idle":"doze","voice":0.9,"body":"#3f9a4a","accent":"#a6e36a"},{"id":"bongo","name":"Bongo","species":"raptor","area":"jungle","rarity":"common","look":"Purple with dark patches, an orange mohawk and a leafy headband.","personality":"Drums on everything: rocks, logs, Arni's head.","quirk":"Taps out a beat with its tail, then answers it with its feet.","idle":"drum","voice":1,"body":"#9b6bdf","accent":"#ffb347"},{"id":"puddle","name":"Puddle","species":"raptor","area":"jungle","rarity":"common","look":"Rain-blue and dappled, holding a leaf umbrella upside down to catch the rain.","personality":"Loves puddles. Hates being dry.","quirk":"Stomps, splashes, then shakes off like a wet puppy.","idle":"shiver","voice":1.15,"body":"#4fb6d8","accent":"#2e86ab"},{"id":"pebble","name":"Pebble","species":"raptor","area":"jungle","rarity":"common","look":"Mossy grey with speckles, shy eyes and its favourite pebble in hand.","personality":"Collects pebbles. Has a favourite. (It's a pebble.)","quirk":"Shows you its favourite pebble, then hides it behind its back.","idle":"peek","voice":0.95,"body":"#8fa39a","accent":"#5f7268"},{"id":"kiwi","name":"Kiwi","species":"raptor","area":"jungle","rarity":"common","look":"Bright yellow-green with a dark green mohawk and a red sweatband.","personality":"Runs everywhere. Even to bed.","quirk":"Jogs on the spot whenever Arni stands still.","idle":"jog","voice":1.3,"body":"#c3e34a","accent":"#6b8e23"},{"id":"coconut","name":"Coconut","species":"raptor","area":"jungle","rarity":"common","look":"Leaf green wearing half a coconut shell as a helmet.","personality":"Thinks the coconut helmet makes it brave. It totally does.","quirk":"Bonks its helmet on things (clonk!), then checks the helmet is OK.","idle":"bonk","voice":1,"body":"#7cc96b","accent":"#ff8a3d"},{"id":"ember","name":"Ember","species":"raptor","area":"jungle","rarity":"rare","look":"Lava red with glowing golden cracks, like a cooling volcano rock.","personality":"Born right next to the volcano, and toasty to cuddle.","quirk":"Hiccups little puffs of smoke (and once, a spark).","idle":"puff","voice":0.95,"body":"#e8553a","accent":"#ffb020"},{"id":"glowbug","name":"Glowbug","species":"raptor","area":"jungle","rarity":"rare","look":"Dark jungle teal with glowing lime dots and a firefly buzzing over its head.","personality":"Best friends with a firefly named Blink.","quirk":"Blink blinks, Glowbug blinks back. They never get bored of it.","idle":"blink","voice":1.1,"body":"#1f6f6b","accent":"#9df26a"},{"id":"rumba","name":"Rumba","species":"raptor","area":"jungle","rarity":"rare","look":"Bubblegum pink with hot pink stripes, a yellow plume and a flower necklace.","personality":"Dances when the music plays, and when it doesn't.","quirk":"Wiggles its hips in time with the level music.","idle":"dance","voice":1.15,"body":"#ff7fb0","accent":"#ffd23f"},{"id":"vinny","name":"Vinny","species":"raptor","area":"jungle","rarity":"rare","look":"Jungle green with a leafy vine wound round its neck like a scarf, and a cheeky wink.","personality":"Swings from vines, lands on its face, takes a bow anyway.","quirk":"Does a front flip, wobbles, and bows.","idle":"flip","voice":1.05,"body":"#4caf50","accent":"#8d5a2b"},{"id":"prismo","name":"Prismo","species":"raptor","area":"jungle","rarity":"super","look":"Sky blue with white star marks, star-shaped pupils and a rainbow feather fan.","personality":"A show-off with a heart of gold who shares its shine.","quirk":"Fans out its rainbow crest like a peacock every time a coin is picked up.","idle":"sparkle","voice":1.2,"body":"#5ad1e8","accent":"#ff5fa2"},{"id":"sprocket","name":"Sprocket","species":"bolt","area":"factory","rarity":"common","look":"Brushed silver with orange pistons and a little gear on its antenna.","personality":"Tinkers with anything it can reach.","quirk":"Unscrews its own antenna, looks at it, and screws it back on.","idle":"nod","voice":1,"body":"#b8c4cc","accent":"#ff8a3d"},{"id":"beep","name":"Beep","species":"bolt","area":"factory","rarity":"common","look":"Baby blue with a red ball antenna and big green screen eyes.","personality":"Only ever says 'beep', but means a lot by it.","quirk":"Beeps a happy three-note tune whenever Arni finds an egg.","idle":"bounce","voice":1.3,"body":"#8ecae6","accent":"#ff5f6d"},{"id":"rivet","name":"Rivet","species":"bolt","area":"factory","rarity":"common","look":"Shiny copper covered in rivets, with a lightning-bolt antenna.","personality":"Tough as nails, soft as a sock.","quirk":"Flexes a tiny arm until a bolt pops off. Pretends that didn't happen.","idle":"pose","voice":0.9,"body":"#c87f4a","accent":"#7a4a2a"},{"id":"widget","name":"Widget","species":"bolt","area":"factory","rarity":"common","look":"Safety yellow with black hazard stripes and a little hard hat.","personality":"Safety first! And safety second, just to be sure.","quirk":"Knocks on the ground twice before every step.","idle":"stomp","voice":1.05,"body":"#ffd23f","accent":"#333a44"},{"id":"dynamo","name":"Dynamo","species":"bolt","area":"factory","rarity":"common","look":"Battery green with a yellow lightning stripe and a springy antenna.","personality":"Fully charged, all the time.","quirk":"Sneezes sparks: a-a-a-ZAP!","idle":"puff","voice":1.25,"body":"#6bd36b","accent":"#ffe066"},{"id":"clank","name":"Clank","species":"bolt","area":"factory","rarity":"common","look":"Dented gunmetal grey with a dish antenna and a wrench it never puts down.","personality":"Sleepy, clanky and very, very loyal.","quirk":"Powers down mid-step (eyes go to dots) and reboots with a ding.","idle":"doze","voice":0.8,"body":"#6e7b85","accent":"#9aa7b1"},{"id":"whirly","name":"Whirly","species":"bolt","area":"factory","rarity":"common","look":"Lavender with a pink propeller on top.","personality":"Wants to fly so badly. Mostly spins.","quirk":"Spins up its propeller, lifts one pixel off the ground, and plops down.","idle":"float","voice":1.15,"body":"#a98bff","accent":"#ff8acb"},{"id":"nugget","name":"Nugget","species":"bolt","area":"factory","rarity":"common","look":"Extra small and minty, with a glowing heart light on its chest.","personality":"The smallest bolt-baby with the biggest heart.","quirk":"Its heart light blinks faster when Arni is close.","idle":"bounce","voice":1.35,"body":"#5fd3c6","accent":"#ff5f8a"},{"id":"socket","name":"Socket","species":"bolt","area":"factory","rarity":"common","look":"Fire-engine red wearing a stripy lost sock as a hat.","personality":"Collects lost socks from the factory. Never a matching pair.","quirk":"Pulls a sock out of nowhere and offers it to you.","idle":"wave","voice":1.1,"body":"#e85d5d","accent":"#ffd23f"},{"id":"piston","name":"Piston","species":"bolt","area":"factory","rarity":"common","look":"Steel blue with dark stripes and steam puffing from the top.","personality":"Never walks when it could stomp.","quirk":"Stomps in rhythm and puffs steam out of its ears.","idle":"stomp","voice":0.85,"body":"#4a6fa5","accent":"#c0c8d0"},{"id":"glitch","name":"Glitch","species":"bolt","area":"factory","rarity":"rare","look":"Midnight purple with hot pink pixels and one square eye, one round eye.","personality":"Its screen-face glitches into silly faces.","quirk":"Its face flickers through a heart, a star and a question mark, then back.","idle":"glitch","voice":1,"body":"#3b3f58","accent":"#ff4fd8"},{"id":"jukebolt","name":"Jukebolt","species":"bolt","area":"factory","rarity":"rare","look":"Tangerine with a speaker in its belly, chunky headphones and music notes floating up.","personality":"Plays music from the speaker in its belly.","quirk":"Its belly speaker thumps along to the level music.","idle":"dance","voice":1.05,"body":"#ff9f43","accent":"#2b2b3a"},{"id":"professor-cog","name":"Professor Cog","species":"bolt","area":"factory","rarity":"rare","look":"Sage green with round glasses, a red bow tie and a brass gear antenna.","personality":"Very small, very smart, very polite.","quirk":"Pushes up its glasses and goes 'hmm-beep'.","idle":"nod","voice":0.95,"body":"#9fb7a6","accent":"#c9a227"},{"id":"shiny","name":"Shiny","species":"bolt","area":"factory","rarity":"rare","look":"Mirror chrome with sparkles, star eyes and a gold ball antenna.","personality":"Polishes itself every five minutes. Squeaky clean.","quirk":"Huffs on its tummy and polishes it with a tiny arm.","idle":"sparkle","voice":1.2,"body":"#dfe9f2","accent":"#ffcf3f"},{"id":"astro","name":"Astro","species":"bolt","area":"factory","rarity":"super","look":"Space-suit white with gold stars, a glass bubble helmet and a navy chest panel.","personality":"Built for outer space, but likes the hub better.","quirk":"Fires its rocket boots, hovers, and drifts down like a feather.","idle":"float","voice":1.1,"body":"#f4f6fb","accent":"#ff5f6d"},{"id":"snowball","name":"Snowball","species":"woolly","area":"peaks","rarity":"common","look":"Snow-white wool, a blue-grey face and a blue beanie.","personality":"Rolls more than it walks.","quirk":"Tucks into a ball, rolls a little way, then pops back up.","idle":"roll","voice":1.1,"body":"#ffffff","accent":"#e8e0d0"},{"id":"mittens","name":"Mittens","species":"woolly","area":"peaks","rarity":"common","look":"Cream wool, a cocoa-brown face and fluffy red earmuffs.","personality":"Always a bit cold, always very cuddly.","quirk":"Shivers, then fluffs up twice as big.","idle":"shiver","voice":1.15,"body":"#fff4dc","accent":"#f0e6d0"},{"id":"biscuit","name":"Biscuit","species":"woolly","area":"peaks","rarity":"common","look":"Golden-tan wool with crumb speckles, little horns and a cookie.","personality":"Smells like warm cookies. Nobody knows why.","quirk":"Nibbles its cookie; the crumbs fall into its wool and stay there.","idle":"chomp","voice":1,"body":"#e3b77a","accent":"#f5e6c8"},{"id":"puff","name":"Puff","species":"woolly","area":"peaks","rarity":"common","look":"Cotton-candy pink wool, huge eyes and a pink bow.","personality":"So fluffy it bounces off walls.","quirk":"Sneezes and puffs up into a perfectly round ball.","idle":"puff","voice":1.3,"body":"#ffd6e8","accent":"#fff0f6"},{"id":"flurry","name":"Flurry","species":"woolly","area":"peaks","rarity":"common","look":"Ice-blue wool with white snowflakes, tongue always out.","personality":"Catches snowflakes on its tongue. Counts them. Loses count.","quirk":"Looks up with its tongue out, waiting for snow.","idle":"nod","voice":1.05,"body":"#cfe9ff","accent":"#ffffff"},{"id":"grumble","name":"Grumble","species":"woolly","area":"peaks","rarity":"common","look":"Storm-grey wool, a frowny brow and two little horns.","personality":"Grumpy face, softest heart in the mountains.","quirk":"Huffs and turns away, then sneaks back for a hug.","idle":"puff","voice":0.75,"body":"#7d8590","accent":"#e0d8c8"},{"id":"cocoa","name":"Cocoa","species":"woolly","area":"peaks","rarity":"common","look":"Chocolate-brown wool, a creamy face and a steaming mug.","personality":"Hot cocoa every day, extra marshmallows.","quirk":"Sips its cocoa and gets a foam moustache.","idle":"chomp","voice":0.95,"body":"#8b5a3c","accent":"#fff0dd"},{"id":"yodel","name":"Yodel","species":"woolly","area":"peaks","rarity":"common","look":"Snowy white wool, little horns and a green mountain hat with a red feather.","personality":"Sings from every mountaintop.","quirk":"Throws its head back for a 'yo-de-lay-hee!'","idle":"sing","voice":1.1,"body":"#fffaf0","accent":"#f5e6c8"},{"id":"snooze","name":"Snooze","species":"woolly","area":"peaks","rarity":"common","look":"Lavender wool and a droopy purple nightcap.","personality":"Hibernates. Whenever. Wherever.","quirk":"Falls asleep standing up and blows a snore bubble.","idle":"doze","voice":0.85,"body":"#cdb8ff","accent":"#ffffff"},{"id":"pom-pom","name":"Pom-Pom","species":"woolly","area":"peaks","rarity":"common","look":"Buttercream wool and a stripy red bobble hat.","personality":"Bounces like a pom-pom when it's excited, which is always.","quirk":"Bounces so hard its hat's bobble flops around.","idle":"bounce","voice":1.25,"body":"#fff2c2","accent":"#ffffff"},{"id":"twinkle","name":"Twinkle","species":"woolly","area":"peaks","rarity":"rare","look":"Night-sky navy wool full of yellow stars.","personality":"Its wool sparkles like the night sky.","quirk":"The stars in its fluff twinkle on and off.","idle":"sparkle","voice":1,"body":"#2b2f6b","accent":"#ffe066"},{"id":"avalanche","name":"Avalanche","species":"woolly","area":"peaks","rarity":"rare","look":"Extra-shaggy white wool, tiny tusks and a very serious face.","personality":"Small, but thinks it's an avalanche.","quirk":"Charges three steps, runs out of puff and sits down.","idle":"charge","voice":0.9,"body":"#f2f7ff","accent":"#fff8e6"},{"id":"fuzzbert","name":"Fuzzbert","species":"woolly","area":"peaks","rarity":"rare","look":"Tangerine wool, orange snow goggles and a blue racing scarf.","personality":"A downhill daredevil who hasn't learned to stop yet.","quirk":"Slides past Arni on its tummy, can't stop, bumps into him.","idle":"slide","voice":1.1,"body":"#ffb35c","accent":"#ffffff"},{"id":"icebeard","name":"Icebeard","species":"woolly","area":"peaks","rarity":"rare","look":"Frosty white wool, curly horns and a long icicle beard.","personality":"Acts like a wise old mountain grandpa. Is three days old.","quirk":"Strokes its icicle beard and nods slowly at everything.","idle":"nod","voice":0.7,"body":"#e6eef5","accent":"#e8f8ff"},{"id":"lumi","name":"Lumi","species":"woolly","area":"peaks","rarity":"super","look":"Shimmering white wool rippling with northern lights, star eyes and an ice tiara.","personality":"Lights up the whole mountain when it's happy.","quirk":"Waves of green and purple light wash through its wool.","idle":"sparkle","voice":1.2,"body":"#e9fbff","accent":"#b8f3ff"},{"id":"splash","name":"Splash","species":"plesio","area":"lagoon","rarity":"common","look":"Sky blue with a white tummy and a little blue head fin.","personality":"Splashes everyone. It means it as a hug.","quirk":"Slaps the ground with a flipper: splish!","idle":"stomp","voice":1.15,"body":"#4fc3f7","accent":"#2e86de"},{"id":"bubbles","name":"Bubbles","species":"plesio","area":"lagoon","rarity":"common","look":"Sea-glass aqua with pale spots and a stream of bubbles.","personality":"Talks in bubbles. Nobody minds.","quirk":"Blows a chain of bubbles that pop one by one.","idle":"puff","voice":1.2,"body":"#6ee7d8","accent":"#2bb3a3"},{"id":"shelly","name":"Shelly","species":"plesio","area":"lagoon","rarity":"common","look":"Coral pink wearing a scallop shell as a hat.","personality":"Collects shells and wears the very best one.","quirk":"Holds a shell to its ear and listens to the sea.","idle":"nod","voice":1.05,"body":"#ff9e9e","accent":"#ff6f6f"},{"id":"kelp","name":"Kelp","species":"plesio","area":"lagoon","rarity":"common","look":"Seaweed green with pale stripes and seaweed draped round its neck.","personality":"Slow and mellow. Goes with the flow.","quirk":"Sways side to side like seaweed in a current.","idle":"sway","voice":0.85,"body":"#4e9a6b","accent":"#2f6e46"},{"id":"pearl","name":"Pearl","species":"plesio","area":"lagoon","rarity":"common","look":"Creamy white with a lilac fin and a pearl necklace; looks at the floor a lot.","personality":"Shy and shiny.","quirk":"Hides its face behind a flipper, then peeks out.","idle":"peek","voice":1.1,"body":"#f4efe6","accent":"#c7a8f2"},{"id":"squirt","name":"Squirt","species":"plesio","area":"lagoon","rarity":"common","look":"Extra small and teal, with a little water fountain on top.","personality":"Squirts water when it's surprised. Is surprised a lot.","quirk":"A tiny fountain spurts out of its head.","idle":"puff","voice":1.35,"body":"#38b2ac","accent":"#1e7f7a"},{"id":"noodle","name":"Noodle","species":"plesio","area":"lagoon","rarity":"common","look":"Sunshine yellow with freckles and an extra-long neck.","personality":"Neck too long, curiosity longer.","quirk":"Stretches its neck way up to peek at things.","idle":"peek","voice":1,"body":"#ffd84d","accent":"#ffb020"},{"id":"dipper","name":"Dipper","species":"plesio","area":"lagoon","rarity":"common","look":"Deep blue with a yellow snorkel mask.","personality":"Always ready for a deep dive.","quirk":"Puffs out its cheeks and holds its breath for no reason.","idle":"puff","voice":0.95,"body":"#3a6fd8","accent":"#ffd23f"},{"id":"sandy","name":"Sandy","species":"plesio","area":"lagoon","rarity":"common","look":"Sandy beige and dappled, with a red sand bucket.","personality":"Builds sandcastles, knocks them down, laughs every time.","quirk":"Digs a little hole with its flipper and peers into it.","idle":"dig","voice":1.05,"body":"#e7c78f","accent":"#c49a5a"},{"id":"ripple","name":"Ripple","species":"plesio","area":"lagoon","rarity":"common","look":"Lilac with pale wavy lines and a purple fin.","personality":"Its giggles come out in little ripples.","quirk":"Hums, and rings of ripples spread out around it.","idle":"sing","voice":1,"body":"#b39ddb","accent":"#7e57c2"},{"id":"patch","name":"Patch","species":"plesio","area":"lagoon","rarity":"rare","look":"Lagoon teal in a pirate hat (with a heart, not a skull) and an eyepatch.","personality":"A tiny pirate who only ever steals hugs.","quirk":"Squeaks 'Arrr!' and points a flipper at the horizon.","idle":"point","voice":1.15,"body":"#4fa3a5","accent":"#2f6e6f"},{"id":"glowfin","name":"Glowfin","species":"plesio","area":"lagoon","rarity":"rare","look":"Deep-sea navy with glowing cyan dots and a glowing lure on its head.","personality":"Lights the way in the dark, deep water.","quirk":"The lure on its head blinks on and off.","idle":"blink","voice":0.9,"body":"#1b2a5c","accent":"#ffe066"},{"id":"coral","name":"Coral","species":"plesio","area":"lagoon","rarity":"rare","look":"Peachy orange with pink coral growing on its back and a tiny fish living in it.","personality":"Has a tiny fish roommate living in the coral on its back.","quirk":"The fish peeks out, sees Arni, and ducks back in.","idle":"peek","voice":1.05,"body":"#ff8c69","accent":"#ff5f8a"},{"id":"tubular","name":"Tubular","species":"plesio","area":"lagoon","rarity":"rare","look":"Turquoise with an orange fin, shades and a surfboard.","personality":"Surf's up. Always. Even on land.","quirk":"Rides an invisible wave, flippers out, wobbling.","idle":"sway","voice":1,"body":"#29c7ac","accent":"#ff7f50"},{"id":"nessie","name":"Nessie","species":"plesio","area":"lagoon","rarity":"super","look":"Misty loch green with pale star marks, a long neck, a tartan scarf and a cloud of mist.","personality":"Mysterious, misty, and the most famous baby in the Lagoon.","quirk":"Vanishes in a puff of mist and pops up somewhere else.","idle":"vanish","voice":0.8,"body":"#2e8b74","accent":"#ffd23f"},{"id":"swoop","name":"Swoop","species":"ptero","area":"sky","rarity":"common","look":"Sky blue with an orange beak and wings always up, ready for a hug.","personality":"Swoops in for hugs from very far away.","quirk":"Does a loop-the-loop and lands a little dizzy.","idle":"spin","voice":1.15,"body":"#6ec6ff","accent":"#ffb347"},{"id":"breezy","name":"Breezy","species":"ptero","area":"sky","rarity":"common","look":"Mint green with a round crest and a pink scarf that's always flying.","personality":"Light as a breeze and twice as chatty.","quirk":"Its scarf flutters even when there's no wind.","idle":"sway","voice":1.1,"body":"#8ee3c8","accent":"#ffcc66"},{"id":"gusty","name":"Gusty","species":"ptero","area":"sky","rarity":"common","look":"Silver grey with flying goggles and a determined face.","personality":"Wants to be a stunt flyer when it grows up.","quirk":"Salutes with a wing, then wobbles.","idle":"wave","voice":0.95,"body":"#9aa7b8","accent":"#ff8a3d"},{"id":"nimbus","name":"Nimbus","species":"ptero","area":"sky","rarity":"common","look":"Cloud white with a little cloud resting on its head.","personality":"Naps on clouds. Sometimes gets mistaken for one.","quirk":"Dozes off and floats up a little while it sleeps.","idle":"float","voice":0.9,"body":"#f0f6ff","accent":"#9ec9ff"},{"id":"bella","name":"Bella","species":"ptero","area":"sky","rarity":"common","look":"Extra small and lemon yellow, with a bright orange beak.","personality":"Small, loud and very proud.","quirk":"Peeps at everything: coins, clouds, its own feet.","idle":"hop","voice":1.4,"body":"#ffe066","accent":"#ff9f1c"},{"id":"kite","name":"Kite","species":"ptero","area":"sky","rarity":"common","look":"Kite red with yellow diamonds and a ribbon bow on its tail.","personality":"Lives for windy days.","quirk":"The ribbon on its tail dances in the wind.","idle":"sway","voice":1.05,"body":"#ff5d5d","accent":"#ffd23f"},{"id":"doodle","name":"Doodle","species":"ptero","area":"sky","rarity":"common","look":"Purple with white scribbles all over and a pencil under its wing.","personality":"Draws pictures in the sky with its contrail.","quirk":"Draws a little heart in the air with its wingtip.","idle":"sparkle","voice":1.1,"body":"#b28dff","accent":"#ffb347"},{"id":"sunny","name":"Sunny","species":"ptero","area":"sky","rarity":"common","look":"Sunset orange with a red beak and cool shades.","personality":"Always finds the sunny side.","quirk":"Spreads its wings and sunbathes, even indoors.","idle":"pose","voice":1.05,"body":"#ffb347","accent":"#ff6b35"},{"id":"hiccup","name":"Hiccup","species":"ptero","area":"sky","rarity":"common","look":"Candy pink with freckles and a double crest.","personality":"Has the hiccups. Has always had the hiccups.","quirk":"Every hiccup bounces it a little into the air: hic!","idle":"hop","voice":1.25,"body":"#ff9ecf","accent":"#ffcc33"},{"id":"twirl","name":"Twirl","species":"ptero","area":"sky","rarity":"common","look":"Turquoise in a rainbow propeller cap.","personality":"Spins when it's happy, gets dizzy, stays happy.","quirk":"Spins until little stars circle its head.","idle":"spin","voice":1.15,"body":"#3fd0c9","accent":"#ff7aa8"},{"id":"captain-cumulus","name":"Captain Cumulus","species":"ptero","area":"sky","rarity":"rare","look":"Navy blue in a white captain's cap with a gold badge.","personality":"Captain of a crew of one, and very proud of the crew.","quirk":"Points forward heroically and shouts 'Onward!' (it comes out as a squeak).","idle":"point","voice":0.9,"body":"#4a78c9","accent":"#ffd23f"},{"id":"stormy","name":"Stormy","species":"ptero","area":"sky","rarity":"rare","look":"Thundercloud grey with a yellow lightning stripe and its own little rain cloud.","personality":"A moody little storm with thunder burps.","quirk":"Its own tiny rain cloud follows it and drizzles on its head.","idle":"shiver","voice":0.85,"body":"#5b6378","accent":"#ffe066"},{"id":"dusky","name":"Dusky","species":"ptero","area":"sky","rarity":"rare","look":"Twilight purple with a pink tummy, tiny stars and a crescent-moon clip.","personality":"Comes alive at sunset, yawns at sunrise.","quirk":"Yawns all day, then sparkles when the hub turns to night.","idle":"doze","voice":1,"body":"#8e5bd6","accent":"#ff9ecf"},{"id":"plume","name":"Plume","species":"ptero","area":"sky","rarity":"rare","look":"Flamingo pink with a feathery purple plume and a fluffy feather boa.","personality":"The fanciest flyer in the whole sky.","quirk":"Fluffs its feather boa and strikes a pose.","idle":"pose","voice":1.1,"body":"#ff7fbf","accent":"#b388ff"},{"id":"comet","name":"Comet","species":"ptero","area":"sky","rarity":"super","look":"Midnight blue covered in stars, with a shooting-star crest and star eyes.","personality":"Says it fell from the stars. Might be true.","quirk":"Leaves a trail of sparkles everywhere it flies.","idle":"sparkle","voice":1.2,"body":"#1e2a5a","accent":"#ffd23f"},{"id":"bleat","name":"Bleat","species":"goat","area":"goat","rarity":"common","look":"Snowy white with pink cheeks and two tiny horn nubs; mouth wide open.","personality":"Bleats at everything, especially nothing.","quirk":"Shouts a tiny 'MEH!' and looks very proud of it.","idle":"sing","voice":1.2,"body":"#f7f5f0","accent":"#c9b59a"},{"id":"clover","name":"Clover","species":"goat","area":"goat","rarity":"common","look":"Oatmeal with brown patches and a four-leaf clover in its mouth.","personality":"Eats flowers, clovers and, once, a sock.","quirk":"Chews and chews and chews and chews.","idle":"chomp","voice":1.05,"body":"#f0e2c8","accent":"#b89a74"},{"id":"hopscotch","name":"Hopscotch","species":"goat","area":"goat","rarity":"common","look":"Chestnut brown with a light dapple and huge excited eyes.","personality":"Can't stop boinging.","quirk":"Boings straight up in the air on stiff little legs.","idle":"bounce","voice":1.25,"body":"#a8774f","accent":"#e8d8b8"},{"id":"jingle","name":"Jingle","species":"goat","area":"goat","rarity":"common","look":"Silver grey with curly horns and a gold bell on a red collar.","personality":"Its bell rings when it giggles, so you always know.","quirk":"Shakes its head to jingle its bell, then giggles.","idle":"shiver","voice":1.1,"body":"#cfd5dc","accent":"#8a8f96"},{"id":"butterscotch","name":"Butterscotch","species":"goat","area":"goat","rarity":"common","look":"Golden caramel with freckles, sleepy eyes and a daisy crown.","personality":"Sweet and dozy. Naps standing up.","quirk":"Nods off, tips over stiff as a board, wakes up and carries on.","idle":"topple","voice":0.95,"body":"#e8b04f","accent":"#a9773a"},{"id":"pickles","name":"Pickles","species":"goat","area":"goat","rarity":"common","look":"White with black patches, a little beard and a green bandana.","personality":"Climbs everything, including you.","quirk":"Hops onto the nearest thing and stands on top, very pleased.","idle":"hop","voice":1,"body":"#fafafa","accent":"#c9b59a"},{"id":"bonk","name":"Bonk","species":"goat","area":"goat","rarity":"rare","look":"Cocoa brown with curly horns and a plaster on its forehead.","personality":"Headbutts with love. Lots of love.","quirk":"Lowers its head, does a tiny run-up, bonk! Sees stars, very happy.","idle":"bonk","voice":0.95,"body":"#8c6a52","accent":"#f3e6cc"},{"id":"squeaker","name":"Squeaker","species":"goat","area":"goat","rarity":"rare","look":"Extra small and lilac, with huge eyes and a huge open mouth.","personality":"Tries to scream like the big goats. Squeaks.","quirk":"Takes a huuuuge breath and lets out the tiniest squeak.","idle":"puff","voice":1.45,"body":"#d8c3e8","accent":"#a88cc0"},{"id":"princess-bleatrice","name":"Princess Bleatrice","species":"goat","area":"goat","rarity":"super","look":"Cream white with golden curly horns, star eyes, a little crown and a royal purple cape.","personality":"The Goat King's littlest kid: royal, regal and ridiculous.","quirk":"Demands that you bow, then bows back even lower.","idle":"nod","voice":1.15,"body":"#fffaf2","accent":"#ffcf3f"},{"id":"rocco","name":"Rocco","species":"golden","area":"finale","rarity":"legendary","look":"A soft, tie-dye blue plush T. rex with a big round head, felt teeth, shiny teal spikes and a few gold stars.","personality":"The egg Rex guarded most closely. Squishy, brave, and glad to finally meet everyone.","quirk":"Hums a lullaby, and every baby in the nest hums along.","idle":"sing","voice":1,"body":"#5cb8ee","accent":"#2f6f9f"}]}</script>
+<script>
+(function () {
+  var DATA = JSON.parse(document.getElementById("roster").textContent);
+  var ART = "assets/babies/";
+  var KEY = "arni-baby-lab:v1";
+  var babies = DATA.babies || [];
+  var areaLabel = {}; (DATA.areas || []).forEach(function (a) { areaLabel[a.id] = a.label; });
+  areaLabel.finale = "Golden Egg finale";
+  var STATUS = { keep: "👍", change: "✏️", cut: "❌" };
+  var STATUS_NAME = { keep: "Keep", change: "Change", cut: "Cut" };
+
+  var state = load();
+  function load() { try { var s = JSON.parse(localStorage.getItem(KEY) || "{}"); return { reviews: s.reviews || {}, general: s.general || "" }; } catch (e) { return { reviews: {}, general: "" }; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { toast("Couldn't save (localStorage blocked?)"); } }
+  function rev(id) { return state.reviews[id] || { status: "", note: "" }; }
+  function setRev(id, patch) {
+    var r = rev(id); var next = { status: patch.status !== undefined ? patch.status : r.status, note: patch.note !== undefined ? patch.note : r.note };
+    if (!next.status && !next.note) delete state.reviews[id]; else state.reviews[id] = next;
+    save(); renderProgress();
+  }
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function toast(msg) { var t = $("toast"); t.textContent = msg; t.className = "toast show"; clearTimeout(toast.h); toast.h = setTimeout(function () { t.className = "toast"; }, 1800); }
+
+  // ---------- filters + grid ----------
+  (DATA.areas || []).forEach(function (a) { var o = document.createElement("option"); o.value = a.id; o.textContent = a.label + " (" + DATA.species[a.species] + ")"; $("fArea").appendChild(o); });
+  var o = document.createElement("option"); o.value = "finale"; o.textContent = "Golden Egg finale"; $("fArea").appendChild(o);
+
+  var visible = [];
+  function matches(b) {
+    var q = $("q").value.trim().toLowerCase();
+    if (q && (b.name + " " + b.id + " " + b.look + " " + b.personality + " " + b.quirk).toLowerCase().indexOf(q) < 0) return false;
+    if ($("fArea").value && b.area !== $("fArea").value) return false;
+    if ($("fRarity").value && b.rarity !== $("fRarity").value) return false;
+    var f = $("fStatus").value, r = rev(b.id);
+    if (f === "none" && r.status) return false;
+    if (f === "notes" && !r.note) return false;
+    if (f && f !== "none" && f !== "notes" && r.status !== f) return false;
+    return true;
+  }
+  function renderGrid() {
+    visible = babies.filter(matches);
+    var html = "", groups = {}, order = [];
+    visible.forEach(function (b) { if (!groups[b.area]) { groups[b.area] = []; order.push(b.area); } groups[b.area].push(b); });
+    order.forEach(function (a) {
+      var total = babies.filter(function (b) { return b.area === a; }).length;
+      var sp = (DATA.areas.filter(function (x) { return x.id === a; })[0] || {}).species;
+      html += '<h3 class="area-head">' + esc(areaLabel[a]) + (sp ? " <span>" + esc(DATA.species[sp].replace(/y$/, "ie")) + "s · " + groups[a].length + "/" + total + " shown</span>" : "") + "</h3><div class=\"grid\">";
+      groups[a].forEach(function (b) {
+        var r = rev(b.id);
+        html += '<div class="card r-' + b.rarity + '" data-id="' + b.id + '" title="' + esc(b.personality) + '">' +
+          (r.status ? '<span class="st">' + STATUS[r.status] + "</span>" : "") + (r.note ? '<span class="nt" title="has notes">📝</span>' : "") +
+          '<img loading="lazy" src="' + ART + b.id + '.svg" alt="">' +
+          '<div class="nm">' + esc(b.name) + '</div><div class="sub"><span class="pill ' + b.rarity + '">' + b.rarity + "</span></div></div>";
+      });
+      html += "</div>";
+    });
+    $("main").innerHTML = html || '<p class="empty">No babies match these filters.</p>';
+  }
+  function renderProgress() {
+    var reviewed = babies.filter(function (b) { return rev(b.id).status; }).length;
+    var c = { keep: 0, change: 0, cut: 0 }, notes = 0;
+    babies.forEach(function (b) { var r = rev(b.id); if (r.status) c[r.status]++; if (r.note) notes++; });
+    $("progress").innerHTML = "<b>" + reviewed + "</b>/" + babies.length + " reviewed · <b>" + (babies.length - reviewed) + "</b> left · 👍 " + c.keep + " · ✏️ " + c.change + " · ❌ " + c.cut + " · 📝 " + notes;
+    $("meter").style.width = (100 * reviewed / babies.length) + "%";
+  }
+  $("main").addEventListener("click", function (e) { var el = e.target; while (el && el !== this && !el.getAttribute("data-id")) el = el.parentNode; if (el && el.getAttribute && el.getAttribute("data-id")) openDetail(el.getAttribute("data-id")); });
+  ["q", "fArea", "fRarity", "fStatus"].forEach(function (id) { $(id).addEventListener("input", renderGrid); });
+  $("general").value = state.general;
+  $("general").addEventListener("input", function () { state.general = this.value; save(); });
+
+  // ---------- detail ----------
+  var cur = null;
+  function eggFile(b) { var area = b.area === "finale" ? "golden" : b.area; if (area === "golden") return "egg-golden"; return "egg-" + area + (b.rarity === "rare" ? "-rare" : b.rarity === "super" ? "-super" : ""); }
+  function openDetail(id) {
+    var b = babies.filter(function (x) { return x.id === id; })[0]; if (!b) return;
+    cur = b;
+    if (visible.indexOf(b) < 0) visible = babies.filter(matches).indexOf(b) >= 0 ? babies.filter(matches) : babies.slice();
+    var src = ART + b.id + ".svg";
+    $("dName").textContent = b.name;
+    $("dRarity").innerHTML = '<span class="pill ' + b.rarity + '">' + b.rarity + "</span>";
+    ["dBigL", "dBigD", "dGameL", "dGameD"].forEach(function (k) { $(k).src = src; $(k).alt = b.name; });
+    $("dSpecies").textContent = DATA.species[b.species];
+    $("dArea").textContent = areaLabel[b.area];
+    $("dPers").textContent = b.personality;
+    $("dLook").textContent = b.look;
+    $("dQuirk").innerHTML = esc(b.quirk) + ' <span class="hint">(idle: ' + b.idle + ")</span>";
+    $("dPerk").textContent = DATA.perks[b.species];
+    $("dId").textContent = b.id;
+    $("dVoice").textContent = "voice ×" + b.voice;
+    $("beamBtn").style.display = b.id === DATA.roccoBeam.id ? "" : "none";
+    var i = visible.indexOf(b);
+    $("dPos").textContent = (i + 1) + " of " + visible.length;
+    var ef = eggFile(b), sp = b.species === "golden" ? "" : b.species;
+    $("dEggs").innerHTML = '<figure><img src="' + ART + ef + '.svg" alt=""><figcaption>its shell</figcaption></figure>' +
+      (b.area !== "finale" ? '<figure><img src="' + ART + "egg-" + b.area + '.svg" alt=""><figcaption>in the level</figcaption></figure>' : "") +
+      (sp ? '<figure><img class="sil" src="' + ART + "silhouette-" + sp + '.svg" alt=""><figcaption>book slot</figcaption></figure><figure><img class="sil" src="' + ART + "base-" + sp + '.svg" alt=""><figcaption>species base</figcaption></figure>' : "");
+    var r = rev(b.id);
+    Array.prototype.forEach.call(document.querySelectorAll(".st-btns button"), function (btn) { btn.className = btn.getAttribute("data-st") + (r.status === btn.getAttribute("data-st") ? " on" : ""); });
+    $("dNote").value = r.note;
+    resetStage(true);
+    $("detail").className = "open";
+    document.body.style.overflow = "hidden";
+  }
+  function closeDetail() { $("detail").className = ""; document.body.style.overflow = ""; cur = null; stopTimers(); renderGrid(); }
+  function step(d) { if (!cur) return; var i = visible.indexOf(cur); if (i < 0) return; var n = visible[(i + d + visible.length) % visible.length]; openDetail(n.id); }
+  $("prev").onclick = function () { step(-1); };
+  $("next").onclick = function () { step(1); };
+  $("close").onclick = closeDetail;
+  $("detail").addEventListener("click", function (e) { if (e.target === this) closeDetail(); });
+  Array.prototype.forEach.call(document.querySelectorAll(".st-btns button"), function (btn) {
+    btn.onclick = function () { setStatus(btn.getAttribute("data-st")); };
+  });
+  function setStatus(st) {
+    if (!cur) return;
+    var next = rev(cur.id).status === st ? "" : st;
+    setRev(cur.id, { status: next });
+    Array.prototype.forEach.call(document.querySelectorAll(".st-btns button"), function (b) { b.className = b.getAttribute("data-st") + (next === b.getAttribute("data-st") ? " on" : ""); });
+    toast(next ? STATUS[next] + " " + STATUS_NAME[next] + ": " + cur.name : "Cleared " + cur.name);
+  }
+  $("dNote").addEventListener("input", function () { if (cur) setRev(cur.id, { note: this.value }); });
+  document.addEventListener("keydown", function (e) {
+    if ($("io").className === "open") { if (e.key === "Escape") closeIO(); return; }
+    if (!cur) return;
+    var typing = document.activeElement && (document.activeElement.tagName === "TEXTAREA" || document.activeElement.tagName === "INPUT");
+    if (e.key === "Escape") { if (typing) document.activeElement.blur(); else closeDetail(); return; }
+    if (typing) return;
+    if (e.key === "ArrowLeft") { step(-1); e.preventDefault(); }
+    else if (e.key === "ArrowRight") { step(1); e.preventDefault(); }
+    else if (e.key === "1") setStatus("keep");
+    else if (e.key === "2") setStatus("change");
+    else if (e.key === "3") setStatus("cut");
+    else if (e.key === "h" || e.key === "H") hatch();
+    else if (e.key === "q" || e.key === "Q") quirk();
+    else if (e.key === "b" || e.key === "B") roarBeam();
+  });
+
+  // ---------- sound (tiny synth, like sfx.ts recipes) ----------
+  var ac = null;
+  function audio() { if (!$("sound").checked) return null; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } return ac; }
+  function tone(o) {
+    var a = audio(); if (!a) return;
+    var t0 = a.currentTime + (o.at || 0), dur = (o.ms || 150) / 1000;
+    if (o.wave === "noise") {
+      var buf = a.createBuffer(1, Math.max(1, Math.floor(a.sampleRate * dur)), a.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      var src = a.createBufferSource(); src.buffer = buf; var g0 = a.createGain(); g0.gain.setValueAtTime(o.vol || 0.2, t0); g0.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      src.connect(g0); g0.connect(a.destination); src.start(t0); return;
+    }
+    var osc = a.createOscillator(), g = a.createGain();
+    osc.type = o.wave === "saw" ? "sawtooth" : o.wave || "square";
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + dur);
+    if (o.vib) { var l = a.createOscillator(), lg = a.createGain(); l.frequency.value = o.vib; lg.gain.value = o.f * 0.06; l.connect(lg); lg.connect(osc.frequency); l.start(t0); l.stop(t0 + dur); }
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(o.vol || 0.15, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g); g.connect(a.destination); osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  function arp(base, steps, msEach, wave, vol, at) { steps.forEach(function (s, i) { tone({ f: base * Math.pow(2, s / 12), ms: msEach * 1.4, wave: wave, vol: vol, at: (at || 0) + i * msEach / 1000 }); }); }
+  var VOICE = {
+    raptor: function (v) { tone({ wave: "square", f: 620 * v, f2: 980 * v, ms: 120, vol: 0.12 }); tone({ wave: "square", f: 700 * v, f2: 1100 * v, ms: 110, vol: 0.1, at: 0.14 }); },
+    bolt: function (v) { tone({ wave: "square", f: 880 * v, ms: 80, vol: 0.1 }); tone({ wave: "square", f: 1320 * v, ms: 90, vol: 0.1, at: 0.1 }); },
+    woolly: function (v) { tone({ wave: "triangle", f: 260 * v, f2: 340 * v, ms: 320, vol: 0.25, vib: 9 }); },
+    plesio: function (v) { tone({ wave: "sine", f: 480 * v, f2: 760 * v, ms: 260, vol: 0.25, vib: 16 }); },
+    ptero: function (v) { tone({ wave: "saw", f: 1300 * v, f2: 760 * v, ms: 200, vol: 0.08 }); },
+    goat: function (v) { tone({ wave: "saw", f: 420 * v, f2: 380 * v, ms: 360, vol: 0.1, vib: 7 }); },
+    golden: function (v) { arp(523 * v, [0, 4, 7, 12, 7, 12, 16], 90, "triangle", 0.2); }
+  };
+
+  // ---------- hatch stage ----------
+  var timers = [];
+  function later(ms, fn) { timers.push(setTimeout(fn, ms)); }
+  function stopTimers() { timers.forEach(clearTimeout); timers = []; }
+  function anim(el, value) { el.style.animation = "none"; void el.offsetWidth; el.style.animation = value; }
+  function resetStage(showEgg) {
+    stopTimers();
+    var b = cur; if (!b) return;
+    var plain = b.area === "finale" ? "egg-golden" : "egg-" + b.area;
+    $("sEgg").src = ART + plain + ".svg"; $("sEgg").style.display = showEgg ? "" : "none"; $("sEgg").style.animation = "none";
+    $("sTop").style.display = "none"; $("sBottom").style.display = "none";
+    $("sCrack1").style.opacity = 0; $("sCrack2").style.opacity = 0;
+    $("sCrack1").style.animation = "none"; $("sCrack2").style.animation = "none";
+    $("sBaby").src = ART + b.id + ".svg"; $("sBaby").style.opacity = showEgg ? 0 : 1; $("sBaby").style.animation = "none"; $("sBaby").className = "baby";
+    $("sGlow").className = "glow"; $("sGlow").style.animation = "none";
+    $("sCard").className = "namecard"; $("sEmote").style.opacity = 0;
+    $("sBeam").style.animation = "none";
+    Array.prototype.forEach.call(document.querySelectorAll(".bit"), function (x) { x.parentNode.removeChild(x); });
+    $("cName").textContent = b.name;
+    $("cSub").innerHTML = '<span class="pill ' + b.rarity + '">' + b.rarity + "</span> " + esc(DATA.species[b.species]) + " · " + esc(areaLabel[b.area]);
+    $("cPers").textContent = b.personality;
+  }
+  function hatch() {
+    var b = cur; if (!b) return;
+    resetStage(true);
+    var egg = $("sEgg"), special = b.rarity !== "common", file = eggFile(b);
+    // 1. wobble, wobble
+    anim(egg, "wobble .7s ease 1"); tone({ wave: "triangle", f: 180, f2: 240, ms: 120, vol: 0.3 });
+    later(900, function () { anim(egg, "wobble .7s ease 1"); tone({ wave: "triangle", f: 200, f2: 270, ms: 120, vol: 0.3 }); });
+    // 2. rarity tell: the shell changes to its rare/super look with a glow
+    if (special) later(1500, function () {
+      egg.src = ART + file + ".svg";
+      $("sGlow").className = "glow " + b.rarity; anim($("sGlow"), "glowHold .6s ease forwards");
+      if (b.rarity === "rare") arp(1046, [0, 7, 12], 70, "sine", 0.12);
+      else { tone({ wave: "noise", ms: 700, vol: 0.06 }); arp(784, [0, 4, 7, 12, 16, 19], 70, "triangle", 0.14, 0.1); }
+    });
+    var t = special ? 2200 : 1700;
+    // 3. cracks
+    later(t, function () { $("sCrack1").style.opacity = 1; anim(egg, "wobble .5s ease 1"); anim($("sCrack1"), "wobble .5s ease 1"); tone({ wave: "noise", ms: 70, vol: 0.25 }); tone({ wave: "square", f: 1800, ms: 40, vol: 0.06 }); });
+    later(t + 700, function () { $("sCrack2").style.opacity = 1; anim(egg, "wobbleBig .6s ease 1"); anim($("sCrack1"), "wobbleBig .6s ease 1"); anim($("sCrack2"), "wobbleBig .6s ease 1"); tone({ wave: "noise", ms: 90, vol: 0.3 }); tone({ wave: "square", f: 1500, ms: 50, vol: 0.06 }); });
+    // 4. pop! top flies off, baby bounces out
+    later(t + 1450, function () {
+      egg.style.display = "none"; $("sCrack1").style.opacity = 0; $("sCrack2").style.opacity = 0;
+      var top = $("sTop"), bottom = $("sBottom");
+      top.src = ART + file + "-top.svg"; bottom.src = ART + file + "-bottom.svg";
+      top.style.display = ""; bottom.style.display = "";
+      anim(top, "topOff .7s ease-out forwards");
+      if (!special) { $("sGlow").className = "glow common"; }
+      anim($("sGlow"), "glowIn .8s ease-out forwards");
+      $("sBaby").style.opacity = 1; anim($("sBaby"), "pop .7s ease-out forwards");
+      tone({ wave: "sine", f: 300, f2: 1200, ms: 180, vol: 0.3 }); tone({ wave: "noise", ms: 120, vol: 0.2 });
+      confetti(b);
+      later(250, function () { bottom.style.display = "none"; });
+    });
+    // 5. fanfare, chirp, name card
+    later(t + 1900, function () {
+      var steps = b.rarity === "common" ? [0, 4, 7, 12] : b.rarity === "rare" ? [0, 4, 7, 12, 16] : [0, 4, 7, 12, 16, 19, 24];
+      arp(523, steps, 90, "triangle", 0.18);
+      $("sCard").className = "namecard show";
+    });
+    later(t + 2400 + (b.rarity === "common" ? 0 : 300), function () { (VOICE[b.species] || VOICE.raptor)(b.voice); });
+    later(t + 3300, function () { quirk(true); });
+  }
+  function confetti(b) {
+    var cols = [b.body, b.accent, "#fff59d", "#ff8ab8", "#7ad0ff"];
+    var n = b.rarity === "common" ? 14 : b.rarity === "rare" ? 22 : 34;
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement("div"); d.className = "bit";
+      d.style.background = cols[i % cols.length];
+      var ang = Math.random() * Math.PI, dist = 70 + Math.random() * 90;
+      d.style.setProperty("--dx", Math.round(Math.cos(ang) * dist * (Math.random() < 0.5 ? -1 : 1)) + "px");
+      d.style.setProperty("--dy", Math.round(-Math.sin(ang) * dist) + "px");
+      d.style.animation = "bit " + (0.7 + Math.random() * 0.6) + "s ease-out forwards";
+      $("stage").appendChild(d);
+    }
+  }
+  var EMOTE = { doze: "z z z", sing: "♪ ♫", glitch: "?!", vanish: "…", topple: "z z", chomp: "nom", bonk: "bonk!", puff: "!", point: "!", drum: "♪", dance: "♪" };
+  function quirk(fromHatch) {
+    var b = cur; if (!b) return;
+    if (!fromHatch) { resetStage(false); }
+    var baby = $("sBaby"); baby.style.opacity = 1; baby.style.animation = "none"; baby.className = "baby"; void baby.offsetWidth;
+    baby.className = "baby q-" + b.idle;
+    if (EMOTE[b.idle]) { $("sEmote").textContent = EMOTE[b.idle]; anim($("sEmote"), "emote 2s ease forwards"); }
+    (VOICE[b.species] || VOICE.raptor)(b.voice);
+  }
+  // Rocco's buddy ability: three tummy lights one by one, all flash, the roar, then the beam.
+  function roarBeam() {
+    var b = cur, R = DATA.roccoBeam; if (!b || b.id !== R.id) return;
+    resetStage(false);
+    var baby = $("sBaby"), base = ART + b.id + ".svg", n = R.lights.length;
+    function frame(i) { baby.src = i ? ART + "rocco-lights-" + i + ".svg" : base; }
+    for (var i = 1; i <= n; i++) (function (i) {
+      later((i - 1) * R.lightBeatMs, function () { frame(i); tone({ wave: "sine", f: 660 * Math.pow(1.26, i - 1), ms: 140, vol: 0.18 }); });
+    })(i);
+    var t = n * R.lightBeatMs, flashes = 6;
+    for (var k = 0; k < flashes; k++) (function (k) {
+      later(t + k * (R.flashMs / flashes), function () { frame(k % 2 ? n : 0); if (k % 2) tone({ wave: "square", f: 1320, ms: 50, vol: 0.06 }); });
+    })(k);
+    t += R.flashMs;
+    later(t, function () {
+      baby.src = ART + "rocco-roar.svg"; anim(baby, "roarShake .1s linear " + Math.round(R.roarMs / 100));
+      tone({ wave: "saw", f: 150, f2: 80, ms: R.roarMs, vol: 0.16, vib: 11 }); tone({ wave: "noise", ms: R.roarMs * 0.8, vol: 0.12 });
+    });
+    t += R.roarMs;
+    later(t, function () {
+      anim($("sBeam"), "beamOut " + R.beamMs + "ms ease-out forwards");
+      tone({ wave: "sine", f: 300, f2: 1600, ms: 160, vol: 0.2 }); tone({ wave: "saw", f: 220, ms: R.beamMs, vol: 0.05, vib: 30 }); tone({ wave: "noise", ms: R.beamMs, vol: 0.08 });
+    });
+    later(t + R.beamMs, function () { frame(0); baby.style.animation = "none"; });
+  }
+  $("beamBtn").onclick = roarBeam;
+  $("hatchBtn").onclick = hatch;
+  $("quirkBtn").onclick = function () { quirk(false); };
+  $("nightBtn").onclick = function () { $("stage").className = $("stage").className === "stage" ? "stage night" : "stage"; };
+
+  // ---------- export / import ----------
+  function exportText() {
+    var groups = { change: [], cut: [], keep: [], notes: [] };
+    babies.forEach(function (b) {
+      var r = rev(b.id); if (!r.status && !r.note) return;
+      var line = "- `" + b.id + "` **" + b.name + "** (" + DATA.species[b.species] + ", " + areaLabel[b.area] + ", " + b.rarity + ")";
+      if (r.note) line += ": " + r.note.trim().split(/\r?\n/).join("\n  ");
+      groups[r.status || "notes"].push(line);
+    });
+    var reviewed = babies.filter(function (b) { return rev(b.id).status; }).length;
+    var out = ["# Arni baby review", "", "Reviewed " + reviewed + " of " + babies.length + " babies (" + new Date().toISOString().slice(0, 10) + ").", ""];
+    if (state.general.trim()) out.push("## General notes", "", state.general.trim(), "");
+    [["change", "✏️ Change"], ["cut", "❌ Cut"], ["keep", "👍 Keep"], ["notes", "📝 Notes only (no status)"]].forEach(function (g) {
+      if (!groups[g[0]].length) return;
+      out.push("## " + g[1] + " (" + groups[g[0]].length + ")", "");
+      out = out.concat(groups[g[0]]); out.push("");
+    });
+    return out.join("\n");
+  }
+  function importText(text) {
+    var lines = text.split(/\r?\n/), section = null, reviews = {}, general = [], last = null, count = 0;
+    lines.forEach(function (ln) {
+      var h = /^##\s+(.*)$/.exec(ln);
+      if (h) {
+        var t = h[1].toLowerCase(); last = null;
+        section = t.indexOf("general") >= 0 ? "general" : t.indexOf("change") >= 0 ? "change" : t.indexOf("cut") >= 0 ? "cut" : t.indexOf("keep") >= 0 ? "keep" : t.indexOf("notes") >= 0 ? "" : null;
+        return;
+      }
+      if (section === "general") { general.push(ln); return; }
+      if (section === null) return;
+      var m = /^- `([a-z-]+)`(?: \*\*[^*]*\*\*)?(?: \([^)]*\))?(?:: ?(.*))?$/.exec(ln);
+      if (m) { last = m[1]; reviews[last] = { status: section, note: m[2] || "" }; count++; return; }
+      if (last && /^ {2}/.test(ln)) { reviews[last].note += "\n" + ln.slice(2); return; }
+      last = null;
+    });
+    if (!count && !general.join("").trim()) return 0;
+    var known = {}; babies.forEach(function (b) { known[b.id] = true; });
+    Object.keys(reviews).forEach(function (id) { if (known[id]) state.reviews[id] = reviews[id]; });
+    if (general.join("").trim()) state.general = general.join("\n").trim();
+    save(); return count;
+  }
+  var ioMode = "export";
+  function openIO(mode) {
+    ioMode = mode; $("io").className = "open";
+    $("ioTitle").textContent = mode === "export" ? "Export feedback" : "Import feedback";
+    $("ioCopy").style.display = mode === "export" ? "" : "none";
+    $("ioApply").style.display = mode === "import" ? "" : "none";
+    $("ioHint").textContent = mode === "export" ? "Copied to the clipboard (if the browser allowed it). Paste it back to Claude." : "Paste an export here. Babies in it get their status and notes replaced; others are left alone.";
+    if (mode === "export") { $("ioText").value = exportText(); copy(); } else { $("ioText").value = ""; $("ioText").focus(); }
+  }
+  function closeIO() { $("io").className = ""; }
+  function copy() {
+    var text = $("ioText").value;
+    function fallback() { $("ioText").focus(); $("ioText").select(); try { document.execCommand("copy"); toast("Copied"); } catch (e) { toast("Select the text and copy it"); } }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast("Copied to clipboard"); }, fallback); else fallback();
+  }
+  $("exportBtn").onclick = function () { openIO("export"); };
+  $("importBtn").onclick = function () { openIO("import"); };
+  $("ioClose").onclick = closeIO;
+  $("ioCopy").onclick = copy;
+  $("ioApply").onclick = function () { var n = importText($("ioText").value); if (n || state.general) { toast("Loaded " + n + " reviews"); closeIO(); $("general").value = state.general; renderGrid(); renderProgress(); } else toast("Nothing recognised in that text"); };
+  $("ioReset").onclick = function () { if (confirm("Clear every status and note in this browser?")) { state = { reviews: {}, general: "" }; save(); $("general").value = ""; renderGrid(); renderProgress(); toast("Cleared"); } };
+
+  renderGrid(); renderProgress();
+  // For the console: BabyLab.exportText(), BabyLab.importText(md).
+  window.BabyLab = { exportText: exportText, importText: importText, state: function () { return state; } };
+  // Deep links: #pip opens Pip, #pip:hatch also plays the hatch, #rocco:beam plays the roar beam.
+  var hash = decodeURIComponent(location.hash.slice(1)).split(":");
+  if (hash[0]) { openDetail(hash[0]); if (hash[1] === "hatch") hatch(); else if (hash[1] === "beam") roarBeam(); }
+})();
+</script>
+</body>
+</html>
