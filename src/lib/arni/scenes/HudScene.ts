@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
-import { POWER, TIMED_POWERS, type TimedPower } from "../powerups.js";
+import { POWER, POWER_INFO, TIMED_POWERS, specialPowerFromTimers, type TimedPower } from "../powerups.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -149,15 +149,17 @@ export class HudScene extends Phaser.Scene {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
-    const fireEnabled = (timers?.fire ?? 0) > 0;
+    const special = specialPowerFromTimers(timers);
+    const button = special ? POWER_INFO[special].button : undefined;
     const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
-    Object.assign(shared, inputFromTouches(points, { fireEnabled }));
+    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!special }));
     for (const b of this.touchButtons) {
-      const isFire = b.def.id === "special";
-      b.ring.setVisible(!isFire || fireEnabled);
-      b.label.setVisible(!isFire || fireEnabled);
+      const isSpecial = b.def.id === "special";
+      b.ring.setVisible(!isSpecial || !!special);
+      b.label.setVisible(!isSpecial || !!special);
+      if (isSpecial && button && b.label.text !== button.label) b.label.setText(button.label);
       const pressed = shared[b.def.id];
-      b.ring.setFillStyle(isFire ? 0xff7a2e : 0xffffff, pressed ? 0.5 : 0.18);
+      b.ring.setFillStyle(isSpecial ? (button?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
       b.ring.setScale(pressed ? 0.92 : 1);
     }
   }

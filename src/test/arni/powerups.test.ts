@@ -7,7 +7,50 @@ import {
   powerTimeLeft,
   tickPowers,
   tryFire,
+  POWER_INFO,
+  TIMED_POWERS,
+  specialPower,
+  specialPowerFromTimers,
 } from "../../lib/arni/powerups.js";
+
+describe("the SPECIAL slot", () => {
+  it("every timed power says how it's used", () => {
+    for (const k of TIMED_POWERS) expect(["special", "contextual", "transform"]).toContain(POWER_INFO[k].slot);
+  });
+
+  it("every SPECIAL power has a short button label and a color", () => {
+    for (const k of TIMED_POWERS) {
+      const info = POWER_INFO[k];
+      if (info.slot !== "special") continue;
+      expect(info.button!.label.length).toBeGreaterThan(0);
+      expect(info.button!.label.length).toBeLessThanOrEqual(6);
+      expect(typeof info.button!.color).toBe("number");
+    }
+  });
+
+  it("fire roar uses SPECIAL; pound and sword don't", () => {
+    expect(POWER_INFO.fire.slot).toBe("special");
+    expect(POWER_INFO.pound.slot).toBe("contextual");
+    expect(POWER_INFO.sword.slot).toBe("contextual");
+  });
+
+  it("is empty until a SPECIAL power is picked up", () => {
+    expect(specialPower(initialPowers())).toBeNull();
+    expect(specialPower(grantPower(initialPowers(), "sword"))).toBeNull();
+    expect(specialPower(grantPower(initialPowers(), "fire"))).toBe("fire");
+  });
+
+  it("empties again when the power runs out", () => {
+    const p = tickPowers(grantPower(initialPowers(), "fire"), POWER.durationMs);
+    expect(specialPower(p)).toBeNull();
+  });
+
+  it("works from the HUD's copy of the timers too", () => {
+    expect(specialPowerFromTimers({ fire: 100, pound: 0, sword: 0 })).toBe("fire");
+    expect(specialPowerFromTimers({ fire: 0, pound: 100, sword: 0 })).toBeNull();
+    expect(specialPowerFromTimers(undefined)).toBeNull();
+  });
+});
 
 describe("timed power-ups", () => {
   it("start with nothing", () => {
