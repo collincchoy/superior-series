@@ -72,4 +72,5 @@ Status: `planned` → `building` → `done`
 - `planned` Goat Arni still wears your hat.
 
 ## Replay
+- `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.

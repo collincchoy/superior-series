@@ -53,7 +53,7 @@ export function markV1Beaten(s: SaveData): SaveData {
     if (id && unlocked.indexOf(id) < 0) unlocked.push(id);
   };
   for (const id of V1_LEVEL_IDS) {
-    if (!levels[id]) levels[id] = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
+    if (!levels[id]) levels[id] = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } };
     unlock(id);
     unlock(nextLevelId(id));
   }

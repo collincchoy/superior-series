@@ -177,13 +177,13 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(x, y + NODE_R + 18, name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: open ? "#ffffff" : "#a99fcc", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
-    // Trophies earned: Rex, eggs, coins
+    // Trophies earned: Rex, eggs, then coins (live game) or every baddie (Arni 2 preview)
     const best = this.map[i]?.trophies;
     if (best) {
       const marks: [boolean, string][] = [
         [best.goal, "#ffd36a"],
         [best.eggs, "#fff6e0"],
-        [best.coins, "#3ee0c4"],
+        isPreview() ? [best.foes, "#ff7a9c"] : [best.coins, "#3ee0c4"],
       ];
       marks.forEach(([got, color], k) => {
         const dot = this.add.circle(x - 22 + k * 22, y - NODE_R - 4, 8, Phaser.Display.Color.HexStringToColor(color).color, got ? 1 : 0.2);

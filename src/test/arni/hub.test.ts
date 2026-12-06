@@ -21,7 +21,7 @@ import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 
-const win = { eggs: [true, false, false], coins: 5, trophies: { goal: true, eggs: false, coins: false } };
+const win = { eggs: [true, false, false], coins: 5, trophies: { goal: true, eggs: false, coins: false, foes: false } };
 
 function beat(s: SaveData, ids: readonly string[]): SaveData {
   return ids.reduce((acc, id) => recordWin(acc, id, win, null), s);

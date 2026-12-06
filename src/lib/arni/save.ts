@@ -124,6 +124,7 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRec
       goal: prev.trophies.goal || next.trophies.goal,
       eggs: prev.trophies.eggs || next.trophies.eggs,
       coins: prev.trophies.coins || next.trophies.coins,
+      foes: prev.trophies.foes || next.trophies.foes,
     },
   };
 }
@@ -156,7 +157,7 @@ const bool = (v: unknown): boolean => v === true;
 
 function cleanTrophies(v: unknown): Trophies {
   const t = isObj(v) ? v : {};
-  return { goal: bool(t.goal), eggs: bool(t.eggs), coins: bool(t.coins) };
+  return { goal: bool(t.goal), eggs: bool(t.eggs), coins: bool(t.coins), foes: bool(t.foes) };
 }
 
 function cleanRecords(v: unknown, known: readonly string[]): Record<string, LevelRecord> {

@@ -494,7 +494,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private win(): void {
     if (this.won || !this.goal) return;
     this.won = true;
-    const earned = trophies(this.score, COIN_TROPHY);
+    const earned = trophies(this.score, COIN_TROPHY, this.enemies.foeCount);
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
@@ -502,6 +502,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       score: { ...this.score },
       timeMs: this.time.now - this.startedAt,
       trophies: earned,
+      foes: this.enemies.foeCount,
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,

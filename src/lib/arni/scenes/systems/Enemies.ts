@@ -1,3 +1,4 @@
+import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
 import { ASSETS, spawnTextureKey, type AssetKey } from "../../assets.js";
 import {
@@ -100,6 +101,11 @@ export class Enemies {
       const { x, y } = spawnPoint(s.tx, s.ty);
       this.spawn(s.kind, x, y, -1, false);
     }
+  }
+
+  /** Every minion this level has had (Mush splits included) and how many are still standing. */
+  get foeCount(): FoeCount {
+    return { total: this.minions.length, left: this.minions.filter((m) => !m.gone && !m.enemy.defeated).length };
   }
 
   get aliveCount(): number {

@@ -23,7 +23,7 @@ import { initialHealth, hasBonusHeart, isInvulnerable } from "../../lib/arni/hea
 import { POWER } from "../../lib/arni/powerups.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 
-const ALL = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false } };
+const ALL = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: false } };
 
 /** A save with `n` jungle babies hatched (eggs from w1-1.., in order). */
 function withJungle(n: number): SaveData {

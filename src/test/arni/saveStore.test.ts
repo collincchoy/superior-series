@@ -17,7 +17,7 @@ class FakeStorage {
 const result = (eggsFound: boolean[], coins: number) => ({
   eggsFound,
   coins,
-  trophies: { goal: true, eggs: eggsFound.every(Boolean), coins: coins >= 40 },
+  trophies: { goal: true, eggs: eggsFound.every(Boolean), coins: coins >= 40, foes: false },
 });
 
 describe("save store, preview flag off (the live game)", () => {
@@ -38,7 +38,7 @@ describe("save store, preview flag off (the live game)", () => {
     saveWin(store, false, 0, result([true, true, true], 45));
     const map = loadLevelMap(store, false);
     expect(map.map((m) => m.unlocked).slice(0, 3)).toEqual([true, true, false]);
-    expect(map[0].trophies).toEqual({ goal: true, eggs: true, coins: true });
+    expect(map[0].trophies).toEqual({ goal: true, eggs: true, coins: true, foes: false });
     expect(map[1].trophies).toBeUndefined();
     expect(store.getItem(SAVE_KEY)).toBeNull();
   });
@@ -63,7 +63,7 @@ describe("save store, preview flag on", () => {
     saveWin(store, true, 0, result([true, false, false], 3));
     const map = loadLevelMap(store, true);
     expect(map[1].unlocked).toBe(true);
-    expect(map[0].trophies).toEqual({ goal: true, eggs: false, coins: false });
+    expect(map[0].trophies).toEqual({ goal: true, eggs: false, coins: false, foes: false });
   });
 
   it("updates the v2 save only (moving into Nest Valley never touches the live save)", () => {

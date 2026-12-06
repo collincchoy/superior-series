@@ -8,14 +8,24 @@ export interface Trophies {
   /** Finished the level its way: beat the boss, or reached the goal nest. */
   goal: boolean;
   eggs: boolean;
+  /** The live game's third trophy. Few levels hold enough coins for it. */
   coins: boolean;
+  /** Every minion beaten: Arni 2's third trophy, in place of coins (preview only). */
+  foes: boolean;
 }
 
-export function trophies(score: Score, coinTarget: number): Trophies {
+/** Minions in the level (Mush splits included) and how many are still standing. */
+export interface FoeCount {
+  total: number;
+  left: number;
+}
+
+export function trophies(score: Score, coinTarget: number, foes: FoeCount): Trophies {
   return {
     goal: true,
     eggs: score.eggsTotal > 0 && score.eggs >= score.eggsTotal,
     coins: score.coins >= coinTarget,
+    foes: foes.total > 0 && foes.left === 0,
   };
 }
 

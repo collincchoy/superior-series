@@ -150,7 +150,7 @@ Total eggs: 30 (v1) + 45 (new worlds) + 9 (Goat Keep's 3 levels). **84 babies to
 - Coins become a **wallet that you spend** (not a best score per level). Existing saves start with the **sum of their best coins** so far, so the kids can shop on day one.
 - *(Whether v1 coins seed the wallet is decided at release, along with the rest of the carry-over.)*
 - Every coin collected adds to the wallet, **including on replays**, which gives a reason to replay that v1 lacked.
-- The 40+ coins trophy stays as a per-level badge.
+- **The 40+ coins trophy is replaced (decided 2026-12-06):** most v1 levels hold only 9–23 coins, so it was out of reach. Arni 2's third per-level trophy is **beat every baddie** (`foes` in the v2 save; Mush splits count). The live game keeps the coin trophy until release.
 
 **Cosmetics** (cheap to mid-price): hats (Viking helmet, crown, party hat, sunglasses, snorkel, propeller cap, goat horns), colors for Arni, a trail effect (sparkles, bubbles, leaves).
 Hats draw as a layer over Arni at a fixed head anchor, so one hat sprite works for every pose.

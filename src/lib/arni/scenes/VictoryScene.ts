@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, victoryText, type Trophies } from "../victory.js";
+import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
+import { isPreview } from "../preview.js";
 import type { Goal } from "../goal.js";
 import { LEVELS } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
@@ -12,6 +13,7 @@ export interface VictoryData {
   score: Score;
   timeMs: number;
   trophies: Trophies;
+  foes: FoeCount;
   /** -1 for a dev sandbox level. */
   levelIndex: number;
   devLevel: DevLevel;
@@ -55,13 +57,17 @@ export class VictoryScene extends Phaser.Scene {
     const items: { key: string; label: string; got: boolean }[] = [
       { key: "goal", label: goalTrophy, got: t.goal },
       { key: "egg", label: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, got: t.eggs },
-      { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
+      // Arni 2 swaps the (rarely reachable) coin trophy for beating every baddie.
+      isPreview()
+        ? { key: "foes", label: `All Baddies (${data.foes.total - data.foes.left}/${data.foes.total})`, got: t.foes }
+        : { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
     ];
     items.forEach((it, i) => {
       const x = (i - 1) * 190;
       const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
-      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.55 : 0.45) : 1.3;
-      const icon = this.add.image(x, 40, it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : "coin").setScale(iconScale);
+      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.55 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
+      const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
+      const icon = this.add.image(x, 40, iconKey).setOrigin(0.5).setScale(iconScale);
       if (!it.got) icon.setAlpha(0.35);
       const label = this.add
         .text(x, 104, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })

@@ -12,7 +12,7 @@ import { ASSETS } from "../../lib/arni/assets.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const win = (s: SaveData, id: string): SaveData => recordWin(s, id, { coins: 0, eggs: [false, false, false], trophies: { goal: true, eggs: false, coins: false } }, null);
+const win = (s: SaveData, id: string): SaveData => recordWin(s, id, { coins: 0, eggs: [false, false, false], trophies: { goal: true, eggs: false, coins: false, foes: false } }, null);
 
 /** A save where these babies have hatched (eggs faked into level records, any key works for counting). */
 function withHatched(s: SaveData, ids: readonly string[]): SaveData {

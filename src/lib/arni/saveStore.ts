@@ -46,7 +46,7 @@ export function loadLevelMap(storage: v2.StorageLike, preview: boolean): MapEntr
       const best = s.best[i];
       if (!best) return { unlocked: v1.isUnlocked(s, i) };
       const t = best.trophies;
-      return { unlocked: v1.isUnlocked(s, i), trophies: { goal: t.rex, eggs: t.eggs, coins: t.coins } };
+      return { unlocked: v1.isUnlocked(s, i), trophies: { goal: t.rex, eggs: t.eggs, coins: t.coins, foes: false } };
     });
   }
   const s = v2.loadSave(storage, LEVEL_IDS);
