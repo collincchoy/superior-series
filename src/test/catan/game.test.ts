@@ -2422,7 +2422,7 @@ describe("updateLongestRoad tie-break", () => {
       longestRoadLength: 5,
       board: {
         ...base.board,
-        vertices: clearedVertices as any,
+        vertices: clearedVertices,
         edges: {
           ...clearedEdges,
           ...Object.fromEntries(
@@ -2431,7 +2431,7 @@ describe("updateLongestRoad tie-break", () => {
           ...Object.fromEntries(
             p2Chain.map((e) => [e, { playerId: "p2" as PlayerId }]),
           ),
-        } as any,
+        },
       },
     };
 
@@ -2473,7 +2473,7 @@ describe("updateLongestRoad tie-break", () => {
       longestRoadLength: 5,
       board: {
         ...base.board,
-        vertices: clearedVertices as any,
+        vertices: clearedVertices,
         edges: {
           ...clearedEdges,
           ...Object.fromEntries(
@@ -2482,7 +2482,7 @@ describe("updateLongestRoad tie-break", () => {
           ...Object.fromEntries(
             p2Chain.map((e) => [e, { playerId: "p2" as PlayerId }]),
           ),
-        } as any,
+        },
       },
     };
 
@@ -2528,13 +2528,13 @@ describe("updateLongestRoad tie-break", () => {
       },
       board: {
         ...base.board,
-        vertices: clearedVertices as any,
+        vertices: clearedVertices,
         edges: {
           ...clearedEdges,
           ...Object.fromEntries(
             chain4.map((e) => [e, { playerId: pid }]),
           ),
-        } as any,
+        },
       },
       longestRoadOwner: null,
       longestRoadLength: 0,
@@ -2571,8 +2571,8 @@ describe("checkWin tie-break (current player)", () => {
       pendingTradeOffer: null,
       board: {
         ...base.board,
-        vertices: clearedVertices as any,
-        edges: clearedEdges as any,
+        vertices: clearedVertices,
+        edges: clearedEdges,
       },
       players: {
         ...base.players,

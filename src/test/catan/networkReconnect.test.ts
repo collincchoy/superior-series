@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { internals } from "./networkInternals.js";
+import type { Peer } from "peerjs";
+import type { PlayerColorId } from "../../lib/catan/playerColors.js";
 import { createInitialState } from "../../lib/catan/game.js";
 import {
   CatanNetwork,
@@ -8,7 +11,7 @@ import {
 
 // ─── Fake PeerJS ──────────────────────────────────────────────────────────────
 
-type Handler = (...args: any[]) => void;
+type Handler = (...args: unknown[]) => void;
 
 class Emitter {
   handlers = new Map<string, Handler[]>();
@@ -94,7 +97,7 @@ function makeNetwork(
       createPeer: (id?: string) => {
         const p = new FakePeer(id);
         peers.push(p);
-        return p as any;
+        return p as unknown as Peer;
       },
       ...options,
     },
@@ -451,8 +454,8 @@ describe("host seat assignment", () => {
     expect(onPendingJoinClosed).not.toHaveBeenCalled();
     expect(onPendingJoin).toHaveBeenCalledTimes(1);
     expect(first.closed).toBe(true);
-    expect((net as any).pendingJoins).toHaveLength(1);
-    expect((net as any).pendingJoins[0].conn).toBe(second);
+    expect(internals(net).pendingJoins).toHaveLength(1);
+    expect(internals(net).pendingJoins[0].conn).toBe(second);
   });
 
   it("gives a closed lobby connection a grace period so a quick reconnect is silent", async () => {
@@ -479,7 +482,7 @@ describe("host seat assignment", () => {
 
     expect(onPendingJoinClosed).not.toHaveBeenCalled();
     expect(onPendingJoin).toHaveBeenCalledTimes(1);
-    expect((net as any).pendingJoins).toHaveLength(1);
+    expect(internals(net).pendingJoins).toHaveLength(1);
   });
 
   it("removes a closed lobby connection after the grace period if nobody returns", async () => {
@@ -514,7 +517,7 @@ describe("host seat assignment", () => {
     peers[0]!.emit("connection", b);
     b.doOpen();
     b.receive({ type: "join", name: "alice " });
-    expect((net as any).pendingJoins).toHaveLength(1);
+    expect(internals(net).pendingJoins).toHaveLength(1);
     expect(a.closed).toBe(true);
   });
 
@@ -853,7 +856,7 @@ describe("client auto-reconnect", () => {
 
   it("re-registers the new peer with signaling even if the old peer had a pending retry", async () => {
     const { net, peers, peer, conn } = await joinedClient();
-    (net as any).signalingAttempt = 4; // old peer's retry would wait 10s
+    internals(net).signalingAttempt = 4; // old peer's retry would wait 10s
     peer.dropSignaling();
     conn.emit("close");
     await vi.advanceTimersByTimeAsync(1000);
@@ -988,7 +991,7 @@ describe("lobby colors", () => {
   it("ignores an invalid join color", async () => {
     const onPendingJoin = vi.fn();
     const { connect } = await lobbyHost({ onPendingJoin });
-    connect("a").receive({ type: "join", name: "Alice", color: "chartreuse" as any });
+    connect("a").receive({ type: "join", name: "Alice", color: "chartreuse" as unknown as PlayerColorId });
     expect(onPendingJoin).toHaveBeenCalledWith("Alice", undefined);
   });
 
@@ -1022,7 +1025,7 @@ describe("lobby colors", () => {
     stranger.receive({ type: "set-color", color: "red" });
     const alice = connect("a");
     alice.receive({ type: "join", name: "Alice" });
-    alice.receive({ type: "set-color", color: "chartreuse" as any });
+    alice.receive({ type: "set-color", color: "chartreuse" as unknown as PlayerColorId });
     expect(onColorRequest).not.toHaveBeenCalled();
 
     net.initHostState(
@@ -1148,6 +1151,6 @@ describe("lobby color across a reconnect", () => {
       bots: [],
     });
     await joined;
-    expect((ctx.net as any).lobbyColor).toBe("red");
+    expect(internals(ctx.net).lobbyColor).toBe("red");
   });
 });

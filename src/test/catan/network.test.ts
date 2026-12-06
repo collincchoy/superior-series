@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { internals } from "./networkInternals.js";
 import { createInitialState } from "../../lib/catan/game.js";
 import { buildGraph } from "../../lib/catan/board.js";
 import {
@@ -7,7 +8,8 @@ import {
   createJoinTimeoutFailure,
   isJoinFailureError,
 } from "../../lib/catan/network.js";
-import type { GameState } from "../../lib/catan/types.js";
+import type { BoardState, GameState } from "../../lib/catan/types.js";
+import type { DataConnection } from "peerjs";
 
 const graph = buildGraph();
 
@@ -92,9 +94,9 @@ describe("CatanNetwork bot sub-phase handling", () => {
       onError: vi.fn(),
     });
 
-    (network as any).state = makeStateWithPendingBotDiscard();
+    internals(network).state = makeStateWithPendingBotDiscard();
 
-    (network as any).runBotTurns();
+    internals(network).runBotTurns();
 
     const state = network.currentState!;
     expect(state.pendingDiscard).toBeNull();
@@ -110,9 +112,9 @@ describe("CatanNetwork bot sub-phase handling", () => {
       onError: vi.fn(),
     });
 
-    (network as any).state = makeStateWithPendingBotProgressDraw();
+    internals(network).state = makeStateWithPendingBotProgressDraw();
 
-    (network as any).runBotTurns();
+    internals(network).runBotTurns();
 
     const state = network.currentState!;
     expect(state.pendingProgressDraw).toBeNull();
@@ -128,9 +130,9 @@ describe("CatanNetwork bot sub-phase handling", () => {
       onError: vi.fn(),
     });
 
-    (network as any).state = makeStateWithPendingBotDisplacedMove();
+    internals(network).state = makeStateWithPendingBotDisplacedMove();
 
-    (network as any).runBotTurns();
+    internals(network).runBotTurns();
 
     const state = network.currentState!;
     const edgeId = Object.keys(graph.edges)[0]!;
@@ -152,7 +154,7 @@ describe("CatanNetwork bot trade answers", () => {
     ]);
     const onStateUpdate = vi.fn();
     const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
-    (network as any).state = {
+    internals(network).state = {
       ...initial,
       phase: "ACTION",
       currentPlayerId: "p1",
@@ -166,7 +168,7 @@ describe("CatanNetwork bot trade answers", () => {
       },
     } satisfies GameState;
 
-    (network as any).runBotTurns();
+    internals(network).runBotTurns();
 
     const offer = network.currentState!.pendingTradeOffer!;
     expect(offer.targetPids).toEqual([]);
@@ -184,9 +186,9 @@ describe("CatanNetwork destroy and deferred bot work", () => {
       onError: vi.fn(),
     });
 
-    (network as any).state = makeStateWithPendingBotDiscard();
+    internals(network).state = makeStateWithPendingBotDiscard();
     network.destroy();
-    (network as any).runBotTurns();
+    internals(network).runBotTurns();
 
     expect(onStateUpdate).not.toHaveBeenCalled();
   });
@@ -200,7 +202,7 @@ describe("CatanNetwork destroy and deferred bot work", () => {
     });
 
     const pending = vi.fn();
-    (network as any).botTurnTimer = setTimeout(pending, 0);
+    internals(network).botTurnTimer = setTimeout(pending, 0);
     network.destroy();
     vi.runAllTimers();
     expect(pending).not.toHaveBeenCalled();
@@ -217,7 +219,7 @@ describe("CatanNetwork master control authority", () => {
       onError,
     });
 
-    (network as any).isHost = false;
+    internals(network).isHost = false;
     network.sendAction({ type: "ADMIN_UNDO_LAST" });
 
     expect(onError).toHaveBeenCalledWith("Master controls are host-only");
@@ -238,8 +240,8 @@ describe("CatanNetwork master control authority", () => {
     const a = numbered[0]!;
     const b = numbered[1]!;
 
-    (network as any).isHost = true;
-    (network as any).state = state;
+    internals(network).isHost = true;
+    internals(network).state = state;
 
     network.sendAction({
       type: "ADMIN_SWAP_NUMBER_TOKENS",
@@ -325,15 +327,15 @@ describe("CatanNetwork connection diagnostics", () => {
       send: () => {
         throw new Error("stale");
       },
-    };
+    } as unknown as DataConnection;
 
-    (network as any).state = state;
-    (network as any).connections.set("p2", staleConn);
-    (network as any).connToPid.set(staleConn, "p2");
+    internals(network).state = state;
+    internals(network).connections.set("p2", staleConn);
+    internals(network).connToPid.set(staleConn, "p2");
 
     network.broadcastState();
 
-    expect((network as any).connections.has("p2")).toBe(false);
+    expect(internals(network).connections.has("p2")).toBe(false);
     expect(onPlayerConnectionChange).toHaveBeenCalledWith(
       "p2",
       "disconnected",
@@ -350,7 +352,7 @@ describe("CatanNetwork connection diagnostics", () => {
       onConnectionStatusChange,
     });
 
-    (network as any).isHost = false;
+    internals(network).isHost = false;
 
     network.sendAction({ type: "END_TURN", pid: "p1" });
 
@@ -376,11 +378,11 @@ describe("CatanNetwork bot pacing", () => {
     try {
       const onStateUpdate = vi.fn();
       const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
-      (network as any).isHost = true;
-      (network as any).state = makeBotSetupState();
+      internals(network).isHost = true;
+      internals(network).state = makeBotSetupState();
       const v0 = network.currentState!.version;
 
-      (network as any).runBotTurns();
+      internals(network).runBotTurns();
       expect(onStateUpdate).toHaveBeenCalledTimes(1);
       expect(network.currentState!.version).toBe(v0 + 1);
       expect(network.currentState!.phase).toBe("SETUP_R1_ROAD");
@@ -404,10 +406,10 @@ describe("CatanNetwork bot pacing", () => {
       const timeToSecondAction = (speed: "fast" | "slow") => {
         const onStateUpdate = vi.fn();
         const network = new CatanNetwork({ onStateUpdate, onError: vi.fn() });
-        (network as any).isHost = true;
+        internals(network).isHost = true;
         network.setBotSpeed(speed);
-        (network as any).state = makeBotSetupState();
-        (network as any).runBotTurns();
+        internals(network).state = makeBotSetupState();
+        internals(network).runBotTurns();
         let elapsed = 0;
         while (onStateUpdate.mock.calls.length < 2 && elapsed < 10_000) {
           vi.advanceTimersByTime(50);
@@ -425,13 +427,13 @@ describe("CatanNetwork bot pacing", () => {
   it("does not throw when a bot action is rejected by the reducer", () => {
     const onError = vi.fn();
     const network = new CatanNetwork({ onStateUpdate: vi.fn(), onError });
-    (network as any).isHost = true;
+    internals(network).isHost = true;
     // A bot "current player" in a phase it cannot act in validly.
-    (network as any).state = {
+    internals(network).state = {
       ...makeBotSetupState(),
-      board: null,
+      board: null as unknown as BoardState,
     };
-    expect(() => (network as any).runBotTurns()).not.toThrow();
+    expect(() => internals(network).runBotTurns()).not.toThrow();
     network.destroy();
   });
 });

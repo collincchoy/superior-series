@@ -11,6 +11,7 @@ import type {
   VertexId,
   EdgeId,
   HexId,
+  ProgressCardName,
   Resources,
 } from "../../lib/catan/types.js";
 import { emptyResources } from "../../lib/catan/types.js";
@@ -365,7 +366,7 @@ describe("chooseBotAction - full game simulation", () => {
     ];
     let steps = 0;
 
-    while (setupPhases.includes(state.phase as any) && steps < 100) {
+    while (setupPhases.includes(state.phase) && steps < 100) {
       const action = chooseBotAction(state, state.currentPlayerId);
       expect(action).toBeDefined();
       state = applyAction(state, action);
@@ -688,7 +689,7 @@ describe("chooseBotAction - Treason", () => {
 // ─── Phase 2: progress cards ───────────────────────────────────────────────────
 
 describe("chooseBotAction - progress cards", () => {
-  function giveCard(state: GameState, pid: PlayerId, card: any): GameState {
+  function giveCard(state: GameState, pid: PlayerId, card: ProgressCardName): GameState {
     return {
       ...state,
       phase: "ACTION" as const,

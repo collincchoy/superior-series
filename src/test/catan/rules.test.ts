@@ -3,6 +3,7 @@ import { buildGraph, CATAN_HEX_COORDS, hexId } from "../../lib/catan/board.js";
 import type {
   BoardState,
   HexId,
+  Hex,
   VertexId,
   EdgeId,
   Player,
@@ -30,7 +31,7 @@ import {
 const graph = buildGraph();
 
 function makeBoard(): BoardState {
-  const hexes: Record<HexId, any> = {};
+  const hexes: Record<HexId, Hex> = {};
   for (const coord of CATAN_HEX_COORDS) {
     const id = hexId(coord);
     hexes[id] = { id, coord, terrain: "hills", number: 5, hasRobber: false };
@@ -512,7 +513,7 @@ describe("canChaseRobber", () => {
     // Place robber on a hex NOT adjacent to knightVid
     const knightHexes = new Set(graph.hexesOfVertex[knightVid] ?? []);
     const nonAdjacentHex = Object.keys(board.hexes).find(
-      (hid) => !knightHexes.has(hid as any),
+      (hid) => !knightHexes.has(hid),
     );
     if (!nonAdjacentHex) throw new Error("no non-adjacent hex found");
 

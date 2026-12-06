@@ -9,6 +9,7 @@ import {
 import type {
   BoardState,
   HexId,
+  Hex,
   VertexId,
   EdgeId,
 } from "../../lib/catan/types.js";
@@ -130,7 +131,7 @@ describe("hexToPixel", () => {
 
 function emptyBoard(): BoardState {
   const graph = buildGraph();
-  const hexes: Record<HexId, any> = {};
+  const hexes: Record<HexId, Hex> = {};
   for (const coord of CATAN_HEX_COORDS) {
     const id = hexId(coord);
     hexes[id] = {

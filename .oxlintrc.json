@@ -22,23 +22,5 @@
   },
   "rules": {
     "typescript/no-explicit-any": "error"
-  },
-  "overrides": [
-    {
-      "files": [
-        "src/components/catan/ActionPanel.svelte",
-        "src/lib/catan/network.ts",
-        "src/test/catan/ai.test.ts",
-        "src/test/catan/board.test.ts",
-        "src/test/catan/game.test.ts",
-        "src/test/catan/network.test.ts",
-        "src/test/catan/networkReconnect.test.ts",
-        "src/test/catan/rules.test.ts",
-        "src/test/catan/validTargets.test.ts"
-      ],
-      "rules": {
-        "typescript/no-explicit-any": "warn"
-      }
-    }
-  ]
+  }
 }

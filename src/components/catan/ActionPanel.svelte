@@ -88,12 +88,12 @@
 
   let canRoad = $derived(
     Object.keys(graph.edges).some((eid) =>
-      canBuildRoad(board, graph, me, eid as any),
+      canBuildRoad(board, graph, me, eid),
     ),
   );
   let canSettle = $derived(
     Object.keys(graph.vertices).some((vid) =>
-      canBuildSettlement(board, graph, me, vid as any),
+      canBuildSettlement(board, graph, me, vid),
     ),
   );
   let canCity = $derived(
@@ -101,7 +101,7 @@
       ([vid, b]) =>
         b?.type === "settlement" &&
         b.playerId === pid &&
-        canBuildCity(board, me, vid as any),
+        canBuildCity(board, me, vid),
     ),
   );
   let canWall = $derived(
@@ -110,12 +110,12 @@
         b?.type === "city" &&
         b.playerId === pid &&
         !b.hasWall &&
-        canBuildCityWall(board, me, vid as any),
+        canBuildCityWall(board, me, vid),
     ),
   );
   let canKnight = $derived(
     Object.keys(graph.vertices).some((vid) =>
-      canRecruitKnight(board, graph, me, vid as any),
+      canRecruitKnight(board, graph, me, vid),
     ),
   );
   let canPromote = $derived(

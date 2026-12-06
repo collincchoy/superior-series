@@ -11,7 +11,7 @@ Astro 6.1 static site deployed to GitHub Pages (`https://collincchoy.github.io/s
 - **Package manager**: pnpm
 - **Testing**: Vitest — `pnpm test` (run before committing)
 - **Lint**: Oxlint on TS/JS + `.svelte` `<script>`; ESLint on `src/**/*.svelte` for `no-undef` in templates (catches missing component imports). Run `pnpm lint` before committing — CI uses it in the Astro build step.
-- **No `any`**: oxlint `typescript/no-explicit-any` is an error. Use `unknown`, generics, or a typed wrapper instead, and don't suppress it with disable comments. Older Catan files listed in `.oxlintrc.json` `overrides` only warn; remove a file from that list once it's cleaned up, and never add new ones.
+- **No `any`**: oxlint `typescript/no-explicit-any` is an error. Use `unknown`, generics, or a typed wrapper instead, and don't suppress it with disable comments. There are no warn-only overrides left; don't add any.
 - **Multiplayer**: PeerJS (WebRTC P2P, host-authoritative)
 - **Board rendering**: SVG via `BoardCanvas.svelte` + `svgHelpers.ts`
 - **QR code**: `qrcode` (generation) + `@zxing/browser` (scanning) for room-code join flow

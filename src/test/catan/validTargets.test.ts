@@ -7,6 +7,7 @@ import type {
   GameState,
   PlayerId,
   VertexId,
+  Building,
   EdgeId,
 } from "../../lib/catan/types.js";
 
@@ -1052,7 +1053,7 @@ describe("computeValidTargets", () => {
       const hexesNotAdjacentToP1 = new Set<string>();
 
       for (const obj of Object.entries(actionState.board.vertices)) {
-        const [vid, v] = obj as [VertexId, any];
+        const [vid, v] = obj as [VertexId, Building | null];
         if (v?.playerId === "p1") {
           const hexes = graph.hexesOfVertex[vid] ?? [];
           hexes.forEach((h) => hexesAdjacentToP1.add(h));
@@ -1061,7 +1062,7 @@ describe("computeValidTargets", () => {
 
       for (const hid of Object.keys(actionState.board.hexes)) {
         if (!hexesAdjacentToP1.has(hid)) {
-          hexesNotAdjacentToP1.add(hid as any);
+          hexesNotAdjacentToP1.add(hid);
         }
       }
 
@@ -1070,10 +1071,10 @@ describe("computeValidTargets", () => {
         card: "Merchant",
       });
       for (const hid of hexesAdjacentToP1) {
-        expect(targets.validHexes.has(hid as any)).toBe(true);
+        expect(targets.validHexes.has(hid)).toBe(true);
       }
       for (const hid of hexesNotAdjacentToP1) {
-        expect(targets.validHexes.has(hid as any)).toBe(false);
+        expect(targets.validHexes.has(hid)).toBe(false);
       }
     });
 

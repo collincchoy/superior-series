@@ -1051,7 +1051,7 @@ export class CatanNetwork {
       // Show error to host directly
       this.callbacks.onError(msg);
       // Also forward to remote sender if applicable
-      const pid = (action as any).pid as PlayerId | undefined;
+      const pid = "pid" in action ? action.pid : undefined;
       if (pid && this.connections.has(pid)) {
         this.connections
           .get(pid)!
