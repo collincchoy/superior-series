@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
+import { resolvePreview } from "./preview.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY } from "./scenes/HudScene.js";
 import { LevelScene } from "./scenes/LevelScene.js";
@@ -12,6 +13,8 @@ import { VictoryScene } from "./scenes/VictoryScene.js";
 
 /** Boot the Arni game into `parent`. `baseUrl` is the site's BASE_URL. */
 export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
+  // Unreleased Arni 2 content shows only with ?preview=on (see preview.ts).
+  resolvePreview(location.search, localStorage);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

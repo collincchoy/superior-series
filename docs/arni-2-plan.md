@@ -237,7 +237,7 @@ Unlocks after the ending. Same maps, remixed:
 
 ## Milestones
 
-Built on a branch, behind `?arni2` (or a preview flag in the save) until the big reveal. Each milestone ends with green tests and a check on the real iPad.
+Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/preview.ts`): `/arni/?preview=on` turns it on for that device (the level map shows a PREVIEW badge) and `?preview=off` turns it off. Without it, the kids get exactly today's game. At release the flag defaults to on, and then the checks are deleted. Each milestone ends with green tests and a check on the real iPad.
 
 | # | Milestone | Delivers |
 | --- | --- | --- |

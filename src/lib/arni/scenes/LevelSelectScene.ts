@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVEL_IDS, LEVELS } from "../level/levels/index.js";
 import { isUnlocked, loadSave, type SaveData } from "../save.js";
+import { isPreview } from "../preview.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
@@ -73,6 +74,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     sound(this).playMusic("volcano");
     this.addSoundToggles();
+    if (isPreview()) this.addPreviewBadge();
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
     this.tweens.add({ targets: this.marker, y: "-=10", duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.select(this.selected, false);
@@ -138,6 +140,13 @@ export class LevelSelectScene extends Phaser.Scene {
       });
     }
     this.nodes.push({ index: i, x, y, circle });
+  }
+
+  /** Tells grown-ups the unreleased Arni 2 preview is on (?preview=off turns it off). */
+  private addPreviewBadge(): void {
+    const x = VIEW_WIDTH - 90;
+    this.add.rectangle(x, 34, 140, 44, 0xff4f7b, 0.95).setStrokeStyle(3, 0xffffff);
+    this.add.text(x, 34, "PREVIEW", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
   }
 
   /** Small Music / Sounds switches in the top-left corner. */
