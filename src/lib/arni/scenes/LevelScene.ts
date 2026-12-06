@@ -5,6 +5,7 @@ import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
+import { fitBodyX } from "../level/bodyFit.js";
 import { rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
@@ -729,8 +730,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private resizeBody(pose: Pose): void {
     const b = this.body;
     const { width, height } = bodyFor(pose);
-    const cx = b.center.x;
     const bottom = b.bottom;
+    // A wider pose (crouch) slides clear of walls instead of sinking into them.
+    const cx = fitBodyX(this.level, b.center.x, bottom, width, height) ?? b.center.x;
     b.setSize(width, height, false);
     b.reset(cx - width / 2, bottom - height);
   }
