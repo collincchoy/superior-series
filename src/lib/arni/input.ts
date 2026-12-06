@@ -50,3 +50,16 @@ export function inputFromPressed(
   }
   return input;
 }
+
+/**
+ * A menu key handler that ignores the browser's auto-repeat. Phaser only
+ * filters repeats for keys a scene registered as Key objects, so without this
+ * a key held from the screen before (JUMP at a hub door, Esc out of a list)
+ * keeps "pressing" on the next screen.
+ */
+export function freshPress(fn: () => void): (e?: { repeat?: boolean }) => void {
+  return (e) => {
+    if (e && e.repeat) return;
+    fn();
+  };
+}

@@ -40,10 +40,10 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   strokeThickness: 6,
 };
 
-/** Screen-space overlay: hearts, coins, egg slots, and the pause button. */
 /** Above this many eggs, show one egg and a count instead of a row of eggs. */
 const MAX_EGG_ICONS = 6;
 
+/** Screen-space overlay: hearts, coins, egg slots, and the pause button. */
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private eggs: Phaser.GameObjects.Image[] = [];

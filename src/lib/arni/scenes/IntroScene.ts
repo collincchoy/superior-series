@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { ASSETS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { INTRO_CARDS, type IntroCard } from "../intro.js";
+import { freshPress } from "../input.js";
 import { updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -33,9 +34,9 @@ export class IntroScene extends Phaser.Scene {
     const next = () => this.next();
     this.input.on("pointerdown", next);
     const kb = this.input.keyboard;
-    kb?.on("keydown-ENTER", next);
-    kb?.on("keydown-SPACE", next);
-    kb?.on("keydown-ESC", () => this.finish());
+    kb?.on("keydown-ENTER", freshPress(next));
+    kb?.on("keydown-SPACE", freshPress(next));
+    kb?.on("keydown-ESC", freshPress(() => this.finish()));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off("pointerdown", next);
       kb?.removeAllListeners();
@@ -51,7 +52,17 @@ export class IntroScene extends Phaser.Scene {
 
   private show(c: IntroCard): void {
     const old = this.card;
-    if (old) this.tweens.add({ targets: old, alpha: 0, duration: 250, onComplete: () => old.destroy() });
+    if (old) {
+      this.tweens.add({
+        targets: old,
+        alpha: 0,
+        duration: 250,
+        onComplete: () => {
+          this.tweens.killTweensOf(old.list); // the props' endless bobs
+          old.destroy();
+        },
+      });
+    }
 
     const box = this.add.container(0, 0).setAlpha(0);
     box.add(this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, c.sky).setOrigin(0));

@@ -40,6 +40,11 @@ export function devAction(search: string): DevAction | null {
   return /[?&]dev=beat10(?:&|$)/.test(search) ? "beat10" : null;
 }
 
+/** The query string without `dev=beat10` (it's applied once, then dropped from the URL). */
+export function withoutDevAction(search: string): string {
+  return search.replace(/([?&])dev=beat10(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
+}
+
 /** Every v1 level beaten (no eggs, no coins) unless it already was; nothing else changes. */
 export function markV1Beaten(s: SaveData): SaveData {
   const levels = { ...s.levels };

@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
+import { freshPress } from "../input.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { resetSave } from "../save.js";
@@ -56,7 +57,7 @@ export class LevelSelectScene extends Phaser.Scene {
   create(data: SelectStartData = {}): void {
     const preview = isPreview();
     const movedIn = preview && loadPreviewSave(gameStorage()).movedIn;
-    if (movedIn && !data.world) {
+    if (movedIn && (!data.world || levelListFor(data.world).length === 0)) {
       // The old map is gone once you've moved in: Nest Valley is home.
       this.scene.start("level", { hub: {} } satisfies LevelStartData);
       return;
@@ -131,11 +132,15 @@ export class LevelSelectScene extends Phaser.Scene {
       kb.on("keydown-A", () => step(-1));
       kb.on("keydown-RIGHT", () => step(1));
       kb.on("keydown-D", () => step(1));
-      kb.on("keydown-UP", () => step(-5));
-      kb.on("keydown-DOWN", () => step(5));
-      kb.on("keydown-ENTER", () => this.play(this.selected));
-      kb.on("keydown-SPACE", () => this.play(this.selected));
-      if (this.world) kb.on("keydown-ESC", () => this.backToHub());
+      // ↑ ↓ switch rows on the full map; a world's list is a single row.
+      if (!this.world) {
+        kb.on("keydown-UP", () => step(-5));
+        kb.on("keydown-DOWN", () => step(5));
+      }
+      // Fresh presses only: a key held from the screen before mustn't start a level or leave.
+      kb.on("keydown-ENTER", freshPress(() => this.play(this.selected)));
+      kb.on("keydown-SPACE", freshPress(() => this.play(this.selected)));
+      if (this.world) kb.on("keydown-ESC", freshPress(() => this.backToHub()));
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
     }
   }
@@ -207,7 +212,7 @@ export class LevelSelectScene extends Phaser.Scene {
       this.scene.start("intro");
     };
     bg.on("pointerdown", go);
-    this.input.keyboard?.on("keydown-N", go);
+    this.input.keyboard?.on("keydown-N", freshPress(go));
   }
 
   /** One world's list: back out to Nest Valley, in front of this world's door. */

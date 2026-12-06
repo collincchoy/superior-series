@@ -3,7 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
 import { resolvePreview } from "./preview.js";
-import { devAction, markV1Beaten } from "./hub.js";
+import { devAction, markV1Beaten, withoutDevAction } from "./hub.js";
 import { updatePreviewSave } from "./saveStore.js";
 import { IntroScene } from "./scenes/IntroScene.js";
 import { gameStorage } from "./storage.js";
@@ -21,7 +21,11 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   const preview = resolvePreview(location.search, gameStorage());
   // Preview-only testing shortcut: ?preview=on&dev=beat10 marks the 10 levels
   // beaten in the *preview* save, so "Move into Nest Valley" shows up.
-  if (preview && devAction(location.search) === "beat10") updatePreviewSave(gameStorage(), markV1Beaten);
+  if (preview && devAction(location.search) === "beat10") {
+    updatePreviewSave(gameStorage(), markV1Beaten);
+    // Once only: drop it from the URL so a reload (or "Reset preview save") doesn't redo it.
+    history.replaceState(null, "", location.pathname + withoutDevAction(location.search) + location.hash);
+  }
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   canMoveIn,
   devAction,
+  withoutDevAction,
   doorState,
   hubDoors,
   levelListFor,
@@ -61,6 +62,13 @@ describe("dev shortcut ?dev=beat10", () => {
     expect(devAction("?dev=beat10&preview=on")).toBe("beat10");
     expect(devAction("?preview=on")).toBeNull();
     expect(devAction("?dev=beat100")).toBeNull();
+  });
+
+  it("is dropped from the URL once applied (so a reload or a preview reset doesn't redo it)", () => {
+    expect(withoutDevAction("?preview=on&dev=beat10")).toBe("?preview=on");
+    expect(withoutDevAction("?dev=beat10&preview=on")).toBe("?preview=on");
+    expect(withoutDevAction("?dev=beat10")).toBe("");
+    expect(withoutDevAction("?preview=on")).toBe("?preview=on");
   });
 
   it("marks the 10 levels beaten, keeping eggs, coins and wallet already earned", () => {

@@ -4,6 +4,7 @@ import {
   KEYBOARD_BINDINGS,
   emptyInput,
   inputFromPressed,
+  freshPress,
 } from "../../lib/arni/input.js";
 
 describe("keyboard bindings", () => {
@@ -34,5 +35,17 @@ describe("inputFromPressed", () => {
     expect(input.right).toBe(true);
     expect(input.jump).toBe(true);
     expect(input.left).toBe(false);
+  });
+});
+
+describe("menu key presses", () => {
+  it("ignore the browser's auto-repeat, so a key held from the screen before doesn't press again", () => {
+    let n = 0;
+    const press = freshPress(() => n++);
+    press({ repeat: true });
+    expect(n).toBe(0);
+    press({ repeat: false });
+    press(undefined);
+    expect(n).toBe(2);
   });
 });

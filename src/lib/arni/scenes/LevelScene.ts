@@ -3,7 +3,7 @@ import { ASSETS, themed, type Theme } from "../assets.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
-import { ACTIONS, emptyInput, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
+import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
 import { rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
@@ -590,8 +590,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         if (!this.keys.has(name)) this.keys.set(name, kb.addKey(name));
       }
     }
-    kb.on("keydown-ESC", () => this.openPause());
-    kb.on("keydown-P", () => this.openPause());
+    // Fresh presses only: Esc held from the level list mustn't pause on arrival.
+    kb.on("keydown-ESC", freshPress(() => this.openPause()));
+    kb.on("keydown-P", freshPress(() => this.openPause()));
   }
 
   /** Keyboard and on-screen touch buttons combined. */
