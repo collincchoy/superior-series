@@ -1,7 +1,7 @@
 # Arni vs. Rex: baby dinos (Egg Rescue update)
 
 The design for the 84 rescuable babies: how hatching works, what makes it exciting, who every baby is, and how the art is built.
-It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothing here is wired into the game yet.
+It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Not yet: the Nest Book, buddies and perks, set rewards, Rocco, and egg shells in levels.
 
 | File | What it is |
 | --- | --- |

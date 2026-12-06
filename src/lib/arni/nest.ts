@@ -1,0 +1,136 @@
+/**
+ * The nest in Nest Valley (Arni 2, preview only). Eggs rescued in levels
+ * come home here and wait; hatching one draws its baby at random from its
+ * area's babies not hatched yet (babies.ts pickHatch). All of it is worked out
+ * from the v2 save: `levels[id].eggs` says which eggs were rescued, and
+ * `hatched` says which of those have hatched, and into whom.
+ * Design: docs/arni-babies.md, "The hatch moment" and "Babies in the hub".
+ */
+import { AREA_EGG_COUNT, babiesIn, babyById, pickHatch, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { LEVEL_IDS, levelById } from "./level/levels/index.js";
+import type { SaveData } from "./save.js";
+
+/** Which area's babies each world's eggs hold. */
+export const WORLD_AREA: Record<number, BabyArea> = { 1: "jungle", 2: "factory", 3: "peaks", 4: "lagoon", 5: "sky" };
+
+/** An egg's save key: "w1-2#0" (level id, then the egg's index in that level). */
+export function eggKey(levelId: string, index: number): string {
+  return `${levelId}#${index}`;
+}
+
+export function areaForLevel(levelId: string): BabyArea {
+  const def = levelById(levelId);
+  const area = def ? WORLD_AREA[def.world] : undefined;
+  if (!area) throw new Error(`No baby area for level ${levelId}`);
+  return area;
+}
+
+/** Rescued eggs not hatched yet, in play order. */
+export function waitingEggs(s: SaveData): string[] {
+  const out: string[] = [];
+  for (const id of LEVEL_IDS) {
+    const rec = s.levels[id];
+    if (!rec) continue;
+    rec.eggs.forEach((got, i) => {
+      const key = eggKey(id, i);
+      if (got && !s.hatched[key]) out.push(key);
+    });
+  }
+  return out;
+}
+
+export interface Hatch {
+  save: SaveData;
+  baby: Baby;
+  eggKey: string;
+}
+
+/** Hatch the first waiting egg. `rand` is 0..1 (Math.random in the game). Null when no egg is waiting. */
+export function hatchNext(s: SaveData, rand: number): Hatch | null {
+  const key = waitingEggs(s)[0];
+  if (!key) return null;
+  const levelId = key.slice(0, key.lastIndexOf("#"));
+  const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
+  const baby = pickHatch(areaForLevel(levelId), hatchedIds, rand);
+  if (!baby) return null; // the area's set is already complete (more eggs than babies): can't happen with today's levels
+  return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+}
+
+/** "Raptors 7/15". */
+export function areaProgress(s: SaveData, area: BabyArea): { hatched: number; total: number } {
+  const ids = babiesIn(area).map((b) => b.id);
+  const hatched = Object.keys(s.hatched).filter((k) => ids.indexOf(s.hatched[k]) >= 0).length;
+  return { hatched, total: AREA_EGG_COUNT[area] };
+}
+
+const SPECIES_PLURAL: Record<BabySpecies, string> = {
+  raptor: "Raptors",
+  bolt: "Bolt-babies",
+  woolly: "Woollies",
+  plesio: "Plesiosaurs",
+  ptero: "Pterodactyls",
+  goat: "Goat kids",
+  golden: "Plush T. rexes",
+};
+
+/** A set's count for the name card and the Nest Book: "Raptors 7/15". */
+export function setCounter(species: BabySpecies, hatched: number, total: number): string {
+  return `${SPECIES_PLURAL[species]} ${hatched}/${total}`;
+}
+
+/**
+ * A big backlog (e.g. moving in with 30 eggs): after 3 full hatches in one
+ * visit, offer to pop the rest quickly.
+ */
+export function offerHatchAll(hatchedThisVisit: number, waiting: number): boolean {
+  return hatchedThisVisit >= 3 && waiting > 0;
+}
+
+/** When each beat of the hatch happens, in ms from the start (as in the Baby Lab). */
+export interface HatchTimeline {
+  wobbleMs: readonly [number, number];
+  /** The shell glints into its rare or super look; null for commons. */
+  tellMs: number | null;
+  crackMs: readonly [number, number];
+  popMs: number;
+  /** Fanfare and the name card. */
+  cardMs: number;
+  chirpMs: number;
+}
+
+export function hatchTimeline(rarity: Rarity): HatchTimeline {
+  const special = rarity !== "common";
+  const t = special ? 2200 : 1700;
+  return {
+    wobbleMs: [0, 900],
+    tellMs: special ? 1500 : null,
+    crackMs: [t, t + 700],
+    popMs: t + 1450,
+    cardMs: t + 1900,
+    chirpMs: t + 2400 + (special ? 300 : 0),
+  };
+}
+
+/** Hatched babies, oldest first. */
+export function hatchedBabies(s: SaveData): Baby[] {
+  const out: Baby[] = [];
+  for (const k of Object.keys(s.hatched)) {
+    const b = babyById(s.hatched[k]);
+    if (b) out.push(b);
+  }
+  return out;
+}
+
+/**
+ * Who plays around the nest: at most `max` (old iPads), the newest half
+ * first, then a random pick of everyone else.
+ */
+export function nestCrowd(s: SaveData, max: number, rand: () => number): Baby[] {
+  const all = hatchedBabies(s).reverse(); // newest first
+  if (all.length <= max) return all;
+  const newest = Math.ceil(max / 2);
+  const out = all.slice(0, newest);
+  const rest = all.slice(newest);
+  while (out.length < max && rest.length) out.push(rest.splice(Math.floor(rand() * rest.length), 1)[0]);
+  return out;
+}

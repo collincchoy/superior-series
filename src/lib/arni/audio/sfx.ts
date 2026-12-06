@@ -3,6 +3,7 @@
  * Like the art manifest: to use a recorded file instead, the SoundBank can
  * be pointed at a file for that id; game code only ever says play("jump").
  */
+import type { BabySpecies } from "../babies.js";
 import type { SfxRecipe } from "./synth.js";
 
 export const SFX = {
@@ -84,7 +85,35 @@ export const SFX = {
     arp: [0, 4, 7, 12, 7, 12, 16, 24],
     layers: [{ wave: "triangle", freq: 262, ms: 1200, volume: 0.35, arp: [0, 0, 7, 7, 12, 12, 12, 12] }],
   },
+
+  // Nest Valley: hatching (timings in nest.ts hatchTimeline; same feel as the Baby Lab)
+  eggWobble: { wave: "triangle", freq: 180, freqEnd: 240, ms: 120, volume: 0.45 },
+  eggCrack: { wave: "noise", freq: 0, ms: 90, volume: 0.45, layers: [{ wave: "square", freq: 1600, ms: 50, volume: 0.1 }] },
+  eggPop: { wave: "sine", freq: 300, freqEnd: 1200, ms: 180, volume: 0.45, layers: [{ wave: "noise", freq: 0, ms: 120, volume: 0.3 }] },
+  glintRare: { wave: "sine", freq: 1046, ms: 210, volume: 0.25, arp: [0, 7, 12] },
+  glintSuper: { wave: "triangle", freq: 784, ms: 480, volume: 0.28, arp: [0, 4, 7, 12, 16, 19], layers: [{ wave: "noise", freq: 0, ms: 700, volume: 0.08 }] },
+  hatchFanfare: { wave: "triangle", freq: 523, ms: 630, volume: 0.32, arp: [0, 4, 7, 12, 16, 19, 24] },
+
+  // Baby chirps, one per species (played faster or slower for each baby's voice)
+  chirpRaptor: { wave: "square", freq: 620, freqEnd: 1100, ms: 240, volume: 0.2, arp: [0, 2], duty: 0.25 },
+  chirpBolt: { wave: "square", freq: 880, ms: 180, volume: 0.18, arp: [0, 7], duty: 0.25 },
+  chirpWoolly: { wave: "triangle", freq: 260, freqEnd: 340, ms: 320, volume: 0.42, vibrato: { hz: 9, depth: 0.06 } },
+  chirpPlesio: { wave: "sine", freq: 480, freqEnd: 760, ms: 260, volume: 0.42, vibrato: { hz: 16, depth: 0.06 } },
+  chirpPtero: { wave: "saw", freq: 1300, freqEnd: 760, ms: 200, volume: 0.16 },
+  chirpGoat: { wave: "saw", freq: 420, freqEnd: 380, ms: 360, volume: 0.2, vibrato: { hz: 7, depth: 0.06 } },
+  chirpRocco: { wave: "triangle", freq: 523, ms: 630, volume: 0.3, arp: [0, 4, 7, 12, 7, 12, 16] },
 } satisfies Record<string, SfxRecipe>;
 
 export type SoundId = keyof typeof SFX;
 export const SFX_IDS = Object.keys(SFX) as SoundId[];
+
+/** Each baby species' chirp. */
+export const CHIRPS: Record<BabySpecies, SoundId> = {
+  raptor: "chirpRaptor",
+  bolt: "chirpBolt",
+  woolly: "chirpWoolly",
+  plesio: "chirpPlesio",
+  ptero: "chirpPtero",
+  goat: "chirpGoat",
+  golden: "chirpRocco",
+};

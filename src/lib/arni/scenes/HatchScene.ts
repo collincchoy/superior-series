@@ -1,0 +1,333 @@
+import Phaser from "phaser";
+import { AREA_LABEL, type Baby, type BabyArea, type Rarity } from "../babies.js";
+import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
+import { CHIRPS } from "../audio/sfx.js";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
+import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
+import { gameStorage } from "../storage.js";
+import type { LevelStartData } from "./LevelScene.js";
+import { sound } from "./sound.js";
+
+const FONT = "system-ui, sans-serif";
+const CX = VIEW_WIDTH / 2;
+/** Where the egg (and then the baby) stands. */
+const GROUND_Y = 560;
+/** Baby size in the close-up. */
+const BABY_SCALE = 160 / BABY_LOAD_SIZE;
+
+const RARITY_STYLE: Record<Rarity, { label: string; bg: string; text: string }> = {
+  common: { label: "COMMON", bg: "#6fbf4a", text: "#ffffff" },
+  rare: { label: "RARE", bg: "#b9a6ff", text: "#271f40" },
+  super: { label: "SUPER-RARE", bg: "#ffd36a", text: "#271f40" },
+  legendary: { label: "LEGENDARY", bg: "#ff8ab8", text: "#271f40" },
+};
+
+/**
+ * The hatch moment (Arni 2 preview), over a paused Nest Valley. One egg at a
+ * time: wobble, wobble, (a glint for rare and super), crack, CRACK, pop, and
+ * the baby says hi with a name card. Tap to skip ahead. After 3 hatches with
+ * more waiting, "Hatch them all!" pops the rest quickly into a group photo.
+ *
+ * The baby is drawn and saved the moment the egg starts hatching, so closing
+ * the game mid-hatch never loses it. Timings: nest.ts hatchTimeline.
+ */
+export class HatchScene extends Phaser.Scene {
+  private stage: Phaser.GameObjects.Container | null = null;
+  private timers: Phaser.Time.TimerEvent[] = [];
+  private hatchedThisVisit = 0;
+  private current: Hatch | null = null;
+  /** The sequence reached the name card (taps no longer skip). */
+  private settled = false;
+  private primary: (() => void) | null = null;
+  private closing = false;
+
+  constructor() {
+    super("hatch");
+  }
+
+  create(): void {
+    this.hatchedThisVisit = 0;
+    this.closing = false;
+    this.stage = null;
+    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.82).setOrigin(0).setInteractive();
+    this.input.on("pointerdown", this.onTap, this);
+    const kb = this.input.keyboard;
+    const confirm = () => (this.settled ? this.primary?.() : this.skip());
+    kb?.on("keydown-ENTER", confirm);
+    kb?.on("keydown-SPACE", confirm);
+    kb?.on("keydown-ESC", () => this.close());
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.input.off("pointerdown", this.onTap, this);
+      kb?.removeAllListeners();
+      this.clearTimers();
+    });
+    this.hatchOne();
+  }
+
+  private onTap(_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
+    // Buttons handle their own taps; a tap anywhere else skips ahead.
+    if (!this.settled && over.length <= 1) this.skip();
+  }
+
+  private later(ms: number, fn: () => void): void {
+    this.timers.push(this.time.delayedCall(ms, fn));
+  }
+
+  private clearTimers(): void {
+    for (const t of this.timers) t.remove(false);
+    this.timers = [];
+  }
+
+  /** Draw the next egg's baby, save it, and play the hatch. */
+  private hatchOne(): void {
+    const out = hatchNext(loadPreviewSave(gameStorage()), Math.random());
+    if (!out) {
+      this.close();
+      return;
+    }
+    updatePreviewSave(gameStorage(), () => out.save);
+    this.current = out;
+    this.hatchedThisVisit++;
+    this.play(out);
+  }
+
+  private newStage(): Phaser.GameObjects.Container {
+    this.clearTimers();
+    this.tweens.killAll();
+    this.stage?.destroy();
+    this.settled = false;
+    this.primary = null;
+    const box = this.add.container(0, 0);
+    this.stage = box;
+    return box;
+  }
+
+  private play(h: Hatch): void {
+    const b = h.baby;
+    const area = b.area as BabyArea;
+    const t = hatchTimeline(b.rarity);
+    const plain = shellKeys(area, "common");
+    const shell = shellKeys(area, b.rarity);
+    const box = this.newStage();
+
+    box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
+    const glow = this.add.circle(CX, GROUND_Y - 90, 120, b.rarity === "super" ? 0xffd36a : b.rarity === "rare" ? 0xdfe6ff : 0xfff6e0, 0.0);
+    box.add(glow);
+    const egg = this.add.image(CX, GROUND_Y, plain.whole).setOrigin(0.5, 0.9);
+    const cracks = CRACK_KEYS.map((k) => this.add.image(CX, GROUND_Y, k).setOrigin(0.5, 0.9).setVisible(false));
+    box.add([egg, ...cracks]);
+    const wobbly = [egg, ...cracks];
+    const wobble = (deg: number) => {
+      this.tweens.add({ targets: wobbly, angle: { from: -deg, to: deg }, duration: 110, yoyo: true, repeat: 2, onComplete: () => wobbly.forEach((o) => o.setAngle(0)) });
+    };
+
+    this.later(t.wobbleMs[0], () => {
+      wobble(9);
+      sound(this).play("eggWobble");
+    });
+    this.later(t.wobbleMs[1], () => {
+      wobble(9);
+      sound(this).play("eggWobble");
+    });
+    const tellMs = t.tellMs;
+    if (tellMs !== null) {
+      this.later(tellMs, () => {
+        egg.setTexture(shell.whole);
+        this.tweens.add({ targets: glow, fillAlpha: 0.45, duration: 600 });
+        sound(this).play(b.rarity === "super" ? "glintSuper" : "glintRare");
+      });
+    }
+    this.later(t.crackMs[0], () => {
+      cracks[0].setVisible(true);
+      wobble(8);
+      sound(this).play("eggCrack");
+    });
+    this.later(t.crackMs[1], () => {
+      cracks[1].setVisible(true);
+      wobble(14);
+      sound(this).play("eggCrack");
+    });
+    this.later(t.popMs, () => this.pop(h, egg, cracks, glow, shell.top, shell.bottom));
+    this.later(t.cardMs, () => this.showCard(h));
+    this.later(t.chirpMs, () => this.chirp(b));
+  }
+
+  private pop(h: Hatch, egg: Phaser.GameObjects.Image, cracks: Phaser.GameObjects.Image[], glow: Phaser.GameObjects.Arc, topKey: string, bottomKey: string): void {
+    const box = this.stage;
+    if (!box) return;
+    egg.setVisible(false);
+    cracks.forEach((c) => c.setVisible(false));
+    const top = this.add.image(CX, GROUND_Y, topKey).setOrigin(0.5, 0.9);
+    const bottom = this.add.image(CX, GROUND_Y, bottomKey).setOrigin(0.5, 0.9);
+    box.add([bottom, top]);
+    this.tweens.add({ targets: top, y: GROUND_Y - 260, x: CX + 120, angle: 220, alpha: 0, duration: 700, ease: "Quad.out" });
+    this.time.delayedCall(250, () => bottom.destroy());
+    this.tweens.add({ targets: glow, fillAlpha: { from: 0.7, to: 0.25 }, scale: { from: 0.6, to: 1.4 }, duration: 800, ease: "Quad.out" });
+    this.showBaby(h.baby, true);
+    this.confetti(h.baby);
+    sound(this).play("eggPop");
+  }
+
+  private babyImage: Phaser.GameObjects.Image | null = null;
+
+  private showBaby(b: Baby, bounce: boolean): void {
+    const box = this.stage;
+    if (!box) return;
+    const img = this.add.image(CX, GROUND_Y, babyKey(b.id)).setOrigin(0.5, 1).setScale(BABY_SCALE);
+    box.add(img);
+    this.babyImage = img;
+    if (bounce) {
+      img.setScale(BABY_SCALE * 0.2);
+      this.tweens.add({ targets: img, scale: BABY_SCALE, duration: 500, ease: "Back.out" });
+      this.tweens.add({ targets: img, y: GROUND_Y - 60, duration: 220, yoyo: true, ease: "Quad.out" });
+    }
+  }
+
+  private confetti(b: Baby): void {
+    const box = this.stage;
+    if (!box) return;
+    const cols = [b.art.body, b.art.accent, "#fff59d", "#ff8ab8", "#7ad0ff"].map((c) => Phaser.Display.Color.HexStringToColor(c).color);
+    const n = b.rarity === "common" ? 16 : b.rarity === "rare" ? 26 : 40;
+    for (let i = 0; i < n; i++) {
+      const bit = this.add.rectangle(CX, GROUND_Y - 80, 12, 8, cols[i % cols.length]).setAngle(Math.random() * 180);
+      box.add(bit);
+      const ang = Math.random() * Math.PI;
+      const dist = 140 + Math.random() * 200;
+      this.tweens.add({
+        targets: bit,
+        x: CX + Math.cos(ang) * dist * (Math.random() < 0.5 ? -1 : 1),
+        y: GROUND_Y - 80 - Math.sin(ang) * dist + 120,
+        angle: bit.angle + 360,
+        alpha: 0,
+        duration: 900 + Math.random() * 700,
+        ease: "Quad.out",
+      });
+    }
+  }
+
+  private chirp(b: Baby): void {
+    sound(this).play(CHIRPS[b.species], b.voice);
+    const img = this.babyImage;
+    if (img) this.tweens.add({ targets: img, y: GROUND_Y - 30, duration: 160, yoyo: true, repeat: 1, ease: "Quad.out" });
+  }
+
+  /** Tap during the hatch: jump straight to the baby and its card. */
+  private skip(): void {
+    const h = this.current;
+    if (!h || this.settled) return;
+    const box = this.newStage();
+    box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
+    this.showBaby(h.baby, true);
+    this.confetti(h.baby);
+    sound(this).play("eggPop");
+    this.showCard(h);
+    this.later(300, () => this.chirp(h.baby));
+  }
+
+  /** Name card, counter, and what to do next. */
+  private showCard(h: Hatch): void {
+    const box = this.stage;
+    if (!box || this.settled) return;
+    this.settled = true;
+    const b = h.baby;
+    const area = b.area as BabyArea;
+    const save = loadPreviewSave(gameStorage());
+    const prog = areaProgress(save, area);
+    const waiting = waitingEggs(save).length;
+    sound(this).play("hatchFanfare");
+
+    const card = this.add.container(CX, 150);
+    box.add(card);
+    card.add(this.add.rectangle(0, 0, 760, 230, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
+    card.add(this.add.text(0, -72, b.name, { fontFamily: FONT, fontSize: "58px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 }).setOrigin(0.5));
+    const badge = this.add.text(250, -84, "NEW!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#ff4f7b", padding: { x: 10, y: 4 } }).setOrigin(0.5).setAngle(8);
+    card.add(badge);
+    const rs = RARITY_STYLE[b.rarity];
+    const pill = this.add.text(0, -16, rs.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: rs.text, backgroundColor: rs.bg, padding: { x: 10, y: 3 } }).setOrigin(0.5);
+    card.add(pill);
+    card.add(this.add.text(0, 22, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0.5));
+    card.add(this.add.text(0, 70, b.personality, { fontFamily: FONT, fontSize: "22px", color: "#ffffff", align: "center", wordWrap: { width: 700 } }).setOrigin(0.5));
+    card.setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
+
+    // Buttons under the baby
+    const buttons: { label: string; go: () => void }[] = [];
+    const more = waiting > 0;
+    buttons.push({ label: `Hi, ${b.name}!`, go: () => (more ? this.nextEgg(waiting) : this.close()) });
+    if (offerHatchAll(this.hatchedThisVisit, waiting)) buttons.push({ label: `Hatch them all! (${waiting})`, go: () => this.hatchAll() });
+    this.addButtons(box, buttons, VIEW_HEIGHT - 90);
+    this.primary = buttons[0].go;
+  }
+
+  private addButtons(box: Phaser.GameObjects.Container, buttons: { label: string; go: () => void }[], y: number): void {
+    const w = 300;
+    buttons.forEach((btn, i) => {
+      const x = CX + (i - (buttons.length - 1) / 2) * (w + 20);
+      const main = i === 0;
+      const rect = this.add.rectangle(x, y, w, 64, main ? 0xffd36a : 0x4b3e74).setStrokeStyle(4, 0xffffff).setInteractive({ useHandCursor: true });
+      const label = this.add.text(x, y, btn.label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: main ? "#271f40" : "#ffffff" }).setOrigin(0.5);
+      rect.on("pointerdown", () => {
+        sound(this).play("menuSelect");
+        btn.go();
+      });
+      box.add([rect, label]);
+    });
+  }
+
+  private nextEgg(waiting: number): void {
+    const box = this.newStage();
+    const t = this.add
+      .text(CX, VIEW_HEIGHT / 2, waiting === 1 ? "1 more egg!" : `${waiting} more eggs!`, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
+      .setOrigin(0.5);
+    box.add(t);
+    this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: "Back.out" });
+    this.later(900, () => this.hatchOne());
+  }
+
+  /** Hatch every waiting egg at once, then pop them into a group photo. */
+  private hatchAll(): void {
+    let s = loadPreviewSave(gameStorage());
+    const babies: Baby[] = [];
+    for (let out = hatchNext(s, Math.random()); out; out = hatchNext(s, Math.random())) {
+      s = out.save;
+      babies.push(out.baby);
+    }
+    updatePreviewSave(gameStorage(), () => s);
+    const box = this.newStage();
+    this.settled = true;
+    box.add(this.add.text(CX, 70, "Welcome home, everyone!", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 }).setOrigin(0.5));
+
+    // Group photo: up to 9 per row
+    const perRow = Math.min(9, babies.length);
+    const cell = 128;
+    babies.forEach((b, i) => {
+      const row = Math.floor(i / perRow);
+      const col = i % perRow;
+      const inRow = Math.min(perRow, babies.length - row * perRow);
+      const x = CX + (col - (inRow - 1) / 2) * cell;
+      const y = 250 + row * 150;
+      const img = this.add.image(x, y, babyKey(b.id)).setOrigin(0.5, 1).setScale(0);
+      const name = this.add.text(x, y + 6, b.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 }).setOrigin(0.5, 0).setAlpha(0);
+      box.add([img, name]);
+      this.later(150 * i, () => {
+        this.tweens.add({ targets: img, scale: 96 / BABY_LOAD_SIZE, duration: 300, ease: "Back.out" });
+        this.tweens.add({ targets: name, alpha: 1, duration: 300 });
+        sound(this).play(i % 3 === 0 ? "eggPop" : CHIRPS[b.species], i % 3 === 0 ? undefined : b.voice);
+      });
+    });
+    this.later(150 * babies.length + 300, () => sound(this).play("hatchFanfare"));
+    this.addButtons(box, [{ label: "Back to Nest Valley", go: () => this.close() }], VIEW_HEIGHT - 90);
+    this.primary = () => this.close();
+  }
+
+  /** Back to Nest Valley, which redraws the nest with everyone who hatched. */
+  private close(): void {
+    if (this.closing) return;
+    this.closing = true;
+    this.clearTimers();
+    this.scene.stop("hud");
+    this.scene.stop("level");
+    this.scene.start("level", { hub: { atNest: true } } satisfies LevelStartData);
+  }
+}

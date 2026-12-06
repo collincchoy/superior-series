@@ -129,6 +129,12 @@ describe("the Nest Valley level", () => {
     expect(unreachableThings(level, jumpReach())).toEqual([]);
   });
 
+  it("has the babies' nest near the start", () => {
+    const nests = level.spawns.filter((s) => s.kind === "babyNest");
+    expect(nests).toHaveLength(1);
+    expect(nests[0].tx).toBeLessThan(hubDoors(level)[0].tx);
+  });
+
   it("can't be fallen out of: the bottom row is solid ground", () => {
     const bottom = level.tiles[level.height - 1];
     expect(bottom.every((t) => t === "ground")).toBe(true);

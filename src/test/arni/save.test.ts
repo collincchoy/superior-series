@@ -122,6 +122,30 @@ describe("save data", () => {
     expect(loadSave(store, IDS).movedIn).toBe(false);
   });
 
+  it("remembers which baby hatched from which egg, dropping anything that doesn't fit", () => {
+    const store = new FakeStorage();
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, false], 0), "w1-2");
+    expect(s.hatched).toEqual({});
+    s = { ...s, hatched: { "w1-1#0": "pip" } };
+    storeSave(store, s);
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
+
+    const raw = JSON.parse(store.getItem(SAVE_KEY)!);
+    raw.hatched = {
+      "w1-1#0": "pip",
+      "w1-1#1": "pip", // the same baby twice: keep the first
+      "w1-1#2": "mango", // egg 2 was never rescued
+      "w9-9#0": "mango", // no such level
+      "w1-2#x": "mango", // not an egg key
+      "w1-1#3": 7, // not a baby id
+    };
+    store.setItem(SAVE_KEY, JSON.stringify(raw));
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
+    raw.hatched = { "w1-1#1": "no-such-baby" };
+    store.setItem(SAVE_KEY, JSON.stringify(raw));
+    expect(loadSave(store, IDS).hatched).toEqual({});
+  });
+
   it("writes only the v2 key, leaving an old v1 save untouched", () => {
     const store = new FakeStorage();
     const v1 = JSON.stringify({ version: 1, unlocked: 2, best: {} });

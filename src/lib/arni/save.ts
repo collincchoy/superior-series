@@ -9,6 +9,7 @@
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
  */
+import { babyById } from "./babies.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
@@ -60,6 +61,11 @@ export interface SaveData {
   introSeen: boolean;
   /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
+  /**
+   * Which baby hatched from which egg: "w1-2#0" (level id # egg index) → baby id.
+   * Rescued eggs without an entry are still waiting in the nest (nest.ts).
+   */
+  hatched: Record<string, string>;
 }
 
 export interface StorageLike {
@@ -82,6 +88,7 @@ export function emptySave(firstLevelId: string): SaveData {
     hard: {},
     introSeen: false,
     movedIn: false,
+    hatched: {},
   };
 }
 
@@ -162,16 +169,34 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
   return out;
 }
 
+/** Only hatches of rescued eggs, of real babies, each baby once. */
+function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isObj(v)) return out;
+  const seen: string[] = [];
+  for (const key of Object.keys(v)) {
+    const m = /^(.+)#(\d+)$/.exec(key);
+    const id = v[key];
+    if (!m || typeof id !== "string" || !babyById(id) || seen.indexOf(id) >= 0) continue;
+    const rec = levels[m[1]];
+    if (!rec || !rec.eggs[Number(m[2])]) continue;
+    out[key] = id;
+    seen.push(id);
+  }
+  return out;
+}
+
 /** Fill in missing fields and drop anything that doesn't fit the current game. */
 function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): SaveData {
   const base = emptySave(levelIds[0]);
   const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
   const eq = isObj(raw.equipped) ? raw.equipped : {};
+  const levels = cleanRecords(raw.levels, levelIds);
   return {
     ...base,
     unlocked,
-    levels: cleanRecords(raw.levels, levelIds),
+    levels,
     wallet: num(raw.wallet),
     purchases: Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
     equipped: { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail) },
@@ -182,6 +207,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     movedIn: bool(raw.movedIn),
+    hatched: cleanHatched(raw.hatched, levels),
   };
 }
 

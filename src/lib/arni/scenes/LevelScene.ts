@@ -53,6 +53,7 @@ import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
 import { Nest } from "./systems/Nest.js";
 import { Doors } from "./systems/Doors.js";
+import { BabyNest } from "./systems/BabyNest.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -92,8 +93,11 @@ export interface LevelStartData {
   levelIndex?: number;
   /** Which dev sandbox when levelIndex is -1: "test" (boss arena, the default) or "nest". */
   devLevel?: DevLevel;
-  /** Nest Valley, the Arni 2 hub (preview only), instead of a level. `door`: start in front of this world's door. */
-  hub?: { door?: number };
+  /**
+   * Nest Valley, the Arni 2 hub (preview only), instead of a level.
+   * `door`: start in front of this world's door. `atNest`: start at the nest.
+   */
+  hub?: { door?: number; atNest?: boolean };
 }
 
 export type DevLevel = "test" | "nest";
@@ -108,6 +112,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private goal: Goal | null = "boss";
   private hub = false;
   private doors: Doors | null = null;
+  private babyNest: BabyNest | null = null;
   player: PlayerState = initialPlayer();
   private body!: Phaser.Physics.Arcade.Body;
   private view!: Phaser.GameObjects.Image;
@@ -329,11 +334,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.nest = new Nest(this);
     this.nest.onReached = () => this.win();
     this.doors = null;
+    this.babyNest = null;
     if (this.hub) {
       const save = loadPreviewSave(gameStorage());
       this.doors = new Doors(this, save);
       this.doors.onEnter = (world) => this.enterWorld(world);
-      const at = hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
+      this.babyNest = new BabyNest(this, save);
+      this.babyNest.onHatch = () => this.openHatch();
+      const nestSpot = this.level.spawns.filter((s) => s.kind === "babyNest")[0];
+      const at = data.hub?.atNest ? nestSpot : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -368,7 +377,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
-    if (this.hub && !data.hub?.door) this.levelBanner("Nest Valley", "Welcome home");
+    if (this.hub && !data.hub?.door && !data.hub?.atNest) this.levelBanner("Nest Valley", "Welcome home");
     sound(this).playMusic(songForLevel(this.theme));
     sound(this).duck(false);
 
@@ -411,6 +420,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
+    if (!this.dying && this.babyNest) this.babyNest.update(input.jump || input.up);
 
     if (!this.dying) {
       this.tryFireRoar(input);
@@ -478,6 +488,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.scene.stop("hud");
       this.scene.start("select", { world } satisfies SelectStartData);
     });
+  }
+
+  /** At the nest with eggs waiting: the hatch plays over the paused valley. */
+  private openHatch(): void {
+    if (this.won || this.scene.isActive("hatch")) return;
+    this.scene.pause();
+    sound(this).play("menuSelect");
+    this.scene.launch("hatch");
   }
 
   openPause(): void {

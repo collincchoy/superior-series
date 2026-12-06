@@ -15,7 +15,9 @@ Status: `planned` → `building` → `done`
 - `done` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
 - `done` Walk up to a world's door and jump to pick a level. Beat a world to open the door to the next one.
 - `done` Nest Valley counts every coin you've saved and every baby you've rescued.
-- `planned` Rescued babies hatch and play in the nest.
+- `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
+- `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
+- `done` Hatched babies wander and hop around the nest.
 - `planned` A shop where you spend your coins.
 - `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.
 
