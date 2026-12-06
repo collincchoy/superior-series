@@ -6,7 +6,7 @@
  * They're rasterized big (babies 192px, shells 3×) for the hatch close-up;
  * the hub draws babies at a third of that.
  */
-import { babiesIn, type BabyArea, type Rarity } from "./babies.js";
+import { AREA_SPECIES, babiesIn, type BabyArea, type Rarity } from "./babies.js";
 
 export interface BabyAsset {
   key: string;
@@ -52,6 +52,9 @@ export function babyAssetList(areas: readonly BabyArea[]): BabyAsset[] {
       shell(`${f}-top`);
       shell(`${f}-bottom`);
     }
+    // Nest Book: an unhatched baby's slot
+    const sp = AREA_SPECIES[area];
+    out.push({ key: `silhouette-${sp}`, file: `babies/silhouette-${sp}.svg`, width: BABY_LOAD_SIZE, height: BABY_LOAD_SIZE });
   }
   shell("egg-crack-1");
   shell("egg-crack-2");

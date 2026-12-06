@@ -5,6 +5,7 @@ import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
+import { canBeBuddy, setBuddy } from "../buddy.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
@@ -259,6 +260,16 @@ export class HatchScene extends Phaser.Scene {
     const buttons: { label: string; go: () => void }[] = [];
     const more = waiting > 0;
     buttons.push({ label: `Hi, ${b.name}!`, go: () => (more ? this.nextEgg(waiting) : this.close()) });
+    if (canBeBuddy(save, b.id) && save.buddy !== b.id) {
+      buttons.push({
+        label: "Make buddy",
+        go: () => {
+          updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
+          sound(this).play("hatchFanfare");
+          this.toast(`${b.name} is your buddy!`);
+        },
+      });
+    }
     if (offerHatchAll(this.hatchedThisVisit, waiting)) buttons.push({ label: `Hatch them all! (${waiting})`, go: () => this.hatchAll() });
     this.addButtons(box, buttons, VIEW_HEIGHT - 90);
     this.primary = buttons[0].go;
@@ -277,6 +288,14 @@ export class HatchScene extends Phaser.Scene {
       });
       box.add([rect, label]);
     });
+  }
+
+  private toast(text: string): void {
+    const t = this.add
+      .text(CX, VIEW_HEIGHT - 150, text, { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#7df9ff", stroke: "#271f40", strokeThickness: 7 })
+      .setOrigin(0.5);
+    this.stage?.add(t);
+    this.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: 1200, duration: 500, onComplete: () => t.destroy() });
   }
 
   private nextEgg(waiting: number): void {

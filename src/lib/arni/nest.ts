@@ -136,7 +136,10 @@ export function hatchedBabies(s: SaveData): Baby[] {
  * first, then a random pick of everyone else.
  */
 export function nestCrowd(s: SaveData, max: number, rand: () => number): Baby[] {
-  const all = hatchedBabies(s).reverse(); // newest first
+  // Newest first; the buddy follows Arni instead of playing here.
+  const all = hatchedBabies(s)
+    .reverse()
+    .filter((b) => b.id !== s.buddy);
   if (all.length <= max) return all;
   const newest = Math.ceil(max / 2);
   const out = all.slice(0, newest);

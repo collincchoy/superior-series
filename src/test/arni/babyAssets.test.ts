@@ -18,6 +18,9 @@ describe("baby art to load", () => {
       const s = shellKeys("jungle", r);
       for (const k of [s.whole, s.top, s.bottom]) expect(keys).toContain(k);
     }
+    expect(keys).toContain("silhouette-raptor");
+    expect(keys).toContain("silhouette-bolt");
+    expect(keys).not.toContain("silhouette-woolly");
     expect(keys).toContain("shell-egg-crack-1");
     expect(keys).toContain("shell-egg-crack-2");
     expect(new Set(keys).size).toBe(keys.length);

@@ -54,6 +54,8 @@ import { Boss } from "./systems/Boss.js";
 import { Nest } from "./systems/Nest.js";
 import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
+import { Buddy } from "./systems/Buddy.js";
+import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -113,6 +115,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private hub = false;
   private doors: Doors | null = null;
   private babyNest: BabyNest | null = null;
+  /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
+  private buddy: Buddy | null = null;
+  private perks: PerkState = startPerks(null);
+  /** Where Arni last stood on safe ground (a caught fall puts him back here). */
+  private lastSafe: TilePos | null = null;
+  private magnetCheerAt = 0;
   player: PlayerState = initialPlayer();
   private body!: Phaser.Physics.Arcade.Body;
   private view!: Phaser.GameObjects.Image;
@@ -225,7 +233,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.health = heal(this.health);
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
-      this.powers = grantPower(this.powers, kind);
+      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk));
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
@@ -294,7 +302,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
-    this.health = initialHealth();
+    // Arni 2 preview: the buddy and its perk (none in Nest Valley).
+    const buddyBaby = isPreview() ? currentBuddy(loadPreviewSave(gameStorage())) : null;
+    this.perks = startPerks(this.hub ? null : buddyPerk(buddyBaby));
+    this.lastSafe = null;
+    this.health = startHealth(this.perks.perk);
     this.powers = initialPowers();
     this.hudPowers = { fire: 0, pound: 0, sword: 0 };
     this.specialHeld = false;
@@ -340,7 +352,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.doors = new Doors(this, save);
       this.doors.onEnter = (world) => this.enterWorld(world);
       this.babyNest = new BabyNest(this, save);
-      this.babyNest.onHatch = () => this.openHatch();
+      this.babyNest.onHatch = () => this.openOverlay("hatch");
+      this.babyNest.onBook = () => this.openOverlay("book");
       const nestSpot = this.level.spawns.filter((s) => s.kind === "babyNest")[0];
       const at = data.hub?.atNest ? nestSpot : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
@@ -350,6 +363,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       }
     }
     this.createCheckpoints();
+    this.pickups.magnet = this.perks.perk === "magnet";
+    this.pickups.onMagnet = () => {
+      if (this.time.now - this.magnetCheerAt < 1500) return;
+      this.magnetCheerAt = this.time.now;
+      this.buddy?.cheer();
+    };
+    this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
     this.platforms.addArniCollider();
@@ -436,10 +456,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         this.squashView(0.8, 1.2);
       }
       this.pickups.update(dt);
+      this.trackSafeGround();
       this.checkCheckpoints();
     }
     this.specialHeld = input.special;
 
+    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : []);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
   }
@@ -490,12 +512,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
   }
 
-  /** At the nest with eggs waiting: the hatch plays over the paused valley. */
-  private openHatch(): void {
-    if (this.won || this.scene.isActive("hatch")) return;
+  /** At the nest: the hatch (eggs waiting) or the Nest Book, over the paused valley. */
+  private openOverlay(key: "hatch" | "book"): void {
+    if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
-    this.scene.launch("hatch");
+    this.scene.launch(key);
   }
 
   openPause(): void {
@@ -713,6 +735,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   hurtArni(fromDir: -1 | 0 | 1): void {
     if (this.dying) return;
+    // Woolly buddy: the first hit of the level is blocked.
+    const guard = guardHit(this.perks, this.health);
+    if (guard.blocked) {
+      this.perks = guard.state;
+      this.health = guard.health;
+      this.buddy?.cheer();
+      this.banner("Blocked!", { x: this.body.center.x, y: this.body.top });
+      this.hurtFlashUntil = this.time.now + 140;
+      return;
+    }
     const { health, result } = damage(this.health);
     if (result === "ignored") return;
     this.health = health;
@@ -731,7 +763,26 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Falling out of the world costs a heart and returns Arni to the checkpoint. */
+  /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */
+  private trackSafeGround(): void {
+    if (this.perks.catchLeft <= 0 || !this.player.grounded) return;
+    const tx = Math.floor(this.body.center.x / TILE_SIZE);
+    const ty = Math.floor((this.body.bottom - 1) / TILE_SIZE);
+    if (isSafeGround(this.level, tx, ty)) this.lastSafe = { tx, ty };
+  }
+
   private fellOut(): void {
+    // Pterodactyl buddy: catches the first fall and sets Arni back on safe ground.
+    const c = tryCatch(this.perks);
+    if (c.caught && this.lastSafe) {
+      this.perks = c.state;
+      this.placeArniAt(this.lastSafe);
+      this.health = { ...this.health, invulnMs: TUNING.invulnMs };
+      sound(this).play("respawn");
+      this.buddy?.cheer();
+      this.banner("Caught!", { x: this.body.center.x, y: this.body.top });
+      return;
+    }
     const { health, result } = damage({ ...this.health, invulnMs: 0 });
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);

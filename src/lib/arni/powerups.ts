@@ -45,9 +45,10 @@ export function initialPowers(): Powers {
   return { timers: { fire: 0, pound: 0, sword: 0 }, fireCooldownMs: 0 };
 }
 
-export function grantPower(p: Powers, kind: PowerUpKind): Powers {
+/** `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration). */
+export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = POWER.durationMs): Powers {
   if (kind === "heart") return p;
-  return { ...p, timers: { ...p.timers, [kind]: POWER.durationMs } };
+  return { ...p, timers: { ...p.timers, [kind]: durationMs } };
 }
 
 export function hasPower(p: Powers, kind: TimedPower): boolean {

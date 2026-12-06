@@ -150,6 +150,16 @@ describe("save data", () => {
     expect(loadSave(store, IDS).hatched).toEqual({});
   });
 
+  it("keeps the buddy only if it's a hatched baby", () => {
+    const store = new FakeStorage();
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 0), "w1-2");
+    s = { ...s, hatched: { "w1-1#0": "pip" }, buddy: "pip" };
+    storeSave(store, s);
+    expect(loadSave(store, IDS).buddy).toBe("pip");
+    storeSave(store, { ...s, buddy: "mango" });
+    expect(loadSave(store, IDS).buddy).toBeNull();
+  });
+
   it("writes only the v2 key, leaving an old v1 save untouched", () => {
     const store = new FakeStorage();
     const v1 = JSON.stringify({ version: 1, unlocked: 2, best: {} });

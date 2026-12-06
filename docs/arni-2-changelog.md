@@ -41,7 +41,8 @@ Status: `planned` → `building` → `done`
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
-- `planned` Pick a baby dino buddy to follow you. Each kind has its own special perk:
+- `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
+- `done` Pick a baby dino buddy to follow you (hatch 3 of a kind first). Each kind has its own special perk:
   - Raptor pulls in coins.
   - Bolt-baby sniffs out eggs.
   - Woolly blocks a hit.

@@ -52,7 +52,7 @@ export interface SaveData {
   /** Shop item ids bought. */
   purchases: string[];
   equipped: Equipped;
-  /** Buddy species following Arni, if any. */
+  /** The baby (id) following Arni as a buddy, if any. */
   buddy: string | null;
   goatKeepFound: boolean;
   goatModeUnlocked: boolean;
@@ -196,6 +196,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
   const eq = isObj(raw.equipped) ? raw.equipped : {};
   const levels = cleanRecords(raw.levels, levelIds);
+  const hatched = cleanHatched(raw.hatched, levels);
   return {
     ...base,
     unlocked,
@@ -203,14 +204,15 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     wallet: num(raw.wallet),
     purchases: Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
     equipped: { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail) },
-    buddy: str(raw.buddy),
     goatKeepFound: bool(raw.goatKeepFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     movedIn: bool(raw.movedIn),
-    hatched: cleanHatched(raw.hatched, levels),
+    hatched,
+    // The buddy must be a hatched baby (buddy.ts decides who may become one).
+    buddy: typeof raw.buddy === "string" && Object.keys(hatched).some((k) => hatched[k] === raw.buddy) ? raw.buddy : null,
   };
 }
 
