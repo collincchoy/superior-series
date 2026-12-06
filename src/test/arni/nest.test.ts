@@ -63,6 +63,20 @@ describe("hatching", () => {
     expect(waitingEggs(out.save)).toEqual(["w2-1#1", "w2-1#2"]);
   });
 
+  it("an egg that can't hatch never blocks the eggs behind it", () => {
+    // Every jungle baby already hatched (e.g. a save from before an egg was added).
+    let s = rescueAll(emptySave("w1-1"), ["w1-1", "w2-1"]);
+    const hatched: Record<string, string> = {};
+    babiesIn("jungle").forEach((b, i) => (hatched[`w1-1#${i}`] = b.id));
+    s = { ...s, hatched };
+    // w1-1's eggs 0–2 are "hatched" above; pretend one more jungle egg is waiting first.
+    s = { ...s, levels: { ...s.levels, "w1-2": { eggs: [true], coins: 0, trophies: { goal: true, eggs: true, coins: false } } } };
+    expect(waitingEggs(s)[0]).toBe("w1-2#0");
+    const out = hatchNext(s, 0.5)!;
+    expect(out.eggKey).toBe("w2-1#0");
+    expect(out.baby.area).toBe("factory");
+  });
+
   it("nothing to hatch: null", () => {
     expect(hatchNext(emptySave("w1-1"), 0.5)).toBeNull();
   });

@@ -7,6 +7,7 @@ import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, wait
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
+import { freshPress } from "../input.js";
 import { sound } from "./sound.js";
 
 const FONT = "system-ui, sans-serif";
@@ -54,9 +55,10 @@ export class HatchScene extends Phaser.Scene {
     this.input.on("pointerdown", this.onTap, this);
     const kb = this.input.keyboard;
     const confirm = () => (this.settled ? this.primary?.() : this.skip());
-    kb?.on("keydown-ENTER", confirm);
-    kb?.on("keydown-SPACE", confirm);
-    kb?.on("keydown-ESC", () => this.close());
+    // Fresh presses only: holding Enter mustn't race through babies.
+    kb?.on("keydown-ENTER", freshPress(confirm));
+    kb?.on("keydown-SPACE", freshPress(confirm));
+    kb?.on("keydown-ESC", freshPress(() => this.close()));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off("pointerdown", this.onTap, this);
       kb?.removeAllListeners();
@@ -277,6 +279,8 @@ export class HatchScene extends Phaser.Scene {
 
   private nextEgg(waiting: number): void {
     const box = this.newStage();
+    // Nothing to skip to while "2 more eggs!" shows (a tap would replay the last baby's card).
+    this.current = null;
     const t = this.add
       .text(CX, VIEW_HEIGHT / 2, waiting === 1 ? "1 more egg!" : `${waiting} more eggs!`, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
       .setOrigin(0.5);

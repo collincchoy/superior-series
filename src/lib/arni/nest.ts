@@ -18,9 +18,14 @@ export function eggKey(levelId: string, index: number): string {
   return `${levelId}#${index}`;
 }
 
-export function areaForLevel(levelId: string): BabyArea {
+/** Which area's babies this level's eggs hold, or null for an unknown level. */
+export function areaOfLevel(levelId: string): BabyArea | null {
   const def = levelById(levelId);
-  const area = def ? WORLD_AREA[def.world] : undefined;
+  return (def && WORLD_AREA[def.world]) || null;
+}
+
+export function areaForLevel(levelId: string): BabyArea {
+  const area = areaOfLevel(levelId);
   if (!area) throw new Error(`No baby area for level ${levelId}`);
   return area;
 }
@@ -45,15 +50,19 @@ export interface Hatch {
   eggKey: string;
 }
 
-/** Hatch the first waiting egg. `rand` is 0..1 (Math.random in the game). Null when no egg is waiting. */
+/**
+ * Hatch the first waiting egg that can hatch. `rand` is 0..1 (Math.random in
+ * the game). An egg whose area has no babies left (more eggs than babies,
+ * which today's levels never have) is skipped, so it can't block the rest.
+ * Null when nothing can hatch.
+ */
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
-  const key = waitingEggs(s)[0];
-  if (!key) return null;
-  const levelId = key.slice(0, key.lastIndexOf("#"));
   const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
-  const baby = pickHatch(areaForLevel(levelId), hatchedIds, rand);
-  if (!baby) return null; // the area's set is already complete (more eggs than babies): can't happen with today's levels
-  return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+  for (const key of waitingEggs(s)) {
+    const baby = pickHatch(areaForLevel(key.slice(0, key.lastIndexOf("#"))), hatchedIds, rand);
+    if (baby) return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+  }
+  return null;
 }
 
 /** "Raptors 7/15". */
@@ -79,8 +88,9 @@ export function setCounter(species: BabySpecies, hatched: number, total: number)
 }
 
 /**
- * A big backlog (e.g. moving in with 30 eggs): after 3 full hatches in one
- * visit, offer to pop the rest quickly.
+ * A big backlog (e.g. moving in with 30 eggs): after 3 hatches in one visit,
+ * offer to pop the rest quickly. Hatches skipped with a tap count too: a
+ * player tapping through is already asking to go faster.
  */
 export function offerHatchAll(hatchedThisVisit: number, waiting: number): boolean {
   return hatchedThisVisit >= 3 && waiting > 0;

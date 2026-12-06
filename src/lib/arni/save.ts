@@ -10,6 +10,7 @@
  * than breaking the game.
  */
 import { babyById } from "./babies.js";
+import { areaOfLevel } from "./nest.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
@@ -169,7 +170,7 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
   return out;
 }
 
-/** Only hatches of rescued eggs, of real babies, each baby once. */
+/** Only hatches of rescued eggs, into a baby of that egg's area, each baby once. */
 function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<string, string> {
   const out: Record<string, string> = {};
   if (!isObj(v)) return out;
@@ -177,11 +178,12 @@ function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<s
   for (const key of Object.keys(v)) {
     const m = /^(.+)#(\d+)$/.exec(key);
     const id = v[key];
-    if (!m || typeof id !== "string" || !babyById(id) || seen.indexOf(id) >= 0) continue;
+    const baby = typeof id === "string" ? babyById(id) : undefined;
+    if (!m || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(m[1])) continue;
     const rec = levels[m[1]];
     if (!rec || !rec.eggs[Number(m[2])]) continue;
-    out[key] = id;
-    seen.push(id);
+    out[key] = baby.id;
+    seen.push(baby.id);
   }
   return out;
 }
