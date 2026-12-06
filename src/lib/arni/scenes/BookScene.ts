@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { AREA_LABEL, BABIES, SPECIES_LABEL, SPECIES_PERK, type Baby, type BabyArea, type Rarity } from "../babies.js";
 import { BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
-import { bookPages, canBeBuddy, setBuddy, toUnlock, type BookPage } from "../buddy.js";
+import { bookPages, canBeBuddy, setBuddy, type BookPage } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { doorState } from "../hub.js";
 import { WORLDS } from "../level/levels/index.js";
@@ -107,9 +107,8 @@ export class BookScene extends Phaser.Scene {
     });
 
     const species = page.slots[0].baby.species;
-    const left = toUnlock(this.save, species);
     box.add(this.add.text(CX, 166, page.counter, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
-    const note = left > 0 ? `Hatch ${left} more to pick a ${SPECIES_LABEL[species]} buddy` : `${SPECIES_LABEL[species]} buddies: ${SPECIES_PERK[species]}`;
+    const note = `${SPECIES_LABEL[species]} buddies: ${SPECIES_PERK[species]}`;
     box.add(this.add.text(CX, 198, note, { fontFamily: FONT, fontSize: "18px", color: "#8a5a2a", align: "center", wordWrap: { width: 900 } }).setOrigin(0.5));
 
     page.slots.forEach((slot, i) => {
@@ -194,8 +193,7 @@ export class BookScene extends Phaser.Scene {
     const y = 210;
     const isBuddy = this.save.buddy === b.id;
     const can = canBeBuddy(this.save, b.id);
-    const left = toUnlock(this.save, b.species);
-    const label = isBuddy ? `${b.name} is your buddy ★` : can ? "Make buddy" : `Hatch ${left} more to unlock`;
+    const label = isBuddy ? `${b.name} is your buddy ★` : can ? "Make buddy" : "Not hatched yet";
     const rect = this.add.rectangle(0, y, 420, 64, isBuddy ? 0x6fbf4a : can ? 0xffd36a : 0x4b3e74).setStrokeStyle(4, 0xffffff);
     const text = this.add.text(0, y, label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: can && !isBuddy ? "#271f40" : "#ffffff" }).setOrigin(0.5);
     card.add([rect, text]);

@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  BUDDY_UNLOCK,
   bookPages,
   buddyPerk,
   canBeBuddy,
@@ -14,7 +13,6 @@ import {
   startHealth,
   startPerks,
   tryCatch,
-  unlockedSpecies,
 } from "../../lib/arni/buddy.js";
 import { babiesIn, babyById } from "../../lib/arni/babies.js";
 import { hatchNext, nestCrowd } from "../../lib/arni/nest.js";
@@ -34,20 +32,13 @@ function withJungle(n: number): SaveData {
 const hatchedIds = (s: SaveData) => Object.keys(s.hatched).map((k) => s.hatched[k]);
 
 describe("picking a buddy", () => {
-  it(`a species unlocks once ${BUDDY_UNLOCK} of its babies have hatched`, () => {
-    expect(unlockedSpecies(withJungle(2))).toEqual([]);
-    expect(unlockedSpecies(withJungle(3))).toEqual(["raptor"]);
-  });
-
-  it("only a hatched baby of an unlocked species can be the buddy", () => {
-    const two = withJungle(2);
-    expect(canBeBuddy(two, hatchedIds(two)[0])).toBe(false);
-    const three = withJungle(3);
-    const id = hatchedIds(three)[0];
-    expect(canBeBuddy(three, id)).toBe(true);
-    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(three).indexOf(b.id) < 0)[0].id;
-    expect(canBeBuddy(three, notHatched)).toBe(false);
-    expect(canBeBuddy(three, "no-such-baby")).toBe(false);
+  it("any hatched baby can be the buddy, even the very first", () => {
+    const one = withJungle(1);
+    const id = hatchedIds(one)[0];
+    expect(canBeBuddy(one, id)).toBe(true);
+    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(one).indexOf(b.id) < 0)[0].id;
+    expect(canBeBuddy(one, notHatched)).toBe(false);
+    expect(canBeBuddy(one, "no-such-baby")).toBe(false);
   });
 
   it("sets and clears the buddy, refusing one that isn't allowed", () => {
@@ -57,7 +48,8 @@ describe("picking a buddy", () => {
     expect(withBuddy.buddy).toBe(id);
     expect(currentBuddy(withBuddy)!.id).toBe(id);
     expect(setBuddy(withBuddy, null).buddy).toBeNull();
-    expect(setBuddy(withJungle(2), hatchedIds(withJungle(2))[0]).buddy).toBeNull();
+    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(s).indexOf(b.id) < 0)[0].id;
+    expect(setBuddy(s, notHatched).buddy).toBeNull();
   });
 
   it("the buddy follows Arni, so it isn't one of the babies around the nest", () => {

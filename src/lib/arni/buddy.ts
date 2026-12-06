@@ -1,7 +1,7 @@
 /**
  * Buddies (Arni 2, preview only): one hatched baby follows Arni and its
- * species gives a perk. A species unlocks after BUDDY_UNLOCK of its babies
- * hatch. Also the Nest Book's pages. Pure: scenes keep the run state
+ * species gives a perk. Any hatched baby can be the buddy, so the first one
+ * to hatch can tag along at once. Also the Nest Book's pages. Pure: scenes keep the run state
  * (`PerkState`) and call these.
  * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Nest Book".
  */
@@ -14,8 +14,6 @@ import { POWER } from "./powerups.js";
 import type { SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
 import { TUNING } from "./tuning.js";
-
-export const BUDDY_UNLOCK = 3;
 
 export type Perk = "magnet" | "radar" | "fluff" | "longPowers" | "catch" | "bonusHeart" | "roar";
 
@@ -31,28 +29,9 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
 
 const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => s.hatched[k]);
 
-/** Species with at least BUDDY_UNLOCK babies hatched. */
-export function unlockedSpecies(s: SaveData): BabySpecies[] {
-  const counts: Partial<Record<BabySpecies, number>> = {};
-  const order: BabySpecies[] = [];
-  for (const id of hatchedIds(s)) {
-    const b = babyById(id);
-    if (!b) continue;
-    if (!counts[b.species]) order.push(b.species);
-    counts[b.species] = (counts[b.species] ?? 0) + 1;
-  }
-  return order.filter((sp) => (counts[sp] ?? 0) >= BUDDY_UNLOCK);
-}
-
-/** How many more of this species to hatch before it can be a buddy (0 = unlocked). */
-export function toUnlock(s: SaveData, species: BabySpecies): number {
-  const n = hatchedIds(s).filter((id) => babyById(id)?.species === species).length;
-  return Math.max(0, BUDDY_UNLOCK - n);
-}
-
 export function canBeBuddy(s: SaveData, babyId: string): boolean {
   const b = babyById(babyId);
-  return !!b && hatchedIds(s).indexOf(babyId) >= 0 && unlockedSpecies(s).indexOf(b.species) >= 0;
+  return !!b && hatchedIds(s).indexOf(babyId) >= 0;
 }
 
 /** Make this baby the buddy (or none with null). A baby that isn't allowed leaves the save as it was. */

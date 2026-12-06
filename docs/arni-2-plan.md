@@ -132,7 +132,7 @@ Rules:
 - **Each egg is a specific baby** (the save records *which* eggs, not how many), so rescuing an egg once is permanent and replays are for the eggs you missed.
 - **Hatching is a random draw (decided 2026-12-05).** When an egg hatches, its baby is picked at random from that area's not-yet-hatched babies, with rarer babies less likely early on. Every egg is a surprise, there are no duplicates, and rescuing all of an area's eggs completes its set. The save gets a `hatched: eggKey → babyId` map. Roster and art: `docs/arni-babies.md`, and review them in `docs/arni-baby-lab.html`.
 - Every world has its own baby **species**, and they hatch in the nest: Jungle raptors, Factory "bolt-babies" (little robot dinos rescued from the factory), Peaks woolly babies, Lagoon plesiosaurs, Sky pterodactyls, plus one secret goat kid from the dungeon.
-- **Buddy = perk.** In the nest you pick one species to follow Arni through levels. The buddy hops along behind like a pet and can't be hurt. You unlock a species as a buddy after hatching 3 of its babies.
+- **Buddy = perk.** In the nest you pick one hatched baby to follow Arni through levels. The buddy hops along behind like a pet and can't be hurt. **Any hatched baby can be the buddy (decided 2026-12-06):** there's no 3-hatch unlock, so the first baby hatched in the move-in intro becomes Arni's first buddy on the spot. You pick the exact baby, and the perk comes from its species. The save's `buddy` holds that baby's id.
 
 | Buddy | Perk |
 | --- | --- |
