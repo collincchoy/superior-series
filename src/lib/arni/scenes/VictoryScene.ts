@@ -52,7 +52,7 @@ export class VictoryScene extends Phaser.Scene {
     // Trophies
     const t = data.trophies;
     const items: { key: string; label: string; got: boolean }[] = [
-      { key: "goal", label: goalTrophy, got: t.rex },
+      { key: "goal", label: goalTrophy, got: t.goal },
       { key: "egg", label: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, got: t.eggs },
       { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
     ];

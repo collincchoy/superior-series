@@ -7,7 +7,18 @@
  * and the best result per level. Corrupt, missing or blocked storage always
  * falls back to a fresh save rather than breaking the game.
  */
-import type { Trophies } from "./victory.js";
+/**
+ * The v1 level ids, in the order v1 saves index them (best[0] is w1-1).
+ * Frozen: v1 data maps through this, never through today's level list.
+ */
+export const V1_LEVEL_IDS: readonly string[] = ["w1-1", "w1-2", "w1-3", "w1-4", "w1-5", "w2-1", "w2-2", "w2-3", "w2-4", "w2-5"];
+
+/** Trophies as v1 stores them (`rex` = finished the level). */
+export interface Trophies {
+  rex: boolean;
+  eggs: boolean;
+  coins: boolean;
+}
 
 const KEY = "arni-save";
 const VERSION = 1;

@@ -17,5 +17,6 @@ export function levelGoal(level: Level): Goal {
   const nest = findNest(level);
   const boss = level.spawns.some((s) => s.kind === "rex");
   if (nest && boss) throw new Error("A level ends at a nest 'N' or a boss arena, not both");
+  if (!nest && !boss) throw new Error("A level needs a goal nest 'N' or a boss arena ('|' + 'K'), or it can't be won");
   return nest ? "nest" : "boss";
 }

@@ -22,6 +22,10 @@ describe("goal nest", () => {
     expect(() => levelGoal(parseLevel(["P.N.|.K.", "########"]))).toThrow();
   });
 
+  it("a level with neither a nest nor a boss can't be won, so it's an error", () => {
+    expect(() => levelGoal(parseLevel(["P.....", "######"]))).toThrow();
+  });
+
   it("a level can't have two nests", () => {
     expect(() => findNest(parseLevel(["PN..N", "#####"]))).toThrow();
   });

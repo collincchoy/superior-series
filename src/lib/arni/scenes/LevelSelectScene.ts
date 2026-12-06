@@ -131,7 +131,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const best = this.map[i]?.trophies;
     if (best) {
       const marks: [boolean, string][] = [
-        [best.rex, "#ffd36a"],
+        [best.goal, "#ffd36a"],
         [best.eggs, "#fff6e0"],
         [best.coins, "#3ee0c4"],
       ];

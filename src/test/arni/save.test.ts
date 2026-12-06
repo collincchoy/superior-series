@@ -28,7 +28,7 @@ const IDS = ["w1-1", "w1-2", "w1-3"] as const;
 const win = (eggs: boolean[], coins: number): LevelResult => ({
   eggs,
   coins,
-  trophies: { rex: true, eggs: eggs.every(Boolean), coins: coins >= 40 },
+  trophies: { goal: true, eggs: eggs.every(Boolean), coins: coins >= 40 },
 });
 
 describe("save data", () => {
@@ -63,7 +63,7 @@ describe("save data", () => {
     let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, true], 10), "w1-2");
     s = recordWin(s, "w1-1", win([false, false, false], 50), "w1-2");
     expect(s.levels["w1-1"].coins).toBe(50);
-    expect(s.levels["w1-1"].trophies).toEqual({ rex: true, eggs: true, coins: true });
+    expect(s.levels["w1-1"].trophies).toEqual({ goal: true, eggs: true, coins: true });
   });
 
   it("banks every win's coins in the wallet, replays included", () => {
@@ -91,6 +91,22 @@ describe("save data", () => {
     expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
     store.setItem(SAVE_KEY, JSON.stringify({ version: 999, unlocked: ["w1-2"] }));
     expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
+  });
+
+  it("never overwrites a save from a newer version of the game; it's backed up first", () => {
+    const store = new FakeStorage();
+    const newer = JSON.stringify({ version: 3, somethingNew: true });
+    store.setItem(SAVE_KEY, newer);
+    const s = loadSave(store, IDS);
+    expect(s).toEqual(emptySave("w1-1"));
+    storeSave(store, s);
+    expect(store.getItem(SAVE_KEY + "-backup-v3")).toBe(newer);
+  });
+
+  it("reads a goal trophy saved under the old name (rex)", () => {
+    const store = new FakeStorage();
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: ["w1-1"], levels: { "w1-1": { eggs: [], coins: 1, trophies: { rex: true, eggs: false, coins: false } } } }));
+    expect(loadSave(store, IDS).levels["w1-1"].trophies.goal).toBe(true);
   });
 
   it("drops unknown level ids and fills in missing fields", () => {
@@ -163,7 +179,7 @@ describe("v1 → v2 migration", () => {
   it("keeps trophies and best coins", () => {
     const s = migrateV1(v1, IDS);
     expect(s.levels["w1-1"].coins).toBe(45);
-    expect(s.levels["w1-2"].trophies).toEqual({ rex: true, eggs: false, coins: false });
+    expect(s.levels["w1-2"].trophies).toEqual({ goal: true, eggs: false, coins: false });
   });
 
   it("is used automatically when there's no v2 save yet", () => {
@@ -193,7 +209,19 @@ describe("v1 → v2 migration", () => {
     expect(s.levels["w1-1"].eggs).toEqual([true, true, true]);
     expect(s.levels["w1-1"].coins).toBe(45);
     expect(s.levels["w1-2"].eggs).toEqual([true, false, false]);
-    expect(s.levels["w1-2"].trophies.rex).toBe(true);
+    expect(s.levels["w1-2"].trophies.goal).toBe(true);
+  });
+
+  it("catching up never claims more eggs than either save has proof of", () => {
+    const store = new FakeStorage();
+    // Preview run found egg #3 on level 1.
+    storeSave(store, recordWin(emptySave("w1-1"), "w1-1", win([false, false, true], 5), "w1-2"));
+    // A live run then found 1 egg there (v1 doesn't know which).
+    store.setItem(V1_SAVE_KEY, JSON.stringify({ version: 1, unlocked: 2, best: { 0: { eggs: 1, coins: 5, trophies: { rex: true, eggs: false, coins: false } } } }));
+    expect(loadSave(store, IDS).levels["w1-1"].eggs).toEqual([false, false, true]);
+    // Two eggs in live play: at least 2 were found, so one more counts.
+    store.setItem(V1_SAVE_KEY, JSON.stringify({ version: 1, unlocked: 2, best: { 0: { eggs: 2, coins: 5, trophies: { rex: true, eggs: false, coins: false } } } }));
+    expect(loadSave(store, IDS).levels["w1-1"].eggs).toEqual([true, false, true]);
   });
 
   it("catching up never loses v2 progress or double-counts the wallet", () => {
@@ -215,6 +243,13 @@ describe("v1 → v2 migration", () => {
     expect(s.unlocked).toEqual(["w1-1", "w1-2", "w1-3"]);
     expect(s.levels).toEqual({});
     expect(s.wallet).toBe(0);
+  });
+
+  it("maps v1 levels by their frozen v1 order, not today's level list", () => {
+    // A level inserted between w1-1 and w1-2 must not shift v1 progress.
+    const s = migrateV1(v1, ["w1-1", "w1-1b", "w1-2", "w1-3"]);
+    expect(s.levels["w1-2"].coins).toBe(12);
+    expect(s.levels["w1-1b"]).toBeUndefined();
   });
 
   it("treats a corrupt v1 save as a fresh start", () => {

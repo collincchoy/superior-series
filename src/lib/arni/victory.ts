@@ -5,14 +5,15 @@ import type { Score } from "./pickups.js";
 export const COIN_TROPHY = 40;
 
 export interface Trophies {
-  rex: boolean;
+  /** Finished the level its way: beat the boss, or reached the goal nest. */
+  goal: boolean;
   eggs: boolean;
   coins: boolean;
 }
 
 export function trophies(score: Score, coinTarget: number): Trophies {
   return {
-    rex: true,
+    goal: true,
     eggs: score.eggsTotal > 0 && score.eggs >= score.eggsTotal,
     coins: score.coins >= coinTarget,
   };

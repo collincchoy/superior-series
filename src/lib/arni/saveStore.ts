@@ -28,7 +28,7 @@ export function saveWin(storage: v2.StorageLike, preview: boolean, levelIndex: n
     const s = v1.recordWin(v1.loadSave(storage, LEVELS.length), levelIndex, {
       eggs: result.eggsFound.filter(Boolean).length,
       coins: result.coins,
-      trophies: result.trophies,
+      trophies: { rex: result.trophies.goal, eggs: result.trophies.eggs, coins: result.trophies.coins },
     });
     v1.storeSave(storage, s);
     return;
@@ -44,7 +44,9 @@ export function loadLevelMap(storage: v2.StorageLike, preview: boolean): MapEntr
     const s = v1.loadSave(storage, LEVELS.length);
     return LEVELS.map((_, i) => {
       const best = s.best[i];
-      return best ? { unlocked: v1.isUnlocked(s, i), trophies: best.trophies } : { unlocked: v1.isUnlocked(s, i) };
+      if (!best) return { unlocked: v1.isUnlocked(s, i) };
+      const t = best.trophies;
+      return { unlocked: v1.isUnlocked(s, i), trophies: { goal: t.rex, eggs: t.eggs, coins: t.coins } };
     });
   }
   const s = v2.loadSave(storage, LEVEL_IDS);
