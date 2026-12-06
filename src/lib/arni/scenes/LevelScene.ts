@@ -290,7 +290,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.pickups = new Pickups(this);
     this.platforms = new Platforms(this);
     this.enemies = new Enemies(this, this.blocks);
-    this.boss = new Boss(this, this.blocks, this.enemies, def?.difficulty ?? 3, def?.rexOnThrone ?? false);
+    this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
     this.boss.onHits = (n) => {
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
       this.registry.set(HUD_KEYS.bossHits, n);
