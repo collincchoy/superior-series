@@ -4,6 +4,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS } from "../level/levels/index.js";
 import { babyAssetList } from "../babyAssets.js";
 import { cosmeticAssetList } from "../cosmetics.js";
+import { decorAssetList } from "../decorations.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
@@ -31,6 +32,7 @@ export class BootScene extends Phaser.Scene {
     if (isPreview()) {
       for (const a of babyAssetList(WORLDS.map((w) => WORLD_AREA[w.id]))) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of cosmeticAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
+      for (const a of decorAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
     }
 
     const bar = this.add.rectangle(VIEW_WIDTH / 2 - 200, VIEW_HEIGHT / 2, 0, 24, 0xffc93c).setOrigin(0, 0.5);

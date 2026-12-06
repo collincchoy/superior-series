@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40">
+  <!-- The bolt-babies' little conveyor belt (Bolt-baby set complete). Bottom edge on the ground. -->
+  <rect x="2" y="8" width="156" height="24" rx="12" fill="#4a4e5a" stroke="#1f2230" stroke-width="3"/>
+  <g fill="#9aa0ac" stroke="#1f2230" stroke-width="2">
+    <circle cx="16" cy="20" r="8"/><circle cx="56" cy="20" r="8"/><circle cx="104" cy="20" r="8"/><circle cx="144" cy="20" r="8"/>
+  </g>
+  <path d="M12 8 L148 8" stroke="#ffd34a" stroke-width="4" stroke-dasharray="10 8"/>
+  <rect x="20" y="32" width="8" height="8" fill="#1f2230"/>
+  <rect x="132" y="32" width="8" height="8" fill="#1f2230"/>
+</svg>

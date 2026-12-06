@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144" viewBox="0 0 96 144">
+  <!-- The jukebox (50 babies rescued): JUMP at it to play a song you've heard. Bottom edge on the ground. -->
+  <g stroke="#3e2478" stroke-width="3" stroke-linejoin="round">
+    <path d="M6 144 L6 48 Q6 4 48 4 Q90 4 90 48 L90 144 Z" fill="#c99bff"/>
+    <path d="M18 60 Q18 18 48 18 Q78 18 78 60 Z" fill="#ffe066"/>
+    <rect x="18" y="68" width="60" height="34" rx="4" fill="#271f40"/>
+    <rect x="18" y="110" width="60" height="26" rx="4" fill="#7d4fd6"/>
+  </g>
+  <g stroke="#ff8a3d" stroke-width="3" fill="none"><path d="M24 58 Q48 26 72 58"/><path d="M32 58 Q48 38 64 58"/></g>
+  <g fill="#7df9ff"><rect x="24" y="74" width="10" height="22" rx="2"/><rect x="38" y="80" width="10" height="16" rx="2"/><rect x="52" y="72" width="10" height="24" rx="2"/><rect x="66" y="84" width="6" height="12" rx="2"/></g>
+  <g stroke="#3e2478" stroke-width="2" fill="#ff7aa8"><circle cx="32" cy="123" r="5"/><circle cx="48" cy="123" r="5"/><circle cx="64" cy="123" r="5"/></g>
+</svg>

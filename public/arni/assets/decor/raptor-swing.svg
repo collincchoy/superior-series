@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="232" viewBox="0 0 96 232">
+  <!-- The raptors' vine swing (Raptor set complete). The top edge ties onto the branch above the nest. -->
+  <g stroke="#2f6a1c" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M18 0 Q12 60 18 120 Q24 170 18 206"/>
+    <path d="M78 0 Q84 60 78 120 Q72 170 78 206"/>
+  </g>
+  <g fill="#6fbf4a" stroke="#2f6a1c" stroke-width="2">
+    <path d="M18 40 q-14 -6 -16 4 q10 6 16 -4 Z"/>
+    <path d="M18 104 q14 -8 18 2 q-10 8 -18 -2 Z"/>
+    <path d="M78 70 q14 -6 16 4 q-10 6 -16 -4 Z"/>
+    <path d="M78 150 q-14 -8 -18 2 q10 8 18 -2 Z"/>
+  </g>
+  <rect x="6" y="204" width="84" height="16" rx="6" fill="#c98a4a" stroke="#4a2f1a" stroke-width="3"/>
+  <path d="M14 212 L82 212" stroke="#8a5a2a" stroke-width="2"/>
+</svg>
