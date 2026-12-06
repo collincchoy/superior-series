@@ -27,7 +27,7 @@ Status: `planned` → `building` → `done`
 - `planned` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
 - `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
-- `planned` New kinds of levels: climb up, fall down, explore with keys and locked doors, and swim.
+- `building` New kinds of levels: climb up, fall down, explore with keys and locked doors, and swim. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
 - `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
 - `planned` New banana minions in every world.
 

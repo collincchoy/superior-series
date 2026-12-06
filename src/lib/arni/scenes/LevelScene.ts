@@ -23,6 +23,8 @@ import { LEVELS } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
+import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
+import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
 import { finishTour, tourStep } from "../tour.js";
@@ -116,8 +118,8 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers";
-const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL, powers: POWERS_TEST_LEVEL };
+export type DevLevel = "test" | "nest" | "powers" | "tall";
+const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL, powers: POWERS_TEST_LEVEL, tall: TALL_TEST_LEVEL };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -173,6 +175,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private lastSetVy = 0;
   private keys = new Map<string, Phaser.Input.Keyboard.Key>();
   private lookahead = 0;
+  /** Vertical follow offset; only moves in tall levels. */
+  private lookY: number = CAMERA.baseOffsetY;
+  private tall = false;
 
   constructor() {
     super("level");
@@ -343,6 +348,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // and old Key objects die with the previous run's keyboard plugin.
     this.keys = new Map();
     this.lookahead = 0;
+    this.lookY = CAMERA.baseOffsetY;
+    this.tall = isTallLevel(this.level.height);
     this.hurtFlashUntil = 0;
     this.won = false;
     this.startedAt = this.time.now;
@@ -454,7 +461,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   update(): void {
-    this.bg.tilePositionX = this.cameras.main.scrollX * 0.3;
+    const cam = this.cameras.main;
+    const far = farLayer(cam.scrollX, cam.scrollY, this.level.height * TILE_SIZE, this.tall);
+    this.bg.tilePositionX = far.tileX;
+    this.bg.y = far.y;
     // Lockstep with physics: on frames without a physics step, contact flags
     // are stale (they cancelled jumps and re-triggered the mushroom). See frameTiming.ts.
     const dt = logicDeltaMs(this.physics.world.stepsLastFrame, this.physics.world.fps);
@@ -1064,6 +1074,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const p = this.player;
     const target = Math.abs(p.vx) > 40 ? p.facing * LOOKAHEAD_X : this.lookahead;
     this.lookahead += (target - this.lookahead) * 0.04;
-    this.cameras.main.setFollowOffset(-this.lookahead, 40);
+    // Tall levels also look up while climbing and down while falling fast (camera.ts).
+    this.lookY += (followOffsetY(p, this.tall) - this.lookY) * 0.04;
+    this.cameras.main.setFollowOffset(-this.lookahead, this.lookY);
   }
 }
