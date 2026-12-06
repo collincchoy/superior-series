@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { loadLevelMap, saveWin } from "../../lib/arni/saveStore.js";
+import { loadLevelMap, loadPreviewSave, saveWin, updatePreviewSave } from "../../lib/arni/saveStore.js";
 import * as v1 from "../../lib/arni/saveV1.js";
 import { SAVE_KEY, V1_SAVE_KEY } from "../../lib/arni/save.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
@@ -64,5 +64,14 @@ describe("save store, preview flag on", () => {
     const map = loadLevelMap(store, true);
     expect(map[1].unlocked).toBe(true);
     expect(map[0].trophies).toEqual({ goal: true, eggs: false, coins: false });
+  });
+
+  it("updates the v2 save only (moving into Nest Valley never touches the live save)", () => {
+    const store = new FakeStorage();
+    saveWin(store, false, 0, result([true, false, false], 10));
+    const before = store.getItem(V1_SAVE_KEY);
+    updatePreviewSave(store, (s) => ({ ...s, movedIn: true }));
+    expect(loadPreviewSave(store).movedIn).toBe(true);
+    expect(store.getItem(V1_SAVE_KEY)).toBe(before);
   });
 });

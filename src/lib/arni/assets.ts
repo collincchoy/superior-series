@@ -80,6 +80,8 @@ export const ASSETS = {
   checkpoint: feet("checkpoint.svg", 48, 112),
   "checkpoint-on": feet("checkpoint-on.svg", 48, 112),
   "goal-nest": feet("goal-nest.svg", 128, 104),
+  // Nest Valley: a world door (the scene writes the world number on its sign)
+  "hub-door": feet("hub-door.svg", 112, 160),
 
   // HUD
   "heart-full": { file: "heart-full.svg", width: 44, height: 40, originX: 0, originY: 0 },
@@ -190,6 +192,7 @@ const SPAWN_TEXTURES: Record<SpawnKind, AssetKey> = {
   rex: "rex",
   gate: "gate",
   nest: "goal-nest",
+  door: "hub-door",
   bunchling: "banana-bunchling",
   peelback: "banana-peelback",
   bruiser: "banana-bruiser",

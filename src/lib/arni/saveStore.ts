@@ -55,3 +55,15 @@ export function loadLevelMap(storage: v2.StorageLike, preview: boolean): MapEntr
     return rec ? { unlocked: v2.isUnlocked(s, l.id), trophies: rec.trophies } : { unlocked: v2.isUnlocked(s, l.id) };
   });
 }
+
+/** The preview (v2) save. Only for Arni 2 features, which run with the flag on. */
+export function loadPreviewSave(storage: v2.StorageLike): v2.SaveData {
+  return v2.loadSave(storage, LEVEL_IDS);
+}
+
+/** Change the preview (v2) save and store it. Never touches the live v1 save. */
+export function updatePreviewSave(storage: v2.StorageLike, change: (s: v2.SaveData) => v2.SaveData): v2.SaveData {
+  const s = change(loadPreviewSave(storage));
+  v2.storeSave(storage, s);
+  return s;
+}

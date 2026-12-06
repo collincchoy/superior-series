@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { moveSelection, PAUSE_OPTIONS, type PauseOptionId } from "../menu.js";
+import { moveSelection, pauseOptions, type PauseOptionId } from "../menu.js";
 import type { LevelScene } from "./LevelScene.js";
+import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
 
 const BUTTON_W = 440;
@@ -26,12 +27,19 @@ export class PauseScene extends Phaser.Scene {
     const top = VIEW_HEIGHT / 2 - 120;
 
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0).setInteractive(); // eat clicks
-    this.add.rectangle(cx, VIEW_HEIGHT / 2 + 30, BUTTON_W + 80, 560, 0x3a2f66, 0.95).setStrokeStyle(6, 0xffd36a);
     this.add
       .text(cx, top - 72, "Paused", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(1);
 
-    const main = PAUSE_OPTIONS.filter((o) => !TOGGLES.includes(o.id));
+    const level = this.scene.get("level") as LevelScene;
+    const main = pauseOptions(level.inHub ? "hub" : "level").filter((o) => !TOGGLES.includes(o.id));
+    // The panel fits the buttons (Nest Valley's menu is shorter).
+    const panelTop = top - 130;
+    const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;
+    this.add
+      .rectangle(cx, (panelTop + panelBottom) / 2, BUTTON_W + 80, panelBottom - panelTop, 0x3a2f66, 0.95)
+      .setStrokeStyle(6, 0xffd36a);
     main.forEach((opt, i) => this.addButton(opt.id, cx, top + i * (BUTTON_H + GAP), BUTTON_W, opt.label));
     // Music / Sounds switches side by side under the main buttons.
     const rowY = top + main.length * (BUTTON_H + GAP) + 10;
@@ -105,7 +113,7 @@ export class PauseScene extends Phaser.Scene {
     if (id === "levels") {
       this.scene.stop("hud");
       this.scene.stop("level");
-      this.scene.start("select");
+      this.scene.start("select", { world: level.world } satisfies SelectStartData);
       return;
     }
     if (id === "checkpoint") level.restartFromCheckpoint();

@@ -5,6 +5,7 @@ import { COIN_TROPHY, victoryText, type Trophies } from "../victory.js";
 import type { Goal } from "../goal.js";
 import { LEVELS } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
+import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
 
 export interface VictoryData {
@@ -86,7 +87,7 @@ export class VictoryScene extends Phaser.Scene {
     const buttons: { label: string; go: () => void; main?: boolean }[] = [
       ...(hasNext ? [{ label: "Next Level ▶", go: () => this.goTo(data.levelIndex + 1), main: true }] : []),
       { label: "Play Again", go: () => this.goTo(data.levelIndex), main: !hasNext },
-      { label: "Level Map", go: () => this.toMap() },
+      { label: "Level Map", go: () => this.toMap(data.levelIndex) },
     ];
     const w = 190;
     buttons.forEach((b, i) => {
@@ -122,10 +123,11 @@ export class VictoryScene extends Phaser.Scene {
     level.scene.restart({ levelIndex, devLevel: this.devLevel } satisfies LevelStartData);
   }
 
-  private toMap(): void {
+  /** The level map (in Nest Valley: this level's world list). */
+  private toMap(levelIndex: number): void {
     this.scene.stop();
     this.scene.stop("hud");
     this.scene.stop("level");
-    this.scene.start("select");
+    this.scene.start("select", { world: levelIndex >= 0 ? LEVELS[levelIndex].world : undefined } satisfies SelectStartData);
   }
 }

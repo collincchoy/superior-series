@@ -17,10 +17,13 @@ import {
   type Powers,
   type TimedPower,
 } from "../powerups.js";
-import { LEVELS, type LevelDef } from "../level/levels/index.js";
+import { LEVELS } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
-import { saveWin } from "../saveStore.js";
+import { HUB_LEVEL } from "../level/levels/hubLevel.js";
+import { hubDoors, totalEggs } from "../hub.js";
+import { eggsRescued } from "../save.js";
+import { loadPreviewSave, saveWin } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { gameStorage } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -49,6 +52,8 @@ import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
 import { Nest } from "./systems/Nest.js";
+import { Doors } from "./systems/Doors.js";
+import type { SelectStartData } from "./LevelSelectScene.js";
 import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
@@ -87,6 +92,8 @@ export interface LevelStartData {
   levelIndex?: number;
   /** Which dev sandbox when levelIndex is -1: "test" (boss arena, the default) or "nest". */
   devLevel?: DevLevel;
+  /** Nest Valley, the Arni 2 hub (preview only), instead of a level. `door`: start in front of this world's door. */
+  hub?: { door?: number };
 }
 
 export type DevLevel = "test" | "nest";
@@ -97,7 +104,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   theme: Theme = "volcano";
   private levelIndex = 0;
   private devLevel: DevLevel = "test";
-  private goal: Goal = "boss";
+  /** null in Nest Valley, which has no goal. */
+  private goal: Goal | null = "boss";
+  private hub = false;
+  private doors: Doors | null = null;
   player: PlayerState = initialPlayer();
   private body!: Phaser.Physics.Arcade.Body;
   private view!: Phaser.GameObjects.Image;
@@ -236,15 +246,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** "Level 3 · Thorny Trail" across the screen at the start. */
-  private levelBanner(def: LevelDef): void {
+  private levelBanner(title: string, above: string): void {
     const style = { fontFamily: "system-ui, sans-serif", fontStyle: "bold", stroke: "#271f40", align: "center" };
     const top = this.add
-      .text(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 50, `Level ${def.number}`, { ...style, fontSize: "36px", color: "#ffd36a", strokeThickness: 7 })
+      .text(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 - 50, above, { ...style, fontSize: "36px", color: "#ffd36a", strokeThickness: 7 })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(40);
     const name = this.add
-      .text(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 4, def.name, { ...style, fontSize: "60px", color: "#ffffff", strokeThickness: 10 })
+      .text(VIEW_WIDTH / 2, VIEW_HEIGHT / 2 + 4, title, { ...style, fontSize: "60px", color: "#ffffff", strokeThickness: 10 })
       .setOrigin(0.5)
       .setScrollFactor(0)
       .setDepth(40);
@@ -271,12 +281,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   create(data: LevelStartData = {}): void {
     // -1 = a dev sandbox level (dev only); otherwise an index into LEVELS.
-    this.levelIndex = data.levelIndex ?? 0;
+    this.hub = !!data.hub;
+    this.levelIndex = this.hub ? -1 : (data.levelIndex ?? 0);
     this.devLevel = data.devLevel ?? "test";
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
     this.theme = def?.theme ?? "volcano";
-    this.level = parseLevel(def?.rows ?? DEV_LEVELS[this.devLevel]);
-    this.goal = levelGoal(this.level);
+    this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
+    this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
     this.health = initialHealth();
     this.powers = initialPowers();
@@ -317,6 +328,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.boss.onDefeated = () => this.win();
     this.nest = new Nest(this);
     this.nest.onReached = () => this.win();
+    this.doors = null;
+    if (this.hub) {
+      const save = loadPreviewSave(gameStorage());
+      this.doors = new Doors(this, save);
+      this.doors.onEnter = (world) => this.enterWorld(world);
+      const at = hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
+      if (at) {
+        this.placeArniAt(at);
+        const p = spawnPoint(at.tx, at.ty);
+        this.view.setPosition(p.x, p.y); // so the camera starts there too
+      }
+    }
     this.createCheckpoints();
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
@@ -344,7 +367,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.input.keyboard?.off("keydown-P");
     });
 
-    if (def) this.levelBanner(def);
+    if (def) this.levelBanner(def.name, `Level ${def.number}`);
+    if (this.hub && !data.hub?.door) this.levelBanner("Nest Valley", "Welcome home");
     sound(this).playMusic(songForLevel(this.theme));
     sound(this).duck(false);
 
@@ -353,6 +377,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.registry.set(HUD_KEYS.coins, 0);
     this.registry.set(HUD_KEYS.eggs, 0);
     this.registry.set(HUD_KEYS.eggsTotal, this.score.eggsTotal);
+    if (this.hub) {
+      // Nest Valley's counters: the coin wallet and every baby rescued so far.
+      const save = loadPreviewSave(gameStorage());
+      this.registry.set(HUD_KEYS.coins, save.wallet);
+      this.registry.set(HUD_KEYS.eggs, eggsRescued(save));
+      this.registry.set(HUD_KEYS.eggsTotal, totalEggs());
+    }
     this.registry.set(HUD_KEYS.powers, this.hudPowers);
     this.touchInput = emptyInput(); // the HUD writes pressed touch buttons into this each frame
     this.registry.set(HUD_KEYS.touchInput, this.touchInput);
@@ -379,6 +410,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.enemies.update(dt);
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
+    if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
 
     if (!this.dying) {
       this.tryFireRoar(input);
@@ -406,7 +438,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   /** Rex is beaten: freeze the level and show the victory screen. */
   private win(): void {
-    if (this.won) return;
+    if (this.won || !this.goal) return;
     this.won = true;
     const earned = trophies(this.score, COIN_TROPHY);
     if (this.levelIndex >= 0) {
@@ -424,6 +456,28 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     sound(this).stopMusic();
     sound(this).play("victory");
     this.scene.launch("victory", data);
+  }
+
+  /** In Nest Valley (the hub) rather than a level. */
+  get inHub(): boolean {
+    return this.hub;
+  }
+
+  /** The world of the level being played (for the pause menu's Level Map). */
+  get world(): number | undefined {
+    return this.levelIndex >= 0 ? LEVELS[this.levelIndex].world : undefined;
+  }
+
+  /** Through a hub door: that world's level list. */
+  private enterWorld(world: number): void {
+    if (this.won) return;
+    this.won = true; // go through only once (also blocks the pause menu)
+    sound(this).play("menuSelect");
+    this.cameras.main.fadeOut(220, 27, 20, 51);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.stop("hud");
+      this.scene.start("select", { world } satisfies SelectStartData);
+    });
   }
 
   openPause(): void {

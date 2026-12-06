@@ -1,9 +1,14 @@
 import { describe, it, expect } from "vitest";
-import { PAUSE_OPTIONS, moveSelection } from "../../lib/arni/menu.js";
+import { PAUSE_OPTIONS, moveSelection, pauseOptions } from "../../lib/arni/menu.js";
 
 describe("pause menu", () => {
   it("offers resume, checkpoint, restart, level map, then music & sound toggles — resume first", () => {
     expect(PAUSE_OPTIONS.map((o) => o.id)).toEqual(["resume", "checkpoint", "restart", "levels", "music", "sfx"]);
+  });
+
+  it("in Nest Valley there's no checkpoint, restart or level map to go back to", () => {
+    expect(pauseOptions("hub").map((o) => o.id)).toEqual(["resume", "music", "sfx"]);
+    expect(pauseOptions("level")).toEqual(PAUSE_OPTIONS);
   });
 
   it("moves selection and wraps around", () => {

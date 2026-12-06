@@ -1,0 +1,108 @@
+/**
+ * Nest Valley, the Arni 2 hub (preview only): when you can move in, which
+ * screen the game starts on, which world doors are open. Everything here is
+ * worked out from the v2 save; only the move itself is stored (`movedIn`).
+ * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
+ */
+import { LEVELS, WORLDS, nextLevelId } from "./level/levels/index.js";
+import { parseLevel, type Level } from "./level/parseLevel.js";
+import type { SaveData } from "./save.js";
+import { V1_LEVEL_IDS } from "./saveV1.js";
+
+/** All 10 v1 levels (Worlds 1–2) beaten in this save. */
+export function v1Beaten(s: SaveData): boolean {
+  return V1_LEVEL_IDS.every((id) => !!s.levels[id]);
+}
+
+/** The level map shows "Move into Nest Valley". */
+export function canMoveIn(s: SaveData): boolean {
+  return v1Beaten(s) && !s.movedIn;
+}
+
+export function moveIn(s: SaveData): SaveData {
+  return { ...s, movedIn: true };
+}
+
+export type StartScreen = "select" | "intro" | "hub";
+
+/** Where the game opens. With the preview off it's always today's level map. */
+export function startScreen(s: SaveData, preview: boolean): StartScreen {
+  if (!preview || !s.movedIn) return "select";
+  return s.introSeen ? "hub" : "intro";
+}
+
+// ── Dev shortcut ────────────────────────────────────────────────────
+
+export type DevAction = "beat10";
+
+/** `?dev=beat10` (preview only): mark the 10 v1 levels beaten in the preview save. */
+export function devAction(search: string): DevAction | null {
+  return /[?&]dev=beat10(?:&|$)/.test(search) ? "beat10" : null;
+}
+
+/** Every v1 level beaten (no eggs, no coins) unless it already was; nothing else changes. */
+export function markV1Beaten(s: SaveData): SaveData {
+  const levels = { ...s.levels };
+  const unlocked = s.unlocked.slice();
+  const unlock = (id: string | null) => {
+    if (id && unlocked.indexOf(id) < 0) unlocked.push(id);
+  };
+  for (const id of V1_LEVEL_IDS) {
+    if (!levels[id]) levels[id] = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
+    unlock(id);
+    unlock(nextLevelId(id));
+  }
+  return { ...s, levels, unlocked };
+}
+
+// ── Doors ───────────────────────────────────────────────────────────
+
+/** `open`: walk in. `locked`: beat the world before first. `soon`: no levels yet. */
+export type DoorState = "open" | "locked" | "soon";
+
+/** Indexes into LEVELS of one world's levels, in play order. */
+export function levelListFor(world: number): number[] {
+  const out: number[] = [];
+  LEVELS.forEach((l, i) => {
+    if (l.world === world) out.push(i);
+  });
+  return out;
+}
+
+/** The world's last level (its boss), or null if the world has no levels. */
+function bossLevelId(world: number): string | null {
+  const list = levelListFor(world);
+  return list.length ? LEVELS[list[list.length - 1]].id : null;
+}
+
+export function doorState(s: SaveData, world: number): DoorState {
+  if (!WORLDS.some((w) => w.id === world) || levelListFor(world).length === 0) return "soon";
+  if (world === 1) return "open";
+  const before = bossLevelId(world - 1);
+  return before && s.levels[before] ? "open" : "locked";
+}
+
+export interface HubDoor {
+  world: number;
+  tx: number;
+  ty: number;
+}
+
+/** The hub's doors (`D`), numbered World 1, 2, … from left to right. */
+export function hubDoors(level: Level): HubDoor[] {
+  return level.spawns
+    .filter((sp) => sp.kind === "door")
+    .sort((a, b) => a.tx - b.tx)
+    .map((d, i) => ({ world: i + 1, tx: d.tx, ty: d.ty }));
+}
+
+let eggCount: number | null = null;
+
+/** Eggs in the whole game (every level's `E`s), for the hub's babies counter. */
+export function totalEggs(): number {
+  if (eggCount === null) {
+    eggCount = 0;
+    for (const l of LEVELS) eggCount += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+  }
+  return eggCount;
+}

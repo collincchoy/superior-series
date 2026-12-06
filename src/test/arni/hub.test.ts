@@ -1,0 +1,128 @@
+import { describe, it, expect } from "vitest";
+import {
+  canMoveIn,
+  devAction,
+  doorState,
+  hubDoors,
+  levelListFor,
+  markV1Beaten,
+  moveIn,
+  startScreen,
+  totalEggs,
+  v1Beaten,
+} from "../../lib/arni/hub.js";
+import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
+import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
+import { LEVELS, WORLDS } from "../../lib/arni/level/levels/index.js";
+import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { isEnemyKind } from "../../lib/arni/combat.js";
+import { TILE_PROPS } from "../../lib/arni/level/legend.js";
+import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
+
+const win = { eggs: [true, false, false], coins: 5, trophies: { goal: true, eggs: false, coins: false } };
+
+function beat(s: SaveData, ids: readonly string[]): SaveData {
+  return ids.reduce((acc, id) => recordWin(acc, id, win, null), s);
+}
+
+describe("moving into Nest Valley", () => {
+  it("needs all 10 v1 levels beaten", () => {
+    const fresh = emptySave("w1-1");
+    expect(v1Beaten(fresh)).toBe(false);
+    expect(canMoveIn(fresh)).toBe(false);
+    const nine = beat(fresh, V1_LEVEL_IDS.slice(0, 9));
+    expect(v1Beaten(nine)).toBe(false);
+    const ten = beat(fresh, V1_LEVEL_IDS);
+    expect(v1Beaten(ten)).toBe(true);
+    expect(canMoveIn(ten)).toBe(true);
+  });
+
+  it("happens once: after moving in the button is gone", () => {
+    const moved = moveIn(beat(emptySave("w1-1"), V1_LEVEL_IDS));
+    expect(moved.movedIn).toBe(true);
+    expect(canMoveIn(moved)).toBe(false);
+  });
+
+  it("decides the start screen: level map, then the intro once, then the hub", () => {
+    const fresh = emptySave("w1-1");
+    expect(startScreen(fresh, false)).toBe("select");
+    expect(startScreen(fresh, true)).toBe("select");
+    const moved = moveIn(beat(fresh, V1_LEVEL_IDS));
+    expect(startScreen(moved, false)).toBe("select"); // preview off: the live game, always
+    expect(startScreen(moved, true)).toBe("intro");
+    expect(startScreen({ ...moved, introSeen: true }, true)).toBe("hub");
+  });
+});
+
+describe("dev shortcut ?dev=beat10", () => {
+  it("is read from the URL", () => {
+    expect(devAction("?preview=on&dev=beat10")).toBe("beat10");
+    expect(devAction("?dev=beat10&preview=on")).toBe("beat10");
+    expect(devAction("?preview=on")).toBeNull();
+    expect(devAction("?dev=beat100")).toBeNull();
+  });
+
+  it("marks the 10 levels beaten, keeping eggs, coins and wallet already earned", () => {
+    const before = recordWin(emptySave("w1-1"), "w1-2", { ...win, coins: 30 }, "w1-3");
+    const after = markV1Beaten(before);
+    expect(v1Beaten(after)).toBe(true);
+    expect(canMoveIn(after)).toBe(true);
+    for (const id of V1_LEVEL_IDS) expect(after.unlocked).toContain(id);
+    expect(after.levels["w1-2"]).toEqual(before.levels["w1-2"]);
+    expect(after.levels["w2-5"].trophies.goal).toBe(true);
+    expect(after.levels["w2-5"].eggs.some(Boolean)).toBe(false);
+    expect(after.wallet).toBe(before.wallet);
+    expect(after.movedIn).toBe(false);
+  });
+});
+
+describe("hub doors", () => {
+  it("World 1 is always open; each later world opens when the one before's boss is beaten", () => {
+    const fresh = emptySave("w1-1");
+    expect(doorState(fresh, 1)).toBe("open");
+    expect(doorState(fresh, 2)).toBe("locked");
+    const w1 = beat(fresh, ["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"]);
+    expect(doorState(w1, 2)).toBe("open");
+  });
+
+  it("worlds without levels yet are 'coming soon', even when the one before is beaten", () => {
+    const all = beat(emptySave("w1-1"), V1_LEVEL_IDS);
+    const lastWorld = WORLDS[WORLDS.length - 1].id;
+    expect(doorState(all, lastWorld + 1)).toBe("soon");
+    expect(doorState(emptySave("w1-1"), lastWorld + 1)).toBe("soon");
+  });
+
+  it("each door's level list is that world's levels, in order", () => {
+    expect(levelListFor(1).map((i) => LEVELS[i].id)).toEqual(["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"]);
+    expect(levelListFor(2).map((i) => LEVELS[i].id)).toEqual(["w2-1", "w2-2", "w2-3", "w2-4", "w2-5"]);
+  });
+
+  it("counts every egg in the game", () => {
+    expect(totalEggs()).toBe(LEVELS.length * 3);
+  });
+});
+
+describe("the Nest Valley level", () => {
+  const level = parseLevel(HUB_LEVEL);
+
+  it("has five world doors, numbered left to right", () => {
+    const doors = hubDoors(level);
+    expect(doors.map((d) => d.world)).toEqual([1, 2, 3, 4, 5]);
+    for (let i = 1; i < doors.length; i++) expect(doors[i].tx).toBeGreaterThan(doors[i - 1].tx);
+  });
+
+  it("is a safe place: no minions, hazards, eggs, coins, boss or goal", () => {
+    expect(level.spawns.filter((s) => isEnemyKind(s.kind) || ["egg", "coin", "rex", "gate", "nest"].indexOf(s.kind) >= 0)).toEqual([]);
+    for (const row of level.tiles) for (const t of row) if (t) expect(TILE_PROPS[t].hazard, t).toBe(false);
+  });
+
+  it("every door can be reached", () => {
+    expect(unreachableThings(level, jumpReach())).toEqual([]);
+  });
+
+  it("can't be fallen out of: the bottom row is solid ground", () => {
+    const bottom = level.tiles[level.height - 1];
+    expect(bottom.every((t) => t === "ground")).toBe(true);
+  });
+});
