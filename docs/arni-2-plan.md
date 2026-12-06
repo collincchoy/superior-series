@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Nothing here is built yet.
+It builds on the v1 design in `arni-design.md`. Milestones 1–2 are built (behind the preview flag); Milestone 3 is in progress.
 
 ## Why
 
@@ -249,7 +249,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | # | Milestone | Delivers |
 | --- | --- | --- |
 | 1 ✅ | **Foundations** | Save v2 (separate from the live save, preview only), the preview flag, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
-| 2 | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
+| 2 ✅ | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 | **Movement powers and mechanics** | Wings, claws, jet pack, dig; vertical camera and parallax; keys, doors and switches; ice, wind, clouds, icicles; reachability with abilities |
 | 4 | **World 3: Frozen Peaks** | 5 levels, ice breath, 2 minions, Banana Split, music. *First real playtest of the new level shapes.* |
 | 5 | **Goat Keep and goat mode** | Secret exit, 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats |

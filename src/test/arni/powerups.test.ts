@@ -11,7 +11,15 @@ import {
   TIMED_POWERS,
   specialPower,
   specialPowerFromTimers,
+  specialButtonFace,
+  CLASSIC_POWERS,
+  NEW_POWERS,
+  powerAssetList,
 } from "../../lib/arni/powerups.js";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { ASSETS } from "../../lib/arni/assets.js";
+import { POWER_UP_KINDS } from "../../lib/arni/level/legend.js";
 
 describe("the SPECIAL slot", () => {
   it("every timed power says how it's used", () => {
@@ -46,16 +54,68 @@ describe("the SPECIAL slot", () => {
   });
 
   it("works from the HUD's copy of the timers too", () => {
-    expect(specialPowerFromTimers({ fire: 100, pound: 0, sword: 0 })).toBe("fire");
-    expect(specialPowerFromTimers({ fire: 0, pound: 100, sword: 0 })).toBeNull();
+    const none = initialPowers().timers;
+    expect(specialPowerFromTimers({ ...none, fire: 100 })).toBe("fire");
+    expect(specialPowerFromTimers({ ...none, pound: 100 })).toBeNull();
     expect(specialPowerFromTimers(undefined)).toBeNull();
+  });
+
+  it("holds only one power: a new SPECIAL power replaces the old one", () => {
+    let p = grantPower(initialPowers(), "fire");
+    p = grantPower(p, "jetpack");
+    expect(hasPower(p, "fire")).toBe(false);
+    expect(specialPower(p)).toBe("jetpack");
+    p = grantPower(p, "dig");
+    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(specialPower(p)).toBe("dig");
+  });
+
+  it("contextual powers stack with each other and with the SPECIAL power", () => {
+    let p = grantPower(initialPowers(), "fire");
+    for (const k of ["pound", "sword", "wings", "claws"] as const) p = grantPower(p, k);
+    for (const k of ["fire", "pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
+    p = grantPower(p, "jetpack");
+    for (const k of ["pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
+  });
+
+  it("the button shows the current power's icon, short label and colour", () => {
+    expect(specialButtonFace(undefined)).toBeNull();
+    expect(specialButtonFace(initialPowers().timers)).toBeNull();
+    const face = specialButtonFace(grantPower(initialPowers(), "jetpack").timers);
+    expect(face).toEqual({ power: "jetpack", icon: "powerup-jetpack", label: POWER_INFO.jetpack.button!.label, color: POWER_INFO.jetpack.button!.color });
+    expect(specialButtonFace(grantPower(initialPowers(), "fire").timers)!.label).toBe("FIRE");
+  });
+});
+
+describe("Arni 2 movement powers", () => {
+  it("wings and claws ride the buttons Arni has; jet pack and dig use SPECIAL", () => {
+    expect(POWER_INFO.wings.slot).toBe("contextual");
+    expect(POWER_INFO.claws.slot).toBe("contextual");
+    expect(POWER_INFO.jetpack.slot).toBe("special");
+    expect(POWER_INFO.dig.slot).toBe("special");
+  });
+
+  it("v1's three powers stay the classics; the new ones are separate", () => {
+    expect([...CLASSIC_POWERS]).toEqual(["fire", "pound", "sword"]);
+    expect([...TIMED_POWERS].sort()).toEqual([...CLASSIC_POWERS, ...NEW_POWERS].sort());
+    for (const k of TIMED_POWERS) expect(POWER_UP_KINDS as readonly string[]).toContain(k);
+  });
+
+  it("every power has a pickup icon: v1's in the live manifest, the new ones only in the preview list", () => {
+    for (const k of CLASSIC_POWERS) expect(ASSETS[`powerup-${k}`], k).toBeDefined();
+    const list = powerAssetList();
+    expect(list.map((a) => a.key).sort()).toEqual(NEW_POWERS.map((k) => `powerup-${k}`).sort());
+    for (const a of list) {
+      expect(a.key in ASSETS, a.key).toBe(false);
+      expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);
+    }
   });
 });
 
 describe("timed power-ups", () => {
   it("start with nothing", () => {
     const p = initialPowers();
-    for (const k of ["fire", "pound", "sword"] as const) expect(hasPower(p, k)).toBe(false);
+    for (const k of TIMED_POWERS) expect(hasPower(p, k)).toBe(false);
   });
 
   it("granting one lasts for its duration, then wears off", () => {

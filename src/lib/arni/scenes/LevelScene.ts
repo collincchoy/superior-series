@@ -81,6 +81,10 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   fire: "Fire Roar!\nPress K to roar",
   pound: "Ground Pound!\nPress ↓ in the air",
   sword: "Sword!\nX swings it",
+  wings: "Wings!\nHold JUMP to glide",
+  claws: "Claws!\nPush into a wall to climb",
+  jetpack: "Jet Pack!\nHold K to fly",
+  dig: "Dig Claws!\nPress K to dig",
 };
 
 interface CheckpointEntity {
@@ -143,7 +147,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private health: Health = initialHealth();
   private powers: Powers = initialPowers();
   /** Shared with the HUD (read every frame), so it's mutated in place. */
-  private hudPowers: Record<TimedPower, number> = { fire: 0, pound: 0, sword: 0 };
+  private hudPowers: Record<TimedPower, number> = initialPowers().timers;
   private specialHeld = false;
   private touchInput: PlayerInput = emptyInput();
   private swordView!: Phaser.GameObjects.Image;
@@ -324,7 +328,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.health = startHealth(this.perks.perk, this.upgrades);
     this.powers = initialPowers();
     if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades));
-    this.hudPowers = { fire: 0, pound: 0, sword: 0 };
+    this.hudPowers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
     this.score = initialScore(this.level);

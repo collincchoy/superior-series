@@ -210,7 +210,8 @@ export function spawnTextureKey(kind: SpawnKind): AssetKey {
   return SPAWN_TEXTURES[kind];
 }
 
-export function powerUpTextureKey(kind: PowerUpKind): AssetKey {
+/** v1's are in ASSETS; Arni 2's movement powers load from powerups.powerAssetList (preview only). */
+export function powerUpTextureKey(kind: PowerUpKind): string {
   return `powerup-${kind}`;
 }
 

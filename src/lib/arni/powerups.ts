@@ -1,5 +1,6 @@
 /**
- * Timed power-ups from amber blocks: fire roar, ground pound, sword.
+ * Timed power-ups from amber blocks: v1's fire roar, ground pound and sword,
+ * and Arni 2's movement powers (wings, claws, jet pack, dig; preview only).
  * (The extra heart is instant — see health.heal.)
  *
  * Arni's base moves never change; a power either adds a move to the buttons
@@ -10,7 +11,12 @@
 import type { PowerUpKind } from "./level/legend.js";
 
 export type TimedPower = Exclude<PowerUpKind, "heart">;
-export const TIMED_POWERS: readonly TimedPower[] = ["fire", "pound", "sword"];
+/** v1's powers: the only ones the live game, the Power Pack and Lucky Amber hand out. */
+export const CLASSIC_POWERS = ["fire", "pound", "sword"] as const satisfies readonly TimedPower[];
+export type ClassicPower = (typeof CLASSIC_POWERS)[number];
+/** Arni 2's movement powers (preview only), placed by the levels that need them. */
+export const NEW_POWERS = ["wings", "claws", "jetpack", "dig"] as const satisfies readonly TimedPower[];
+export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS];
 
 export type PowerSlot = "special" | "contextual" | "transform";
 
@@ -24,7 +30,23 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   fire: { slot: "special", button: { label: "FIRE", color: 0xff7a2e } },
   pound: { slot: "contextual" },
   sword: { slot: "contextual" },
+  wings: { slot: "contextual" }, // hold JUMP while falling to glide
+  claws: { slot: "contextual" }, // push into a wall to cling and climb; JUMP kicks off
+  jetpack: { slot: "special", button: { label: "JET", color: 0x5fd0ff } },
+  dig: { slot: "special", button: { label: "DIG", color: 0xc98a4a } },
 };
+
+export interface PowerAsset {
+  key: string;
+  file: string;
+  width: number;
+  height: number;
+}
+
+/** Pickup and badge icons for the new powers (preview only; v1's are in the live manifest). */
+export function powerAssetList(): PowerAsset[] {
+  return NEW_POWERS.map((k) => ({ key: `powerup-${k}`, file: `powerup-${k}.svg`, width: 48, height: 48 }));
+}
 
 export const POWER = {
   durationMs: 20000,
@@ -42,13 +64,23 @@ export interface Powers {
 }
 
 export function initialPowers(): Powers {
-  return { timers: { fire: 0, pound: 0, sword: 0 }, fireCooldownMs: 0 };
+  const timers = {} as Record<TimedPower, number>;
+  for (const k of TIMED_POWERS) timers[k] = 0;
+  return { timers, fireCooldownMs: 0 };
 }
 
-/** `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration). */
+/**
+ * `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration).
+ * Arni holds one SPECIAL power and one transform at a time: a new one
+ * replaces the old. Contextual powers stack.
+ */
 export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = POWER.durationMs): Powers {
   if (kind === "heart") return p;
-  return { ...p, timers: { ...p.timers, [kind]: durationMs } };
+  const slot = POWER_INFO[kind].slot;
+  const timers = { ...p.timers };
+  if (slot !== "contextual") for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot) timers[k] = 0;
+  timers[kind] = durationMs;
+  return { ...p, timers };
 }
 
 export function hasPower(p: Powers, kind: TimedPower): boolean {
@@ -81,4 +113,19 @@ export function specialPowerFromTimers(timers: Record<TimedPower, number> | unde
   if (!timers) return null;
   for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === "special" && timers[k] > 0) return k;
   return null;
+}
+
+export interface SpecialButtonFace {
+  power: TimedPower;
+  /** Texture key of the power's icon. */
+  icon: string;
+  label: string;
+  color: number;
+}
+
+/** What the touch SPECIAL button shows right now, or null (hidden). */
+export function specialButtonFace(timers: Record<TimedPower, number> | undefined): SpecialButtonFace | null {
+  const power = specialPowerFromTimers(timers);
+  const button = power ? POWER_INFO[power].button : undefined;
+  return power && button ? { power, icon: `powerup-${power}`, label: button.label, color: button.color } : null;
 }

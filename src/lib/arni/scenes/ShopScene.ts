@@ -3,7 +3,7 @@ import { tileTextureKey } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { trailKey, TRAILS } from "../cosmetics.js";
 import { freshPress } from "../input.js";
-import { TIMED_POWERS, type TimedPower } from "../powerups.js";
+import { CLASSIC_POWERS, type ClassicPower } from "../powerups.js";
 import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { SHOP_ITEMS, buy, cosmeticId, equip, owns, type ShopItem, type ShopKind } from "../shop.js";
@@ -22,7 +22,7 @@ const TABS: { kind: ShopKind; label: string }[] = [
   { kind: "trail", label: "Trails" },
   { kind: "upgrade", label: "Upgrades" },
 ];
-const POWER_NAME: Record<TimedPower, string> = { fire: "Fire Roar", pound: "Ground Pound", sword: "Sword" };
+const POWER_NAME: Record<ClassicPower, string> = { fire: "Fire Roar", pound: "Ground Pound", sword: "Sword" };
 const UPGRADE_ICON: Record<string, string> = { "up-heart": "heart-full", "up-powers": "powerup-pound", "up-lucky": tileTextureKey("amber", "single"), "up-start-power": "powerup-fire" };
 /** What Barnaby says. */
 const HELLO = "Barnaby: \"Welcome, welcome! I used to work for Rex. Now I sell hats!\"";
@@ -202,7 +202,7 @@ export class ShopScene extends Phaser.Scene {
       sound(this).play("hatchFanfare");
       this.line.setText(item.kind !== "upgrade" && Math.random() < 0.5 ? SUITS : SOLD[Math.floor(Math.random() * SOLD.length)]);
     } else if (item.id === "up-start-power") {
-      const order: (TimedPower | null)[] = [...TIMED_POWERS, null];
+      const order: (ClassicPower | null)[] = [...CLASSIC_POWERS, null];
       const next = order[(order.indexOf(this.save.equipped.power) + 1) % order.length];
       this.save = updatePreviewSave(st, (s) => equip(s, "power", next));
       sound(this).play("menuMove");

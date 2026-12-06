@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
-import { POWER, POWER_INFO, TIMED_POWERS, specialPowerFromTimers, type TimedPower } from "../powerups.js";
+import { POWER, TIMED_POWERS, specialButtonFace, type TimedPower } from "../powerups.js";
+import { isPreview } from "../preview.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -113,7 +114,7 @@ export class HudScene extends Phaser.Scene {
 
   // ── Touch controls ────────────────────────────────────────────
 
-  private touchButtons: { def: TouchButton; ring: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text }[] = [];
+  private touchButtons: { def: TouchButton; ring: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image | null }[] = [];
 
   private createTouchControls(): void {
     // Up to 4 fingers at once (e.g. run + jump + whip).
@@ -131,7 +132,13 @@ export class HudScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setDepth(51);
-      this.touchButtons.push({ def, ring, label });
+      // Arni 2 preview: SPECIAL shows the power's icon, with its short name underneath.
+      let icon: Phaser.GameObjects.Image | null = null;
+      if (def.id === "special" && isPreview()) {
+        icon = this.add.image(def.x, def.y - 10, "powerup-fire").setDepth(51);
+        label.setFontSize(18).setY(def.y + 33);
+      }
+      this.touchButtons.push({ def, ring, label, icon });
     }
     this.setTouchVisible(isTouchMode(this.registry));
     // A real touch anywhere switches the controls on (e.g. a laptop with a touchscreen).
@@ -147,6 +154,7 @@ export class HudScene extends Phaser.Scene {
     for (const b of this.touchButtons) {
       b.ring.setVisible(on);
       b.label.setVisible(on);
+      b.icon?.setVisible(on);
     }
   }
 
@@ -155,18 +163,22 @@ export class HudScene extends Phaser.Scene {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
-    const special = specialPowerFromTimers(timers);
-    const button = special ? POWER_INFO[special].button : undefined;
+    const face = specialButtonFace(timers);
     const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
-    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!special }));
+    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!face }));
     for (const b of this.touchButtons) {
       const isSpecial = b.def.id === "special";
-      b.ring.setVisible(!isSpecial || !!special);
-      b.label.setVisible(!isSpecial || !!special);
-      if (isSpecial && button && b.label.text !== button.label) b.label.setText(button.label);
+      b.ring.setVisible(!isSpecial || !!face);
+      b.label.setVisible(!isSpecial || !!face);
+      b.icon?.setVisible(!!face);
+      if (isSpecial && face) {
+        if (b.label.text !== face.label) b.label.setText(face.label);
+        if (b.icon && b.icon.texture.key !== face.icon) b.icon.setTexture(face.icon);
+      }
       const pressed = shared[b.def.id];
-      b.ring.setFillStyle(isSpecial ? (button?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
+      b.ring.setFillStyle(isSpecial ? (face?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
       b.ring.setScale(pressed ? 0.92 : 1);
+      b.icon?.setScale(pressed ? 0.92 : 1);
     }
   }
 

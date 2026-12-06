@@ -71,7 +71,8 @@ export const SPAWN_KINDS = [
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
-export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword"] as const;
+// wings, claws, jetpack, dig: Arni 2's movement powers (preview only)
+export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig"] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 /** Amber blocks that hold a power-up instead of coins (plain `A` holds coins). */

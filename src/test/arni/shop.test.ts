@@ -111,6 +111,8 @@ describe("wearing", () => {
     expect(equip(s, "power", "fire").equipped.power).toBe("fire");
     expect(equip(s, "power", "heart").equipped.power).toBe(s.equipped.power); // not a timed power
     expect(upgradesOf(equip(s, "power", "sword")).startPower).toBe("sword");
+    // the new movement powers belong to their levels, not the Power Pack
+    expect(equip(s, "power", "wings").equipped.power).toBe(s.equipped.power);
   });
 
   it("round-trips through the save, dropping what isn't owned", () => {
@@ -147,6 +149,11 @@ describe("upgrades", () => {
     expect(luckyReward(coins, true, LUCKY_CHANCE + 0.01)).toEqual(coins);
     const lucky = luckyReward(coins, true, 0);
     expect("powerUp" in lucky).toBe(true);
+    // only the classic powers: never a movement power a level wasn't built for
+    for (let r = 0; r < LUCKY_CHANCE; r += LUCKY_CHANCE / 50) {
+      const got = luckyReward(coins, true, r);
+      expect(["fire", "pound", "sword"]).toContain("powerUp" in got ? got.powerUp : "");
+    }
     // a power-up amber stays as it is
     expect(luckyReward({ powerUp: "fire" }, true, 0)).toEqual({ powerUp: "fire" });
   });

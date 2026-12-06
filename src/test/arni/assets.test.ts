@@ -78,8 +78,9 @@ describe("asset manifest", () => {
     expect(themed("arni-idle", "factory")).toBe("arni-idle");
   });
 
-  it("every power-up has a pickup texture", () => {
-    for (const k of POWER_UP_KINDS) expect(ASSETS[powerUpTextureKey(k)], k).toBeDefined();
+  it("every v1 power-up has a pickup texture (the Arni 2 ones load from powerAssetList)", () => {
+    for (const k of ["heart", "fire", "pound", "sword"] as const) expect(ASSETS[powerUpTextureKey(k) as keyof typeof ASSETS], k).toBeDefined();
+    expect(POWER_UP_KINDS.length).toBeGreaterThan(4);
   });
 
   it("Arni has a texture for every pose, all the same frame size", () => {

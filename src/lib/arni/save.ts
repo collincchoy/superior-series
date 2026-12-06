@@ -11,7 +11,7 @@
  */
 import { babyById } from "./babies.js";
 import { areaOfLevel, eggKey } from "./nest.js";
-import type { TimedPower } from "./powerups.js";
+import type { ClassicPower } from "./powerups.js";
 import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
 
@@ -42,7 +42,7 @@ export interface Equipped {
   color: string | null;
   trail: string | null;
   /** The timed power-up to start levels with (the Power Pack upgrade). */
-  power: TimedPower | null;
+  power: ClassicPower | null;
 }
 
 export interface SaveData {

@@ -7,7 +7,7 @@ How we're building it lives in `arni-2-plan.md`.
 Status: `planned` → `building` → `done`
 
 ## Story
-- `planned` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
+- `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
 - `done` A new intro shows Rex's getaway when you move into Nest Valley, then a quick tour: take your eggs to the nest, hatch your first baby (it becomes your buddy right away), and head through the World 1 door.
 - `done` Rex got away with the eggs, but Arni held onto a few: you move in with one egg for every Worlds 1–2 level where you found all three. The rest are back out there to find again.
 - `planned` A new ending once you beat Rex for good.
@@ -32,7 +32,7 @@ Status: `planned` → `building` → `done`
 - `planned` New banana minions in every world.
 
 ## Power-ups
-- `planned` The FIRE button becomes SPECIAL, and it does whatever your power-up does.
+- `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
 - `planned` Wings: hold jump to glide.
 - `planned` Claws: climb walls.
 - `planned` Jet pack: blast upward.
@@ -51,16 +51,14 @@ Status: `planned` → `building` → `done`
   - Plesiosaur makes power-ups last longer.
   - Pterodactyl catches you when you fall (into a pit or lava), once per level.
   - Goat kid gives you a bonus heart.
-- `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
+- `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
 - `planned (decide at release)` Eggs you already found count as rescued babies.
-- `planned` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
-- `planned` Hatch your eggs in the nest: watch them wobble and crack, and find out who pops out. You never know who's inside!
-- `planned` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
-- `planned` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
-- `planned` The Nest Book: a page for every world, with a mystery shadow for each baby still to find.
-- `planned` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
-- `planned` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
+- `building` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
+- `done` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
+- `done` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
+- `done` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
+- `done` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
 - `planned` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
 - `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
