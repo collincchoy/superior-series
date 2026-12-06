@@ -1,22 +1,20 @@
 /**
- * Saved progress (in the browser's localStorage).
+ * The Arni 2 save (v2), used only while the preview flag is on.
  *
- * v2 keys everything by level id ("w1-3"), remembers *which* eggs were rescued
- * (each one is a baby dino), and keeps a coin wallet. It lives under its own
- * key: a v1 save is read once and migrated, but never overwritten, so an old
- * cached copy of the game can't clobber v2 progress.
+ * It keys everything by level id ("w1-3"), remembers *which* eggs were
+ * rescued (each one is a baby dino), and keeps a coin wallet. It is entirely
+ * separate from the live game's save (saveV1.ts): it never reads or writes
+ * that key. How players' v1 progress carries into v2 is decided at release.
  *
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
  */
 import type { Trophies } from "./victory.js";
-import { V1_LEVEL_IDS } from "./saveV1.js";
 
 export const SAVE_KEY = "arni-save-v2";
+/** The live game's save key (saveV1.ts). v2 never touches it; tests check that. */
 export const V1_SAVE_KEY = "arni-save";
 const VERSION = 2;
-/** Every v1 level hides exactly 3 eggs (checked by the level tests). */
-const V1_EGGS_PER_LEVEL = 3;
 
 /** One finished run of a level. */
 export interface LevelResult {
@@ -183,101 +181,33 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   };
 }
 
-/**
- * Convert a v1 save (levels by index, egg *counts*) to v2. Egg counts become
- * the first N eggs rescued, and the wallet starts with every best coin score.
- * v1 indexes map through the frozen V1_LEVEL_IDS, so adding or reordering
- * levels later can't shift anyone's progress; ids not in `levelIds` are dropped.
- */
-export function migrateV1(raw: unknown, levelIds: readonly string[]): SaveData {
-  const s = emptySave(levelIds[0]);
-  if (!isObj(raw) || raw.version !== 1 || typeof raw.unlocked !== "number" || !isObj(raw.best)) return s;
-  const known = (id: string) => levelIds.indexOf(id) >= 0;
-  const unlockedCount = Math.max(1, Math.min(V1_LEVEL_IDS.length, Math.floor(raw.unlocked)));
-  const unlocked = V1_LEVEL_IDS.slice(0, unlockedCount).filter(known);
-  s.unlocked = levelIds.filter((id) => unlocked.indexOf(id) >= 0 || id === levelIds[0]);
-  for (let i = 0; i < V1_LEVEL_IDS.length; i++) {
-    const b = raw.best[i];
-    const id = V1_LEVEL_IDS[i];
-    if (!isObj(b) || !known(id)) continue;
-    const found = Math.min(V1_EGGS_PER_LEVEL, num(b.eggs));
-    const eggs: boolean[] = [];
-    for (let e = 0; e < V1_EGGS_PER_LEVEL; e++) eggs.push(e < found);
-    const coins = num(b.coins);
-    s.levels[id] = { eggs, coins, trophies: cleanTrophies(b.trophies) };
-    s.wallet += coins;
-  }
-  return s;
-}
-
-/**
- * v1 only knows *how many* eggs were found in a level, not which. Raise v2's
- * count to v1's, marking the lowest unfound eggs, and never above it: the
- * result never claims more eggs than one of the two saves has proof of.
- */
-function catchUpEggs(v2Eggs: readonly boolean[], v1Count: number): boolean[] {
-  const eggs = v2Eggs.slice();
-  while (eggs.length < V1_EGGS_PER_LEVEL) eggs.push(false);
-  let missing = v1Count - eggs.filter(Boolean).length;
-  for (let i = 0; i < eggs.length && missing > 0; i++) {
-    if (!eggs[i]) {
-      eggs[i] = true;
-      missing--;
-    }
-  }
-  return eggs;
-}
-
-/**
- * Fold v1 progress into a v2 save: unlocks, rescued eggs, best coins and
- * trophies only ever grow. The wallet is left alone (it was seeded once by
- * migrateV1, and v1 keeps no coin totals), so coins never double-count.
- */
-function catchUpWithV1(s: SaveData, fromV1: SaveData, levelIds: readonly string[]): SaveData {
-  const unlocked = levelIds.filter((id) => isUnlocked(s, id) || isUnlocked(fromV1, id));
-  const levels: Record<string, LevelRecord> = { ...s.levels };
-  for (const id of Object.keys(fromV1.levels)) {
-    const old = fromV1.levels[id];
-    const merged = mergeRecord(levels[id], { ...old, eggs: [] });
-    levels[id] = { ...merged, eggs: catchUpEggs(levels[id] ? levels[id].eggs : [], old.eggs.filter(Boolean).length) };
-  }
-  return { ...s, unlocked, levels };
-}
-
-function readV1(storage: StorageLike, levelIds: readonly string[]): SaveData | null {
-  try {
-    const old = storage.getItem(V1_SAVE_KEY);
-    return old ? migrateV1(JSON.parse(old), levelIds) : null;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * Load the save for a game whose levels are `levelIds`, in play order.
- * The live game (preview off) keeps writing the v1 save, so v1 progress is
- * folded in on every load: v2 is never behind what the kids have played.
- */
+/** Load the save for a game whose levels are `levelIds`, in play order. */
 export function loadSave(storage: StorageLike, levelIds: readonly string[]): SaveData {
-  const fromV1 = readV1(storage, levelIds);
   try {
     const raw = storage.getItem(SAVE_KEY);
-    if (raw) {
-      const data: unknown = JSON.parse(raw);
-      if (isObj(data) && typeof data.version === "number" && data.version > VERSION) {
-        // Saved by a newer game (e.g. this is an old cached copy): keep it safe
-        // before this version's first save writes over the key.
-        const backup = `${SAVE_KEY}-backup-v${data.version}`;
-        if (storage.getItem(backup) === null) storage.setItem(backup, raw);
-      }
-      if (!isObj(data) || data.version !== VERSION) return fromV1 ?? emptySave(levelIds[0]);
-      const s = normalize(data, levelIds);
-      return fromV1 ? catchUpWithV1(s, fromV1, levelIds) : s;
+    if (!raw) return emptySave(levelIds[0]);
+    const data: unknown = JSON.parse(raw);
+    if (isObj(data) && typeof data.version === "number" && data.version > VERSION) {
+      // Saved by a newer game (e.g. this is an old cached copy): keep it safe
+      // before this version's first save writes over the key.
+      const backup = `${SAVE_KEY}-backup-v${data.version}`;
+      if (storage.getItem(backup) === null) storage.setItem(backup, raw);
     }
+    if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
+    return normalize(data, levelIds);
   } catch {
-    // Corrupt JSON or blocked storage: fall through.
+    // Corrupt JSON or blocked storage: a fresh save.
+    return emptySave(levelIds[0]);
   }
-  return fromV1 ?? emptySave(levelIds[0]);
+}
+
+/** Wipe the v2 (preview) save: the next load starts fresh. Never touches the live v1 save. */
+export function resetSave(storage: { removeItem(key: string): void }): void {
+  try {
+    storage.removeItem(SAVE_KEY);
+  } catch {
+    // Blocked storage: nothing was saved anyway.
+  }
 }
 
 export function storeSave(storage: StorageLike, s: SaveData): void {

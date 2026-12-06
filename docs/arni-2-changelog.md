@@ -45,8 +45,8 @@ Status: `planned` → `building` → `done`
   - Pterodactyl catches you when you fall.
   - Goat kid gives you a bonus heart.
 - `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
-- `planned` Your coins from Arni 1 carry over.
-- `planned` Eggs you already found count as rescued babies.
+- `planned (decide at release)` Your coins from Arni 1 carry over.
+- `planned (decide at release)` Eggs you already found count as rescued babies.
 
 ## Goats 🐐
 - `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…

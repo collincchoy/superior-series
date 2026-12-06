@@ -56,11 +56,13 @@ describe("save store, preview flag on", () => {
     expect(v2.unlocked).toContain("w1-3");
   });
 
-  it("the level map reads the v2 save (built from v1 the first time)", () => {
+  it("the level map reads the v2 save, which starts fresh whatever the live save holds", () => {
     const store = new FakeStorage();
     saveWin(store, false, 0, result([true, true, true], 45));
+    expect(loadLevelMap(store, true).map((m) => m.unlocked).slice(0, 2)).toEqual([true, false]);
+    saveWin(store, true, 0, result([true, false, false], 3));
     const map = loadLevelMap(store, true);
     expect(map[1].unlocked).toBe(true);
-    expect(map[0].trophies).toEqual({ goal: true, eggs: true, coins: true });
+    expect(map[0].trophies).toEqual({ goal: true, eggs: false, coins: false });
   });
 });

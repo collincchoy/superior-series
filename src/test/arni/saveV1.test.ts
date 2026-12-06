@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { V1_LEVEL_IDS, emptySave, isUnlocked, loadSave, recordWin, storeSave, type SaveData } from "../../lib/arni/saveV1.js";
-import { levelById } from "../../lib/arni/level/levels/index.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
 
 class FakeStorage {
   data = new Map<string, string>();
@@ -23,9 +23,10 @@ describe("v1 level order (frozen)", () => {
     expect(V1_LEVEL_IDS).toEqual(["w1-1", "w1-2", "w1-3", "w1-4", "w1-5", "w2-1", "w2-2", "w2-3", "w2-4", "w2-5"]);
   });
 
-  it("every v1 level still exists, with the same name in the same place", () => {
+  it("LEVELS still starts with the 10 v1 levels, in v1 order (live saves index by position)", () => {
     const names = ["Sunny Start", "Branch Hop", "Thorny Trail", "Lava Lake", "Volcano Peak", "Factory Gates", "Crate Canyon", "Peel Plant", "Rotten Row", "Rex's Throne"];
-    V1_LEVEL_IDS.forEach((id, i) => expect(levelById(id)?.name).toBe(names[i]));
+    expect(LEVELS.slice(0, 10).map((l) => l.id)).toEqual(V1_LEVEL_IDS);
+    expect(LEVELS.slice(0, 10).map((l) => l.name)).toEqual(names);
   });
 });
 

@@ -9,7 +9,9 @@
  */
 /**
  * The v1 level ids, in the order v1 saves index them (best[0] is w1-1).
- * Frozen: v1 data maps through this, never through today's level list.
+ * The live game indexes v1 saves by position in LEVELS, so LEVELS must keep
+ * these 10 first, in this order (pinned by a test). Also the map to use when
+ * carrying v1 progress into v2 at release.
  */
 export const V1_LEVEL_IDS: readonly string[] = ["w1-1", "w1-2", "w1-3", "w1-4", "w1-5", "w2-1", "w2-2", "w2-3", "w2-4", "w2-5"];
 

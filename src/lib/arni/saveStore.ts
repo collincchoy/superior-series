@@ -1,8 +1,8 @@
 /**
  * Where the scenes read and write progress. With the preview flag off (the
  * live game) it's the frozen v1 save, byte for byte as before, so players'
- * saves don't change until Arni 2 ships. With it on, it's the v2 save, which
- * catches up with v1 progress on every load and never writes the v1 key.
+ * saves don't change until Arni 2 ships. With it on, it's the separate v2
+ * save, which never reads or writes the v1 key.
  */
 import { LEVEL_IDS, LEVELS, nextLevelId } from "./level/levels/index.js";
 import * as v2 from "./save.js";

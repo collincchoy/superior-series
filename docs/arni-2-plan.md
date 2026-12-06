@@ -27,7 +27,7 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 | New worlds | **Frozen Peaks, Lagoon, Sky**: 3 worlds × 5 levels, plus the secret Goat Keep (no other bonus levels) |
 | Story | **Rescue**: Rex stole the dino eggs; each egg is a baby to rescue |
 | Level select | **Hub world** you walk around, with doors into the worlds |
-| Old levels | Become **Worlds 1–2** (Jungle, Factory); **saves carry over** |
+| Old levels | Become **Worlds 1–2** (Jungle, Factory). The Arni 2 save is **separate** from the live save; how old progress carries over is **decided at release** |
 | Eggs | Hatch in the hub nest, and **a buddy who follows you gives a perk**. They **don't gate** progress: beating a world opens the next door. |
 | Coins | Buy **cosmetics and upgrades**; hub decorations **unlock by themselves at milestones** |
 | Replay | **Hard mode** second run: the same maps, remixed |
@@ -60,7 +60,7 @@ The hub replaces the level map as the start screen. It's a small walkable level 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.
 Babies are for buddies, decorations and 100% completion.
 
-Old saves start in the hub with Worlds 1–2 done and World 3 open. They get a "Rex escaped!" intro the first time.
+How existing players start (e.g. in the hub with Worlds 1–2 done) depends on the carry-over decision at release. They get a "Rex escaped!" intro the first time.
 
 ## The new worlds
 
@@ -143,6 +143,7 @@ Total eggs: 30 (v1) + 45 (new worlds) + 9 (Goat Keep's 3 levels). **84 babies to
 ## Coins and the shop
 
 - Coins become a **wallet that you spend** (not a best score per level). Existing saves start with the **sum of their best coins** so far, so the kids can shop on day one.
+- *(Whether v1 coins seed the wallet is decided at release, along with the rest of the carry-over.)*
 - Every coin collected adds to the wallet, **including on replays**, which gives a reason to replay that v1 lacked.
 - The 40+ coins trophy stays as a per-level badge.
 
@@ -209,8 +210,8 @@ Unlocks after the ending. Same maps, remixed:
 - **TDD**: pure logic in `src/lib/arni/`, tested first; Phaser scenes stay thin adapters.
 
 ### Changes to the core
-1. **Save v2** (`save.ts`): add `version: 2` with a v1 → v2 migration (tested on fixture saves).
-   - `eggs: Record<levelId, boolean[3]>`: v1 counts migrate as the first N eggs.
+1. **Save v2** (`save.ts`), used only while the preview flag is on, under its own key `arni-save-v2`. **It is entirely separate from the live v1 save** (`saveV1.ts`, frozen) and never reads or writes it. `saveStore.ts` picks one or the other by the flag. **Carrying v1 progress into v2 (unlocks, egg counts, coins) is decided at release.** `V1_LEVEL_IDS` is kept as the map for that.
+   - `eggs: Record<levelId, boolean[3]>` (which eggs, not how many)
    - `wallet`, `purchases`, `equipped` (hat, color, trail), `buddy`
    - `worldsCleared`, `bossesBeaten`, `goatKeepFound`, `goatModeUnlocked`, `goatModeOn`
    - `hard: Record<levelId, LevelBest>`, `introSeen`
@@ -242,7 +243,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 
 | # | Milestone | Delivers |
 | --- | --- | --- |
-| 1 ✅ | **Foundations** | Save v2 and migration, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
+| 1 ✅ | **Foundations** | Save v2 (separate from the live save, preview only), the preview flag, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
 | 2 | **Hub and meta** | `HubScene`, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 | **Movement powers and mechanics** | Wings, claws, jet pack, dig; vertical camera and parallax; keys, doors and switches; ice, wind, clouds, icicles; reachability with abilities |
 | 4 | **World 3: Frozen Peaks** | 5 levels, ice breath, 2 minions, Banana Split, music. *First real playtest of the new level shapes.* |
@@ -250,7 +251,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 6 | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music |
 | 7 | **World 5: Sky and the ending** | Clouds, wind, autoscroll, Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
-| 9 | **Polish and release** | Balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
+| 9 | **Polish and release** | **Decide and build v1 → v2 carry-over** (unlocks, eggs, coins), balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

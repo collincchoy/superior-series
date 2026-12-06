@@ -3,6 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS } from "../level/levels/index.js";
 import { loadLevelMap, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
@@ -30,7 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
     super("select");
   }
 
-  create(): void {
+  create(data: { notice?: string } = {}): void {
     this.map = loadLevelMap(gameStorage(), isPreview());
     this.nodes = [];
     // Start on the furthest unlocked level.
@@ -76,6 +77,7 @@ export class LevelSelectScene extends Phaser.Scene {
     sound(this).playMusic("volcano");
     this.addSoundToggles();
     if (isPreview()) this.addPreviewBadge();
+    if (data.notice) this.showNotice(data.notice);
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
     this.tweens.add({ targets: this.marker, y: "-=10", duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.select(this.selected, false);
@@ -143,11 +145,48 @@ export class LevelSelectScene extends Phaser.Scene {
     this.nodes.push({ index: i, x, y, circle });
   }
 
-  /** Tells grown-ups the unreleased Arni 2 preview is on (?preview=off turns it off). */
+  /**
+   * Tells grown-ups the unreleased Arni 2 preview is on (?preview=off turns it
+   * off), with a button to wipe the preview save. It takes two taps (no
+   * browser confirm dialog: that would freeze the game).
+   */
   private addPreviewBadge(): void {
     const x = VIEW_WIDTH - 90;
     this.add.rectangle(x, 34, 140, 44, 0xff4f7b, 0.95).setStrokeStyle(3, 0xffffff);
     this.add.text(x, 34, "PREVIEW", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+
+    const idle = "Reset preview save";
+    const bx = VIEW_WIDTH - 130;
+    const bg = this.add.rectangle(bx, 86, 220, 40, 0x3a2f66, 0.9).setStrokeStyle(3, 0xff4f7b).setInteractive({ useHandCursor: true });
+    const label = this.add.text(bx, 86, idle, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+    let armed = false;
+    let disarm: Phaser.Time.TimerEvent | null = null;
+    bg.on("pointerdown", () => {
+      if (!armed) {
+        armed = true;
+        sound(this).play("menuMove");
+        bg.setFillStyle(0xff4f7b, 0.95);
+        label.setText("Tap again to reset");
+        disarm = this.time.delayedCall(3000, () => {
+          armed = false;
+          bg.setFillStyle(0x3a2f66, 0.9);
+          label.setText(idle);
+        });
+        return;
+      }
+      disarm?.remove();
+      resetSave(gameStorage());
+      sound(this).play("menuSelect");
+      this.scene.restart({ notice: "Preview save reset" });
+    });
+  }
+
+  private showNotice(text: string): void {
+    const t = this.add
+      .text(VIEW_WIDTH / 2, 130, text, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(20);
+    this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 600, onComplete: () => t.destroy() });
   }
 
   /** Small Music / Sounds switches in the top-left corner. */
