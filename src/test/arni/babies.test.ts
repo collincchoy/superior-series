@@ -67,6 +67,8 @@ describe("baby roster", () => {
     expect(ROCCO_BEAM.lights).toHaveLength(3);
     // Decided: no limit on how often the beam can be used.
     expect(ROCCO_BEAM).not.toHaveProperty("usesPerLevel");
+    // Decided: Rocco follows behind Arni, so the beam passes through Arni and never hurts Arni.
+    expect(ROCCO_BEAM.hurtsArni).toBe(false);
     expect(SPECIES_PERK.golden).not.toMatch(/once per level/i);
     // Short enough that a kid mid-jump doesn't wait around.
     const total = ROCCO_BEAM.lights.length * ROCCO_BEAM.lightBeatMs + ROCCO_BEAM.flashMs + ROCCO_BEAM.roarMs + ROCCO_BEAM.beamMs;

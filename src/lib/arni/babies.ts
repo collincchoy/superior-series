@@ -873,6 +873,8 @@ export const ROCCO_BEAM = {
   roarMs: 550,
   beamMs: 900,
   beamFrom: [62, 27] as readonly [number, number],
+  /** Rocco follows behind Arni, so the beam often passes through Arni: it never hurts Arni. */
+  hurtsArni: false,
 } as const;
 
 export function babiesIn(a: BabyArea): Baby[] {
