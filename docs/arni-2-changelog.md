@@ -55,6 +55,7 @@ Status: `planned` → `building` → `done`
 - `planned` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
 - `planned` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
 - `planned` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
+- `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Once per level, so save it for when you need it!
 
 ## Goats 🐐
 - `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…

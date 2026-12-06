@@ -9,7 +9,7 @@ It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothin
 | `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe, the hatch draw |
 | `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
 | `scripts/arni/build-babies.ts` | Writes every sprite and egg, and refreshes the roster in this doc and in the Baby Lab |
-| `public/arni/assets/babies/` | 85 babies, 6 species bases, 6 silhouettes, 19 egg shells (+ top/bottom halves), 2 crack overlays |
+| `public/arni/assets/babies/` | 85 babies, 6 species bases, 6 silhouettes, 19 egg shells (+ top/bottom halves), 2 crack overlays, and Rocco's roar beam frames (`rocco-lights-1..3`, `rocco-roar`, the `rocco-beam` strip) |
 | `docs/arni-baby-lab.html` | **Baby Lab**: browse, play the hatch and quirks, and review every baby (open the file in a browser) |
 
 Regenerate everything after changing the roster or the parts: `node scripts/arni/build-babies.ts` (Node 22.18+ runs the TypeScript directly).
@@ -104,6 +104,22 @@ Plus a small coin prize (say 50, tuned in Milestone 9). Optional: a free species
 - The buddy follows Arni at game size (64×64, below Arni's 96). When Arni stands still for a couple of seconds the buddy plays its quirk, and it chirps in its own voice when its perk fires (a coin pulled in, an egg spotted, a hit blocked, a fall caught).
 - A species unlocks as a buddy after 3 of its babies hatch (from the plan), so any of those 3 can be the first buddy.
 - In goat mode, every baby and buddy becomes a goat kid (`goatified()`), but each one keeps its worn item. The art is built from parts, so a goat-kid version of each baby is just "goat base + the same palette and wear". The generator can make those later.
+
+### Rocco's roar beam (his buddy ability)
+
+Rocco is a buddy too, and his perk is the only one you trigger yourself. The rest are passive.
+
+1. **Press SPECIAL.** With Rocco as the buddy, the SPECIAL button shows a Rocco icon while it's charged. A timed power-up that uses SPECIAL takes priority, and Rocco's beam waits until it runs out.
+2. **Three tummy lights** come on one at a time (chest, belly, side), each with a rising "ping". Then all three flash together.
+3. **He roars:** the jaw opens wide, the brows go down, and he shakes.
+4. **The beam:** a wide, bright beam fires straight ahead from his mouth across the screen.
+
+The timings and the light spots are data (`ROCCO_BEAM` in `babies.ts`), so the game and the Baby Lab use the same numbers. The whole sequence is under 3 seconds. Play it in the Baby Lab with **▶ Roar beam** (key B), or open `arni-baby-lab.html#rocco:beam`.
+
+Proposed rules, not decided yet:
+- **Once per level.** It's a big move, so it's an event rather than the way you play. It could recharge at checkpoints instead.
+- **Arni can't be hurt** while the sequence plays, so a kid isn't punished for using it.
+- **The beam defeats every minion in its path** and breaks breakable blocks. **On a boss it counts as one hit**, so it can't skip a fight.
 
 ### Babies in the hub
 
@@ -324,7 +340,7 @@ The quirk text in the roster says what the full version adds (Mango sighs, Clank
 ## Decisions for you
 
 1. **Random draw vs fixed babies.** I recommend the random draw described above. If you'd rather have fixed eggs, `pickHatch` becomes a lookup table and the level egg sprite can show its rarity.
-2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. Still open: should Rocco be a buddy? Options: hub-only (he sits on Rex's empty throne), or a buddy with no perk, or a buddy that lets you pick any unlocked perk.
+2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. He's also a buddy, with his own ability: the roar beam (see "Rocco's roar beam" above). Still open: the beam's proposed rules (once per level, no damage during it, one hit on a boss).
 3. **Set rewards:** a decoration plus coins (as proposed), and maybe a free species hat?
 4. **The v1 eggs:** switch their sprite to the area shells (`egg-jungle`/`egg-factory`) in levels? I'd say yes, for consistency.
 5. **Names and personalities.** Review them in the Baby Lab and export your notes. Names to check in particular: "Princess Bleatrice" (the Goat King's kid, so it tells a little story) and "Nessie" (a nod to the Loch Ness legend, not to any toy line).

@@ -7,6 +7,8 @@ import {
   BABIES,
   BABY_AREAS,
   GOLDEN_BABY,
+  ROCCO_BEAM,
+  SPECIES_PERK,
   babiesIn,
   babyById,
   pickHatch,
@@ -59,6 +61,16 @@ describe("baby roster", () => {
     expect(GOLDEN_BABY.art.wear).toContain("sparkles");
   });
 
+  it("Rocco's buddy perk is the roar beam: three lights, a roar, then the beam", () => {
+    expect(SPECIES_PERK.golden).toMatch(/roar/i);
+    expect(SPECIES_PERK.golden).toMatch(/beam/i);
+    expect(ROCCO_BEAM.lights).toHaveLength(3);
+    expect(ROCCO_BEAM.usesPerLevel).toBe(1);
+    // Short enough that a kid mid-jump doesn't wait around.
+    const total = ROCCO_BEAM.lights.length * ROCCO_BEAM.lightBeatMs + ROCCO_BEAM.flashMs + ROCCO_BEAM.roarMs + ROCCO_BEAM.beamMs;
+    expect(total).toBeLessThanOrEqual(3000);
+  });
+
   it("every baby has a look, personality and quirk", () => {
     for (const b of everyone) {
       expect(b.look.length, b.id).toBeGreaterThan(10);
@@ -99,6 +111,9 @@ describe("baby art", () => {
       "egg-golden-bottom.svg",
       "egg-crack-1.svg",
       "egg-crack-2.svg",
+      ...ROCCO_BEAM.lights.map((_, i) => `rocco-lights-${i + 1}.svg`),
+      "rocco-roar.svg",
+      "rocco-beam.svg",
     ];
     for (const f of files) expect(existsSync(resolve(babyDir, f)), f).toBe(true);
   });
@@ -117,12 +132,20 @@ describe("baby art", () => {
   });
 
   it("baby sprites are small 64×64 SVGs without features old Safari chokes on", () => {
-    for (const b of everyone) {
-      const svg = readFileSync(resolve(babyDir, `${b.id}.svg`), "utf8");
-      expect(svg, b.id).toMatch(/width="64" height="64" viewBox="0 0 64 64"/);
-      expect(svg, b.id).not.toMatch(/<filter|var\(--|<style|mix-blend|<foreignObject/);
-      expect(svg.length, b.id).toBeLessThan(8000);
+    const frames = [...ROCCO_BEAM.lights.map((_, i) => `rocco-lights-${i + 1}`), "rocco-roar"];
+    for (const id of [...everyone.map((b) => b.id), ...frames]) {
+      const svg = readFileSync(resolve(babyDir, `${id}.svg`), "utf8");
+      expect(svg, id).toMatch(/width="64" height="64" viewBox="0 0 64 64"/);
+      expect(svg, id).not.toMatch(/<filter|var\(--|<style|mix-blend|<foreignObject/);
+      expect(svg.length, id).toBeLessThan(8000);
     }
+  });
+
+  it("Rocco's beam is a small, old-Safari-safe strip that tiles sideways", () => {
+    const svg = readFileSync(resolve(babyDir, "rocco-beam.svg"), "utf8");
+    expect(svg).toMatch(/width="32" height="24" viewBox="0 0 32 24"/);
+    expect(svg).not.toMatch(/<filter|var\(--|<style|mix-blend|<foreignObject|<mask/);
+    expect(svg.length).toBeLessThan(3000);
   });
 });
 

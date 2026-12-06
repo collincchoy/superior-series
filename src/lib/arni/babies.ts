@@ -61,7 +61,7 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   plesio: "Power-up timers last 25% longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
   goat: "Head-start: begin each level with a golden bonus heart",
-  golden: "To decide (see docs/arni-babies.md)",
+  golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (once per level)",
 };
 
 /**
@@ -858,6 +858,23 @@ export const GOLDEN_BABY: Baby = {
   idle: "sing", voice: 1.0,
   art: { body: "#5cb8ee", belly: "#d6eefc", accent: "#2f6f9f", pattern: "patches", patternColor: "#8fd0f6", eyes: "bead", mouth: "teeth", wear: ["sparkles"] },
 };
+
+/**
+ * Rocco's buddy ability (the roar beam), as timing and art data for the game.
+ * The three tummy lights come on one at a time, all three flash, he roars,
+ * then the beam fires straight ahead. Light spots are in the 64×64 sprite's
+ * coordinates; the frames are rocco-lights-1..3.svg, rocco-roar.svg and the
+ * tileable rocco-beam.svg strip, which starts at `beamFrom`.
+ */
+export const ROCCO_BEAM = {
+  lights: [[28, 40], [37, 46], [27, 51]] as ReadonlyArray<readonly [number, number]>,
+  lightBeatMs: 300,
+  flashMs: 450,
+  roarMs: 550,
+  beamMs: 900,
+  beamFrom: [62, 27] as readonly [number, number],
+  usesPerLevel: 1,
+} as const;
 
 export function babiesIn(a: BabyArea): Baby[] {
   return BABIES.filter((b) => b.area === a);

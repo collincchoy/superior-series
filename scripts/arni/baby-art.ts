@@ -624,14 +624,14 @@ function mouth(kind: Mouth, [x, y]: P, c: Colors, species: BabySpecies): string 
   }
 }
 
-function face(art: BabyArt, g: Geo, c: Colors, species: BabySpecies): string {
+function face(art: BabyArt, g: Geo, c: Colors, species: BabySpecies, withMouth = true): string {
   const [cx, cy] = g.cheek;
   let s = `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="3.2" ry="2" fill="#ff7aa8" opacity="0.55"/>`;
   if (art.freckles)
     s += `<g fill="${darken(c.body, 0.35)}"><circle cx="${n(cx - 2)}" cy="${n(cy - 1.5)}" r="0.8"/><circle cx="${n(cx + 1)}" cy="${n(cy - 2.4)}" r="0.8"/><circle cx="${n(cx + 1.5)}" cy="${n(cy + 0.4)}" r="0.8"/></g>`;
   const eyeFn = (side: 0 | 1) =>
     species === "bolt" ? screenEye(art.eyes, side, g.eyes[side], c.glow) : eye(art.eyes, side, g.eyes[side], g.eyeR, c, species);
-  return s + eyeFn(0) + eyeFn(1) + mouth(art.mouth, g.mouth, c, species);
+  return s + eyeFn(0) + eyeFn(1) + (withMouth ? mouth(art.mouth, g.mouth, c, species) : "");
 }
 
 // ---------- worn items ----------
@@ -886,6 +886,43 @@ function wearSvg(w: Wear, g: Geo, c: Colors, wc: string | undefined): string {
 export interface RenderOptions {
   /** Draw a single-colour silhouette (for the "not hatched yet" book slot). */
   silhouette?: string;
+  /** Glowing spots to light up on the torso (Rocco's roar beam). */
+  lights?: ReadonlyArray<readonly [number, number]>;
+  /** Swap the mouth for a wide-open roar (Rocco's roar beam). */
+  roar?: boolean;
+}
+
+const BEAM_GLOW = "#7df9ff";
+const BEAM_EDGE = "#2bb8e0";
+
+function torsoLight([x, y]: readonly [number, number]): string {
+  return `<circle cx="${x}" cy="${y}" r="5" fill="${BEAM_GLOW}" opacity="0.45" stroke="none"/><circle cx="${x}" cy="${y}" r="2.4" fill="#ffffff" stroke="${BEAM_EDGE}" stroke-width="1"/>`;
+}
+
+/** A wide-open roaring jaw over the snout, angry brows, and the beam's spark at the mouth. */
+function roarFace(g: Geo, c: Colors): string {
+  const tooth = (x: number, y: number, dir: 1 | -1) =>
+    `<path d="M${x - 1.6} ${y} L${x} ${y + 2.8 * dir} L${x + 1.6} ${y} Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>`;
+  const brows = g.eyes
+    .map(([x, y], i) => `<path d="M${x - 2.6} ${y - (i === 0 ? 4.6 : 3)} L${x + 2.6} ${y - (i === 0 ? 3 : 4.6)}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`)
+    .join("");
+  return (
+    `<path d="M44 28.5 Q53 28 62.5 21 L62.5 34.5 Q54 37.5 44.5 31 Z" fill="${MOUTH_DARK}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<ellipse cx="53" cy="33.2" rx="4" ry="1.8" fill="#ff7aa8" stroke="none"/>` +
+    tooth(48.5, 28.6, 1) + tooth(53, 27.7, 1) + tooth(57.5, 25.4, 1) + tooth(51, 34.4, -1) + tooth(56, 34.6, -1) +
+    brows +
+    `<circle cx="62" cy="27.5" r="5.5" fill="${BEAM_GLOW}" opacity="0.5" stroke="none"/><circle cx="62" cy="27.5" r="2.8" fill="#ffffff" stroke="none"/>` +
+    `<path d="M50 4 l2 -3 M55 6 l3 -2.5 M59 9.5 l3.5 -1" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>`
+  );
+}
+
+/** Rocco's beam: a 32×24 strip that tiles left to right (no filters, old-Safari safe). */
+export function renderBeam(comment: string): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="24" viewBox="0 0 32 24">
+  <!-- ${comment} -->
+  <rect x="0" y="1" width="32" height="22" fill="${BEAM_GLOW}" opacity="0.3"/><rect x="0" y="5" width="32" height="14" fill="${BEAM_GLOW}" opacity="0.75"/><rect x="0" y="8.5" width="32" height="7" fill="#ffffff"/><path d="M0 12 q8 -6 16 0 t16 0" fill="none" stroke="${BEAM_EDGE}" stroke-width="1.2" opacity="0.6"/><path d="M0 5 H32 M0 19 H32" stroke="${BEAM_EDGE}" stroke-width="1" opacity="0.6"/>
+</svg>
+`;
 }
 
 export function renderBaby(species: BabySpecies, art: BabyArt, comment: string, opts: RenderOptions = {}): string {
@@ -919,7 +956,8 @@ export function renderBaby(species: BabySpecies, art: BabyArt, comment: string, 
     g.drawHead(c),
     g.drawHeadFront(c),
     `</g>`,
-    sil ? "" : face(art, g, c, species),
+    opts.lights ? opts.lights.map(torsoLight).join("") : "",
+    sil ? "" : opts.roar ? face({ ...art, mouth: "flat" }, g, c, species, false) + roarFace(g, c) : face(art, g, c, species),
     slot("chin"),
     slot("eyes"),
     slot("head"),
