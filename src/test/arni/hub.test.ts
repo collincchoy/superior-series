@@ -135,6 +135,15 @@ describe("the Nest Valley level", () => {
     expect(nests[0].tx).toBeLessThan(hubDoors(level)[0].tx);
   });
 
+  it("has one shop, on the ground between the World 1 and World 2 doors", () => {
+    const shops = level.spawns.filter((s) => s.kind === "shop");
+    expect(shops).toHaveLength(1);
+    const [w1, w2] = hubDoors(level);
+    expect(shops[0].tx).toBeGreaterThan(w1.tx + 1);
+    expect(shops[0].tx).toBeLessThan(w2.tx - 1);
+    expect(level.tiles[shops[0].ty + 1][shops[0].tx]).toBe("ground");
+  });
+
   it("can't be fallen out of: the bottom row is solid ground", () => {
     const bottom = level.tiles[level.height - 1];
     expect(bottom.every((t) => t === "ground")).toBe(true);

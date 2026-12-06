@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="48" viewBox="0 0 40 48">
+  <!-- Party hat: the bottom centre sits on Arni's head. -->
+  <path d="M6 44 L20 4 L34 44 Z" fill="#ff6fb5" stroke="#7a2148" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 33 L30 33 M14 22 L26 22" stroke="#ffe066" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="20" cy="5" r="4.5" fill="#7df9ff" stroke="#164a7a" stroke-width="2"/>
+  <path d="M5 44 Q20 49 35 44" fill="none" stroke="#7a2148" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

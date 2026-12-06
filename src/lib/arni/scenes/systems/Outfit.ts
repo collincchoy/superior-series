@@ -1,0 +1,96 @@
+import Phaser from "phaser";
+import { HATS, TRAILS, arniTexture, hatAnchor, hatKey, trailKey, type Hat, type Trail } from "../../cosmetics.js";
+import type { SaveData } from "../../save.js";
+import { cosmeticId, equippedItem } from "../../shop.js";
+
+export interface Look {
+  color: string | null;
+  hat: string | null;
+  trail: string | null;
+}
+
+/** What Arni is wearing (the cosmetics' own ids). */
+export function lookOf(s: SaveData): Look {
+  return { color: cosmeticId(equippedItem(s, "color")), hat: cosmeticId(equippedItem(s, "hat")), trail: cosmeticId(equippedItem(s, "trail")) };
+}
+
+const hatById = (id: string | null): Hat | null => HATS.filter((h) => h.id === id)[0] ?? null;
+const trailById = (id: string | null): Trail | null => TRAILS.filter((t) => t.id === id)[0] ?? null;
+
+/** Texture exists check, so a missing cosmetic (preview art not loaded) just isn't drawn. */
+const has = (scene: Phaser.Scene, key: string) => scene.textures.exists(key);
+
+/**
+ * Arni's shop cosmetics in a level or the hub (Arni 2, preview only): his
+ * colour, a hat drawn as a layer at a head anchor (so one hat sprite fits
+ * every pose), and a particle trail while he moves.
+ */
+export class Outfit {
+  private hat: Phaser.GameObjects.Image | null = null;
+  private hatDef: Hat | null;
+  private trail: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
+  readonly color: string | null;
+
+  constructor(
+    private scene: Phaser.Scene,
+    look: Look,
+  ) {
+    this.color = look.color && has(scene, arniTexture(look.color, "stand")) ? look.color : null;
+    this.hatDef = hatById(look.hat);
+    if (this.hatDef && has(scene, hatKey(this.hatDef.id))) {
+      this.hat = scene.add.image(0, 0, hatKey(this.hatDef.id)).setOrigin(this.hatDef.originX, this.hatDef.originY).setDepth(10.5);
+    } else this.hatDef = null;
+    const t = trailById(look.trail);
+    if (t && has(scene, trailKey(t.id))) {
+      this.trail = scene.add.particles(0, 0, trailKey(t.id), {
+        lifespan: 650,
+        frequency: 55,
+        speed: { min: 10, max: 50 },
+        angle: { min: 240, max: 300 },
+        gravityY: t.id === "leaves" ? 60 : -40,
+        rotate: { min: 0, max: 360 },
+        scale: { start: 1.3, end: 0.3 },
+        alpha: { start: 0.9, end: 0 },
+        tint: t.tints.slice(),
+        emitting: false,
+      });
+      this.trail.setDepth(9);
+    }
+  }
+
+  /** The texture for Arni's pose in his colour. */
+  texture(pose: "stand" | "crouch"): string {
+    return arniTexture(this.color, pose);
+  }
+
+  /** Call after Arni's view is placed for the frame. `moving`: running or in the air (the trail shows). */
+  sync(view: Phaser.GameObjects.Image, pose: "stand" | "crouch", facing: 1 | -1, moving: boolean, dying: boolean): void {
+    if (this.hat && this.hatDef) {
+      const a = hatAnchor(this.hatDef.anchor, pose, facing, view.angle);
+      this.hat
+        .setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY)
+        .setFlipX(a.flip)
+        .setAngle(a.angle)
+        .setScale(view.scaleX, view.scaleY)
+        .setAlpha(view.alpha)
+        .setVisible(view.visible);
+    }
+    if (this.trail) {
+      this.trail.setPosition(view.x - 18 * facing, view.y - 30);
+      this.trail.emitting = moving && !dying && view.visible;
+    }
+  }
+}
+
+/** A still picture of Arni dressed up (the shop's try-on cards). Feet at (x, y). */
+export function dressedArni(scene: Phaser.Scene, x: number, y: number, look: Look, scale: number): Phaser.GameObjects.Container {
+  const box = scene.add.container(x, y);
+  const color = look.color && has(scene, arniTexture(look.color, "stand")) ? look.color : null;
+  box.add(scene.add.image(0, 0, arniTexture(color, "stand")).setOrigin(0.5, 1).setScale(scale));
+  const hat = hatById(look.hat);
+  if (hat && has(scene, hatKey(hat.id))) {
+    const a = hatAnchor(hat.anchor, "stand", 1, 0);
+    box.add(scene.add.image(a.x * scale, a.y * scale, hatKey(hat.id)).setOrigin(hat.originX, hat.originY).setScale(scale));
+  }
+  return box;
+}

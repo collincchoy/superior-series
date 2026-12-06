@@ -11,6 +11,8 @@
  */
 import { babyById } from "./babies.js";
 import { areaOfLevel, eggKey } from "./nest.js";
+import type { TimedPower } from "./powerups.js";
+import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
@@ -39,6 +41,8 @@ export interface Equipped {
   hat: string | null;
   color: string | null;
   trail: string | null;
+  /** The timed power-up to start levels with (the Power Pack upgrade). */
+  power: TimedPower | null;
 }
 
 export interface SaveData {
@@ -81,7 +85,7 @@ export function emptySave(firstLevelId: string): SaveData {
     levels: {},
     wallet: 0,
     purchases: [],
-    equipped: { hat: null, color: null, trail: null },
+    equipped: { hat: null, color: null, trail: null, power: null },
     buddy: null,
     goatKeepFound: false,
     goatModeUnlocked: false,
@@ -195,6 +199,12 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
   const eq = isObj(raw.equipped) ? raw.equipped : {};
+  const shop = cleanShop(Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [], {
+    hat: str(eq.hat),
+    color: str(eq.color),
+    trail: str(eq.trail),
+    power: str(eq.power),
+  });
   const levels = cleanRecords(raw.levels, levelIds);
   const hatched = cleanHatched(raw.hatched, levels);
   return {
@@ -202,8 +212,8 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     unlocked,
     levels,
     wallet: num(raw.wallet),
-    purchases: Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
-    equipped: { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail) },
+    purchases: shop.purchases,
+    equipped: shop.equipped,
     goatKeepFound: bool(raw.goatKeepFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),

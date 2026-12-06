@@ -12,6 +12,7 @@ import type { Level } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
 import { POWER } from "./powerups.js";
 import type { SaveData } from "./save.js";
+import { NO_UPGRADES, type Upgrades } from "./shop.js";
 import { TUNING } from "./tuning.js";
 
 export const BUDDY_UNLOCK = 3;
@@ -99,14 +100,15 @@ export function tryCatch(st: PerkState): { state: PerkState; caught: boolean } {
   return { state: { ...st, catchLeft: st.catchLeft - 1 }, caught: true };
 }
 
-/** How long a power-up lasts. */
-export function powerDuration(perk: Perk | null): number {
-  return perk === "longPowers" ? POWER.durationMs * 1.25 : POWER.durationMs;
+/** How long a power-up lasts: the plesiosaur and the shop's upgrade stack. */
+export function powerDuration(perk: Perk | null, up: Upgrades = NO_UPGRADES): number {
+  return POWER.durationMs * (perk === "longPowers" ? 1.25 : 1) * (up.longerPowers ? 1.2 : 1);
 }
 
-/** Hearts at the start of a level: the goat kid adds a golden bonus heart. */
-export function startHealth(perk: Perk | null): Health {
-  const h = initialHealth();
+/** Hearts at the start of a level: the shop's 4th heart, then the goat kid's golden bonus heart on top. */
+export function startHealth(perk: Perk | null, up: Upgrades = NO_UPGRADES): Health {
+  const base = initialHealth();
+  const h = up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
   return perk === "bonusHeart" ? { ...h, hearts: h.maxHearts + 1 } : h;
 }
 

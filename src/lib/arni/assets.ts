@@ -84,6 +84,7 @@ export const ASSETS = {
   "hub-door": feet("hub-door.svg", 112, 160),
   // The babies' nest in Nest Valley (wide and low, so babies can play on and around it)
   "hub-nest": feet("hub-nest.svg", 256, 96),
+  "hub-shop": feet("hub-shop.svg", 224, 208),
 
   // HUD
   "heart-full": { file: "heart-full.svg", width: 44, height: 40, originX: 0, originY: 0 },
@@ -196,6 +197,7 @@ const SPAWN_TEXTURES: Record<SpawnKind, AssetKey> = {
   nest: "goal-nest",
   door: "hub-door",
   babyNest: "hub-nest",
+  shop: "hub-shop",
   bunchling: "banana-bunchling",
   peelback: "banana-peelback",
   bruiser: "banana-bruiser",

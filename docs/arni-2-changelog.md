@@ -18,7 +18,7 @@ Status: `planned` → `building` → `done`
 - `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
 - `done` Hatched babies wander and hop around the nest.
-- `planned` A shop where you spend your coins.
+- `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.
 
 ## New worlds

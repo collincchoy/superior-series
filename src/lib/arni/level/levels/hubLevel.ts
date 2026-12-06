@@ -1,9 +1,9 @@
 /**
  * Nest Valley, the hub (Arni 2, preview only): a small safe level to walk
  * around, with the babies' nest (`n`) near the start and a door into each
- * world (`D`, World 1–5 from left to right).
+ * world (`D`, World 1–5 from left to right), and Barnaby's shop (`$`).
  * No minions, hazards, pickups or goal; the bottom row is solid, so nobody
- * can fall out. Milestone 2 adds the shop and decorations later.
+ * can fall out. Milestone 2 adds the decorations later.
  * Legend: see ../legend.ts.
  */
 export const HUB_LEVEL: readonly string[] = [
@@ -15,10 +15,10 @@ export const HUB_LEVEL: readonly string[] = [
   "##..................................................................##",
   "##..................................................................##",
   "##.=====...........................................=====............##",
-  "##.....................=====........................................##",
+  "##...........................=====..................................##",
   "##.......................................D..........................##",
   "##...................................########.......................##",
-  "##....n......P......D.........D....############.......D........D....##",
+  "##....n......P......D....$....D....############.......D........D....##",
   "################################################U#####################",
   "######################################################################",
 ];

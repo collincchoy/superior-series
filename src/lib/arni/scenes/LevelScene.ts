@@ -54,6 +54,9 @@ import { Boss } from "./systems/Boss.js";
 import { Nest } from "./systems/Nest.js";
 import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
+import { Outfit, lookOf } from "./systems/Outfit.js";
+import { ShopStall } from "./systems/ShopStall.js";
+import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -99,7 +102,7 @@ export interface LevelStartData {
    * Nest Valley, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: number; atNest?: boolean };
+  hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
 export type DevLevel = "test" | "nest";
@@ -115,6 +118,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private hub = false;
   private doors: Doors | null = null;
   private babyNest: BabyNest | null = null;
+  private shopStall: ShopStall | null = null;
+  /** Arni 2 preview: what Arni wears and the shop upgrades he owns. */
+  private outfit: Outfit | null = null;
+  private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
   private perks: PerkState = startPerks(null);
@@ -233,7 +240,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.health = heal(this.health);
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
-      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk));
+      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades));
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
@@ -302,12 +309,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
-    // Arni 2 preview: the buddy and its perk (none in Nest Valley).
-    const buddyBaby = isPreview() ? currentBuddy(loadPreviewSave(gameStorage())) : null;
+    // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in Nest Valley).
+    const preview = isPreview() ? loadPreviewSave(gameStorage()) : null;
+    const buddyBaby = preview ? currentBuddy(preview) : null;
     this.perks = startPerks(this.hub ? null : buddyPerk(buddyBaby));
+    this.upgrades = preview && !this.hub ? upgradesOf(preview) : NO_UPGRADES;
     this.lastSafe = null;
-    this.health = startHealth(this.perks.perk);
+    this.health = startHealth(this.perks.perk, this.upgrades);
     this.powers = initialPowers();
+    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades));
     this.hudPowers = { fire: 0, pound: 0, sword: 0 };
     this.specialHeld = false;
     this.progress = initialProgress();
@@ -347,6 +357,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.nest.onReached = () => this.win();
     this.doors = null;
     this.babyNest = null;
+    this.shopStall = null;
+    this.outfit = preview ? new Outfit(this, lookOf(preview)) : null;
     if (this.hub) {
       const save = loadPreviewSave(gameStorage());
       this.doors = new Doors(this, save);
@@ -354,8 +366,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest = new BabyNest(this, save);
       this.babyNest.onHatch = () => this.openOverlay("hatch");
       this.babyNest.onBook = () => this.openOverlay("book");
-      const nestSpot = this.level.spawns.filter((s) => s.kind === "babyNest")[0];
-      const at = data.hub?.atNest ? nestSpot : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
+      this.shopStall = new ShopStall(this);
+      this.shopStall.onOpen = () => this.openOverlay("shop");
+      const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
+      const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -397,7 +411,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
-    if (this.hub && !data.hub?.door && !data.hub?.atNest) this.levelBanner("Nest Valley", "Welcome home");
+    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop) this.levelBanner("Nest Valley", "Welcome home");
     sound(this).playMusic(songForLevel(this.theme));
     sound(this).duck(false);
 
@@ -441,6 +455,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying) this.nest.update();
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
     if (!this.dying && this.babyNest) this.babyNest.update(input.jump || input.up);
+    if (!this.dying && this.shopStall) this.shopStall.update(input.jump || input.up);
 
     if (!this.dying) {
       this.tryFireRoar(input);
@@ -512,8 +527,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
   }
 
-  /** At the nest: the hatch (eggs waiting) or the Nest Book, over the paused valley. */
-  private openOverlay(key: "hatch" | "book"): void {
+  /** Lucky Amber (a shop upgrade): coin amber sometimes holds a power-up. */
+  get luckyAmber(): boolean {
+    return this.upgrades.lucky;
+  }
+
+  /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
+  private openOverlay(key: "hatch" | "book" | "shop"): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
@@ -938,9 +958,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const v = this.view;
     v.setPosition(this.body.center.x, this.body.bottom);
     this.swordView.setVisible(false);
-    if (this.dying) return;
+    const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
+    if (this.dying) {
+      this.outfit?.sync(v, pose, p.facing, false, true);
+      return;
+    }
     v.setFlipX(p.facing < 0);
-    v.setTexture(p.pose === "stand" && !p.pounding ? "arni-idle" : "arni-crouch");
+    v.setTexture(this.outfit ? this.outfit.texture(pose) : pose === "stand" ? "arni-idle" : "arni-crouch");
 
     if (p.pounding) {
       // Curled up and spinning on the way down.
@@ -970,6 +994,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     } else {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
+    this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
   }
 
   private updateCamera(): void {

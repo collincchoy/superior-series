@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="224" height="208" viewBox="0 0 224 208">
+  <!-- Barnaby's shop in Nest Valley: a market stall run by an old Bunchling
+       who switched sides. Feet (the stall's base) touch the bottom edge. -->
+  <g stroke="#4a2f1a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <!-- posts -->
+    <rect x="18" y="56" width="12" height="150" fill="#c98a4a"/>
+    <rect x="194" y="56" width="12" height="150" fill="#c98a4a"/>
+    <!-- back wall -->
+    <rect x="30" y="70" width="164" height="70" fill="#7a5034"/>
+    <!-- Barnaby: an old green banana with a grey tuft, little glasses and a red apron -->
+    <path d="M100 140 Q86 104 104 74 Q112 64 120 70 Q108 96 122 140 Z" fill="#b9e05a"/>
+    <path d="M104 74 Q100 64 108 60" fill="none"/>
+    <path d="M106 62 q-6 -6 -2 -10 M108 60 q0 -8 6 -9 M110 61 q6 -6 10 -2" fill="none" stroke="#c8c8c8" stroke-width="3"/>
+    <circle cx="110" cy="90" r="5.5" fill="#fff"/>
+    <circle cx="121" cy="90" r="5.5" fill="#fff"/>
+    <path d="M115.5 90 L115.5 90" />
+    <path d="M108 104 Q114 110 120 104" fill="none"/>
+    <path d="M98 118 L124 118 L122 140 L100 140 Z" fill="#e24a4a"/>
+    <!-- counter -->
+    <rect x="12" y="136" width="200" height="70" rx="4" fill="#e0a868"/>
+    <path d="M12 158 L212 158 M12 182 L212 182" fill="none" stroke-width="2"/>
+    <!-- awning -->
+    <path d="M6 58 L218 58 L204 20 L20 20 Z" fill="#fff6e0"/>
+    <path d="M44 20 L36 58 M80 20 L76 58 M116 20 L116 58 M152 20 L156 58 M188 20 L196 58" fill="none" stroke-width="2"/>
+    <path d="M20 20 L44 20 L36 58 L6 58 Z M80 20 L116 20 L116 58 L76 58 Z M152 20 L188 20 L196 58 L156 58 Z" fill="#ff8a3d"/>
+    <path d="M6 58 Q24 72 42 58 Q60 72 78 58 Q96 72 114 58 Q132 72 150 58 Q168 72 186 58 Q204 72 218 58" fill="#ff8a3d"/>
+    <!-- sign -->
+    <rect x="70" y="0" width="84" height="28" rx="8" fill="#ffd36a"/>
+  </g>
+  <circle cx="110" cy="91" r="2.4" fill="#1b1b1b"/>
+  <circle cx="121" cy="91" r="2.4" fill="#1b1b1b"/>
+  <circle cx="110" cy="90" r="6.5" fill="none" stroke="#4a2f1a" stroke-width="2"/>
+  <circle cx="121" cy="90" r="6.5" fill="none" stroke="#4a2f1a" stroke-width="2"/>
+  <path d="M116.5 90 L114.5 90" stroke="#4a2f1a" stroke-width="2"/>
+  <text x="112" y="21" font-family="system-ui, sans-serif" font-weight="bold" font-size="18" fill="#4a2f1a" text-anchor="middle">SHOP</text>
+  <!-- goods on the counter: a crown and a coin pile -->
+  <path d="M40 136 L38 118 L48 126 L55 112 L62 126 L72 118 L70 136 Z" fill="#ffd34a" stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="#3ef0d0" stroke="#127a6a" stroke-width="2">
+    <path d="M160 136 l8 -14 l8 14 Z"/>
+    <path d="M172 136 l8 -14 l8 14 Z"/>
+    <path d="M166 124 l8 -14 l8 14 Z"/>
+  </g>
+</svg>
