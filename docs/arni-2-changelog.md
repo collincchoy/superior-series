@@ -1,0 +1,60 @@
+# Arni 2: feature changelog
+
+A running list of what's new in Arni 2, one line per feature, to turn into player-facing patch notes at release.
+Add a line whenever a feature is decided or built. Write each line as something a player would notice, not as code.
+How we're building it lives in `arni-2-plan.md`.
+
+Status: `planned` → `building` → `done`
+
+## Story
+- `planned` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
+- `planned` A new intro shows Rex's getaway, and there's a new ending once you beat him for good.
+
+## Nest Valley (hub)
+- `planned` A new home base you walk around, replacing the level map.
+- `planned` Beat a world to open the door to the next one.
+- `planned` Rescued babies hatch and play in the nest.
+- `planned` A shop where you spend your coins.
+- `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.
+
+## New worlds
+- `planned` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
+- `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
+- `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
+- `planned` New kinds of levels: climb up, fall down, explore with keys and locked doors, and swim.
+- `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
+- `planned` New banana minions in every world.
+
+## Power-ups
+- `planned` The FIRE button becomes SPECIAL, and it does whatever your power-up does.
+- `planned` Wings: hold jump to glide.
+- `planned` Claws: climb walls.
+- `planned` Jet pack: blast upward.
+- `planned` Dig claws: dig through snow and sand.
+- `planned` Ice breath: freeze minions into blocks you can stand on.
+- `planned` Swim fins: zoom around underwater.
+- `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.
+- `planned` Mega Arni: go giant and stomp everything.
+
+## Buddies & rewards
+- `planned` Pick a baby dino buddy to follow you. Each kind has its own special perk:
+  - Raptor pulls in coins.
+  - Bolt-baby sniffs out eggs.
+  - Woolly blocks a hit.
+  - Plesiosaur makes power-ups last longer.
+  - Pterodactyl catches you when you fall.
+  - Goat kid gives you a bonus heart.
+- `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
+- `planned` Your coins from Arni 1 carry over.
+- `planned` Eggs you already found count as rescued babies.
+
+## Goats 🐐
+- `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…
+- `planned` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
+- `planned` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
+- `planned` Battle the Goat King.
+- `planned` Goat mode: turn everything into a goat. Everything.
+- `planned` Goat Arni still wears your hat.
+
+## Replay
+- `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
