@@ -762,7 +762,6 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.hurtFlashUntil = this.time.now + 140;
   }
 
-  /** Falling out of the world costs a heart and returns Arni to the checkpoint. */
   /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */
   private trackSafeGround(): void {
     if (this.perks.catchLeft <= 0 || !this.player.grounded) return;
@@ -771,8 +770,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (isSafeGround(this.level, tx, ty)) this.lastSafe = { tx, ty };
   }
 
+  /**
+   * Falling out of the world (or into lava) costs a heart and returns Arni
+   * to the checkpoint.
+   */
   private fellOut(): void {
-    // Pterodactyl buddy: catches the first fall and sets Arni back on safe ground.
+    // Pterodactyl buddy: catches the first fall (a pit or lava, on purpose:
+    // the same rescue) and sets Arni back on safe ground.
     const c = tryCatch(this.perks);
     if (c.caught && this.lastSafe) {
       this.perks = c.state;

@@ -1,7 +1,7 @@
 # Arni vs. Rex: baby dinos (Egg Rescue update)
 
 The design for the 84 rescuable babies: how hatching works, what makes it exciting, who every baby is, and how the art is built.
-It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Nest Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Not yet: set rewards, the NEW badge in the book, Rocco and his roar beam, and egg shells in levels.
+It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Nest Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Two calls made while building them: the pterodactyl's catch also saves Arni from lava (the same swoop-and-rescue as a pit), and the raptor's coin magnet is a straight-line pull with no line-of-sight check, so it can pull coins out from behind a wall. Revisit the magnet if a new world adds sealed secret rooms. Not yet: set rewards, the NEW badge in the book, Rocco and his roar beam, and egg shells in levels.
 
 | File | What it is |
 | --- | --- |

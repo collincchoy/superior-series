@@ -11,6 +11,20 @@ import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
 import { sound } from "./sound.js";
 
+interface ButtonSpec {
+  label: string;
+  go: () => void;
+  /** A one-time button: its label once pressed, after which it switches off. */
+  done?: string;
+}
+
+interface HatchButton {
+  spec: ButtonSpec;
+  rect: Phaser.GameObjects.Rectangle;
+  label: Phaser.GameObjects.Text;
+  used: boolean;
+}
+
 /** Babies in the "Hatch them all" group photo (3 rows of 9). */
 const PHOTO_MAX = 27;
 const FONT = "system-ui, sans-serif";
@@ -43,7 +57,9 @@ export class HatchScene extends Phaser.Scene {
   private current: Hatch | null = null;
   /** The sequence reached the name card (taps no longer skip). */
   private settled = false;
-  private primary: (() => void) | null = null;
+  /** The buttons on screen; ← → move the highlight, Enter presses it ("Hi" first). */
+  private buttons: HatchButton[] = [];
+  private focus = 0;
   private closing = false;
 
   constructor() {
@@ -57,7 +73,9 @@ export class HatchScene extends Phaser.Scene {
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.82).setOrigin(0).setInteractive();
     this.input.on("pointerdown", this.onTap, this);
     const kb = this.input.keyboard;
-    const confirm = () => (this.settled ? this.primary?.() : this.skip());
+    const confirm = () => (this.settled ? this.pressFocused() : this.skip());
+    kb?.on("keydown-LEFT", () => this.moveFocus(-1));
+    kb?.on("keydown-RIGHT", () => this.moveFocus(1));
     // Fresh presses only: holding Enter mustn't race through babies.
     kb?.on("keydown-ENTER", freshPress(confirm));
     kb?.on("keydown-SPACE", freshPress(confirm));
@@ -102,7 +120,8 @@ export class HatchScene extends Phaser.Scene {
     this.tweens.killAll();
     this.stage?.destroy();
     this.settled = false;
-    this.primary = null;
+    this.buttons = [];
+    this.focus = 0;
     const box = this.add.container(0, 0);
     this.stage = box;
     return box;
@@ -257,12 +276,13 @@ export class HatchScene extends Phaser.Scene {
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
 
     // Buttons under the baby
-    const buttons: { label: string; go: () => void }[] = [];
+    const buttons: ButtonSpec[] = [];
     const more = waiting > 0;
     buttons.push({ label: `Hi, ${b.name}!`, go: () => (more ? this.nextEgg(waiting) : this.close()) });
     if (canBeBuddy(save, b.id) && save.buddy !== b.id) {
       buttons.push({
         label: "Make buddy",
+        done: `${b.name} is your buddy ★`,
         go: () => {
           updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
           sound(this).play("hatchFanfare");
@@ -272,22 +292,61 @@ export class HatchScene extends Phaser.Scene {
     }
     if (offerHatchAll(this.hatchedThisVisit, waiting)) buttons.push({ label: `Hatch them all! (${waiting})`, go: () => this.hatchAll() });
     this.addButtons(box, buttons, VIEW_HEIGHT - 90);
-    this.primary = buttons[0].go;
   }
 
-  private addButtons(box: Phaser.GameObjects.Container, buttons: { label: string; go: () => void }[], y: number): void {
+  private addButtons(box: Phaser.GameObjects.Container, specs: ButtonSpec[], y: number): void {
     const w = 300;
-    buttons.forEach((btn, i) => {
-      const x = CX + (i - (buttons.length - 1) / 2) * (w + 20);
-      const main = i === 0;
-      const rect = this.add.rectangle(x, y, w, 64, main ? 0xffd36a : 0x4b3e74).setStrokeStyle(4, 0xffffff).setInteractive({ useHandCursor: true });
-      const label = this.add.text(x, y, btn.label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: main ? "#271f40" : "#ffffff" }).setOrigin(0.5);
-      rect.on("pointerdown", () => {
-        sound(this).play("menuSelect");
-        btn.go();
-      });
+    this.buttons = specs.map((spec, i) => {
+      const x = CX + (i - (specs.length - 1) / 2) * (w + 20);
+      const rect = this.add.rectangle(x, y, w, 64, 0x4b3e74).setStrokeStyle(4, 0xffffff).setInteractive({ useHandCursor: true });
+      const label = this.add.text(x, y, spec.label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
       box.add([rect, label]);
+      const btn: HatchButton = { spec, rect, label, used: false };
+      rect.on("pointerdown", () => this.press(btn));
+      return btn;
     });
+    this.focus = 0;
+    this.paintButtons();
+  }
+
+  /** The highlighted button is gold; a used one (Make buddy) is greyed out. */
+  private paintButtons(): void {
+    this.buttons.forEach((b, i) => {
+      const on = i === this.focus && !b.used;
+      b.rect.setFillStyle(b.used ? 0x6fbf4a : on ? 0xffd36a : 0x4b3e74);
+      b.label.setColor(on ? "#271f40" : "#ffffff");
+    });
+  }
+
+  private moveFocus(d: number): void {
+    if (!this.settled) return;
+    const n = this.buttons.length;
+    for (let i = this.focus + d; i >= 0 && i < n; i += d) {
+      if (this.buttons[i].used) continue;
+      this.focus = i;
+      sound(this).play("menuMove");
+      this.paintButtons();
+      return;
+    }
+  }
+
+  private pressFocused(): void {
+    const b = this.buttons[this.focus];
+    if (b) this.press(b);
+  }
+
+  private press(btn: HatchButton): void {
+    if (btn.used) return;
+    sound(this).play("menuSelect");
+    if (btn.spec.done) {
+      // A one-time button (Make buddy): it says so and switches off; the highlight goes back to "Hi".
+      btn.used = true;
+      btn.rect.disableInteractive();
+      btn.label.setText(btn.spec.done);
+      this.focus = 0;
+      this.paintButtons();
+    }
+    btn.spec.go();
   }
 
   private toast(text: string): void {
@@ -347,7 +406,6 @@ export class HatchScene extends Phaser.Scene {
     });
     this.later(150 * shown.length + 300, () => sound(this).play("hatchFanfare"));
     this.addButtons(box, [{ label: "Back to Nest Valley", go: () => this.close() }], VIEW_HEIGHT - 90);
-    this.primary = () => this.close();
   }
 
   /** Back to Nest Valley, which redraws the nest with everyone who hatched. */

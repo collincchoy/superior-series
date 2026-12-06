@@ -35,7 +35,8 @@ export class Buddy {
   private lastX = 0;
   private lastY = 0;
   private radar: Phaser.GameObjects.Graphics | null = null;
-  private radarEgg: string | null = null;
+  /** Eggs the radar has already chirped about this level (it points at them again, but only cheers once). */
+  private announced: string[] = [];
 
   constructor(
     private ctx: LevelContext,
@@ -110,13 +111,10 @@ export class Buddy {
         best = e;
       }
     }
-    if (!best) {
-      this.radarEgg = null;
-      return;
-    }
-    if (best.id !== this.radarEgg) {
-      this.radarEgg = best.id;
-      this.cheer(); // a new egg spotted
+    if (!best) return;
+    if (this.announced.indexOf(best.id) < 0) {
+      this.announced.push(best.id);
+      this.cheer(); // an egg seen for the first time
     }
     const cx = this.img.x;
     const cy = this.img.y - 84;

@@ -47,7 +47,7 @@ Status: `planned` → `building` → `done`
   - Bolt-baby sniffs out eggs.
   - Woolly blocks a hit.
   - Plesiosaur makes power-ups last longer.
-  - Pterodactyl catches you when you fall.
+  - Pterodactyl catches you when you fall (into a pit or lava), once per level.
   - Goat kid gives you a bonus heart.
 - `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.

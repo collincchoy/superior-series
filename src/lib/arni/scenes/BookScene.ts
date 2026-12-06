@@ -37,6 +37,8 @@ export class BookScene extends Phaser.Scene {
   private selected = 0;
   private grid: Phaser.GameObjects.Container | null = null;
   private card: Phaser.GameObjects.Container | null = null;
+  /** What Enter does on the open card: Make buddy when allowed (else it closes the card). */
+  private cardAction: (() => void) | null = null;
   private frames: Phaser.GameObjects.Rectangle[] = [];
   private closing = false;
 
@@ -47,6 +49,7 @@ export class BookScene extends Phaser.Scene {
   create(): void {
     this.closing = false;
     this.card = null;
+    this.cardAction = null;
     this.grid = null;
     this.save = loadPreviewSave(gameStorage());
     const areas = WORLDS.filter((w) => doorState(this.save, w.id) === "open").map((w) => WORLD_AREA[w.id]);
@@ -71,15 +74,19 @@ export class BookScene extends Phaser.Scene {
       kb.on("keydown-RIGHT", () => this.move(1));
       kb.on("keydown-UP", () => this.move(-COLS));
       kb.on("keydown-DOWN", () => this.move(COLS));
-      const open = () => (this.card ? this.closeCard() : this.openCard(this.selected));
+      const open = () => (this.card ? (this.cardAction ? this.cardAction() : this.closeCard()) : this.openCard(this.selected));
       // Fresh presses only: JUMP held from the nest mustn't open a card straight away.
       kb.on("keydown-ENTER", freshPress(open));
       kb.on("keydown-SPACE", freshPress(open));
+      kb.addCapture("TAB"); // or the browser moves focus off the game (and Enter would press whatever it lands on)
       kb.on("keydown-TAB", freshPress(() => this.turnTo(this.page + 1)));
       kb.on("keydown-E", freshPress(() => this.turnTo(this.page + 1)));
       kb.on("keydown-Q", freshPress(() => this.turnTo(this.page - 1)));
       kb.on("keydown-ESC", freshPress(() => (this.card ? this.closeCard() : this.close())));
-      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
+      this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+        kb.removeAllListeners();
+        kb.removeCapture("TAB");
+      });
     }
   }
 
@@ -193,18 +200,22 @@ export class BookScene extends Phaser.Scene {
     const text = this.add.text(0, y, label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: can && !isBuddy ? "#271f40" : "#ffffff" }).setOrigin(0.5);
     card.add([rect, text]);
     if (!can || isBuddy) return;
-    rect.setInteractive({ useHandCursor: true }).on("pointerdown", () => {
+    const make = () => {
+      this.cardAction = null;
       this.save = updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
       sound(this).play("hatchFanfare");
       rect.disableInteractive().setFillStyle(0x6fbf4a);
       text.setText(`${b.name} is your buddy ★`).setColor("#ffffff");
       this.drawPage();
-    });
+    };
+    rect.setInteractive({ useHandCursor: true }).on("pointerdown", make);
+    this.cardAction = make;
   }
 
   private closeCard(): void {
     this.card?.destroy();
     this.card = null;
+    this.cardAction = null;
   }
 
   /** Back to Nest Valley at the nest (so a new buddy is there to follow). */
