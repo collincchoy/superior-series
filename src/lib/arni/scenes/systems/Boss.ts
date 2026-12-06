@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
-import { BOSS, bossConfig, bossHit, initialBoss, stepBoss, throneCleared, type BossEvent, type BossState } from "../../boss.js";
+import { BOSSES, type BossId, type BossInstance } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
@@ -9,32 +9,32 @@ import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
+import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 
 const GRAVITY = 1800;
-
-/** What Rex shouts from the throne while the guards fight. */
-const THRONE_TAUNTS = ["Guards! Get that dino!", "Ha! You'll never reach my throne!", "More bananas! Attack!", "Peel that dino!"];
 
 export type BossContact = "stomp" | "bounce" | "none";
 
 /**
- * Rex the Banana in the arena: a gate that rises behind Arni, the camera
- * locked to the arena, Rex's state machine driving a physics body, and the
- * rule that Rex can only be hurt while dizzy.
+ * The boss arena, for any boss: a gate that rises behind Arni, the camera
+ * locked to the arena, the boss's state machine (a BossDef) driving a physics
+ * body, and the rule that it can only be hurt while vulnerable. What the boss
+ * says and sounds like comes from its voice (bossVoices.ts).
  */
 export class Boss {
   readonly arena: Arena | null;
-  private state: BossState = initialBoss();
+  private boss: BossInstance;
+  private voice: BossVoice;
+  private voiceApi: VoiceApi;
   private started = false;
   private body?: Phaser.Physics.Arcade.Body;
   private view?: Phaser.GameObjects.Image;
   private gate: Phaser.GameObjects.Image[] = [];
   private gateBodies: Phaser.Physics.Arcade.StaticBody[] = [];
   private hitThisSwing = false;
-  private tauntIndex = 0;
-  /** Called once Rex has been defeated and has flown off. */
+  /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
-  /** Called when the fight starts / Rex's hits change (for the HUD). */
+  /** Called when the fight starts / the boss's hits change (for the HUD). */
   onHits: ((hitsLeft: number) => void) | null = null;
   /** Called when the fight starts (e.g. to move the respawn point inside the arena). */
   onStart: ((arena: Arena) => void) | null = null;
@@ -43,25 +43,29 @@ export class Boss {
     private ctx: LevelContext,
     blocks: Blocks,
     private enemies: Enemies,
-    /** 1–10: how tough Rex is in this level. */
+    bossId: BossId = "rex",
+    /** 1–10: how tough the boss is in this level. */
     difficulty = 3,
-    /** Final level: Rex starts on the throne behind the arena's guards. */
+    /** The boss starts on a throne behind the arena's guards. */
     throne = false,
   ) {
-    this.state = initialBoss(bossConfig(difficulty), { throne });
+    this.boss = BOSSES[bossId](difficulty, { throne });
+    this.voice = BOSS_VOICES[bossId]();
+    this.voiceApi = this.makeVoiceApi();
     this.arena = findArena(ctx.level);
     const a = this.arena;
     if (!a) return;
     const { host: scene } = ctx;
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
-    this.body = scene.physics.add.body(x - BOSS.width / 2, y - BOSS.height, BOSS.width, BOSS.height);
+    const { width, height } = this.boss;
+    this.body = scene.physics.add.body(x - width / 2, y - height, width, height);
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
     if (throne) {
-      // Rex lounges in front of the golden throne until the guards are beaten.
+      // The boss lounges in front of the golden throne until the guards are beaten.
       scene.add.image(x + 6, y, "throne").setOrigin(0.5, 1).setDepth(7);
     }
-    this.view = scene.add.image(x, y, "rex").setOrigin(0.5, 1).setDepth(8);
+    this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8);
     scene.tweens.add({ targets: this.view, scaleY: 0.96, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
 
@@ -74,16 +78,16 @@ export class Boss {
   }
 
   get active(): boolean {
-    return this.started && this.state.mode !== "defeated";
+    return this.started && !this.boss.defeated();
   }
 
-  /** Total hits needed to beat Rex in this level. */
+  /** Total hits needed to beat the boss in this level. */
   get maxHits(): number {
-    return this.state.cfg.hits;
+    return this.boss.maxHits();
   }
 
   get hitsLeft(): number {
-    return this.state.hitsLeft;
+    return this.boss.hitsLeft();
   }
 
   // ── Per-frame ──────────────────────────────────────────────────
@@ -96,46 +100,44 @@ export class Boss {
       if (centerX(arni) > (a.leftTx + 1.5) * TILE_SIZE) this.start();
       else return;
     }
-    if (this.state.mode === "defeated") return;
+    const boss = this.boss;
+    if (boss.defeated()) return;
 
-    // Throne: once every guard in the arena is beaten, Rex leaps into the fight.
-    if (this.state.mode === "throne" && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
-      this.state = throneCleared(this.state);
+    // Throne: once every guard in the arena is beaten, the boss joins the fight.
+    if (boss.waitingForGuards() && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
+      boss.guardsBeaten();
     }
 
     const b = this.body;
-    const facing = this.state.facing;
+    const facing = boss.facing();
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
-    const out = stepBoss(
-      this.state,
-      { arniDx: centerX(arni) - b.center.x, arniDy: arni.bottom - b.bottom, wallAhead: atWall, grounded: b.blocked.down },
-      dtMs,
-    );
-    this.state = out.state;
+    const out = boss.step({ arniDx: centerX(arni) - b.center.x, arniDy: arni.bottom - b.bottom, wallAhead: atWall, grounded: b.blocked.down }, dtMs);
     b.setVelocityX(out.vx);
     if (out.jump) b.setVelocityY(out.jump);
-    for (const t of out.throws) {
-      // Lob from Rex's raised hand toward Arni's middle.
-      const hx = b.center.x + this.state.facing * 30;
-      const hy = b.top + 20;
-      // t.dx is relative to Rex (Arni's position plus a little spread).
-      this.enemies.lobPeel(hx, hy, b.center.x + t.dx - hx, arni.top + 20 - hy);
-      sound(this.ctx.host).play("peelThrow");
+    for (const act of out.actions) {
+      if (act.kind === "lob") {
+        // Lob from the boss's raised hand toward Arni's middle.
+        const hx = b.center.x + boss.facing() * 30;
+        const hy = b.top + 20;
+        // act.dx is relative to the boss (Arni's position plus a little spread).
+        this.enemies.lobPeel(hx, hy, b.center.x + act.dx - hx, arni.top + 20 - hy);
+      } else {
+        for (let i = 0; i < act.count; i++) {
+          const sx = (a.leftTx + 2 + i * (a.rightTx - a.leftTx - 4)) * TILE_SIZE;
+          this.enemies.summon(act.enemy, sx, (a.floorTy + 1) * TILE_SIZE - TILE_SIZE * 3, i % 2 === 0 ? 1 : -1);
+        }
+      }
     }
-    for (let i = 0; i < out.summon; i++) {
-      const sx = (a.leftTx + 2 + i * (a.rightTx - a.leftTx - 4)) * TILE_SIZE;
-      this.enemies.summon("bunchling", sx, (a.floorTy + 1) * TILE_SIZE - TILE_SIZE * 3, i % 2 === 0 ? 1 : -1);
-    }
-    this.playEvents(out.events);
+    this.voice.onEvents(out.events, this.voiceApi);
   }
 
   syncView(): void {
-    if (!this.body || !this.view || this.state.mode === "defeated") return;
+    if (!this.body || !this.view || this.boss.defeated()) return;
     this.view.setPosition(this.body.center.x, this.body.bottom);
-    this.view.setFlipX(this.state.facing > 0);
-    this.view.setTexture(this.state.mode === "dizzy" ? "rex-dizzy" : "rex");
+    this.view.setFlipX(this.boss.facing() > 0);
+    this.view.setTexture(this.boss.texture());
   }
 
   private start(): void {
@@ -159,7 +161,7 @@ export class Boss {
     // Lock the camera to the arena.
     const cam = scene.cameras.main;
     cam.setBounds(a.gateTx * TILE_SIZE, 0, (a.rightTx - a.gateTx + 1) * TILE_SIZE, this.ctx.level.height * TILE_SIZE);
-    this.onHits?.(this.state.hitsLeft);
+    this.onHits?.(this.boss.hitsLeft());
     this.onStart?.(a);
   }
 
@@ -169,16 +171,16 @@ export class Boss {
     this.hitThisSwing = false;
   }
 
-  /** Resolve Arni vs Rex this frame. Stomping a non-dizzy Rex just bounces Arni off — no damage. */
+  /** Resolve Arni vs the boss this frame. Stomping it while it's not vulnerable just bounces Arni off — no damage. */
   contact(whip: Rect | null, prevBottom: number): BossContact {
     if (!this.active || !this.body) return "none";
-    const rex = this.rexRect();
+    const foe = this.bossRect();
     const result = resolveEnemyContact({
       arni: this.ctx.arniRect(),
       arniPrevBottom: prevBottom,
       arniVy: this.ctx.arniBody.velocity.y,
       whip: whip && !this.hitThisSwing ? whip : null,
-      enemy: rex,
+      enemy: foe,
     });
     if (result === "whip") {
       this.hitThisSwing = true;
@@ -186,13 +188,12 @@ export class Boss {
       return "none";
     }
     if (result === "stomp") {
-      const wasDizzy = this.state.mode === "dizzy";
+      const wasOpen = this.boss.vulnerable();
       this.tryHit();
-      return wasDizzy ? "stomp" : "bounce";
+      return wasOpen ? "stomp" : "bounce";
     }
-    const harmless = ["dizzy", "hurt", "intro", "throne"].includes(this.state.mode);
-    if (result === "hurt" && !harmless) {
-      this.ctx.hurtArni((Math.sign(centerX(rex) - centerX(this.ctx.arniRect())) || 1) as -1 | 1);
+    if (result === "hurt" && !this.boss.harmless()) {
+      this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(this.ctx.arniRect())) || 1) as -1 | 1);
     }
     return "none";
   }
@@ -200,42 +201,41 @@ export class Boss {
   /** Ground-pound shockwave. */
   poundShock(x: number, feetY: number, radius: number): void {
     if (!this.active || !this.body) return;
-    if (Math.abs(this.body.center.x - x) <= radius + BOSS.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
+    if (Math.abs(this.body.center.x - x) <= radius + this.boss.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
       this.tryHit();
     }
   }
 
   private fireHit(r: Rect): boolean {
-    if (!this.active || !this.body || !overlaps(r, this.rexRect())) return false;
+    if (!this.active || !this.body || !overlaps(r, this.bossRect())) return false;
     this.tryHit();
     return true;
   }
 
   /** A slightly slimmer box than the art, so hits feel fair. */
-  private rexRect(): Rect {
+  private bossRect(): Rect {
     const r = bodyRect(this.body!);
     return { left: r.left + 10, right: r.right - 10, top: r.top + 12, bottom: r.bottom };
   }
 
   private tryHit(): void {
-    const { state, result } = bossHit(this.state);
+    const wasMode = this.boss.mode();
+    const result = this.boss.hit();
     const { host: scene } = this.ctx;
     const v = this.view!;
     if (result === "immune") {
-      // Not dizzy: a cheeky "ha!" so kids learn to wait for the stars.
-      if (this.state.mode === "throne") this.say("Beat my guards first!", "#ffd36a", 900);
-      else if (this.state.mode !== "hurt" && this.state.mode !== "intro") this.say("Ha! Too slow!", "#ffd36a", 700);
+      this.voice.onImmune(wasMode, this.voiceApi);
       return;
     }
-    this.state = state;
-    this.onHits?.(state.hitsLeft);
+    const hitsLeft = this.boss.hitsLeft();
+    this.onHits?.(hitsLeft);
     this.ctx.sparks(this.body!.center.x, this.body!.center.y, 30);
     scene.cameras.main.shake(200, 0.01);
     v.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     scene.time.delayedCall(120, () => v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
     if (result === "hit") {
-      sound(scene).play("rexHit");
-      this.say(state.hitsLeft === 2 ? "OUCH! My peel!" : "Grr! Get them, minions!", "#ff4f7b", 1200);
+      sound(scene).play(this.voice.hitSound);
+      this.voice.onHit(hitsLeft, this.voiceApi);
       return;
     }
     this.defeat();
@@ -243,14 +243,14 @@ export class Boss {
 
   private defeat(): void {
     sound(this.ctx.host).stopMusic();
-    sound(this.ctx.host).play("rexDefeat");
+    sound(this.ctx.host).play(this.voice.defeatSound);
     const { host: scene } = this.ctx;
     const v = this.view!;
     const b = this.body!;
     b.enable = false;
     scene.tweens.killTweensOf(v);
-    v.setTexture("rex-defeated").setScale(1);
-    this.say("Nooo! My bananas!", "#fff6e0", 1600);
+    v.setTexture(this.boss.defeatedTexture).setScale(1);
+    this.say(this.voice.defeatLine, "#fff6e0", 1600);
     scene.cameras.main.flash(400, 255, 246, 214);
     scene.tweens.add({ targets: v, y: v.y - 40, duration: 300, yoyo: true, ease: "Quad.out" });
     scene.tweens.add({
@@ -267,45 +267,20 @@ export class Boss {
 
   // ── Personality ────────────────────────────────────────────────
 
-  private playEvents(events: BossEvent[]): void {
-    const { host: scene } = this.ctx;
-    const b = this.body!;
-    for (const e of events) {
-      switch (e) {
-        case "taunt":
-          if (!events.includes("rise")) sound(scene).play("rexTaunt");
-          if (!events.includes("rise")) this.say("Ha! You'll never catch me, dino!", "#ffd36a", 1500);
-          break;
-        case "throneTaunt":
-          sound(scene).play("rexTaunt");
-          this.say(THRONE_TAUNTS[this.tauntIndex++ % THRONE_TAUNTS.length], "#ffd36a", 1600);
-          break;
-        case "rise":
-          sound(scene).play("rexCharge");
-          this.say("Fine! I'll squash you myself!", "#ff7a2e", 1800);
-          scene.cameras.main.shake(300, 0.01);
-          this.ctx.dust(b.center.x, b.bottom, 14);
-          break;
-        case "charge":
-          sound(scene).play("rexCharge");
-          this.say("BANANA CHARGE!", "#ff7a2e", 700);
-          this.ctx.dust(b.center.x, b.bottom, 10);
-          break;
-        case "slam":
-          sound(scene).play("rexSlam");
-          scene.cameras.main.shake(250, 0.012);
-          this.ctx.dust(b.center.x + this.state.facing * 40, b.bottom - 40, 16);
-          break;
-        case "dizzy":
-          scene.tweens.add({ targets: this.view, angle: { from: -8, to: 8 }, duration: 200, yoyo: true, repeat: 5, onComplete: () => this.view?.setAngle(0) });
-          break;
-        case "summon":
-          this.say("Minions! ATTACK!", "#9be35a", 1200);
-          break;
-        default:
-          break;
-      }
-    }
+  private makeVoiceApi(): VoiceApi {
+    const scene = this.ctx.host;
+    return {
+      say: (text, color, ms) => this.say(text, color, ms),
+      play: (id) => sound(scene).play(id),
+      shake: (ms, intensity) => scene.cameras.main.shake(ms, intensity),
+      dust: (forward, up, count) => {
+        const b = this.body!;
+        this.ctx.dust(b.center.x + this.boss.facing() * forward, b.bottom - up, count);
+      },
+      wobble: () => {
+        scene.tweens.add({ targets: this.view, angle: { from: -8, to: 8 }, duration: 200, yoyo: true, repeat: 5, onComplete: () => this.view?.setAngle(0) });
+      },
+    };
   }
 
   private say(text: string, color: string, ms: number): void {
@@ -322,7 +297,7 @@ export class Boss {
       })
       .setOrigin(0.5, 1)
       .setDepth(25);
-    // Keep the whole line on screen even when Rex is near the arena wall.
+    // Keep the whole line on screen even when the boss is near the arena wall.
     const cam = scene.cameras.main;
     const half = t.width / 2 + 12;
     t.x = Phaser.Math.Clamp(t.x, cam.scrollX + half, cam.scrollX + cam.width - half);

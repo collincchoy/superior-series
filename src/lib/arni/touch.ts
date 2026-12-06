@@ -34,10 +34,10 @@ export const TOUCH_BUTTONS: readonly TouchButton[] = [
   button("left", "◀", 115, 610, 80),
   button("right", "▶", 305, 610, 80),
   button("down", "▼", 210, 455, 58),
-  // Right thumb: jump (biggest), whip, fire
+  // Right thumb: jump (biggest), whip, SPECIAL (labelled for the current power)
   button("jump", "JUMP", 1165, 595, 92),
   button("attack", "WHIP", 975, 630, 66),
-  button("special", "FIRE", 1010, 450, 56),
+  button("special", "SPECIAL", 1010, 450, 56),
 ];
 
 export function touchButtonAt(x: number, y: number): TouchButton | null {
@@ -49,13 +49,14 @@ export function touchButtonAt(x: number, y: number): TouchButton | null {
 
 export function inputFromTouches(
   points: readonly { x: number; y: number }[],
-  opts: { fireEnabled?: boolean } = {},
+  /** specialEnabled: a SPECIAL power is active (otherwise the button is hidden and inert). */
+  opts: { specialEnabled?: boolean } = {},
 ): PlayerInput {
   const input = emptyInput();
   for (const p of points) {
     const b = touchButtonAt(p.x, p.y);
     if (!b) continue;
-    if (b.id === "special" && !opts.fireEnabled) continue;
+    if (b.id === "special" && !opts.specialEnabled) continue;
     input[b.id] = true;
   }
   return input;

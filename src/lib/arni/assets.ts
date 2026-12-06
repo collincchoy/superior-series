@@ -79,6 +79,7 @@ export const ASSETS = {
   egg: feet("egg.svg", 44, 52),
   checkpoint: feet("checkpoint.svg", 48, 112),
   "checkpoint-on": feet("checkpoint-on.svg", 48, 112),
+  "goal-nest": feet("goal-nest.svg", 128, 104),
 
   // HUD
   "heart-full": { file: "heart-full.svg", width: 44, height: 40, originX: 0, originY: 0 },
@@ -188,6 +189,7 @@ const SPAWN_TEXTURES: Record<SpawnKind, AssetKey> = {
   platformV: "platform",
   rex: "rex",
   gate: "gate",
+  nest: "goal-nest",
   bunchling: "banana-bunchling",
   peelback: "banana-peelback",
   bruiser: "banana-bruiser",

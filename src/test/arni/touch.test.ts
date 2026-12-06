@@ -78,9 +78,9 @@ describe("inputFromTouches", () => {
     expect(moved.left).toBe(false);
   });
 
-  it("the fire button only works while the fire power is active", () => {
-    expect(inputFromTouches([center("special")], { fireEnabled: false }).special).toBe(false);
-    expect(inputFromTouches([center("special")], { fireEnabled: true }).special).toBe(true);
+  it("the SPECIAL button only works while a SPECIAL power is active", () => {
+    expect(inputFromTouches([center("special")], { specialEnabled: false }).special).toBe(false);
+    expect(inputFromTouches([center("special")], { specialEnabled: true }).special).toBe(true);
   });
 });
 

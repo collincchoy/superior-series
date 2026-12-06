@@ -1,7 +1,10 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS } from "../level/levels/index.js";
-import { isUnlocked, loadSave, type SaveData } from "../save.js";
+import { loadLevelMap, type MapEntry } from "../saveStore.js";
+import { isPreview } from "../preview.js";
+import { resetSave } from "../save.js";
+import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
@@ -19,7 +22,7 @@ interface Node {
 
 /** The level map: Volcanic Jungle (1–5) then Rex's Banana Factory (6–10). */
 export class LevelSelectScene extends Phaser.Scene {
-  private save!: SaveData;
+  private map: MapEntry[] = [];
   private nodes: Node[] = [];
   private selected = 0;
   private marker!: Phaser.GameObjects.Image;
@@ -28,11 +31,14 @@ export class LevelSelectScene extends Phaser.Scene {
     super("select");
   }
 
-  create(): void {
-    this.save = loadSave(localStorage, LEVELS.length);
+  create(data: { notice?: string } = {}): void {
+    this.map = loadLevelMap(gameStorage(), isPreview());
     this.nodes = [];
     // Start on the furthest unlocked level.
-    this.selected = Math.min(this.save.unlocked, LEVELS.length) - 1;
+    this.selected = 0;
+    LEVELS.forEach((_, i) => {
+      if (this.open(i)) this.selected = i;
+    });
 
     this.add.image(0, 0, "bg-sky").setOrigin(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
     this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
@@ -61,7 +67,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const steps = 8;
       for (let s = 1; s < steps; s++) {
         const t = s / steps;
-        g.fillStyle(0xffffff, isUnlocked(this.save, i + 1) ? 0.9 : 0.35);
+        g.fillStyle(0xffffff, this.open(i + 1) ? 0.9 : 0.35);
         g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 4);
       }
     });
@@ -70,6 +76,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
     sound(this).playMusic("volcano");
     this.addSoundToggles();
+    if (isPreview()) this.addPreviewBadge();
+    if (data.notice) this.showNotice(data.notice);
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
     this.tweens.add({ targets: this.marker, y: "-=10", duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.select(this.selected, false);
@@ -101,7 +109,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private makeNode(i: number, name: string): void {
     const { x, y } = this.pos(i);
-    const open = isUnlocked(this.save, i);
+    const open = this.open(i);
     const factory = i >= 5;
     const circle = this.add
       .circle(x, y, NODE_R, open ? (factory ? 0x3f7fa6 : 0xd06a3c) : 0x3a2f66)
@@ -122,12 +130,12 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Trophies earned: Rex, eggs, coins
-    const best = this.save.best[i];
+    const best = this.map[i]?.trophies;
     if (best) {
       const marks: [boolean, string][] = [
-        [best.trophies.rex, "#ffd36a"],
-        [best.trophies.eggs, "#fff6e0"],
-        [best.trophies.coins, "#3ee0c4"],
+        [best.goal, "#ffd36a"],
+        [best.eggs, "#fff6e0"],
+        [best.coins, "#3ee0c4"],
       ];
       marks.forEach(([got, color], k) => {
         const dot = this.add.circle(x - 22 + k * 22, y - NODE_R - 4, 8, Phaser.Display.Color.HexStringToColor(color).color, got ? 1 : 0.2);
@@ -135,6 +143,50 @@ export class LevelSelectScene extends Phaser.Scene {
       });
     }
     this.nodes.push({ index: i, x, y, circle });
+  }
+
+  /**
+   * Tells grown-ups the unreleased Arni 2 preview is on (?preview=off turns it
+   * off), with a button to wipe the preview save. It takes two taps (no
+   * browser confirm dialog: that would freeze the game).
+   */
+  private addPreviewBadge(): void {
+    const x = VIEW_WIDTH - 90;
+    this.add.rectangle(x, 34, 140, 44, 0xff4f7b, 0.95).setStrokeStyle(3, 0xffffff);
+    this.add.text(x, 34, "PREVIEW", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+
+    const idle = "Reset preview save";
+    const bx = VIEW_WIDTH - 130;
+    const bg = this.add.rectangle(bx, 86, 220, 40, 0x3a2f66, 0.9).setStrokeStyle(3, 0xff4f7b).setInteractive({ useHandCursor: true });
+    const label = this.add.text(bx, 86, idle, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+    let armed = false;
+    let disarm: Phaser.Time.TimerEvent | null = null;
+    bg.on("pointerdown", () => {
+      if (!armed) {
+        armed = true;
+        sound(this).play("menuMove");
+        bg.setFillStyle(0xff4f7b, 0.95);
+        label.setText("Tap again to reset");
+        disarm = this.time.delayedCall(3000, () => {
+          armed = false;
+          bg.setFillStyle(0x3a2f66, 0.9);
+          label.setText(idle);
+        });
+        return;
+      }
+      disarm?.remove();
+      resetSave(gameStorage());
+      sound(this).play("menuSelect");
+      this.scene.restart({ notice: "Preview save reset" });
+    });
+  }
+
+  private showNotice(text: string): void {
+    const t = this.add
+      .text(VIEW_WIDTH / 2, 130, text, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(20);
+    this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 600, onComplete: () => t.destroy() });
   }
 
   /** Small Music / Sounds switches in the top-left corner. */
@@ -157,7 +209,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private step(delta: number): void {
     const target = Phaser.Math.Clamp(this.selected + delta, 0, LEVELS.length - 1);
-    if (isUnlocked(this.save, target)) this.select(target);
+    if (this.open(target)) this.select(target);
   }
 
   private select(i: number, animate = true): void {
@@ -174,8 +226,13 @@ export class LevelSelectScene extends Phaser.Scene {
     }
   }
 
+  /** Level at this index exists and is unlocked. */
+  private open(i: number): boolean {
+    return !!this.map[i]?.unlocked;
+  }
+
   private play(i: number): void {
-    if (!isUnlocked(this.save, i)) return;
+    if (!this.open(i)) return;
     sound(this).play("menuSelect");
     this.scene.start("level", { levelIndex: i } satisfies LevelStartData);
   }

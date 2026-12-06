@@ -53,10 +53,10 @@ describe("arenaGuards", () => {
       const level = parseLevel(def.rows);
       const guards = arenaGuards(level, findArena(level)!);
       if (i === LEVELS.length - 1) {
-        expect(def.rexOnThrone).toBe(true);
+        expect(def.bossOnThrone).toBe(true);
         expect(guards.length).toBeGreaterThanOrEqual(4);
       } else {
-        expect(def.rexOnThrone).toBe(false);
+        expect(def.bossOnThrone).toBe(false);
         expect(guards).toEqual([]);
       }
     });
@@ -65,7 +65,7 @@ describe("arenaGuards", () => {
 
 describe("trophies", () => {
   it("awards Beat Rex always, plus All Eggs and Coin Collector when earned", () => {
-    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3 }, 40)).toEqual({ rex: true, eggs: false, coins: false });
-    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3 }, 40)).toEqual({ rex: true, eggs: true, coins: true });
+    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3, eggsFound: [true, false, false] }, 40)).toEqual({ goal: true, eggs: false, coins: false });
+    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3, eggsFound: [true, true, true] }, 40)).toEqual({ goal: true, eggs: true, coins: true });
   });
 });

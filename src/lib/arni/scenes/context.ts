@@ -21,7 +21,8 @@ export interface LevelContext {
   jumpHeld(): boolean;
   hurtArni(fromDir: -1 | 0 | 1): void;
   addCoins(n: number, at: { x: number; y: number }): void;
-  collectEgg(at: { x: number; y: number }): void;
+  /** `index`: which of the level's eggs (spawn order), so each is a specific baby. */
+  collectEgg(at: { x: number; y: number }, index: number): void;
   /** An amber block cracked open with a power-up inside: pop it out. */
   releasePowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
   /** Arni touched a power-up pickup. */
