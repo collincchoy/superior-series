@@ -28,6 +28,8 @@ export class Blocks {
   private crumbling = new Set<string>();
   /** Set by the bounce-mushroom collider; consumed by the scene each frame. */
   springHit: TileSprite | null = null;
+  /** Arni walked into a locked door (Mechanisms decides whether it opens). */
+  onDoorBump: ((tx: number, ty: number) => void) | null = null;
 
   constructor(private ctx: LevelContext) {
     const { host: scene } = ctx;
@@ -50,7 +52,29 @@ export class Blocks {
       s.body.setSize(TILE_SIZE, 48).setOffset(0, 16);
       this.ctx.host.tweens.add({ targets: s, alpha: 0.82, duration: 700 + ((tx * 37) % 300), yoyo: true, repeat: -1 });
     }
+    if (!props.solid && !props.oneWay && !props.hazard) s.body.enable = false; // an open gate: just a picture
     this.sprites.set(key(tx, ty), s);
+  }
+
+  /**
+   * A door or gate tile changed in ctx.level (Mechanisms): an opened door
+   * goes away; a gate shows open or shut and stops or starts blocking.
+   */
+  retile(tx: number, ty: number): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (!sprite) return;
+    const kind = this.ctx.level.tiles[ty]?.[tx] ?? null;
+    if (kind === null) {
+      this.sprites.delete(key(tx, ty));
+      this.shatter(sprite, 0xa8682f);
+      sprite.destroy();
+      return;
+    }
+    sprite.setTexture(tileTextureKey(kind, "single"));
+    sprite.setData("tile", { tx, ty, kind });
+    sprite.body.enable = TILE_PROPS[kind].solid;
+    if (sprite.body.enable) sprite.body.updateFromGameObject();
+    this.ctx.host.tweens.add({ targets: sprite, scaleY: { from: 0.85, to: 1 }, duration: 160, ease: "Back.out" });
   }
 
   /** Wire Arni's colliders. Hazard contact is reported via onHazard. */
@@ -77,6 +101,7 @@ export class Blocks {
     const onTop = b.bottom <= tile.body.top + 2 && b.touching.down;
     if (kind === "bounce" && onTop) this.springHit = tile;
     if (kind === "crumble" && onTop) this.startCrumble(tx, ty, tile);
+    if (kind === "lockedDoor") this.onDoorBump?.(tx, ty);
   }
 
   /** Squash the mushroom; the scene applies the launch to Arni. */

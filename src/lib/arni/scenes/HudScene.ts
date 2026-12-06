@@ -20,6 +20,8 @@ export const HUD_KEYS = {
   bossMaxHits: "bossMaxHits",
   /** Buttons currently pressed on the touch controls (shared object, written by the HUD each frame). */
   touchInput: "touchInput",
+  /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
+  keys: "keys",
 } as const;
 
 /** Game-wide events the HUD emits. */
@@ -52,6 +54,8 @@ export class HudScene extends Phaser.Scene {
   private eggCount: Phaser.GameObjects.Text | null = null;
   private coinText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Image;
+  private keyIcon: Phaser.GameObjects.Image | null = null;
+  private keyText: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super("hud");
@@ -74,6 +78,9 @@ export class HudScene extends Phaser.Scene {
     this.coinText = this.add.text(64, 74, "× 0", TEXT_STYLE).setOrigin(0);
     this.renderCoins();
     this.renderEggs();
+    this.keyIcon = null;
+    this.keyText = null;
+    this.renderKeys();
 
     const pause = this.add
       .image(VIEW_WIDTH - 20, 20, "pause-button")
@@ -90,6 +97,26 @@ export class HudScene extends Phaser.Scene {
     on(HUD_KEYS.hearts, this.onHearts);
     on(HUD_KEYS.coins, this.onCoins);
     on(HUD_KEYS.eggs, this.onEggs);
+    on(HUD_KEYS.keys, this.onKeys);
+  }
+
+  /** Arni 2: "🔑 × 1" beside the coins, only in levels with keys. */
+  private renderKeys(): void {
+    const n = this.get(HUD_KEYS.keys, -1);
+    if (n < 0) {
+      this.keyIcon?.setVisible(false);
+      this.keyText?.setVisible(false);
+      return;
+    }
+    if (!this.keyIcon) this.keyIcon = this.add.image(200, 76, "mech-key").setOrigin(0).setScale(0.8);
+    if (!this.keyText) this.keyText = this.add.text(240, 74, "", TEXT_STYLE).setOrigin(0);
+    this.keyIcon.setVisible(true);
+    this.keyText.setVisible(true).setText(`× ${n}`);
+  }
+
+  private onKeys(_p: unknown, value: number, previous: number): void {
+    this.renderKeys();
+    if (this.keyIcon && value > previous) this.tweens.add({ targets: this.keyIcon, scale: { from: 1.4, to: 0.8 }, duration: 300, ease: "Back.out" });
   }
 
   private get(k: string, fallback: number): number {

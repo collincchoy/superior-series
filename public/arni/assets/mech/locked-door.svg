@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One tile of a locked door: planks with iron bands and a gold keyhole. -->
+  <rect x="1" y="0" width="62" height="64" fill="#a8682f" stroke="#4d2f12" stroke-width="3"/>
+  <path d="M21 0 V64 M42 0 V64" stroke="#7a4a1e" stroke-width="3"/>
+  <rect x="1" y="8" width="62" height="7" fill="#5b5f6e" stroke="#2c2f3a" stroke-width="2"/>
+  <rect x="1" y="49" width="62" height="7" fill="#5b5f6e" stroke="#2c2f3a" stroke-width="2"/>
+  <circle cx="32" cy="30" r="9" fill="#ffd34a" stroke="#8a5a0c" stroke-width="2.5"/>
+  <path d="M32 26 a3 3 0 1 1 0.01 0 Z M30.5 30 L29.5 37 H34.5 L33.5 30 Z" fill="#2c1a08"/>
+</svg>

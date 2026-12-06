@@ -37,6 +37,10 @@ export const SFX = {
   // Arni 2 movement powers
   glide: { wave: "noise", freq: 0, ms: 280, volume: 0.1, layers: [{ wave: "sine", freq: 520, freqEnd: 760, ms: 280, volume: 0.14 }] },
   cling: { wave: "noise", freq: 0, ms: 80, volume: 0.22, layers: [{ wave: "square", freq: 1400, freqEnd: 900, ms: 60, volume: 0.08, duty: 0.2 }] },
+  key: { wave: "triangle", freq: 880, ms: 260, volume: 0.32, arp: [0, 7, 12, 19] },
+  unlock: { wave: "square", freq: 330, ms: 360, volume: 0.24, arp: [0, 4, 7, 12], duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.25 }] },
+  locked: { wave: "square", freq: 180, freqEnd: 150, ms: 160, volume: 0.22, duty: 0.4 },
+  switchFlip: { wave: "square", freq: 700, freqEnd: 350, ms: 90, volume: 0.24, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 50, volume: 0.25 }] },
   wallKick: { wave: "square", freq: 400, freqEnd: 820, ms: 150, volume: 0.26, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.2 }] },
 
   // Hitting things

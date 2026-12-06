@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- A golden key: opens one locked door. -->
+  <circle cx="16" cy="18" r="11" fill="#ffd34a" stroke="#8a5a0c" stroke-width="3"/>
+  <circle cx="16" cy="18" r="4.5" fill="#fff6e0" stroke="#8a5a0c" stroke-width="2.5"/>
+  <path d="M24 25 L40 41 M33 34 L37 30 M37 38 L41 34" stroke="#8a5a0c" stroke-width="7" stroke-linecap="round"/>
+  <path d="M24 25 L40 41 M33 34 L37 30 M37 38 L41 34" stroke="#ffd34a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M10 13 C12 10 15 9 18 9.5" fill="none" stroke="#fff6c2" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

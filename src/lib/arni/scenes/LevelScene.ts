@@ -24,6 +24,7 @@ import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
 import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
+import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
@@ -73,6 +74,7 @@ import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
+import { Mechanisms } from "./systems/Mechanisms.js";
 
 const LOOKAHEAD_X = 110;
 const CHARGE_TINT = 0xfff27a;
@@ -118,8 +120,14 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall";
-const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL, powers: POWERS_TEST_LEVEL, tall: TALL_TEST_LEVEL };
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys";
+const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
+  test: TEST_LEVEL,
+  nest: NEST_TEST_LEVEL,
+  powers: POWERS_TEST_LEVEL,
+  tall: TALL_TEST_LEVEL,
+  keys: KEYS_TEST_LEVEL,
+};
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -163,6 +171,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private checkpoints: CheckpointEntity[] = [];
   private blocks!: Blocks;
   private pickups!: Pickups;
+  private mechanisms!: Mechanisms;
   private platforms!: Platforms;
   private enemies!: Enemies;
   private boss!: Boss;
@@ -363,6 +372,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.createParticles();
     this.blocks = new Blocks(this);
     this.pickups = new Pickups(this);
+    this.mechanisms = new Mechanisms(this, this.blocks);
+    this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.enemies = new Enemies(this, this.blocks);
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -492,6 +503,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const sword = hasPower(this.powers, "sword");
       const whip = isWhipping(this.player) ? whipHitbox(this.arniRect(), sword ? POWER.swordReachMult : 1) : null;
       if (whip) this.blocks.whip(whip);
+      this.mechanisms.update(whip);
       const enemyHit = this.enemies.contact(whip, this.lastBottom, sword ? POWER.swordDamage : 1);
       const bossHit = this.boss.contact(whip, this.lastBottom);
       if (enemyHit === "stomp" || bossHit !== "none") {
@@ -930,6 +942,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           sound(this).play(hasPower(this.powers, "sword") ? "sword" : "whip");
           this.enemies.newSwing();
           this.boss.newSwing();
+          this.mechanisms.newSwing();
           this.whipSwoosh();
           break;
         case "poundStart":

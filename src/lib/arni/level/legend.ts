@@ -14,6 +14,10 @@ export const TILE_KINDS = [
   "lava", // lava pool — hurts
   "bounce", // bouncy lava-mushroom — springs Arni high
   "crumble", // crumbly rock — falls shortly after being stood on, then regrows
+  // Arni 2 (preview-only levels)
+  "lockedDoor", // a locked door: walk into it with a key to open it (stacked tiles open together)
+  "switchGate", // a gate a switch opens and shuts
+  "switchGateOpen", // the same gate, open (not there for collisions)
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -43,6 +47,9 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   lava: { ...solid, standable: false, hazard: true },
   bounce: solid,
   crumble: solid,
+  lockedDoor: solid,
+  switchGate: solid,
+  switchGateOpen: { solid: false, oneWay: false, standable: false, hazard: false, breakable: false },
 };
 
 export const SPAWN_KINDS = [
@@ -68,6 +75,9 @@ export const SPAWN_KINDS = [
   "spotter", // brown — lobs peels
   "mush", // rotten — goo trail, splits
   "crownie", // flying crown — hovers and shoots fireballs (later levels)
+  // Arni 2 (preview-only levels)
+  "key", // opens one locked door
+  "switch", // whip it to open (or shut) every switch gate in the level
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -100,6 +110,8 @@ export const TILE_CHARS: Record<string, TileKind> = {
   "~": "lava",
   U: "bounce",
   "%": "crumble",
+  L: "lockedDoor",
+  G: "switchGate",
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {
@@ -120,4 +132,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   s: "spotter",
   m: "mush",
   c: "crownie",
+  q: "key", // looks like one
+  S: "switch",
 };

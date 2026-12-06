@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One tile of a switch gate (shut): thick iron bars. -->
+  <rect x="0" y="0" width="64" height="64" fill="#2c2f3a" fill-opacity="0.35"/>
+  <g stroke="#2c2f3a" stroke-width="3">
+    <rect x="6" y="0" width="10" height="64" rx="3" fill="#8f96aa"/>
+    <rect x="27" y="0" width="10" height="64" rx="3" fill="#8f96aa"/>
+    <rect x="48" y="0" width="10" height="64" rx="3" fill="#8f96aa"/>
+    <rect x="0" y="27" width="64" height="9" fill="#6b7388"/>
+  </g>
+  <path d="M9 4 V60 M30 4 V60 M51 4 V60" stroke="#c8cede" stroke-width="2" stroke-linecap="round"/>
+</svg>
