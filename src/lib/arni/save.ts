@@ -10,7 +10,7 @@
  * than breaking the game.
  */
 import { babyById } from "./babies.js";
-import { areaOfLevel } from "./nest.js";
+import { areaOfLevel, eggKey } from "./nest.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
@@ -179,7 +179,8 @@ function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<s
     const m = /^(.+)#(\d+)$/.exec(key);
     const id = v[key];
     const baby = typeof id === "string" ? babyById(id) : undefined;
-    if (!m || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(m[1])) continue;
+    // Only keys written as eggKey writes them ("w1-2#1", never "w1-2#01").
+    if (!m || key !== eggKey(m[1], Number(m[2])) || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(m[1])) continue;
     const rec = levels[m[1]];
     if (!rec || !rec.eggs[Number(m[2])]) continue;
     out[key] = baby.id;

@@ -142,6 +142,7 @@ describe("save data", () => {
     raw.levels["w1-2"] = { eggs: [true, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
     raw.hatched["w1-2#0"] = "beep"; // a factory baby can't come out of a jungle egg
     raw.hatched["w1-1#1"] = "rocco"; // the Golden Egg's baby isn't in a level egg
+    raw.hatched["w1-1#01"] = "mango"; // not how egg keys are written (would hatch egg 1 twice)
     store.setItem(SAVE_KEY, JSON.stringify(raw));
     expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
     raw.hatched = { "w1-1#1": "no-such-baby" };

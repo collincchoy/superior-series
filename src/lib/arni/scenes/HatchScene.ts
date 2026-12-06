@@ -10,6 +10,8 @@ import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
 import { sound } from "./sound.js";
 
+/** Babies in the "Hatch them all" group photo (3 rows of 9). */
+const PHOTO_MAX = 27;
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
 /** Where the egg (and then the baby) stands. */
@@ -302,13 +304,17 @@ export class HatchScene extends Phaser.Scene {
     this.settled = true;
     box.add(this.add.text(CX, 70, "Welcome home, everyone!", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 }).setOrigin(0.5));
 
-    // Group photo: up to 9 per row
-    const perRow = Math.min(9, babies.length);
+    // Group photo: up to 9 per row, 3 rows (more would run into the button); the rest get a "+N more!" tag.
+    const shown = babies.slice(0, PHOTO_MAX);
+    const perRow = Math.min(9, shown.length);
     const cell = 128;
-    babies.forEach((b, i) => {
+    if (babies.length > shown.length) {
+      box.add(this.add.text(CX, 122, `+${babies.length - shown.length} more!`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5));
+    }
+    shown.forEach((b, i) => {
       const row = Math.floor(i / perRow);
       const col = i % perRow;
-      const inRow = Math.min(perRow, babies.length - row * perRow);
+      const inRow = Math.min(perRow, shown.length - row * perRow);
       const x = CX + (col - (inRow - 1) / 2) * cell;
       const y = 250 + row * 150;
       const img = this.add.image(x, y, babyKey(b.id)).setOrigin(0.5, 1).setScale(0);
@@ -320,7 +326,7 @@ export class HatchScene extends Phaser.Scene {
         sound(this).play(i % 3 === 0 ? "eggPop" : CHIRPS[b.species], i % 3 === 0 ? undefined : b.voice);
       });
     });
-    this.later(150 * babies.length + 300, () => sound(this).play("hatchFanfare"));
+    this.later(150 * shown.length + 300, () => sound(this).play("hatchFanfare"));
     this.addButtons(box, [{ label: "Back to Nest Valley", go: () => this.close() }], VIEW_HEIGHT - 90);
     this.primary = () => this.close();
   }
