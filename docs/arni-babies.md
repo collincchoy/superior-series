@@ -8,11 +8,13 @@ It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothin
 | `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Rocco), plus the pure `pickHatch()` draw |
 | `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe, the hatch draw |
 | `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
-| `scripts/arni/build-babies.ts` | Writes every sprite and egg, and refreshes the roster in this doc and in the Baby Lab |
+| `scripts/arni/baby-build.ts` | Pure generation: every sprite and egg as text, plus the roster data for this doc and the Baby Lab |
+| `scripts/arni/build-babies.ts` | Writes all of that to disk, and deletes any baby SVG the generator no longer makes |
+| `src/test/arni/babies-generated.test.ts` | Fails if a committed SVG, the Lab's data or this doc's roster tables differ from what the generator makes now |
 | `public/arni/assets/babies/` | 85 babies, 6 species bases, 6 silhouettes, 19 egg shells (+ top/bottom halves), 2 crack overlays, and Rocco's roar beam frames (`rocco-lights-1..3`, `rocco-roar`, the `rocco-beam` strip) |
 | `public/arni/baby-lab.html` | **Baby Lab**: browse, play the hatch and quirks, and review every baby. Unlisted page on the site at `/superior-series/arni/baby-lab.html` (locally `http://localhost:4321/superior-series/arni/baby-lab.html` with `pnpm dev`); also opens straight from disk |
 
-Regenerate everything after changing the roster or the parts: `node scripts/arni/build-babies.ts` (Node 22.18+ runs the TypeScript directly).
+Regenerate everything after changing the roster or the parts: `node scripts/arni/build-babies.ts` (Node 22.18+ runs the TypeScript directly). The SVGs are committed so the game loads plain image files, with no drawing code and no extra build step. If you forget to regenerate, `pnpm test` (and CI) fails and tells you to.
 
 ## Already decided (from the plan)
 
