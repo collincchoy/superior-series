@@ -425,3 +425,176 @@ describe("ground pound (power-up)", () => {
     expect(applyHurt(pounding, 1).pounding).toBe(false);
   });
 });
+
+// ── Arni 2 movement powers ──────────────────────────────────────────
+
+/** One step in mid-air, with the given env extras (walls, powers). */
+function airStep(s: PlayerState, inp: PlayerInput, env: Partial<PlayerEnv> = {}) {
+  return stepPlayer(s, inp, { grounded: false, canStand: true, vx: s.vx, vy: s.vy, ...env }, DT);
+}
+
+function falling(vy = 400): PlayerState {
+  return { ...initialPlayer(), grounded: false, vy };
+}
+
+describe("wings (power-up): hold JUMP while falling to glide", () => {
+  it("falls slowly while JUMP is held", () => {
+    let s = falling(T.maxFallSpeed);
+    const events: PlayerEvent[] = [];
+    for (let i = 0; i < 30; i++) {
+      const r = airStep(s, input({ jump: true }), { canGlide: true });
+      s = r.state;
+      events.push(...r.events);
+    }
+    expect(s.vy).toBeLessThanOrEqual(T.glideFallSpeed);
+    expect(s.vy).toBeGreaterThan(0);
+    expect(s.gliding).toBe(true);
+    expect(events).toContain("glideStart");
+  });
+
+  it("without wings, holding JUMP doesn't slow the fall", () => {
+    let s = falling();
+    for (let i = 0; i < 30; i++) s = airStep(s, input({ jump: true })).state;
+    expect(s.vy).toBeGreaterThan(T.glideFallSpeed * 3);
+    expect(s.gliding).toBe(false);
+  });
+
+  it("doesn't glide on the way up, so jumps keep their height", () => {
+    const s = { ...falling(), vy: -600, rising: true, jumpHeld: true };
+    const r = airStep(s, input({ jump: true }), { canGlide: true });
+    expect(r.state.gliding).toBe(false);
+    expect(r.state.vy).toBeLessThan(0);
+  });
+
+  it("letting go of JUMP stops the glide", () => {
+    let s = falling();
+    for (let i = 0; i < 5; i++) s = airStep(s, input({ jump: true }), { canGlide: true }).state;
+    const r = airStep(s, input(), { canGlide: true });
+    expect(r.state.gliding).toBe(false);
+    expect(r.events).toContain("glideEnd");
+  });
+
+  it("steers while gliding", () => {
+    let s = falling();
+    for (let i = 0; i < 20; i++) s = airStep(s, input({ jump: true, right: true }), { canGlide: true }).state;
+    expect(s.vx).toBeGreaterThan(T.runSpeed * 0.9);
+  });
+
+  it("landing ends the glide", () => {
+    let s = falling();
+    for (let i = 0; i < 5; i++) s = airStep(s, input({ jump: true }), { canGlide: true }).state;
+    const r = stepPlayer(s, input({ jump: true }), { grounded: true, canStand: true, canGlide: true, vx: 0, vy: 0 }, DT);
+    expect(r.state.gliding).toBe(false);
+  });
+
+  it("a ground pound beats the glide", () => {
+    let s = falling();
+    for (let i = 0; i < 5; i++) s = airStep(s, input({ jump: true }), { canGlide: true, canPound: true }).state;
+    const r = airStep(s, input({ jump: true, down: true }), { canGlide: true, canPound: true });
+    expect(r.state.pounding).toBe(true);
+    expect(r.state.gliding).toBe(false);
+    expect(r.state.vy).toBe(T.poundSpeed);
+  });
+});
+
+describe("claws (power-up): push into a wall to cling and climb", () => {
+  const leftWall = { canClimb: true, wallLeft: true };
+
+  it("pushing into a wall in mid-air grabs it and stops the fall", () => {
+    const r = airStep(falling(600), input({ left: true }), leftWall);
+    expect(r.state.clinging).toBe(-1);
+    expect(r.events).toContain("cling");
+    expect(r.state.vy).toBeLessThanOrEqual(0);
+    expect(r.state.facing).toBe(-1);
+  });
+
+  it("without claws Arni just slides past the wall", () => {
+    const r = airStep(falling(600), input({ left: true }), { wallLeft: true });
+    expect(r.state.clinging).toBe(0);
+    expect(r.state.vy).toBeGreaterThan(600);
+  });
+
+  it("only grabs a wall on the side Arni pushes toward", () => {
+    expect(airStep(falling(), input({ right: true }), leftWall).state.clinging).toBe(0);
+    expect(airStep(falling(), input(), leftWall).state.clinging).toBe(0);
+  });
+
+  it("keeps pushing to climb up; let go of the stick to hang still", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input({ left: true }), leftWall).state;
+    expect(s.vy).toBe(-T.climbSpeed);
+    s = airStep(s, input(), leftWall).state;
+    expect(s.clinging).toBe(-1);
+    expect(s.vy).toBe(0);
+  });
+
+  it("↓ slides down the wall", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input({ down: true }), leftWall).state;
+    expect(s.clinging).toBe(-1);
+    expect(s.vy).toBe(T.wallSlideSpeed);
+  });
+
+  it("JUMP kicks off, away from the wall and up", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input(), leftWall).state;
+    const r = airStep(s, input({ jump: true }), leftWall);
+    expect(r.events).toContain("wallKick");
+    expect(r.state.clinging).toBe(0);
+    expect(r.state.vx).toBeGreaterThan(0);
+    expect(r.state.vy).toBeLessThan(-T.jumpVelocity * 0.7);
+    expect(r.state.facing).toBe(1);
+  });
+
+  it("right after a kick, holding toward the wall doesn't pull Arni straight back", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input({ left: true, jump: true }), leftWall).state;
+    s = airStep(s, input({ left: true, jump: true }), { canClimb: true }).state;
+    expect(s.vx).toBeGreaterThan(0);
+    expect(s.clinging).toBe(0);
+  });
+
+  it("pushing away lets go", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    const r = airStep(s, input({ right: true }), leftWall);
+    expect(r.state.clinging).toBe(0);
+    s = r.state;
+    expect(s.vy).toBeGreaterThanOrEqual(0);
+  });
+
+  it("climbing over the top of the wall pops Arni up onto the ledge", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input({ left: true }), leftWall).state;
+    const r = airStep(s, input({ left: true }), { canClimb: true, wallLeft: false });
+    expect(r.state.clinging).toBe(0);
+    expect(r.events).toContain("ledgePop");
+    expect(r.state.vy).toBe(-T.ledgePop);
+    expect(r.state.vx).toBeLessThan(0);
+  });
+
+  it("hanging still at the top doesn't pop; the wall just ends", () => {
+    let s = airStep(falling(), input({ left: true }), leftWall).state;
+    s = airStep(s, input(), leftWall).state;
+    const r = airStep(s, input(), { canClimb: true, wallLeft: false });
+    expect(r.state.clinging).toBe(0);
+    expect(r.events).not.toContain("ledgePop");
+  });
+
+  it("lets go on landing, when hurt, or when the claws wear off", () => {
+    const s = airStep(falling(), input({ left: true }), leftWall).state;
+    expect(stepPlayer(s, input({ left: true }), { grounded: true, canStand: true, ...leftWall, vx: 0, vy: 0 }, DT).state.clinging).toBe(0);
+    expect(applyHurt(s, 1).clinging).toBe(0);
+    expect(airStep(s, input({ left: true }), { wallLeft: true }).state.clinging).toBe(0);
+  });
+
+  it("doesn't grab while standing on the ground", () => {
+    const r = stepPlayer(initialPlayer(), input({ left: true }), { grounded: true, canStand: true, ...leftWall, vx: 0, vy: 0 }, DT);
+    expect(r.state.clinging).toBe(0);
+  });
+
+  it("no gliding while clinging", () => {
+    let s = airStep(falling(), input({ left: true }), { ...leftWall, canGlide: true }).state;
+    s = airStep(s, input({ down: true, jump: false }), { ...leftWall, canGlide: true }).state;
+    expect(s.gliding).toBe(false);
+  });
+});

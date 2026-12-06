@@ -52,10 +52,11 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / ?level=nest into a sandbox level.
+    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers into a sandbox level
+    // (powers needs ?preview=on for its art).
     const param = import.meta.env.DEV ? new URLSearchParams(location.search).get("level") : null;
     if (param) {
-      if (param === "test" || param === "nest") {
+      if (param === "test" || param === "nest" || param === "powers") {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }

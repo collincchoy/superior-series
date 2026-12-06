@@ -104,7 +104,7 @@ describe("Arni 2 movement powers", () => {
   it("every power has a pickup icon: v1's in the live manifest, the new ones only in the preview list", () => {
     for (const k of CLASSIC_POWERS) expect(ASSETS[`powerup-${k}`], k).toBeDefined();
     const list = powerAssetList();
-    expect(list.map((a) => a.key).sort()).toEqual(NEW_POWERS.map((k) => `powerup-${k}`).sort());
+    for (const k of NEW_POWERS) expect(list.map((a) => a.key), k).toContain(`powerup-${k}`);
     for (const a of list) {
       expect(a.key in ASSETS, a.key).toBe(false);
       expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);

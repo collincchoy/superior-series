@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { groundAhead, isSolidTile, rectHitsSolid, wallAhead } from "../../lib/arni/level/collision.js";
+import { climbableWall, groundAhead, isSolidTile, rectHitsSolid, wallAhead } from "../../lib/arni/level/collision.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 
 // Row 1 has a one-tile-high tunnel under the roof at cols 2–3.
@@ -77,5 +77,38 @@ describe("enemy senses", () => {
 
   it("the level edge is a wall", () => {
     expect(wallAhead(l, 0.4 * T, feet, 50, -1, 20)).toBe(true);
+  });
+});
+
+describe("climbable walls (claws)", () => {
+  // A wall at column 2, thorns at column 5, rows 0–3.
+  const walls = parseLevel([
+    "..#..^..",
+    "..#..^..",
+    "..#..^..",
+    "P.#..^..",
+    "########",
+  ]);
+  const box = (left: number, top: number) => ({ left, top, right: left + 44, bottom: top + 78 });
+
+  it("finds a wall right beside Arni's upper body", () => {
+    const b = box(3 * T, T);
+    expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, -1)).toBe(true);
+    expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, 1)).toBe(false);
+  });
+
+  it("not when there's a gap between Arni and the wall", () => {
+    const b = box(3 * T + 10, T);
+    expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, -1)).toBe(false);
+  });
+
+  it("not once his head and shoulders are above the top of the wall", () => {
+    const b = box(3 * T, -T);
+    expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, -1)).toBe(false);
+  });
+
+  it("hazards (thorns, lava) can't be climbed", () => {
+    const b = box(5 * T - 44, T);
+    expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, 1)).toBe(false);
   });
 });

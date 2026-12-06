@@ -6,7 +6,7 @@ import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth,
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
 import { fitBodyX } from "../level/bodyFit.js";
-import { rectHitsSolid } from "../level/collision.js";
+import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
   grantPower,
@@ -17,10 +17,12 @@ import {
   tryFire,
   type Powers,
   type TimedPower,
+  WINGS_KEY,
 } from "../powerups.js";
 import { LEVELS } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
+import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
 import { finishTour, tourStep } from "../tour.js";
@@ -114,8 +116,8 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest";
-const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL };
+export type DevLevel = "test" | "nest" | "powers";
+const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL, powers: POWERS_TEST_LEVEL };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -151,6 +153,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private specialHeld = false;
   private touchInput: PlayerInput = emptyInput();
   private swordView!: Phaser.GameObjects.Image;
+  /** Arni 2 preview: wings behind Arni while the wings power is on. */
+  private wingsView: Phaser.GameObjects.Image | null = null;
+  private clawDustAt = 0;
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
@@ -626,6 +631,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const a = ASSETS["arni-idle"];
     this.view = this.add.image(start.x, start.y, "arni-idle").setOrigin(a.originX, a.originY).setDepth(10);
     this.swordView = this.add.image(start.x, start.y, "sword").setOrigin(0, 0.5).setDepth(11).setVisible(false);
+    this.wingsView = isPreview() ? this.add.image(start.x, start.y, WINGS_KEY).setDepth(9).setVisible(false) : null;
     this.lastBottom = this.body.bottom;
   }
 
@@ -709,6 +715,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canStand: this.canStand(),
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
+        canGlide: hasPower(this.powers, "wings"),
+        canClimb: hasPower(this.powers, "claws"),
+        wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
+        wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1),
         vx: b.velocity.x,
         vy: b.velocity.y,
       },
@@ -919,6 +929,22 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           sound(this).play("pound");
           this.poundImpact();
           break;
+        case "glideStart":
+          sound(this).play("glide");
+          break;
+        case "cling":
+          sound(this).play("cling");
+          this.squashView(0.9, 1.1, 60);
+          this.dust(this.body.center.x + this.player.facing * 24, this.body.center.y, 4);
+          break;
+        case "wallKick":
+          sound(this).play("wallKick");
+          this.squashView(0.82, 1.2);
+          this.dust(this.body.center.x - this.player.facing * 24, this.body.center.y, 6);
+          break;
+        case "ledgePop":
+          sound(this).play("jump");
+          break;
         default:
           break;
       }
@@ -976,6 +1002,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const v = this.view;
     v.setPosition(this.body.center.x, this.body.bottom);
     this.swordView.setVisible(false);
+    this.syncWings();
     const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
     if (this.dying) {
       this.outfit?.sync(v, pose, p.facing, false, true);
@@ -1013,6 +1040,24 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
+  }
+
+  /** Wings fold on Arni's back, and spread and flap while he glides; claws scratch up dust as he climbs. */
+  private syncWings(): void {
+    const p = this.player;
+    const now = this.time.now;
+    if (p.clinging !== 0 && p.vy !== 0 && now >= this.clawDustAt) {
+      this.clawDustAt = now + 110;
+      this.dust(this.body.center.x + p.clinging * 24, this.body.center.y, 1);
+    }
+    const w = this.wingsView;
+    if (!w) return;
+    const on = hasPower(this.powers, "wings") && !this.dying;
+    w.setVisible(on);
+    if (!on) return;
+    w.setPosition(this.body.center.x - p.facing * 8, this.body.top + 30).setFlipX(p.facing < 0);
+    if (p.gliding) w.setScale(1.05, 0.8 + 0.25 * Math.sin(now / 55));
+    else w.setScale(0.55, 0.5);
   }
 
   private updateCamera(): void {

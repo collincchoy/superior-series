@@ -33,8 +33,8 @@ Status: `planned` → `building` → `done`
 
 ## Power-ups
 - `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
-- `planned` Wings: hold jump to glide.
-- `planned` Claws: climb walls.
+- `building` Wings: hold jump to glide.
+- `building` Claws: grab a wall, climb it, slide down, and jump to kick off.
 - `planned` Jet pack: blast upward.
 - `planned` Dig claws: dig through snow and sand.
 - `planned` Ice breath: freeze minions into blocks you can stand on.

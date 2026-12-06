@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64">
+  <!-- Arni's wings (the wings power-up), drawn behind him. Origin: the middle, where they join his back. -->
+  <path d="M46 34 C36 12 18 4 4 10 C10 14 9 19 12 23 C7 25 8 31 13 34 C10 38 14 43 21 42 C27 47 38 44 46 34 Z" fill="#ffffff" stroke="#3a6ea5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M50 34 C60 12 78 4 92 10 C86 14 87 19 84 23 C89 25 88 31 83 34 C86 38 82 43 75 42 C69 47 58 44 50 34 Z" fill="#ffffff" stroke="#3a6ea5" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M13 23 C24 24 34 27 44 32 M14 34 C24 33 34 33 44 34 M83 23 C72 24 62 27 52 32 M82 34 C72 33 62 33 52 34" fill="none" stroke="#9cc8ec" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

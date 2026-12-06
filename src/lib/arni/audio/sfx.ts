@@ -34,6 +34,10 @@ export const SFX = {
   hurt: { wave: "saw", freq: 420, freqEnd: 120, ms: 280, volume: 0.3, vibrato: { hz: 30, depth: 0.08 } },
   death: { wave: "square", freq: 620, freqEnd: 70, ms: 950, volume: 0.28, vibrato: { hz: 9, depth: 0.06 }, duty: 0.3 },
   respawn: { wave: "triangle", freq: 300, freqEnd: 900, ms: 320, volume: 0.35 },
+  // Arni 2 movement powers
+  glide: { wave: "noise", freq: 0, ms: 280, volume: 0.1, layers: [{ wave: "sine", freq: 520, freqEnd: 760, ms: 280, volume: 0.14 }] },
+  cling: { wave: "noise", freq: 0, ms: 80, volume: 0.22, layers: [{ wave: "square", freq: 1400, freqEnd: 900, ms: 60, volume: 0.08, duty: 0.2 }] },
+  wallKick: { wave: "square", freq: 400, freqEnd: 820, ms: 150, volume: 0.26, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.2 }] },
 
   // Hitting things
   stomp: { wave: "square", freq: 520, freqEnd: 140, ms: 130, volume: 0.32, layers: [{ wave: "noise", freq: 0, ms: 50, volume: 0.2 }] },

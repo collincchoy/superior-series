@@ -81,6 +81,9 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   f: "fire", // fire roar
   p: "pound", // ground pound
   w: "sword", // sword ("weapon")
+  // Arni 2 (preview-only levels)
+  v: "wings", // wings (the shape of a pair)
+  k: "claws", // claws ("klaws": c is the crownie)
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);
