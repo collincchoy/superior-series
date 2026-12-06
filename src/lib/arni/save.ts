@@ -103,6 +103,10 @@ function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
 /**
  * A level was won: keep the best record, bank the coins, and unlock the
  * next level (null when there isn't one).
+ *
+ * Every win banks *all* its coins, replays included, on purpose: replaying
+ * levels to save up for the shop is part of the loop (docs/arni-2-plan.md,
+ * "Coins and the shop"). Shop prices are tuned with that in mind.
  */
 function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRecord {
   if (!prev) return { eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } };

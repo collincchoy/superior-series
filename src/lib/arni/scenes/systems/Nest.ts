@@ -3,16 +3,16 @@ import { overlaps, type Rect } from "../../combat.js";
 import { findNest } from "../../goal.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
-import { sound } from "../sound.js";
 
 /**
  * The goal nest that ends a level without a boss: touch it and the level is
- * won, after a short celebration.
+ * won on the spot. There's deliberately no delay, so Arni can't die between
+ * reaching the nest and the win; the victory screen is the celebration.
  */
 export class Nest {
   private rect: Rect | null = null;
   private reached = false;
-  /** Called once the celebration is done. */
+  /** Called the moment Arni touches the nest. */
   onReached: (() => void) | null = null;
 
   constructor(private ctx: LevelContext) {
@@ -31,10 +31,8 @@ export class Nest {
     this.reached = true;
     const { host: scene } = this.ctx;
     const r = this.rect;
-    sound(scene).stopMusic();
-    sound(scene).play("checkpoint");
     this.ctx.sparks((r.left + r.right) / 2, r.top + 30, 40);
     scene.cameras.main.flash(300, 255, 246, 214);
-    scene.time.delayedCall(700, () => this.onReached?.());
+    this.onReached?.();
   }
 }

@@ -22,6 +22,7 @@ import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { saveWin } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { gameStorage } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
 import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
 import {
@@ -409,7 +410,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.won = true;
     const earned = trophies(this.score, COIN_TROPHY);
     if (this.levelIndex >= 0) {
-      saveWin(localStorage, isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
+      saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
     const data: VictoryData = {
       score: { ...this.score },

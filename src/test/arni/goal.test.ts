@@ -68,6 +68,10 @@ describe("victory text", () => {
     expect(victoryText({ goal: "boss", finale: true }).title).toBe("Rex is beaten for good!");
   });
 
+  it("a final nest level doesn't promise a next level", () => {
+    expect(victoryText({ goal: "nest", finale: true }).blurb).not.toMatch(/next level/i);
+  });
+
   it("nest levels celebrate reaching the nest", () => {
     const t = victoryText({ goal: "nest", finale: false });
     expect(t.title).toBe("Nest reached!");

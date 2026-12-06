@@ -29,7 +29,8 @@ export interface VictoryText {
 /** What the victory screen says, by how the level ended. */
 export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean }): VictoryText {
   if (opts.goal === "nest") {
-    return { title: "Nest reached!", blurb: "Safe and sound!\nOn to the next level!", goalTrophy: "Reach the Nest", goalIcon: "goal-nest" };
+    const blurb = opts.finale ? "Safe and sound!\nYou made it all the way!" : "Safe and sound!\nOn to the next level!";
+    return { title: "Nest reached!", blurb, goalTrophy: "Reach the Nest", goalIcon: "goal-nest" };
   }
   if (opts.finale) {
     return { title: "Rex is beaten for good!", blurb: "You saved every\nbanana. Hooray!", goalTrophy: "Beat Rex", goalIcon: "rex" };

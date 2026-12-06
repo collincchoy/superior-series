@@ -3,6 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS } from "../level/levels/index.js";
 import { loadLevelMap, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
@@ -30,7 +31,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.map = loadLevelMap(localStorage, isPreview());
+    this.map = loadLevelMap(gameStorage(), isPreview());
     this.nodes = [];
     // Start on the furthest unlocked level.
     this.selected = 0;
