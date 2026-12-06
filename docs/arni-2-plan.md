@@ -241,7 +241,7 @@ Built on a branch, behind `?arni2` (or a preview flag in the save) until the big
 
 | # | Milestone | Delivers |
 | --- | --- | --- |
-| 1 | **Foundations** | Save v2 and migration, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
+| 1 ✅ | **Foundations** | Save v2 and migration, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
 | 2 | **Hub and meta** | `HubScene`, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 | **Movement powers and mechanics** | Wings, claws, jet pack, dig; vertical camera and parallax; keys, doors and switches; ice, wind, clouds, icicles; reachability with abilities |
 | 4 | **World 3: Frozen Peaks** | 5 levels, ice breath, 2 minions, Banana Split, music. *First real playtest of the new level shapes.* |
