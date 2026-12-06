@@ -2,6 +2,10 @@ import Phaser from "phaser";
 import { ASSETS, ASSET_DIR, ASSET_KEYS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS } from "../level/levels/index.js";
+import { startScreen } from "../hub.js";
+import { isPreview } from "../preview.js";
+import { loadPreviewSave } from "../saveStore.js";
+import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 
 /** Loads every asset in the manifest, then starts the level. */
@@ -47,6 +51,9 @@ export class BootScene extends Phaser.Scene {
       this.scene.start("level", { levelIndex } satisfies LevelStartData);
       return;
     }
-    this.scene.start("select");
+    // Arni 2 preview: once moved into Nest Valley, the hub is home (after the intro, once).
+    const screen = isPreview() ? startScreen(loadPreviewSave(gameStorage()), true) : "select";
+    if (screen === "hub") this.scene.start("level", { hub: {} } satisfies LevelStartData);
+    else this.scene.start(screen);
   }
 }

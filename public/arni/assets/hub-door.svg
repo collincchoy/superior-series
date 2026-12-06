@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Nest Valley world door: a stone arch with a round wooden door. The scene writes the world number on the sign. -->
+  <path d="M6 160 V62 Q6 8 56 8 Q106 8 106 62 V160 Z" fill="#8a7f9e" stroke="#3b3350" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M14 70 L4 66 M98 70 L108 66 M10 108 L2 106 M102 112 L110 110" stroke="#3b3350" stroke-width="3" stroke-linecap="round"/>
+  <path d="M22 76 Q22 26 56 26 Q90 26 90 76" fill="none" stroke="#a99fc0" stroke-width="5"/>
+  <path d="M24 160 V78 Q24 34 56 34 Q88 34 88 78 V160 Z" fill="#b5793a" stroke="#5c3a1a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M45 37 V160 M67 37 V160" stroke="#8a5526" stroke-width="3"/>
+  <path d="M26 92 H86 M26 136 H86" stroke="#5c3a1a" stroke-width="5"/>
+  <circle cx="78" cy="116" r="5" fill="#ffd36a" stroke="#5c3a1a" stroke-width="2.5"/>
+  <rect x="34" y="48" width="44" height="34" rx="8" fill="#fff6e0" stroke="#5c3a1a" stroke-width="3.5"/>
+</svg>

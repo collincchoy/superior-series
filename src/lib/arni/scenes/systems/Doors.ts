@@ -1,0 +1,101 @@
+import type Phaser from "phaser";
+import { ASSETS } from "../../assets.js";
+import { overlaps, type Rect } from "../../combat.js";
+import { doorState, hubDoors, type DoorState } from "../../hub.js";
+import { WORLDS } from "../../level/levels/index.js";
+import { spawnPoint } from "../../level/parseLevel.js";
+import type { SaveData } from "../../save.js";
+import type { LevelContext } from "../context.js";
+
+const FONT = "system-ui, sans-serif";
+
+interface DoorView {
+  world: number;
+  state: DoorState;
+  rect: Rect;
+  prompt: Phaser.GameObjects.Text;
+}
+
+/**
+ * Nest Valley's world doors. Stand in front of one and press JUMP (or ↑)
+ * to open that world's level list. Locked doors say what opens them;
+ * worlds without levels yet are boarded up ("coming soon").
+ */
+export class Doors {
+  private doors: DoorView[] = [];
+  private wasPressed = true; // ignore a button still held from the screen before
+  /** Called when Arni goes through an open door. */
+  onEnter: ((world: number) => void) | null = null;
+
+  constructor(
+    private ctx: LevelContext,
+    save: SaveData,
+  ) {
+    const scene = ctx.host;
+    const a = ASSETS["hub-door"];
+    for (const d of hubDoors(ctx.level)) {
+      const { x, y } = spawnPoint(d.tx, d.ty);
+      const state = doorState(save, d.world);
+      const img = scene.add.image(x, y, "hub-door").setOrigin(a.originX, a.originY).setDepth(3);
+      const signY = y - a.height + 65;
+      scene.add
+        .text(x, signY, String(d.world), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" })
+        .setOrigin(0.5)
+        .setDepth(4);
+      const world = WORLDS.filter((w) => w.id === d.world)[0];
+      scene.add
+        .text(x, y - a.height - 22, world ? world.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+        .setOrigin(0.5)
+        .setDepth(4);
+      if (state === "locked") this.drawLock(x, y - 40);
+      if (state === "soon") {
+        img.setTint(0x9a90b0);
+        this.drawBoards(x, y);
+      }
+      const prompt = scene.add
+        .text(x, y - a.height - 58, this.promptText(state, d.world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
+        .setOrigin(0.5)
+        .setDepth(30)
+        .setVisible(false);
+      this.doors.push({ world: d.world, state, prompt, rect: { left: x - 36, right: x + 36, top: y - a.height, bottom: y } });
+    }
+  }
+
+  private promptText(state: DoorState, world: number): string {
+    if (state === "open") return "JUMP to go in!";
+    if (state === "locked") return `Beat World ${world - 1} first`;
+    return "Coming soon…";
+  }
+
+  private drawLock(x: number, y: number): void {
+    const g = this.ctx.host.add.graphics().setDepth(4);
+    g.lineStyle(7, 0x5c5470).strokeRoundedRect(x - 14, y - 28, 28, 30, 12);
+    g.fillStyle(0xffd36a).fillRoundedRect(x - 21, y - 8, 42, 34, 7);
+    g.lineStyle(3, 0x5c3a1a).strokeRoundedRect(x - 21, y - 8, 42, 34, 7);
+    g.fillStyle(0x5c3a1a).fillCircle(x, y + 6, 5);
+  }
+
+  /** Two planks nailed across the door: not built yet. */
+  private drawBoards(x: number, y: number): void {
+    const g = this.ctx.host.add.graphics().setDepth(4);
+    for (const [y0, y1] of [
+      [-122, -98],
+      [-52, -72],
+    ]) {
+      g.lineStyle(22, 0x5c3a1a).lineBetween(x - 48, y + y0, x + 48, y + y1);
+      g.lineStyle(16, 0xd99a55).lineBetween(x - 46, y + y0, x + 46, y + y1);
+    }
+  }
+
+  /** `pressed`: JUMP or ↑ held this frame. Enters on the press, not the hold. */
+  update(pressed: boolean): void {
+    const arni = this.ctx.arniRect();
+    const fresh = pressed && !this.wasPressed;
+    this.wasPressed = pressed;
+    for (const d of this.doors) {
+      const here = overlaps(arni, d.rect);
+      d.prompt.setVisible(here);
+      if (here && fresh && d.state === "open") this.onEnter?.(d.world);
+    }
+  }
+}

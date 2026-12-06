@@ -1,7 +1,9 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS } from "../level/levels/index.js";
-import { loadLevelMap, type MapEntry } from "../saveStore.js";
+import { LEVELS, WORLDS } from "../level/levels/index.js";
+import { canMoveIn, levelListFor, moveIn } from "../hub.js";
+import { freshPress } from "../input.js";
+import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
@@ -13,16 +15,37 @@ const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = [290, 556];
 
+/** Passed to scene.start("select", …). */
+export interface SelectStartData {
+  notice?: string;
+  /**
+   * One world's levels, opened through its Nest Valley door (preview only).
+   * Ignored until the player has moved into Nest Valley.
+   */
+  world?: number;
+}
+
 interface Node {
+  /** Place on this screen (selection order). */
+  slot: number;
+  /** Index into LEVELS. */
   index: number;
   x: number;
   y: number;
   circle: Phaser.GameObjects.Arc;
 }
 
-/** The level map: Volcanic Jungle (1–5) then Rex's Banana Factory (6–10). */
+/**
+ * The level map: Volcanic Jungle (1–5) then Rex's Banana Factory (6–10).
+ * After moving into Nest Valley (Arni 2 preview) it only shows one world's
+ * levels, opened from that world's hub door.
+ */
 export class LevelSelectScene extends Phaser.Scene {
   private map: MapEntry[] = [];
+  /** Indexes into LEVELS shown here, in order. */
+  private shown: number[] = [];
+  /** The world whose door this list was opened from (Nest Valley), or null for the whole map. */
+  private world: number | null = null;
   private nodes: Node[] = [];
   private selected = 0;
   private marker!: Phaser.GameObjects.Image;
@@ -31,17 +54,29 @@ export class LevelSelectScene extends Phaser.Scene {
     super("select");
   }
 
-  create(data: { notice?: string } = {}): void {
-    this.map = loadLevelMap(gameStorage(), isPreview());
+  create(data: SelectStartData = {}): void {
+    const preview = isPreview();
+    const movedIn = preview && loadPreviewSave(gameStorage()).movedIn;
+    if (movedIn && (!data.world || levelListFor(data.world).length === 0)) {
+      // The old map is gone once you've moved in: Nest Valley is home.
+      this.scene.start("level", { hub: {} } satisfies LevelStartData);
+      return;
+    }
+    this.world = movedIn && data.world ? data.world : null;
+    this.shown = this.world ? levelListFor(this.world) : LEVELS.map((_, i) => i);
+    this.map = loadLevelMap(gameStorage(), preview);
     this.nodes = [];
     // Start on the furthest unlocked level.
     this.selected = 0;
-    LEVELS.forEach((_, i) => {
-      if (this.open(i)) this.selected = i;
+    this.shown.forEach((i, slot) => {
+      if (this.open(i)) this.selected = slot;
     });
 
     this.add.image(0, 0, "bg-sky").setOrigin(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
-    this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
+    const theme = this.world ? LEVELS[this.shown[0]].theme : null;
+    if (theme === "volcano") this.add.image(0, VIEW_HEIGHT, "bg-jungle").setOrigin(0, 1);
+    else if (theme === "factory") this.add.image(0, VIEW_HEIGHT, "bg-factory").setOrigin(0, 1);
+    else this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.25).setOrigin(0);
 
     this.add
@@ -50,40 +85,44 @@ export class LevelSelectScene extends Phaser.Scene {
     this.add.image(VIEW_WIDTH / 2 - 270, 64, "arni-idle").setScale(0.9);
     this.add.image(VIEW_WIDTH / 2 + 280, 76, "rex").setScale(0.45).setFlipX(false);
 
-    const rowY = [ROW_Y[0] - 140, ROW_Y[1] - 140];
-    const regions = ["Volcanic Jungle", "Rex's Banana Factory"];
-    regions.forEach((label, r) =>
-      this.add
-        .text(60, rowY[r], label, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 })
-        .setOrigin(0, 0.5),
-    );
+    const regionStyle = { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 };
+    if (this.world) {
+      const w = WORLDS.filter((x) => x.id === this.world)[0];
+      this.add.text(60, this.pos(0).y - 140, `World ${this.world}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
+    } else {
+      const rowY = [ROW_Y[0] - 140, ROW_Y[1] - 140];
+      const regions = ["Volcanic Jungle", "Rex's Banana Factory"];
+      regions.forEach((label, r) => this.add.text(60, rowY[r], label, regionStyle).setOrigin(0, 0.5));
+    }
 
     // Path dots between stops
     const g = this.add.graphics();
-    LEVELS.forEach((_, i) => {
-      const a = this.pos(i);
-      const b = i < LEVELS.length - 1 ? this.pos(i + 1) : null;
-      if (!b) return;
+    this.shown.forEach((i, slot) => {
+      if (slot === this.shown.length - 1) return;
+      const a = this.pos(slot);
+      const b = this.pos(slot + 1);
       const steps = 8;
       for (let s = 1; s < steps; s++) {
         const t = s / steps;
-        g.fillStyle(0xffffff, this.open(i + 1) ? 0.9 : 0.35);
+        g.fillStyle(0xffffff, this.open(this.shown[slot + 1]) ? 0.9 : 0.35);
         g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 4);
       }
     });
 
-    LEVELS.forEach((def, i) => this.makeNode(i, def.name));
+    this.shown.forEach((i, slot) => this.makeNode(slot, i));
 
     sound(this).playMusic("volcano");
     this.addSoundToggles();
-    if (isPreview()) this.addPreviewBadge();
+    if (preview) this.addPreviewBadge();
+    if (this.world) this.addBackButton();
+    else if (preview && canMoveIn(loadPreviewSave(gameStorage()))) this.addMoveInButton();
     if (data.notice) this.showNotice(data.notice);
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
     this.tweens.add({ targets: this.marker, y: "-=10", duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.select(this.selected, false);
 
     this.add
-      .text(VIEW_WIDTH / 2, VIEW_HEIGHT - 22, "← → choose · Enter / Space to play · or tap a level", { fontFamily: FONT, fontSize: "20px", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
+      .text(VIEW_WIDTH / 2, VIEW_HEIGHT - 22, this.world ? "← → choose · Enter / Space to play · Esc: back to Nest Valley" : "← → choose · Enter / Space to play · or tap a level", { fontFamily: FONT, fontSize: "20px", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
     const kb = this.input.keyboard;
@@ -93,32 +132,41 @@ export class LevelSelectScene extends Phaser.Scene {
       kb.on("keydown-A", () => step(-1));
       kb.on("keydown-RIGHT", () => step(1));
       kb.on("keydown-D", () => step(1));
-      kb.on("keydown-UP", () => step(-5));
-      kb.on("keydown-DOWN", () => step(5));
-      kb.on("keydown-ENTER", () => this.play(this.selected));
-      kb.on("keydown-SPACE", () => this.play(this.selected));
+      // ↑ ↓ switch rows on the full map; a world's list is a single row.
+      if (!this.world) {
+        kb.on("keydown-UP", () => step(-5));
+        kb.on("keydown-DOWN", () => step(5));
+      }
+      // Fresh presses only: a key held from the screen before mustn't start a level or leave.
+      kb.on("keydown-ENTER", freshPress(() => this.play(this.selected)));
+      kb.on("keydown-SPACE", freshPress(() => this.play(this.selected)));
+      if (this.world) kb.on("keydown-ESC", freshPress(() => this.backToHub()));
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
     }
   }
 
-  private pos(i: number): { x: number; y: number } {
-    const row = Math.floor(i / 5);
-    const col = i % 5;
-    return { x: 180 + col * 230, y: ROW_Y[row] + (col % 2) * 30 };
+  /** Where the stop in this slot goes (one world: a single row, lower down). */
+  private pos(slot: number): { x: number; y: number } {
+    const row = Math.floor(slot / 5);
+    const col = slot % 5;
+    const y = this.world ? 420 : ROW_Y[row];
+    return { x: 180 + col * 230, y: y + (col % 2) * 30 };
   }
 
-  private makeNode(i: number, name: string): void {
-    const { x, y } = this.pos(i);
+  private makeNode(slot: number, i: number): void {
+    const { x, y } = this.pos(slot);
+    const def = LEVELS[i];
+    const name = def.name;
     const open = this.open(i);
-    const factory = i >= 5;
+    const factory = def.theme === "factory";
     const circle = this.add
       .circle(x, y, NODE_R, open ? (factory ? 0x3f7fa6 : 0xd06a3c) : 0x3a2f66)
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);
     if (open) {
       circle.setInteractive({ useHandCursor: true });
-      circle.on("pointerover", () => this.select(i));
-      circle.on("pointerdown", () => this.play(i));
-      this.add.text(x, y, String(i + 1), { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5);
+      circle.on("pointerover", () => this.select(slot));
+      circle.on("pointerdown", () => this.play(slot));
+      this.add.text(x, y, String(def.number), { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5);
     } else {
       // padlock
       const lock = this.add.graphics();
@@ -142,7 +190,43 @@ export class LevelSelectScene extends Phaser.Scene {
         dot.setStrokeStyle(2, 0x271f40);
       });
     }
-    this.nodes.push({ index: i, x, y, circle });
+    this.nodes.push({ slot, index: i, x, y, circle });
+  }
+
+  /**
+   * Arni 2 preview, all 10 levels beaten: move into Nest Valley. The
+   * "Rex escaped!" intro plays, then the hub becomes the start screen.
+   */
+  private addMoveInButton(): void {
+    const x = VIEW_WIDTH / 2;
+    const y = 150;
+    const bg = this.add.rectangle(x, y, 400, 64, 0xffd36a).setStrokeStyle(5, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
+    const label = this.add.text(x, y, "Move into Nest Valley ▶", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
+    this.tweens.add({ targets: [bg, label], scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    let going = false;
+    const go = () => {
+      if (going) return;
+      going = true;
+      sound(this).play("menuSelect");
+      updatePreviewSave(gameStorage(), moveIn);
+      this.scene.start("intro");
+    };
+    bg.on("pointerdown", go);
+    this.input.keyboard?.on("keydown-N", freshPress(go));
+  }
+
+  /** One world's list: back out to Nest Valley, in front of this world's door. */
+  private addBackButton(): void {
+    const x = 160;
+    const y = VIEW_HEIGHT - 80;
+    const bg = this.add.rectangle(x, y, 260, 56, 0x3a2f66, 0.95).setStrokeStyle(4, 0xffd36a).setInteractive({ useHandCursor: true });
+    this.add.text(x, y, "◀ Nest Valley", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+    bg.on("pointerdown", () => this.backToHub());
+  }
+
+  private backToHub(): void {
+    sound(this).play("menuSelect");
+    this.scene.start("level", { hub: { door: this.world ?? undefined } } satisfies LevelStartData);
   }
 
   /**
@@ -177,7 +261,7 @@ export class LevelSelectScene extends Phaser.Scene {
       disarm?.remove();
       resetSave(gameStorage());
       sound(this).play("menuSelect");
-      this.scene.restart({ notice: "Preview save reset" });
+      this.scene.restart({ notice: "Preview save reset" } satisfies SelectStartData);
     });
   }
 
@@ -208,15 +292,15 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private step(delta: number): void {
-    const target = Phaser.Math.Clamp(this.selected + delta, 0, LEVELS.length - 1);
-    if (this.open(target)) this.select(target);
+    const target = Phaser.Math.Clamp(this.selected + delta, 0, this.shown.length - 1);
+    if (this.open(this.shown[target])) this.select(target);
   }
 
-  private select(i: number, animate = true): void {
-    if (animate && i !== this.selected) sound(this).play("menuMove");
-    this.selected = i;
-    const n = this.nodes[i];
-    for (const other of this.nodes) other.circle.setScale(other.index === i ? 1.15 : 1);
+  private select(slot: number, animate = true): void {
+    if (animate && slot !== this.selected) sound(this).play("menuMove");
+    this.selected = slot;
+    const n = this.nodes[slot];
+    for (const other of this.nodes) other.circle.setScale(other.slot === slot ? 1.15 : 1);
     if (animate) {
       this.tweens.killTweensOf(this.marker);
       this.tweens.add({ targets: this.marker, x: n.x, y: n.y - NODE_R - 52, duration: 180, ease: "Quad.out" });
@@ -231,7 +315,8 @@ export class LevelSelectScene extends Phaser.Scene {
     return !!this.map[i]?.unlocked;
   }
 
-  private play(i: number): void {
+  private play(slot: number): void {
+    const i = this.shown[slot];
     if (!this.open(i)) return;
     sound(this).play("menuSelect");
     this.scene.start("level", { levelIndex: i } satisfies LevelStartData);

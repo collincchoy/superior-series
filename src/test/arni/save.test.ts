@@ -113,6 +113,15 @@ describe("save data", () => {
     expect(s.wallet).toBe(0);
   });
 
+  it("remembers moving into Nest Valley (off for a new or old save)", () => {
+    const store = new FakeStorage();
+    expect(emptySave("w1-1").movedIn).toBe(false);
+    storeSave(store, { ...emptySave("w1-1"), movedIn: true });
+    expect(loadSave(store, IDS).movedIn).toBe(true);
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: ["w1-1"], movedIn: "yes" }));
+    expect(loadSave(store, IDS).movedIn).toBe(false);
+  });
+
   it("writes only the v2 key, leaving an old v1 save untouched", () => {
     const store = new FakeStorage();
     const v1 = JSON.stringify({ version: 1, unlocked: 2, best: {} });

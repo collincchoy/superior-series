@@ -3,6 +3,9 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
 import { resolvePreview } from "./preview.js";
+import { devAction, markV1Beaten, withoutDevAction } from "./hub.js";
+import { updatePreviewSave } from "./saveStore.js";
+import { IntroScene } from "./scenes/IntroScene.js";
 import { gameStorage } from "./storage.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY } from "./scenes/HudScene.js";
@@ -15,7 +18,14 @@ import { VictoryScene } from "./scenes/VictoryScene.js";
 /** Boot the Arni game into `parent`. `baseUrl` is the site's BASE_URL. */
 export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   // Unreleased Arni 2 content shows only with ?preview=on (see preview.ts).
-  resolvePreview(location.search, gameStorage());
+  const preview = resolvePreview(location.search, gameStorage());
+  // Preview-only testing shortcut: ?preview=on&dev=beat10 marks the 10 levels
+  // beaten in the *preview* save, so "Move into Nest Valley" shows up.
+  if (preview && devAction(location.search) === "beat10") {
+    updatePreviewSave(gameStorage(), markV1Beaten);
+    // Once only: drop it from the URL so a reload (or "Reset preview save") doesn't redo it.
+    history.replaceState(null, "", location.pathname + withoutDevAction(location.search) + location.hash);
+  }
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
@@ -42,7 +52,7 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [new BootScene(baseUrl), LevelSelectScene, LevelScene, HudScene, PauseScene, VictoryScene],
+    scene: [new BootScene(baseUrl), LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene],
   });
 
   // Touch devices (phones/tablets) get on-screen controls from the start;

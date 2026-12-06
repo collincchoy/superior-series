@@ -40,10 +40,15 @@ const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   strokeThickness: 6,
 };
 
+/** Above this many eggs, show one egg and a count instead of a row of eggs. */
+const MAX_EGG_ICONS = 6;
+
 /** Screen-space overlay: hearts, coins, egg slots, and the pause button. */
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private eggs: Phaser.GameObjects.Image[] = [];
+  /** "12 / 30" next to one egg, when there are too many eggs to draw one by one (Nest Valley). */
+  private eggCount: Phaser.GameObjects.Text | null = null;
   private coinText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Image;
 
@@ -54,6 +59,7 @@ export class HudScene extends Phaser.Scene {
   create(): void {
     this.hearts = [];
     this.eggs = [];
+    this.eggCount = null;
     // Restart reuses this instance; old game objects are gone.
     this.powerBadges = new Map();
     this.bossBar = null;
@@ -238,6 +244,13 @@ export class HudScene extends Phaser.Scene {
   private renderEggs(): void {
     const total = this.get(HUD_KEYS.eggsTotal, 0);
     const found = this.get(HUD_KEYS.eggs, 0);
+    if (total > MAX_EGG_ICONS) {
+      if (!this.eggs[0]) this.eggs[0] = this.add.image(24, 122, "hud-egg").setOrigin(0);
+      this.eggs[0].setTexture(found > 0 ? "hud-egg" : "hud-egg-empty");
+      if (!this.eggCount) this.eggCount = this.add.text(64, 122, "", TEXT_STYLE).setOrigin(0);
+      this.eggCount.setText(`${found} / ${total}`);
+      return;
+    }
     for (let i = 0; i < total; i++) {
       const img = this.eggs[i] ?? this.add.image(24 + i * 38, 122, "hud-egg").setOrigin(0);
       this.eggs[i] = img;

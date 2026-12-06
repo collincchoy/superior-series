@@ -8,11 +8,13 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `planned` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `planned` A new intro shows Rex's getaway, and there's a new ending once you beat him for good.
+- `done` A new intro shows Rex's getaway when you move into Nest Valley.
+- `planned` A new ending once you beat Rex for good.
 
 ## Nest Valley (hub)
-- `planned` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
-- `planned` Beat a world to open the door to the next one.
+- `done` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
+- `done` Walk up to a world's door and jump to pick a level. Beat a world to open the door to the next one.
+- `done` Nest Valley counts every coin you've saved and every baby you've rescued.
 - `planned` Rescued babies hatch and play in the nest.
 - `planned` A shop where you spend your coins.
 - `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.

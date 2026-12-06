@@ -98,6 +98,14 @@ describe("the 10 levels", () => {
     for (let i = 7; i < 10; i++) expect(crowns[i]).toBeGreaterThanOrEqual(crowns[i - 1]);
   });
 
+  it("each world has 1–5 levels (a world's level list is one row of 5)", () => {
+    for (const w of WORLDS) {
+      const n = LEVELS.filter((l) => l.world === w.id).length;
+      expect(n, w.name).toBeGreaterThan(0);
+      expect(n, w.name).toBeLessThanOrEqual(5);
+    }
+  });
+
   it("each level has a distinct name", () => {
     expect(new Set(LEVELS.map((l) => l.name)).size).toBe(10);
   });
