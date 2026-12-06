@@ -19,6 +19,7 @@ import {
 } from "../powerups.js";
 import { LEVEL_IDS, LEVELS, nextLevelId, type LevelDef } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
+import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { loadSave, recordWin, storeSave } from "../save.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
 import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
@@ -45,6 +46,8 @@ import { HUD_EVENTS, HUD_KEYS } from "./HudScene.js";
 import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
+import { Nest } from "./systems/Nest.js";
+import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
@@ -78,14 +81,21 @@ interface CheckpointEntity {
  */
 /** Passed to scene.start("level", …). */
 export interface LevelStartData {
-  /** Index into LEVELS; -1 = the sandbox test level (dev). */
+  /** Index into LEVELS; -1 = a dev sandbox level. */
   levelIndex?: number;
+  /** Which dev sandbox when levelIndex is -1: "test" (boss arena, the default) or "nest". */
+  devLevel?: DevLevel;
 }
+
+export type DevLevel = "test" | "nest";
+const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
   theme: Theme = "volcano";
   private levelIndex = 0;
+  private devLevel: DevLevel = "test";
+  private goal: Goal = "boss";
   player: PlayerState = initialPlayer();
   private body!: Phaser.Physics.Arcade.Body;
   private view!: Phaser.GameObjects.Image;
@@ -107,6 +117,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private platforms!: Platforms;
   private enemies!: Enemies;
   private boss!: Boss;
+  private nest!: Nest;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -257,11 +268,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   // ── Lifecycle ─────────────────────────────────────────────────────
 
   create(data: LevelStartData = {}): void {
-    // -1 = the sandbox test level (dev only); otherwise an index into LEVELS.
+    // -1 = a dev sandbox level (dev only); otherwise an index into LEVELS.
     this.levelIndex = data.levelIndex ?? 0;
+    this.devLevel = data.devLevel ?? "test";
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
     this.theme = def?.theme ?? "volcano";
-    this.level = parseLevel(def?.rows ?? TEST_LEVEL);
+    this.level = parseLevel(def?.rows ?? DEV_LEVELS[this.devLevel]);
+    this.goal = levelGoal(this.level);
     this.player = initialPlayer();
     this.health = initialHealth();
     this.powers = initialPowers();
@@ -300,6 +313,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.progress = activateCheckpoint(this.progress, { tx: arena.leftTx, ty: arena.floorTy }).progress;
     };
     this.boss.onDefeated = () => this.win();
+    this.nest = new Nest(this);
+    this.nest.onReached = () => this.win();
     this.createCheckpoints();
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
@@ -361,6 +376,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.updateArni(input, dt);
     this.enemies.update(dt);
     this.boss.update(dt);
+    if (!this.dying) this.nest.update();
 
     if (!this.dying) {
       this.tryFireRoar(input);
@@ -402,6 +418,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       timeMs: this.time.now - this.startedAt,
       trophies: earned,
       levelIndex: this.levelIndex,
+      devLevel: this.devLevel,
+      goal: this.goal,
     };
     this.scene.pause();
     sound(this).stopMusic();

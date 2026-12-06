@@ -36,10 +36,14 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Dev shortcut: ?level=3 jumps straight into level 3, ?level=test into the sandbox level.
+    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / ?level=nest into a sandbox level.
     const param = import.meta.env.DEV ? new URLSearchParams(location.search).get("level") : null;
     if (param) {
-      const levelIndex = param === "test" ? -1 : Phaser.Math.Clamp(Number(param) - 1, 0, LEVELS.length - 1);
+      if (param === "test" || param === "nest") {
+        this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
+        return;
+      }
+      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, LEVELS.length - 1);
       this.scene.start("level", { levelIndex } satisfies LevelStartData);
       return;
     }

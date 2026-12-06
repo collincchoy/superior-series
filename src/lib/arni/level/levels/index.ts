@@ -38,8 +38,10 @@ export interface LevelDef {
   number: number;
   name: string;
   theme: Theme;
-  /** Who waits in the arena at the end. */
-  boss: BossId;
+  /** How the level ends: a boss arena, or the goal nest (`N`). Must match the level text. */
+  goal: "boss" | "nest";
+  /** Who waits in the arena at the end (boss levels only). */
+  boss?: BossId;
   /** The boss starts on a throne, guarded by the minions in the arena (Rex's Throne). */
   bossOnThrone: boolean;
   /** 1–10; scales the boss. */
@@ -55,6 +57,7 @@ const def = (number: number, name: string, theme: Theme, rows: readonly string[]
   theme,
   difficulty: number,
   rows,
+  goal: "boss",
   boss: "rex",
   bossOnThrone: number === 10,
 });

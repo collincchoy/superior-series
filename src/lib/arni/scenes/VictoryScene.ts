@@ -1,43 +1,48 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, type Trophies } from "../victory.js";
+import { COIN_TROPHY, victoryText, type Trophies } from "../victory.js";
+import type { Goal } from "../goal.js";
 import { LEVELS } from "../level/levels/index.js";
-import type { LevelScene, LevelStartData } from "./LevelScene.js";
+import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
 
 export interface VictoryData {
   score: Score;
   timeMs: number;
   trophies: Trophies;
-  /** -1 for the sandbox test level. */
+  /** -1 for a dev sandbox level. */
   levelIndex: number;
+  devLevel: DevLevel;
+  goal: Goal;
 }
 
 const FONT = "system-ui, sans-serif";
 
-/** "You beat Rex!" — results, three trophies, Next Level / Play Again / Level Map. */
+/** "You beat Rex!" / "Nest reached!" — results, three trophies, Next Level / Play Again / Level Map. */
 export class VictoryScene extends Phaser.Scene {
+  private devLevel: DevLevel = "test";
+
   constructor() {
     super("victory");
   }
 
   create(data: VictoryData): void {
+    this.devLevel = data.devLevel;
     const cx = VIEW_WIDTH / 2;
     const cy = VIEW_HEIGHT / 2;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
     const panel = this.add.container(cx, cy);
     panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
     const finale = data.levelIndex === LEVELS.length - 1;
-    const title = finale ? "Rex is beaten for good!" : "You beat Rex!";
-    const blurb = finale ? "You saved every\nbanana. Hooray!" : "Rex will be back…\non to the next level!";
+    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale });
     panel.add(
       this.add
         .text(0, -210, title, { fontFamily: FONT, fontSize: finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
     panel.add(this.add.image(-150, -110, "arni-idle").setScale(1.2));
-    panel.add(this.add.image(150, -100, "rex-defeated").setScale(0.75));
+    panel.add(this.add.image(150, -100, data.goal === "nest" ? "goal-nest" : "rex-defeated").setScale(data.goal === "nest" ? 1 : 0.75));
     panel.add(
       this.add
         .text(0, -100, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })
@@ -47,14 +52,15 @@ export class VictoryScene extends Phaser.Scene {
     // Trophies
     const t = data.trophies;
     const items: { key: string; label: string; got: boolean }[] = [
-      { key: "rex", label: "Beat Rex", got: t.rex },
+      { key: "goal", label: goalTrophy, got: t.rex },
       { key: "egg", label: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, got: t.eggs },
       { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
     ];
     items.forEach((it, i) => {
       const x = (i - 1) * 190;
       const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
-      const icon = this.add.image(x, 40, it.key === "rex" ? "rex" : it.key === "egg" ? "egg" : "coin").setScale(it.key === "rex" ? 0.45 : 1.3);
+      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.55 : 0.45) : 1.3;
+      const icon = this.add.image(x, 40, it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : "coin").setScale(iconScale);
       if (!it.got) icon.setAlpha(0.35);
       const label = this.add
         .text(x, 104, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
@@ -64,7 +70,7 @@ export class VictoryScene extends Phaser.Scene {
         ring.setScale(0);
         icon.setScale(0);
         this.tweens.add({ targets: [ring], scale: 1, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
-        this.tweens.add({ targets: [icon], scale: it.key === "rex" ? 0.45 : 1.3, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
+        this.tweens.add({ targets: [icon], scale: iconScale, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
       }
     });
 
@@ -113,7 +119,7 @@ export class VictoryScene extends Phaser.Scene {
     const level = this.scene.get("level") as LevelScene;
     this.scene.stop();
     this.scene.stop("hud");
-    level.scene.restart({ levelIndex } satisfies LevelStartData);
+    level.scene.restart({ levelIndex, devLevel: this.devLevel } satisfies LevelStartData);
   }
 
   private toMap(): void {

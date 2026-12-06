@@ -55,6 +55,8 @@ export const SPAWN_KINDS = [
   // Boss fight
   "rex", // Rex the Banana (one per level, needs a gate)
   "gate", // arena entrance: a stone gate rises here when the fight starts
+  // Non-boss levels end here instead
+  "nest", // goal nest: touch it to finish the level
   // Rex's banana minions, by ripeness
   "bunchling", // green — jittery walker
   "peelback", // ripe yellow — charger
@@ -100,6 +102,7 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   V: "platformV",
   K: "rex",
   "|": "gate",
+  N: "nest",
   g: "bunchling",
   y: "peelback",
   b: "bruiser",

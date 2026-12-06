@@ -3,6 +3,7 @@ import { LEVELS, LEVEL_IDS, WORLDS, levelById, nextLevelId } from "../../lib/arn
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { findArena } from "../../lib/arni/arena.js";
+import { findNest, levelGoal } from "../../lib/arni/goal.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 
 describe("the 10 levels", () => {
@@ -54,10 +55,17 @@ describe("the 10 levels", () => {
         expect(level.spawns.filter((s) => s.kind === "egg")).toHaveLength(3);
       });
 
-      it("ends with Rex's arena", () => {
-        const arena = findArena(level);
-        expect(arena).not.toBeNull();
-        expect(arena!.rightTx - arena!.leftTx).toBeGreaterThanOrEqual(14);
+      it(`ends ${def.goal === "boss" ? "with a boss arena" : "at the goal nest"}`, () => {
+        expect(levelGoal(level)).toBe(def.goal);
+        if (def.goal === "boss") {
+          const arena = findArena(level);
+          expect(arena).not.toBeNull();
+          expect(arena!.rightTx - arena!.leftTx).toBeGreaterThanOrEqual(14);
+          expect(def.boss).toBeDefined();
+        } else {
+          expect(findNest(level)!.tx).toBeGreaterThan(level.width - 10);
+          expect(def.boss).toBeUndefined();
+        }
       });
 
       it("everything can be reached", () => {

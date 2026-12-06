@@ -13,8 +13,8 @@ function runUntil<S>(s: S, step: (s: S) => S, pred: (s: S) => boolean, max = 200
 }
 
 describe("boss definitions", () => {
-  it("every level names a known boss", () => {
-    for (const l of LEVELS) expect(BOSSES[l.boss]).toBeDefined();
+  it("every boss level names a known boss", () => {
+    for (const l of LEVELS) if (l.goal === "boss") expect(BOSSES[l.boss!]).toBeDefined();
   });
 
   it("only the final factory level puts Rex on his throne", () => {
