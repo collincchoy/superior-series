@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVEL_IDS, LEVELS } from "../level/levels/index.js";
-import { isUnlocked, loadSave, type SaveData } from "../save.js";
+import { LEVELS } from "../level/levels/index.js";
+import { loadLevelMap, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
@@ -20,7 +20,7 @@ interface Node {
 
 /** The level map: Volcanic Jungle (1–5) then Rex's Banana Factory (6–10). */
 export class LevelSelectScene extends Phaser.Scene {
-  private save!: SaveData;
+  private map: MapEntry[] = [];
   private nodes: Node[] = [];
   private selected = 0;
   private marker!: Phaser.GameObjects.Image;
@@ -30,12 +30,12 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.save = loadSave(localStorage, LEVEL_IDS);
+    this.map = loadLevelMap(localStorage, isPreview());
     this.nodes = [];
     // Start on the furthest unlocked level.
     this.selected = 0;
-    LEVELS.forEach((l, i) => {
-      if (isUnlocked(this.save, l.id)) this.selected = i;
+    LEVELS.forEach((_, i) => {
+      if (this.open(i)) this.selected = i;
     });
 
     this.add.image(0, 0, "bg-sky").setOrigin(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
@@ -127,12 +127,12 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Trophies earned: Rex, eggs, coins
-    const best = this.save.levels[LEVELS[i].id];
+    const best = this.map[i]?.trophies;
     if (best) {
       const marks: [boolean, string][] = [
-        [best.trophies.rex, "#ffd36a"],
-        [best.trophies.eggs, "#fff6e0"],
-        [best.trophies.coins, "#3ee0c4"],
+        [best.rex, "#ffd36a"],
+        [best.eggs, "#fff6e0"],
+        [best.coins, "#3ee0c4"],
       ];
       marks.forEach(([got, color], k) => {
         const dot = this.add.circle(x - 22 + k * 22, y - NODE_R - 4, 8, Phaser.Display.Color.HexStringToColor(color).color, got ? 1 : 0.2);
@@ -188,8 +188,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   /** Level at this index exists and is unlocked. */
   private open(i: number): boolean {
-    const l = LEVELS[i];
-    return !!l && isUnlocked(this.save, l.id);
+    return !!this.map[i]?.unlocked;
   }
 
   private play(i: number): void {

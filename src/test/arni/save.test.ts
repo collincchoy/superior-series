@@ -172,12 +172,42 @@ describe("v1 → v2 migration", () => {
     expect(loadSave(store, IDS)).toEqual(migrateV1(v1, IDS));
   });
 
-  it("prefers the v2 save once one exists", () => {
+  it("keeps the v2 save's own progress once one exists", () => {
     const store = new FakeStorage();
     store.setItem(V1_SAVE_KEY, JSON.stringify(v1));
-    const s2: SaveData = { ...emptySave("w1-1"), wallet: 3 };
+    const s2: SaveData = { ...migrateV1(v1, IDS), wallet: 3, purchases: ["hat-crown"] };
     storeSave(store, s2);
-    expect(loadSave(store, IDS).wallet).toBe(3);
+    const loaded = loadSave(store, IDS);
+    expect(loaded.wallet).toBe(3);
+    expect(loaded.purchases).toEqual(["hat-crown"]);
+  });
+
+  it("catches a v2 save up with v1 progress made since (e.g. played without the preview flag)", () => {
+    const store = new FakeStorage();
+    // Preview was tried early: v2 only knows level 1.
+    storeSave(store, recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 5), "w1-2"));
+    // Then the kids kept playing the live game, which only updates v1.
+    store.setItem(V1_SAVE_KEY, JSON.stringify(v1));
+    const s = loadSave(store, IDS);
+    expect(s.unlocked).toEqual(["w1-1", "w1-2", "w1-3"]);
+    expect(s.levels["w1-1"].eggs).toEqual([true, true, true]);
+    expect(s.levels["w1-1"].coins).toBe(45);
+    expect(s.levels["w1-2"].eggs).toEqual([true, false, false]);
+    expect(s.levels["w1-2"].trophies.rex).toBe(true);
+  });
+
+  it("catching up never loses v2 progress or double-counts the wallet", () => {
+    const store = new FakeStorage();
+    let s2 = migrateV1(v1, IDS);
+    s2 = recordWin(s2, "w1-2", win([false, false, true], 30), "w1-3");
+    storeSave(store, s2);
+    store.setItem(V1_SAVE_KEY, JSON.stringify(v1));
+    const once = loadSave(store, IDS);
+    expect(once.levels["w1-2"].eggs).toEqual([true, false, true]);
+    expect(once.levels["w1-2"].coins).toBe(30);
+    expect(once.wallet).toBe(s2.wallet);
+    storeSave(store, once);
+    expect(loadSave(store, IDS)).toEqual(once);
   });
 
   it("clamps a tampered unlock count and ignores unknown levels", () => {

@@ -104,19 +104,21 @@ function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
  * A level was won: keep the best record, bank the coins, and unlock the
  * next level (null when there isn't one).
  */
+function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRecord {
+  if (!prev) return { eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } };
+  return {
+    eggs: mergeEggs(prev.eggs, next.eggs),
+    coins: Math.max(prev.coins, next.coins),
+    trophies: {
+      rex: prev.trophies.rex || next.trophies.rex,
+      eggs: prev.trophies.eggs || next.trophies.eggs,
+      coins: prev.trophies.coins || next.trophies.coins,
+    },
+  };
+}
+
 export function recordWin(s: SaveData, levelId: string, result: LevelResult, nextLevelId: string | null): SaveData {
-  const prev = s.levels[levelId];
-  const record: LevelRecord = prev
-    ? {
-        eggs: mergeEggs(prev.eggs, result.eggs),
-        coins: Math.max(prev.coins, result.coins),
-        trophies: {
-          rex: prev.trophies.rex || result.trophies.rex,
-          eggs: prev.trophies.eggs || result.trophies.eggs,
-          coins: prev.trophies.coins || result.trophies.coins,
-        },
-      }
-    : { eggs: result.eggs.slice(), coins: result.coins, trophies: { ...result.trophies } };
+  const record = mergeRecord(s.levels[levelId], result);
   const unlocked = nextLevelId && !isUnlocked(s, nextLevelId) ? s.unlocked.concat([nextLevelId]) : s.unlocked;
   return {
     ...s,
@@ -197,21 +199,46 @@ export function migrateV1(raw: unknown, levelIds: readonly string[]): SaveData {
   return s;
 }
 
-/** Load the save for a game whose levels are `levelIds`, in play order. */
+/**
+ * Fold v1 progress into a v2 save: unlocks, rescued eggs, best coins and
+ * trophies only ever grow. The wallet is left alone (it was seeded once by
+ * migrateV1), so catching up again never double-counts coins.
+ */
+function catchUpWithV1(s: SaveData, fromV1: SaveData, levelIds: readonly string[]): SaveData {
+  const unlocked = levelIds.filter((id) => isUnlocked(s, id) || isUnlocked(fromV1, id));
+  const levels: Record<string, LevelRecord> = { ...s.levels };
+  for (const id of Object.keys(fromV1.levels)) levels[id] = mergeRecord(levels[id], fromV1.levels[id]);
+  return { ...s, unlocked, levels };
+}
+
+function readV1(storage: StorageLike, levelIds: readonly string[]): SaveData | null {
+  try {
+    const old = storage.getItem(V1_SAVE_KEY);
+    return old ? migrateV1(JSON.parse(old), levelIds) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load the save for a game whose levels are `levelIds`, in play order.
+ * The live game (preview off) keeps writing the v1 save, so v1 progress is
+ * folded in on every load: v2 is never behind what the kids have played.
+ */
 export function loadSave(storage: StorageLike, levelIds: readonly string[]): SaveData {
+  const fromV1 = readV1(storage, levelIds);
   try {
     const raw = storage.getItem(SAVE_KEY);
     if (raw) {
       const data: unknown = JSON.parse(raw);
-      if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
-      return normalize(data, levelIds);
+      if (!isObj(data) || data.version !== VERSION) return fromV1 ?? emptySave(levelIds[0]);
+      const s = normalize(data, levelIds);
+      return fromV1 ? catchUpWithV1(s, fromV1, levelIds) : s;
     }
-    const old = storage.getItem(V1_SAVE_KEY);
-    if (old) return migrateV1(JSON.parse(old), levelIds);
   } catch {
-    // Corrupt JSON or blocked storage: fall through to a fresh save.
+    // Corrupt JSON or blocked storage: fall through.
   }
-  return emptySave(levelIds[0]);
+  return fromV1 ?? emptySave(levelIds[0]);
 }
 
 export function storeSave(storage: StorageLike, s: SaveData): void {
