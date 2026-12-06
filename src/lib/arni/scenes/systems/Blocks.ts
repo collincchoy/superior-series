@@ -1,11 +1,13 @@
 import Phaser from "phaser";
 import { themed, tileTextureKey } from "../../assets.js";
-import { hitAmber, breakTile, bonkTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
+import { hitAmber, breakTile, bonkTile, digTarget, digTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
+import { exposedFaces } from "../../level/collision.js";
 import { bumpedFromSide } from "../../mechanisms.js";
+import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
 import { bodyRect, landsOnTop, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -38,6 +40,34 @@ export class Blocks {
     this.oneWays = scene.physics.add.staticGroup();
     this.hazards = scene.physics.add.staticGroup();
     ctx.level.tiles.forEach((row, ty) => row.forEach((kind, tx) => kind && this.createTile(kind, tx, ty)));
+    if (this.cullFaces) ctx.level.tiles.forEach((row, ty) => row.forEach((_, tx) => this.applyFaces(tx, ty)));
+  }
+
+  /**
+   * Arni 2 preview: sides of a block pressed against another block don't
+   * collide, so Arni can't snag on the seams of a wall while he flies, glides
+   * or climbs along it. (Off with the preview off: the live game is unchanged.)
+   */
+  private readonly cullFaces = isPreview();
+
+  private applyFaces(tx: number, ty: number): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (!sprite || sprite.body === null) return;
+    const kind = this.ctx.level.tiles[ty]?.[tx];
+    if (!kind || !TILE_PROPS[kind].solid || TILE_PROPS[kind].hazard) return;
+    const f = exposedFaces(this.ctx.level, tx, ty);
+    const c = sprite.body.checkCollision;
+    c.up = f.up;
+    c.down = f.down;
+    c.left = f.left;
+    c.right = f.right;
+    c.none = !(f.up || f.down || f.left || f.right);
+  }
+
+  /** A tile changed: it and its neighbours may have new open sides. */
+  private refreshFaces(tx: number, ty: number): void {
+    if (!this.cullFaces) return;
+    for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) this.applyFaces(tx + dx, ty + dy);
   }
 
   private createTile(kind: TileKind, tx: number, ty: number): void {
@@ -69,12 +99,14 @@ export class Blocks {
       this.sprites.delete(key(tx, ty));
       this.shatter(sprite, 0xa8682f);
       sprite.destroy();
+      this.refreshFaces(tx, ty);
       return;
     }
     sprite.setTexture(tileTextureKey(kind, "single"));
     sprite.setData("tile", { tx, ty, kind });
     sprite.body.enable = TILE_PROPS[kind].solid;
     if (sprite.body.enable) sprite.body.updateFromGameObject();
+    this.refreshFaces(tx, ty);
     this.ctx.host.tweens.add({ targets: sprite, scaleY: { from: 0.85, to: 1 }, duration: 160, ease: "Back.out" });
   }
 
@@ -165,8 +197,24 @@ export class Blocks {
       this.shatter(sprite, t.kind === "crate" ? 0xd9a35a : 0xe8b47a);
       sound(this.ctx.host).play("break");
       sprite.destroy();
+      this.refreshFaces(t.tx, t.ty);
       this.ctx.host.cameras.main.shake(60, 0.003);
     }
+  }
+
+  /** Dig claws: clear the snow or sand block ahead (or below, with ↓). False if there's none. */
+  dig(arni: Rect, facing: 1 | -1, down: boolean): boolean {
+    const t = digTarget(this.ctx.level, arni, facing, down);
+    const sprite = t && this.sprites.get(key(t.tx, t.ty));
+    if (!t || !sprite) return false;
+    this.ctx.level = digTile(this.ctx.level, t.tx, t.ty);
+    this.sprites.delete(key(t.tx, t.ty));
+    this.shatter(sprite, t.kind === "snow" ? 0xf4faff : 0xf1cf8a);
+    this.ctx.dust(sprite.x, sprite.y, 6);
+    sound(this.ctx.host).play("dig");
+    sprite.destroy();
+    this.refreshFaces(t.tx, t.ty);
+    return true;
   }
 
   private shatter(sprite: TileSprite, tint: number): void {
@@ -203,6 +251,7 @@ export class Blocks {
       sprite.x = x0;
       sprite.body.enable = false;
       this.ctx.level = withTile(this.ctx.level, tx, ty, null);
+      this.refreshFaces(tx, ty);
       scene.tweens.add({ targets: sprite, y: sprite.y + 120, alpha: 0, duration: 450, ease: "Quad.in" });
       scene.time.delayedCall(CRUMBLE_REGROW_MS, () => this.regrow(tx, ty, sprite));
     });
@@ -221,6 +270,7 @@ export class Blocks {
     sprite.body.enable = true;
     sprite.body.updateFromGameObject();
     this.ctx.level = withTile(this.ctx.level, tx, ty, "crumble");
+    this.refreshFaces(tx, ty);
     this.ctx.host.tweens.add({ targets: sprite, alpha: 1, scale: 1, duration: 300, ease: "Back.out" });
     this.crumbling.delete(key(tx, ty));
   }

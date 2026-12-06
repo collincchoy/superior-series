@@ -42,6 +42,8 @@ export interface PlayerState {
   clinging: Facing | 0;
   /** Just kicked off a wall: steering is ignored until this runs out. */
   kickLockMs: number;
+  /** Flying on the jet pack's thrust. */
+  jetting: boolean;
 }
 
 export interface PlayerEnv {
@@ -59,6 +61,8 @@ export interface PlayerEnv {
   /** A climbable wall right beside Arni on that side. */
   wallLeft?: boolean;
   wallRight?: boolean;
+  /** Jet pack thrust this frame (SPECIAL held, with fuel). */
+  thrust?: boolean;
   vx: number;
   vy: number;
 }
@@ -79,7 +83,9 @@ export type PlayerEvent =
   | "glideEnd"
   | "cling"
   | "wallKick"
-  | "ledgePop";
+  | "ledgePop"
+  | "jetStart"
+  | "jetEnd";
 
 export interface StepResult {
   state: PlayerState;
@@ -119,6 +125,7 @@ export function initialPlayer(): PlayerState {
     gliding: false,
     clinging: 0,
     kickLockMs: 0,
+    jetting: false,
   };
 }
 
@@ -142,6 +149,7 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1): PlayerState {
     gliding: false,
     clinging: 0,
     kickLockMs: 0,
+    jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
 }
@@ -242,6 +250,8 @@ export function stepPlayer(
 
   const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (stunned) s.clinging = 0;
+  const jet = !!env.thrust && !stunned;
+  if (jet) s.clinging = 0; // thrust pulls Arni off a wall
 
   // Claws (power-up): cling to a wall, climb, slide down, or kick off.
   const wallOn = (side: Facing): boolean => (side < 0 ? !!env.wallLeft : !!env.wallRight);
@@ -277,7 +287,7 @@ export function stepPlayer(
       s.jumpBufferMs = 0;
       return { state: s, events };
     }
-  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned) {
+  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet) {
     s.clinging = dir as Facing;
     s.facing = dir as Facing;
     s.vx = 0;
@@ -363,6 +373,20 @@ export function stepPlayer(
     s.rising = true;
     jumped = true;
   }
+
+  // Jet pack: thrust instead of gravity, climbing up to a top speed.
+  if (jet) {
+    if (!prev.jetting) events.push("jetStart");
+    s.jetting = true;
+    s.grounded = false;
+    s.rising = false;
+    s.vy = Math.max(-T.jetMaxRise, s.vy - T.jetAccel * dt);
+    if (s.gliding) events.push("glideEnd");
+    s.gliding = false;
+    return { state: s, events };
+  }
+  if (prev.jetting) events.push("jetEnd");
+  s.jetting = false;
 
   // Variable jump height
   if (s.rising && !jumped) {

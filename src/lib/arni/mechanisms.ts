@@ -148,5 +148,7 @@ export function mechanismAssetList(): MechanismAsset[] {
     a(MECH_ART.lockedDoor, "locked-door"),
     a(MECH_ART.switchGate, "gate"),
     a(MECH_ART.switchGateOpen, "gate-open"),
+    a(MECH_ART.snow, "snow"),
+    a(MECH_ART.sand, "sand"),
   ];
 }

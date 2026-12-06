@@ -15,6 +15,10 @@ import {
   POWER,
   tickPowers,
   tryFire,
+  tryDig,
+  burnJetFuel,
+  canThrust,
+  specialPower,
   type Powers,
   type TimedPower,
   WINGS_KEY,
@@ -25,6 +29,7 @@ import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
 import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
 import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
+import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
@@ -120,13 +125,14 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
   powers: POWERS_TEST_LEVEL,
   tall: TALL_TEST_LEVEL,
   keys: KEYS_TEST_LEVEL,
+  special: SPECIAL_TEST_LEVEL,
 };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
@@ -166,6 +172,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Arni 2 preview: wings behind Arni while the wings power is on. */
   private wingsView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
+  /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
+  private fuelGauge: Phaser.GameObjects.Graphics | null = null;
+  private jetFlameAt = 0;
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
@@ -311,6 +320,23 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       t.setAlpha(0).setScale(0.7);
       this.tweens.add({ targets: t, alpha: 1, scale: 1, delay: i * 120, duration: 350, ease: "Back.out" });
       this.tweens.add({ targets: t, alpha: 0, y: t.y - 30, delay: 1800 + i * 80, duration: 500, onComplete: () => t.destroy() });
+    }
+  }
+
+  /** SPECIAL does whatever the current SPECIAL power does (the jet pack's thrust is in updateArni). */
+  private useSpecial(input: PlayerInput): void {
+    const power = specialPower(this.powers);
+    if (power === "fire") this.tryFireRoar(input);
+    else if (power === "dig") this.tryDigClaws(input);
+  }
+
+  private tryDigClaws(input: PlayerInput): void {
+    if (!input.special || this.specialHeld) return;
+    const { powers, dug } = tryDig(this.powers);
+    if (!dug) return;
+    if (this.blocks.dig(this.arniRect(), this.player.facing, input.down)) {
+      this.powers = powers;
+      this.squashView(1.15, 0.88, 70);
     }
   }
 
@@ -500,7 +526,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.decorations) this.decorations.update(input.jump || input.up);
 
     if (!this.dying) {
-      this.tryFireRoar(input);
+      this.useSpecial(input);
       const sword = hasPower(this.powers, "sword");
       const whip = isWhipping(this.player) ? whipHitbox(this.arniRect(), sword ? POWER.swordReachMult : 1) : null;
       if (whip) this.blocks.whip(whip);
@@ -655,6 +681,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.view = this.add.image(start.x, start.y, "arni-idle").setOrigin(a.originX, a.originY).setDepth(10);
     this.swordView = this.add.image(start.x, start.y, "sword").setOrigin(0, 0.5).setDepth(11).setVisible(false);
     this.wingsView = isPreview() ? this.add.image(start.x, start.y, WINGS_KEY).setDepth(9).setVisible(false) : null;
+    this.fuelGauge = isPreview() ? this.add.graphics().setDepth(12) : null;
     this.lastBottom = this.body.bottom;
   }
 
@@ -738,6 +765,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canStand: this.canStand(),
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
+        thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
         canClimb: hasPower(this.powers, "claws"),
         wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
@@ -748,6 +776,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       dtMs,
     );
     this.player = state;
+    this.powers = burnJetFuel(this.powers, state.jetting, state.grounded, dtMs);
 
     if (this.blocks.springHit) {
       this.player = applySpring(this.player, input.jump || input.up);
@@ -969,6 +998,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         case "ledgePop":
           sound(this).play("jump");
           break;
+        case "jetStart":
+          sound(this).play("jet");
+          this.dust(this.body.center.x, this.body.bottom, 4);
+          break;
         default:
           break;
       }
@@ -1027,6 +1060,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     v.setPosition(this.body.center.x, this.body.bottom);
     this.swordView.setVisible(false);
     this.syncWings();
+    this.syncJetPack();
     const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
     if (this.dying) {
       this.outfit?.sync(v, pose, p.facing, false, true);
@@ -1064,6 +1098,27 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
+  }
+
+  /** Jet pack: flames under Arni while he flies, and the fuel gauge over his head until it's full again. */
+  private syncJetPack(): void {
+    const g = this.fuelGauge;
+    if (!g) return;
+    g.clear();
+    const p = this.player;
+    const now = this.time.now;
+    if (p.jetting && now >= this.jetFlameAt) {
+      this.jetFlameAt = now + 45;
+      this.sparks(this.body.center.x - p.facing * 10, this.body.bottom, 1);
+    }
+    const on = hasPower(this.powers, "jetpack") && !this.dying;
+    const fuel = this.powers.jetFuelMs / POWER.jetFuelMs;
+    if (!on || fuel >= 1) return;
+    const w = 56;
+    const x = this.body.center.x - w / 2;
+    const y = this.body.top - 22;
+    g.fillStyle(0x271f40, 0.7).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
+    g.fillStyle(fuel > 0.25 ? 0x5fd0ff : 0xff6a4a, 1).fillRoundedRect(x, y, Math.max(2, w * fuel), 8, 4);
   }
 
   /** Wings fold on Arni's back, and spread and flap while he glides; claws scratch up dust as he climbs. */

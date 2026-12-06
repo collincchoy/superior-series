@@ -85,3 +85,30 @@ export function climbableWall(level: Level, left: number, top: number, right: nu
   }
   return false;
 }
+
+export interface Faces {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+/** A plain solid block (not a hazard, a one-way branch or an open gate): it covers its neighbour's face. */
+function covers(level: Level, tx: number, ty: number): boolean {
+  const kind = level.tiles[ty]?.[tx];
+  return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard;
+}
+
+/**
+ * Which sides of a tile can be bumped into: the ones not pressed against
+ * another solid block. Turning the hidden ones off stops Arni snagging on
+ * the seams of a wall while he slides up or down it (Arni 2 preview).
+ */
+export function exposedFaces(level: Level, tx: number, ty: number): Faces {
+  return {
+    up: !covers(level, tx, ty - 1),
+    down: !covers(level, tx, ty + 1),
+    left: !covers(level, tx - 1, ty),
+    right: !covers(level, tx + 1, ty),
+  };
+}

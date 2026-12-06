@@ -36,8 +36,8 @@ Status: `planned` → `building` → `done`
 - `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
 - `building` Wings: hold jump to glide.
 - `building` Claws: grab a wall, climb it, slide down, and jump to kick off.
-- `planned` Jet pack: blast upward.
-- `planned` Dig claws: dig through snow and sand.
+- `building` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
+- `building` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
 - `planned` Ice breath: freeze minions into blocks you can stand on.
 - `planned` Swim fins: zoom around underwater.
 - `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.

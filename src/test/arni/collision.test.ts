@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { climbableWall, groundAhead, isSolidTile, rectHitsSolid, wallAhead } from "../../lib/arni/level/collision.js";
+import { climbableWall, exposedFaces, groundAhead, isSolidTile, rectHitsSolid, wallAhead } from "../../lib/arni/level/collision.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 
 // Row 1 has a one-tile-high tunnel under the roof at cols 2–3.
@@ -110,5 +110,33 @@ describe("climbable walls (claws)", () => {
   it("hazards (thorns, lava) can't be climbed", () => {
     const b = box(5 * T - 44, T);
     expect(climbableWall(walls, b.left, b.top, b.right, b.bottom, 1)).toBe(false);
+  });
+});
+
+describe("exposedFaces (no snagging on the seams inside a wall)", () => {
+  const wall = parseLevel([
+    "..#..",
+    "..#..",
+    "P.#^.",
+    "#####",
+  ]);
+
+  it("a tile in the middle of a wall only collides on its open sides", () => {
+    expect(exposedFaces(wall, 2, 1)).toEqual({ up: false, down: false, left: true, right: true });
+  });
+
+  it("the top of the wall is open above; the bottom tile is covered by the floor", () => {
+    expect(exposedFaces(wall, 2, 0)).toEqual({ up: true, down: false, left: true, right: true });
+    expect(exposedFaces(wall, 2, 2).down).toBe(false);
+  });
+
+  it("hazards and empty cells don't cover a face", () => {
+    expect(exposedFaces(wall, 2, 2).right).toBe(true); // thorns beside it
+    expect(exposedFaces(wall, 3, 3).up).toBe(true); // thorns on top of the floor
+  });
+
+  it("one-way branches don't cover a face either", () => {
+    const b = parseLevel(["P=", "##"]);
+    expect(exposedFaces(b, 1, 1).up).toBe(true);
   });
 });

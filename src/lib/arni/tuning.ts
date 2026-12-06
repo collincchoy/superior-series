@@ -74,6 +74,11 @@ export const TUNING = {
   /** Climbing over the top of a wall hops Arni up onto the ledge. */
   ledgePop: 560,
 
+  // Jet pack (power-up): hold SPECIAL for thrust
+  jetAccel: 3800,
+  /** Top climbing speed under thrust. */
+  jetMaxRise: 520,
+
   // Bounce mushroom
   springVelocity: 1250, // ≈ 6 tiles
   springVelocityHigh: 1420,

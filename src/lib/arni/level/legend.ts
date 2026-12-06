@@ -18,6 +18,8 @@ export const TILE_KINDS = [
   "lockedDoor", // a locked door: walk into it with a key to open it (stacked tiles open together)
   "switchGate", // a gate a switch opens and shuts
   "switchGateOpen", // the same gate, open (not there for collisions)
+  "snow", // packed snow — solid; dig claws clear it
+  "sand", // packed sand — solid; dig claws clear it
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -32,9 +34,11 @@ export interface TileProps {
   hazard: boolean;
   /** The tail whip smashes it. */
   breakable: boolean;
+  /** Dig claws clear it. */
+  diggable: boolean;
 }
 
-const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false };
+const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false };
 
 export const TILE_PROPS: Record<TileKind, TileProps> = {
   ground: solid,
@@ -49,7 +53,9 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   crumble: solid,
   lockedDoor: solid,
   switchGate: solid,
-  switchGateOpen: { solid: false, oneWay: false, standable: false, hazard: false, breakable: false },
+  switchGateOpen: { solid: false, oneWay: false, standable: false, hazard: false, breakable: false, diggable: false },
+  snow: { ...solid, diggable: true },
+  sand: { ...solid, diggable: true },
 };
 
 export const SPAWN_KINDS = [
@@ -94,6 +100,8 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   // Arni 2 (preview-only levels)
   v: "wings", // wings (the shape of a pair)
   k: "claws", // claws ("klaws": c is the crownie)
+  t: "jetpack", // jet pack ("thrust")
+  d: "dig", // dig claws
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);
@@ -112,6 +120,8 @@ export const TILE_CHARS: Record<string, TileKind> = {
   "%": "crumble",
   L: "lockedDoor",
   G: "switchGate",
+  "*": "snow",
+  ":": "sand",
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {

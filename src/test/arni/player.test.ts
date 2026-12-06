@@ -598,3 +598,54 @@ describe("claws (power-up): push into a wall to cling and climb", () => {
     expect(s.gliding).toBe(false);
   });
 });
+
+describe("jet pack (power-up): hold SPECIAL for thrust", () => {
+  it("lifts off the ground and climbs, up to a top speed", () => {
+    let s: PlayerState = { ...initialPlayer(), grounded: true };
+    const events: PlayerEvent[] = [];
+    let r = stepPlayer(s, input({ special: true }), { grounded: true, canStand: true, thrust: true, vx: 0, vy: 0 }, DT);
+    s = r.state;
+    events.push(...r.events);
+    expect(s.vy).toBeLessThan(0);
+    expect(s.jetting).toBe(true);
+    for (let i = 0; i < 60; i++) {
+      r = airStep(s, input({ special: true }), { thrust: true });
+      s = r.state;
+      events.push(...r.events);
+    }
+    expect(s.vy).toBe(-T.jetMaxRise);
+    expect(events).toContain("jetStart");
+  });
+
+  it("slows a fall", () => {
+    const r = airStep(falling(900), input({ special: true }), { thrust: true });
+    expect(r.state.vy).toBeLessThan(900);
+  });
+
+  it("stops when the thrust does (out of fuel or button released), and gravity takes over", () => {
+    let s = airStep(falling(0), input({ special: true }), { thrust: true }).state;
+    const r = airStep(s, input(), {});
+    expect(r.state.jetting).toBe(false);
+    expect(r.events).toContain("jetEnd");
+    s = r.state;
+    expect(airStep(s, input(), {}).state.vy).toBeGreaterThan(s.vy);
+  });
+
+  it("steers in the air while flying", () => {
+    let s = falling(0);
+    for (let i = 0; i < 20; i++) s = airStep(s, input({ special: true, right: true }), { thrust: true }).state;
+    expect(s.vx).toBeGreaterThan(T.runSpeed * 0.9);
+  });
+
+  it("thrust pulls Arni off a wall he's clinging to", () => {
+    const s = airStep(falling(), input({ left: true }), { canClimb: true, wallLeft: true }).state;
+    const r = airStep(s, input({ left: true, special: true }), { canClimb: true, wallLeft: true, thrust: true });
+    expect(r.state.clinging).toBe(0);
+    expect(r.state.jetting).toBe(true);
+  });
+
+  it("doesn't glide while jetting", () => {
+    const r = airStep(falling(300), input({ jump: true, special: true }), { canGlide: true, thrust: true });
+    expect(r.state.gliding).toBe(false);
+  });
+});

@@ -59,18 +59,25 @@ export const POWER = {
   fireLifeMs: 900,
   swordReachMult: 1.9,
   swordDamage: 2,
+  /** Jet pack: a full tank of thrust, refilled on the ground (fuel ms per ms). */
+  jetFuelMs: 1600,
+  jetRefillPerMs: 1.5,
+  digCooldownMs: 250,
 } as const;
 
 export interface Powers {
   /** Time left on each power (0 = not active). */
   timers: Record<TimedPower, number>;
   fireCooldownMs: number;
+  /** Jet pack thrust left (ms). */
+  jetFuelMs: number;
+  digCooldownMs: number;
 }
 
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
   for (const k of TIMED_POWERS) timers[k] = 0;
-  return { timers, fireCooldownMs: 0 };
+  return { timers, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0 };
 }
 
 /**
@@ -84,7 +91,7 @@ export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = PO
   const timers = { ...p.timers };
   if (slot !== "contextual") for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot) timers[k] = 0;
   timers[kind] = durationMs;
-  return { ...p, timers };
+  return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
 export function hasPower(p: Powers, kind: TimedPower): boolean {
@@ -98,13 +105,31 @@ export function powerTimeLeft(p: Powers, kind: TimedPower): number {
 export function tickPowers(p: Powers, dtMs: number): Powers {
   const timers = { ...p.timers };
   for (const k of TIMED_POWERS) timers[k] = Math.max(0, timers[k] - dtMs);
-  return { timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs) };
+  return { ...p, timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs), digCooldownMs: Math.max(0, p.digCooldownMs - dtMs) };
 }
 
 /** Try to shoot a fireball. */
 export function tryFire(p: Powers): { powers: Powers; fired: boolean } {
   if (!hasPower(p, "fire") || p.fireCooldownMs > 0) return { powers: p, fired: false };
   return { powers: { ...p, fireCooldownMs: POWER.fireCooldownMs }, fired: true };
+}
+
+/** Jet pack: is there thrust to give (the power is on and the tank isn't empty)? */
+export function canThrust(p: Powers): boolean {
+  return hasPower(p, "jetpack") && p.jetFuelMs > 0;
+}
+
+/** Thrusting burns fuel; standing on the ground refills it. */
+export function burnJetFuel(p: Powers, thrusting: boolean, grounded: boolean, dtMs: number): Powers {
+  if (thrusting) return { ...p, jetFuelMs: Math.max(0, p.jetFuelMs - dtMs) };
+  if (grounded) return { ...p, jetFuelMs: Math.min(POWER.jetFuelMs, p.jetFuelMs + dtMs * POWER.jetRefillPerMs) };
+  return p;
+}
+
+/** Dig claws: one dig per press, with a short wait between. */
+export function tryDig(p: Powers): { powers: Powers; dug: boolean } {
+  if (!hasPower(p, "dig") || p.digCooldownMs > 0) return { powers: p, dug: false };
+  return { powers: { ...p, digCooldownMs: POWER.digCooldownMs }, dug: true };
 }
 
 /** The power the SPECIAL button does right now, or null (button hidden). */

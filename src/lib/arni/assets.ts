@@ -188,6 +188,8 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
     case "lockedDoor":
     case "switchGate":
     case "switchGateOpen":
+    case "snow":
+    case "sand":
       return MECH_ART[kind];
   }
 }

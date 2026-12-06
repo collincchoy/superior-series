@@ -46,6 +46,31 @@ export function breakTile(level: Level, tx: number, ty: number): Level {
   return withTile(level, tx, ty, null);
 }
 
+/** How far past Arni's front the dig claws reach. */
+const DIG_REACH = 14;
+
+/**
+ * The block dig claws dig: the one Arni faces (at his feet, then his head),
+ * or, holding ↓ or with nothing diggable ahead, the one under his feet.
+ */
+export function digTarget(level: Level, arni: Rect, facing: 1 | -1, down: boolean): TileHit | null {
+  const at = (tx: number, ty: number): TileHit | null => {
+    const kind = level.tiles[ty]?.[tx];
+    return kind && TILE_PROPS[kind].diggable ? { tx, ty, kind } : null;
+  };
+  const cx = (arni.left + arni.right) / 2;
+  const below = at(Math.floor(cx / T), Math.floor((arni.bottom + 2) / T));
+  if (down) return below;
+  const ahead = Math.floor((facing > 0 ? arni.right + DIG_REACH : arni.left - DIG_REACH) / T);
+  return at(ahead, Math.floor((arni.bottom - 8) / T)) ?? at(ahead, Math.floor((arni.top + 10) / T)) ?? below;
+}
+
+export function digTile(level: Level, tx: number, ty: number): Level {
+  const kind = level.tiles[ty]?.[tx];
+  if (!kind || !TILE_PROPS[kind].diggable) return level;
+  return withTile(level, tx, ty, null);
+}
+
 export type AmberReward = { coins: number } | { powerUp: PowerUpKind };
 
 export function hitAmber(level: Level, tx: number, ty: number): { level: Level; reward: AmberReward | null } {

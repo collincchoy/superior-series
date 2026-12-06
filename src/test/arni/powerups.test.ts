@@ -15,6 +15,9 @@ import {
   CLASSIC_POWERS,
   NEW_POWERS,
   powerAssetList,
+  burnJetFuel,
+  canThrust,
+  tryDig,
 } from "../../lib/arni/powerups.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -164,5 +167,40 @@ describe("fire roar", () => {
   it("a power can be granted for longer (the plesiosaur buddy)", () => {
     expect(grantPower(initialPowers(), "fire", 25000).timers.fire).toBe(25000);
     expect(grantPower(initialPowers(), "fire").timers.fire).toBe(POWER.durationMs);
+  });
+});
+
+describe("jet pack fuel", () => {
+  it("starts full, burns while thrusting, refills on the ground", () => {
+    let p = grantPower(initialPowers(), "jetpack");
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs);
+    p = burnJetFuel(p, true, false, 500);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs - 500);
+    p = burnJetFuel(p, false, false, 500);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs - 500); // no refill in the air
+    p = burnJetFuel(p, false, true, 10000);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs);
+  });
+
+  it("can only thrust with the jet pack and fuel left", () => {
+    expect(canThrust(initialPowers())).toBe(false);
+    const p = grantPower(initialPowers(), "jetpack");
+    expect(canThrust(p)).toBe(true);
+    expect(canThrust(burnJetFuel(p, true, false, POWER.jetFuelMs))).toBe(false);
+  });
+
+  it("refills more slowly than it burns, so flights are hops, not hovering forever", () => {
+    expect(POWER.jetRefillPerMs).toBeLessThanOrEqual(2);
+    expect(POWER.jetRefillPerMs).toBeGreaterThan(0);
+  });
+});
+
+describe("dig claws", () => {
+  it("dig, then a short wait before the next", () => {
+    expect(tryDig(initialPowers()).dug).toBe(false);
+    const first = tryDig(grantPower(initialPowers(), "dig"));
+    expect(first.dug).toBe(true);
+    expect(tryDig(first.powers).dug).toBe(false);
+    expect(tryDig(tickPowers(first.powers, POWER.digCooldownMs)).dug).toBe(true);
   });
 });
