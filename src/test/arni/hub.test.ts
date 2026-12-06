@@ -12,7 +12,7 @@ import {
   totalEggs,
   v1Beaten,
 } from "../../lib/arni/hub.js";
-import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
+import { eggsRescued, emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
 import { LEVELS, WORLDS } from "../../lib/arni/level/levels/index.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
@@ -43,6 +43,43 @@ describe("moving into Nest Valley", () => {
     const moved = moveIn(beat(emptySave("w1-1"), V1_LEVEL_IDS));
     expect(moved.movedIn).toBe(true);
     expect(canMoveIn(moved)).toBe(false);
+  });
+
+  describe("the eggs Arni held onto", () => {
+    const all = { eggs: [true, true, true], coins: 5, trophies: { goal: true, eggs: true, coins: false, foes: false } };
+    // Levels 1–3 fully cleared, level 4 with two eggs, the rest with one.
+    const played = (): SaveData => {
+      let s = beat(emptySave("w1-1"), V1_LEVEL_IDS);
+      for (const id of V1_LEVEL_IDS.slice(0, 3)) s = recordWin(s, id, all, null);
+      return recordWin(s, V1_LEVEL_IDS[3], { ...win, eggs: [true, true, false] }, null);
+    };
+
+    it("keeps one egg for each v1 level where all three were found", () => {
+      const moved = moveIn(played());
+      for (const id of V1_LEVEL_IDS.slice(0, 3)) expect(moved.levels[id].eggs).toEqual([true, false, false]);
+      expect(eggsRescued(moved)).toBe(3);
+    });
+
+    it("resets every other v1 level's eggs, and the All Eggs trophy, so they can be found again", () => {
+      const moved = moveIn(played());
+      for (const id of V1_LEVEL_IDS.slice(3)) expect(moved.levels[id].eggs).toEqual([false, false, false]);
+      for (const id of V1_LEVEL_IDS) expect(moved.levels[id].trophies.eggs).toBe(false);
+    });
+
+    it("gives at most 10 eggs, and none when no level was fully cleared", () => {
+      let s = beat(emptySave("w1-1"), V1_LEVEL_IDS);
+      for (const id of V1_LEVEL_IDS) s = recordWin(s, id, all, null);
+      expect(eggsRescued(moveIn(s))).toBe(10);
+      expect(eggsRescued(moveIn(beat(emptySave("w1-1"), V1_LEVEL_IDS)))).toBe(0);
+    });
+
+    it("leaves coins, the goal trophy and unlocks alone", () => {
+      const before = played();
+      const moved = moveIn(before);
+      expect(moved.wallet).toBe(before.wallet);
+      expect(moved.unlocked).toEqual(before.unlocked);
+      for (const id of V1_LEVEL_IDS) expect(moved.levels[id].trophies.goal).toBe(true);
+    });
   });
 
   it("decides the start screen: level map, then the intro once, then the hub", () => {

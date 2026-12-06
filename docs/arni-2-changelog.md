@@ -9,6 +9,7 @@ Status: `planned` → `building` → `done`
 ## Story
 - `planned` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
 - `done` A new intro shows Rex's getaway when you move into Nest Valley.
+- `done` Rex got away with the eggs, but Arni held onto a few: you move in with one egg for every Worlds 1–2 level where you found all three. The rest are back out there to find again.
 - `planned` A new ending once you beat Rex for good.
 
 ## Nest Valley (hub)
