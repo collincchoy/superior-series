@@ -99,14 +99,7 @@ function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
   return out;
 }
 
-/**
- * A level was won: keep the best record, bank the coins, and unlock the
- * next level (null when there isn't one).
- *
- * Every win banks *all* its coins, replays included, on purpose: replaying
- * levels to save up for the shop is part of the loop (docs/arni-2-plan.md,
- * "Coins and the shop"). Shop prices are tuned with that in mind.
- */
+/** Combine two records of the same level: every egg found, best coins, any trophy. */
 function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRecord {
   if (!prev) return { eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } };
   return {
@@ -120,6 +113,14 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRec
   };
 }
 
+/**
+ * A level was won: keep the best record, bank the coins, and unlock the
+ * next level (null when there isn't one).
+ *
+ * Every win banks *all* its coins, replays included, on purpose: replaying
+ * levels to save up for the shop is part of the loop (docs/arni-2-plan.md,
+ * "Coins and the shop"). Shop prices are tuned with that in mind.
+ */
 export function recordWin(s: SaveData, levelId: string, result: LevelResult, nextLevelId: string | null): SaveData {
   const record = mergeRecord(s.levels[levelId], result);
   const unlocked = nextLevelId && !isUnlocked(s, nextLevelId) ? s.unlocked.concat([nextLevelId]) : s.unlocked;
@@ -140,8 +141,7 @@ const bool = (v: unknown): boolean => v === true;
 
 function cleanTrophies(v: unknown): Trophies {
   const t = isObj(v) ? v : {};
-  // `rex` was this trophy's name before it meant "beat the boss or reached the nest".
-  return { goal: bool(t.goal) || bool(t.rex), eggs: bool(t.eggs), coins: bool(t.coins) };
+  return { goal: bool(t.goal), eggs: bool(t.eggs), coins: bool(t.coins) };
 }
 
 function cleanRecords(v: unknown, known: readonly string[]): Record<string, LevelRecord> {
@@ -187,12 +187,6 @@ export function loadSave(storage: StorageLike, levelIds: readonly string[]): Sav
     const raw = storage.getItem(SAVE_KEY);
     if (!raw) return emptySave(levelIds[0]);
     const data: unknown = JSON.parse(raw);
-    if (isObj(data) && typeof data.version === "number" && data.version > VERSION) {
-      // Saved by a newer game (e.g. this is an old cached copy): keep it safe
-      // before this version's first save writes over the key.
-      const backup = `${SAVE_KEY}-backup-v${data.version}`;
-      if (storage.getItem(backup) === null) storage.setItem(backup, raw);
-    }
     if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
     return normalize(data, levelIds);
   } catch {

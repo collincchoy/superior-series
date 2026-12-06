@@ -95,22 +95,6 @@ describe("save data", () => {
     expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
   });
 
-  it("never overwrites a save from a newer version of the game; it's backed up first", () => {
-    const store = new FakeStorage();
-    const newer = JSON.stringify({ version: 3, somethingNew: true });
-    store.setItem(SAVE_KEY, newer);
-    const s = loadSave(store, IDS);
-    expect(s).toEqual(emptySave("w1-1"));
-    storeSave(store, s);
-    expect(store.getItem(SAVE_KEY + "-backup-v3")).toBe(newer);
-  });
-
-  it("reads a goal trophy saved under the old name (rex)", () => {
-    const store = new FakeStorage();
-    store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: ["w1-1"], levels: { "w1-1": { eggs: [], coins: 1, trophies: { rex: true, eggs: false, coins: false } } } }));
-    expect(loadSave(store, IDS).levels["w1-1"].trophies.goal).toBe(true);
-  });
-
   it("drops unknown level ids and fills in missing fields", () => {
     const store = new FakeStorage();
     store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: ["w1-1", "w9-9"], levels: {}, wallet: 5 }));

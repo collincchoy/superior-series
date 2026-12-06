@@ -46,7 +46,12 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 
 ## Structure: Nest Valley hub
 
-The hub replaces the level map as the start screen. It's a small walkable level built with the normal `LevelScene` and its physics, so moving around is the same as playing.
+It's a small walkable level built with the normal `LevelScene` and its physics, so moving around is the same as playing.
+
+**Getting there (decided 2026-12-05):** the 10 existing levels stay on today's level map. Once all 10 are beaten (preview on), the level map shows a **"Move into Nest Valley"** button (the "Rex escaped!" intro plays here). From then on the hub *is* the start screen, and the old level map is gone; Worlds 1–2 are replayed through their hub doors. The save records that the move happened.
+
+- The preview save is separate and starts fresh, so testing the move means beating the 10 levels in preview. For quick testing, add a preview-only dev shortcut (e.g. `?preview=on&dev=beat10`) that marks the 10 levels beaten in the *preview* save.
+- With preview off, nothing changes: the live game never sees the button or the hub.
 
 | Place | What it does |
 | --- | --- |
@@ -60,7 +65,7 @@ The hub replaces the level map as the start screen. It's a small walkable level 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.
 Babies are for buddies, decorations and 100% completion.
 
-How existing players start (e.g. in the hub with Worlds 1–2 done) depends on the carry-over decision at release. They get a "Rex escaped!" intro the first time.
+At release, players who have already beaten all 10 levels get the button right away. Whether that's read from their old save depends on the carry-over decision. They get a "Rex escaped!" intro the first time.
 
 ## The new worlds
 
@@ -244,7 +249,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | # | Milestone | Delivers |
 | --- | --- | --- |
 | 1 ✅ | **Foundations** | Save v2 (separate from the live save, preview only), the preview flag, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
-| 2 | **Hub and meta** | `HubScene`, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
+| 2 | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 | **Movement powers and mechanics** | Wings, claws, jet pack, dig; vertical camera and parallax; keys, doors and switches; ice, wind, clouds, icicles; reachability with abilities |
 | 4 | **World 3: Frozen Peaks** | 5 levels, ice breath, 2 minions, Banana Split, music. *First real playtest of the new level shapes.* |
 | 5 | **Goat Keep and goat mode** | Secret exit, 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats |

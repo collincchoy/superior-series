@@ -11,7 +11,7 @@ Status: `planned` → `building` → `done`
 - `planned` A new intro shows Rex's getaway, and there's a new ending once you beat him for good.
 
 ## Nest Valley (hub)
-- `planned` A new home base you walk around, replacing the level map.
+- `planned` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
 - `planned` Beat a world to open the door to the next one.
 - `planned` Rescued babies hatch and play in the nest.
 - `planned` A shop where you spend your coins.
