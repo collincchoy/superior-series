@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
+import { ASSETS } from "../../lib/arni/assets.js";
 import {
   bookPages,
   buddyPerk,
+  BUDDY_REST_GAP,
+  BUDDY_SIZE,
   canBeBuddy,
   claimFirstBuddy,
   currentBuddy,
@@ -152,5 +155,15 @@ describe("the Nest Book", () => {
     expect(pages[0].slots.filter((x) => x.hatched)).toHaveLength(4);
     expect(pages[0].counter).toBe("Raptors 4/15");
     expect(pages[1].counter).toBe("Bolt-babies 0/15");
+  });
+});
+
+describe("where the buddy rests", () => {
+  it("clears Arni's sprite (tail included) instead of hiding behind it", () => {
+    const arniHalf = ASSETS["arni-idle"].width / 2;
+    const babyHalf = BUDDY_SIZE / 2;
+    expect(BUDDY_REST_GAP).toBeGreaterThanOrEqual(arniHalf + babyHalf);
+    // …but stays close enough to read as following him.
+    expect(BUDDY_REST_GAP).toBeLessThanOrEqual(arniHalf + babyHalf + 24);
   });
 });

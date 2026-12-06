@@ -1,16 +1,16 @@
 import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
+import { BUDDY_REST_GAP, BUDDY_SIZE } from "../../buddy.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
-/** Buddies are game size: 64px, below Arni's 96. */
-const SCALE = 64 / BABY_LOAD_SIZE;
+const SCALE = BUDDY_SIZE / BABY_LOAD_SIZE;
 /** The buddy is where Arni was this long ago (so it trails along the same path). */
 const LAG_MS = 260;
-/** …and a little behind him. */
-const BEHIND = 44;
+/** …and behind him, clear of his tail (buddy.ts). */
+const BEHIND = BUDDY_REST_GAP;
 /** Arni standing still this long: the buddy plays its quirk. */
 const IDLE_QUIRK_MS = 2200;
 const RADAR_RANGE = 640;

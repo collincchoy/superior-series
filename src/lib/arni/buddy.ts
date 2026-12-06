@@ -15,6 +15,15 @@ import type { SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
 import { TUNING } from "./tuning.js";
 
+/** A buddy's size in the game (px): babies are 64, below Arni's 96. */
+export const BUDDY_SIZE = 64;
+
+/**
+ * How far behind Arni's centre the buddy settles when he stops: past the back
+ * of his sprite (tail included, 48px) plus half a baby, so it's never hidden.
+ */
+export const BUDDY_REST_GAP = 82;
+
 export type Perk = "magnet" | "radar" | "fluff" | "longPowers" | "catch" | "bonusHeart" | "roar";
 
 const SPECIES_PERK: Record<BabySpecies, Perk> = {
