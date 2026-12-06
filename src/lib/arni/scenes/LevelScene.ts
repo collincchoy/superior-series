@@ -17,7 +17,7 @@ import {
   type Powers,
   type TimedPower,
 } from "../powerups.js";
-import { LEVELS, type LevelDef } from "../level/levels/index.js";
+import { LEVEL_IDS, LEVELS, nextLevelId, type LevelDef } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { loadSave, recordWin, storeSave } from "../save.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -167,9 +167,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.sparks(at.x, at.y, 3 + n);
   }
 
-  collectEgg(at: { x: number; y: number }): void {
+  collectEgg(at: { x: number; y: number }, index: number): void {
     sound(this).play("egg");
-    this.score = collectEgg(this.score);
+    this.score = collectEgg(this.score, index);
     this.registry.set(HUD_KEYS.eggs, this.score.eggs);
     this.sparks(at.x, at.y - 20, 30);
     this.cameras.main.flash(250, 255, 246, 214);
@@ -391,12 +391,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.won) return;
     this.won = true;
     const earned = trophies(this.score, COIN_TROPHY);
-    if (this.levelIndex >= 0) {
-      const save = recordWin(loadSave(localStorage, LEVELS.length), this.levelIndex, {
-        eggs: this.score.eggs,
-        coins: this.score.coins,
-        trophies: earned,
-      });
+    const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
+    if (def) {
+      const result = { eggs: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned };
+      const save = recordWin(loadSave(localStorage, LEVEL_IDS), def.id, result, nextLevelId(def.id));
       storeSave(localStorage, save);
     }
     const data: VictoryData = {

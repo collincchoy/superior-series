@@ -1,5 +1,17 @@
 import { describe, it, expect } from "vitest";
-import { emptySave, isUnlocked, loadSave, recordWin, storeSave, type SaveData } from "../../lib/arni/save.js";
+import {
+  emptySave,
+  eggsRescued,
+  isUnlocked,
+  loadSave,
+  migrateV1,
+  recordWin,
+  storeSave,
+  SAVE_KEY,
+  V1_SAVE_KEY,
+  type LevelResult,
+  type SaveData,
+} from "../../lib/arni/save.js";
 
 class FakeStorage {
   data = new Map<string, string>();
@@ -11,59 +23,101 @@ class FakeStorage {
   }
 }
 
-const win = (eggs: number, coins: number, trophies = { rex: true, eggs: eggs === 3, coins: coins >= 40 }) => ({
+const IDS = ["w1-1", "w1-2", "w1-3"] as const;
+
+const win = (eggs: boolean[], coins: number): LevelResult => ({
   eggs,
   coins,
-  trophies,
+  trophies: { rex: true, eggs: eggs.every(Boolean), coins: coins >= 40 },
 });
 
 describe("save data", () => {
-  it("starts with only level 1 unlocked", () => {
-    const s = emptySave();
-    expect(isUnlocked(s, 0)).toBe(true);
-    expect(isUnlocked(s, 1)).toBe(false);
+  it("starts with only the first level unlocked and an empty wallet", () => {
+    const s = emptySave("w1-1");
+    expect(isUnlocked(s, "w1-1")).toBe(true);
+    expect(isUnlocked(s, "w1-2")).toBe(false);
+    expect(s.wallet).toBe(0);
   });
 
   it("beating a level unlocks the next one", () => {
-    const s = recordWin(emptySave(), 0, win(1, 10));
-    expect(isUnlocked(s, 1)).toBe(true);
-    expect(isUnlocked(s, 2)).toBe(false);
+    const s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 10), "w1-2");
+    expect(isUnlocked(s, "w1-2")).toBe(true);
+    expect(isUnlocked(s, "w1-3")).toBe(false);
   });
 
   it("replaying an earlier level doesn't re-lock later ones", () => {
-    let s = recordWin(emptySave(), 0, win(1, 10));
-    s = recordWin(s, 1, win(1, 10));
-    s = recordWin(s, 0, win(0, 0));
-    expect(isUnlocked(s, 2)).toBe(true);
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([false, false, false], 10), "w1-2");
+    s = recordWin(s, "w1-2", win([false, false, false], 10), "w1-3");
+    s = recordWin(s, "w1-1", win([false, false, false], 0), "w1-2");
+    expect(isUnlocked(s, "w1-3")).toBe(true);
   });
 
-  it("keeps the best eggs/coins and any trophy ever earned per level", () => {
-    let s = recordWin(emptySave(), 0, win(3, 10));
-    s = recordWin(s, 0, win(1, 50));
-    expect(s.best[0]).toEqual({ eggs: 3, coins: 50, trophies: { rex: true, eggs: true, coins: true } });
+  it("remembers each egg ever rescued, across runs", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 10), "w1-2");
+    s = recordWin(s, "w1-1", win([false, false, true], 10), "w1-2");
+    expect(s.levels["w1-1"].eggs).toEqual([true, false, true]);
+    expect(eggsRescued(s)).toBe(2);
+  });
+
+  it("keeps the best coins and any trophy ever earned per level", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, true], 10), "w1-2");
+    s = recordWin(s, "w1-1", win([false, false, false], 50), "w1-2");
+    expect(s.levels["w1-1"].coins).toBe(50);
+    expect(s.levels["w1-1"].trophies).toEqual({ rex: true, eggs: true, coins: true });
+  });
+
+  it("banks every win's coins in the wallet, replays included", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([false, false, false], 10), "w1-2");
+    s = recordWin(s, "w1-1", win([false, false, false], 7), "w1-2");
+    expect(s.wallet).toBe(17);
+  });
+
+  it("winning the last level unlocks nothing new", () => {
+    const s = recordWin(emptySave("w1-1"), "w1-1", win([false, false, false], 1), null);
+    expect(s.unlocked).toEqual(["w1-1"]);
   });
 
   it("round-trips through storage", () => {
     const store = new FakeStorage();
-    const s = recordWin(emptySave(), 0, win(2, 12));
+    const s = recordWin(emptySave("w1-1"), "w1-1", win([false, true, false], 12), "w1-2");
     storeSave(store, s);
-    expect(loadSave(store)).toEqual(s);
+    expect(loadSave(store, IDS)).toEqual(s);
   });
 
   it("falls back to a fresh save on missing or corrupt data", () => {
     const store = new FakeStorage();
-    expect(loadSave(store)).toEqual(emptySave());
-    store.setItem("arni-save", "{not json");
-    expect(loadSave(store)).toEqual(emptySave());
-    store.setItem("arni-save", JSON.stringify({ version: 999, unlocked: 5 }));
-    expect(loadSave(store)).toEqual(emptySave());
+    expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
+    store.setItem(SAVE_KEY, "{not json");
+    expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 999, unlocked: ["w1-2"] }));
+    expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
   });
 
-  it("clamps a tampered unlock count to the real number of levels", () => {
+  it("drops unknown level ids and fills in missing fields", () => {
     const store = new FakeStorage();
-    const bad: SaveData = { ...emptySave(), unlocked: 99 };
-    store.setItem("arni-save", JSON.stringify(bad));
-    expect(loadSave(store, 10).unlocked).toBe(10);
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: ["w1-1", "w9-9"], levels: {}, wallet: 5 }));
+    const s = loadSave(store, IDS);
+    expect(s.unlocked).toEqual(["w1-1"]);
+    expect(s.wallet).toBe(5);
+    expect(s.goatModeOn).toBe(false);
+    expect(s.purchases).toEqual([]);
+  });
+
+  it("never loses the first level, even from a tampered save", () => {
+    const store = new FakeStorage();
+    store.setItem(SAVE_KEY, JSON.stringify({ version: 2, unlocked: [], levels: {}, wallet: -40 }));
+    const s = loadSave(store, IDS);
+    expect(isUnlocked(s, "w1-1")).toBe(true);
+    expect(s.wallet).toBe(0);
+  });
+
+  it("writes only the v2 key, leaving an old v1 save untouched", () => {
+    const store = new FakeStorage();
+    const v1 = JSON.stringify({ version: 1, unlocked: 2, best: {} });
+    store.setItem(V1_SAVE_KEY, v1);
+    storeSave(store, emptySave("w1-1"));
+    expect(store.getItem(V1_SAVE_KEY)).toBe(v1);
+    expect(store.getItem(SAVE_KEY)).not.toBeNull();
   });
 
   it("survives storage that throws (e.g. private browsing)", () => {
@@ -75,7 +129,67 @@ describe("save data", () => {
         throw new Error("denied");
       },
     };
-    expect(loadSave(broken)).toEqual(emptySave());
-    expect(() => storeSave(broken, emptySave())).not.toThrow();
+    expect(loadSave(broken, IDS)).toEqual(emptySave("w1-1"));
+    expect(() => storeSave(broken, emptySave("w1-1"))).not.toThrow();
+  });
+});
+
+describe("v1 → v2 migration", () => {
+  const v1 = {
+    version: 1,
+    unlocked: 3,
+    best: {
+      0: { eggs: 3, coins: 45, trophies: { rex: true, eggs: true, coins: true } },
+      1: { eggs: 1, coins: 12, trophies: { rex: true, eggs: false, coins: false } },
+    },
+  };
+
+  it("maps level indexes to ids and keeps unlocks", () => {
+    const s = migrateV1(v1, IDS);
+    expect(s.unlocked).toEqual(["w1-1", "w1-2", "w1-3"]);
+    expect(Object.keys(s.levels).sort()).toEqual(["w1-1", "w1-2"]);
+  });
+
+  it("turns egg counts into rescued eggs (the first N)", () => {
+    const s = migrateV1(v1, IDS);
+    expect(s.levels["w1-1"].eggs).toEqual([true, true, true]);
+    expect(s.levels["w1-2"].eggs).toEqual([true, false, false]);
+  });
+
+  it("starts the wallet with every best coin score so far", () => {
+    expect(migrateV1(v1, IDS).wallet).toBe(57);
+  });
+
+  it("keeps trophies and best coins", () => {
+    const s = migrateV1(v1, IDS);
+    expect(s.levels["w1-1"].coins).toBe(45);
+    expect(s.levels["w1-2"].trophies).toEqual({ rex: true, eggs: false, coins: false });
+  });
+
+  it("is used automatically when there's no v2 save yet", () => {
+    const store = new FakeStorage();
+    store.setItem(V1_SAVE_KEY, JSON.stringify(v1));
+    expect(loadSave(store, IDS)).toEqual(migrateV1(v1, IDS));
+  });
+
+  it("prefers the v2 save once one exists", () => {
+    const store = new FakeStorage();
+    store.setItem(V1_SAVE_KEY, JSON.stringify(v1));
+    const s2: SaveData = { ...emptySave("w1-1"), wallet: 3 };
+    storeSave(store, s2);
+    expect(loadSave(store, IDS).wallet).toBe(3);
+  });
+
+  it("clamps a tampered unlock count and ignores unknown levels", () => {
+    const s = migrateV1({ version: 1, unlocked: 99, best: { 7: { eggs: 2, coins: 5, trophies: { rex: true, eggs: false, coins: false } } } }, IDS);
+    expect(s.unlocked).toEqual(["w1-1", "w1-2", "w1-3"]);
+    expect(s.levels).toEqual({});
+    expect(s.wallet).toBe(0);
+  });
+
+  it("treats a corrupt v1 save as a fresh start", () => {
+    const store = new FakeStorage();
+    store.setItem(V1_SAVE_KEY, "garbage");
+    expect(loadSave(store, IDS)).toEqual(emptySave("w1-1"));
   });
 });

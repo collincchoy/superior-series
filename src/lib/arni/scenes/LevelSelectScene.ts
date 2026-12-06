@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS } from "../level/levels/index.js";
+import { LEVEL_IDS, LEVELS } from "../level/levels/index.js";
 import { isUnlocked, loadSave, type SaveData } from "../save.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
@@ -29,10 +29,13 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.save = loadSave(localStorage, LEVELS.length);
+    this.save = loadSave(localStorage, LEVEL_IDS);
     this.nodes = [];
     // Start on the furthest unlocked level.
-    this.selected = Math.min(this.save.unlocked, LEVELS.length) - 1;
+    this.selected = 0;
+    LEVELS.forEach((l, i) => {
+      if (isUnlocked(this.save, l.id)) this.selected = i;
+    });
 
     this.add.image(0, 0, "bg-sky").setOrigin(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
     this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
@@ -61,7 +64,7 @@ export class LevelSelectScene extends Phaser.Scene {
       const steps = 8;
       for (let s = 1; s < steps; s++) {
         const t = s / steps;
-        g.fillStyle(0xffffff, isUnlocked(this.save, i + 1) ? 0.9 : 0.35);
+        g.fillStyle(0xffffff, this.open(i + 1) ? 0.9 : 0.35);
         g.fillCircle(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 4);
       }
     });
@@ -101,7 +104,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private makeNode(i: number, name: string): void {
     const { x, y } = this.pos(i);
-    const open = isUnlocked(this.save, i);
+    const open = this.open(i);
     const factory = i >= 5;
     const circle = this.add
       .circle(x, y, NODE_R, open ? (factory ? 0x3f7fa6 : 0xd06a3c) : 0x3a2f66)
@@ -122,7 +125,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Trophies earned: Rex, eggs, coins
-    const best = this.save.best[i];
+    const best = this.save.levels[LEVELS[i].id];
     if (best) {
       const marks: [boolean, string][] = [
         [best.trophies.rex, "#ffd36a"],
@@ -157,7 +160,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private step(delta: number): void {
     const target = Phaser.Math.Clamp(this.selected + delta, 0, LEVELS.length - 1);
-    if (isUnlocked(this.save, target)) this.select(target);
+    if (this.open(target)) this.select(target);
   }
 
   private select(i: number, animate = true): void {
@@ -174,8 +177,14 @@ export class LevelSelectScene extends Phaser.Scene {
     }
   }
 
+  /** Level at this index exists and is unlocked. */
+  private open(i: number): boolean {
+    const l = LEVELS[i];
+    return !!l && isUnlocked(this.save, l.id);
+  }
+
   private play(i: number): void {
-    if (!isUnlocked(this.save, i)) return;
+    if (!this.open(i)) return;
     sound(this).play("menuSelect");
     this.scene.start("level", { levelIndex: i } satisfies LevelStartData);
   }

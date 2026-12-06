@@ -1,6 +1,8 @@
 /**
- * The 10 levels, in order. Difficulty also sets how tough Rex is (bossConfig).
- * Levels 1–5: the volcanic jungle. Levels 6–10: Rex's Banana Factory.
+ * Worlds and levels, in play order. Difficulty also sets how tough Rex is
+ * (bossConfig). World 1 (levels 1–5): the volcanic jungle. World 2 (6–10):
+ * Rex's Banana Factory. A level's id ("w2-3") is what saves are keyed by, so
+ * it must never change once shipped.
  */
 import { LEVEL_01 } from "./level01.js";
 import { LEVEL_02 } from "./level02.js";
@@ -16,7 +18,22 @@ import { LEVEL_10 } from "./level10.js";
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
 
+export interface WorldDef {
+  id: number;
+  name: string;
+  theme: Theme;
+}
+
+export const WORLDS: readonly WorldDef[] = [
+  { id: 1, name: "Volcanic Jungle", theme: "volcano" },
+  { id: 2, name: "Banana Factory", theme: "factory" },
+];
+
 export interface LevelDef {
+  /** Stable save key: "w<world>-<place in world>". */
+  id: string;
+  world: number;
+  /** Play order across the whole game, 1-based (shown on the level map). */
   number: number;
   name: string;
   theme: Theme;
@@ -28,6 +45,8 @@ export interface LevelDef {
 }
 
 const def = (number: number, name: string, theme: Theme, rows: readonly string[]): LevelDef => ({
+  id: `w${Math.ceil(number / 5)}-${((number - 1) % 5) + 1}`,
+  world: Math.ceil(number / 5),
   number,
   name,
   theme,
@@ -48,3 +67,16 @@ export const LEVELS: readonly LevelDef[] = [
   def(9, "Rotten Row", "factory", LEVEL_09),
   def(10, "Rex's Throne", "factory", LEVEL_10),
 ];
+
+export const LEVEL_IDS: readonly string[] = LEVELS.map((l) => l.id);
+
+export function levelById(id: string): LevelDef | undefined {
+  for (const l of LEVELS) if (l.id === id) return l;
+  return undefined;
+}
+
+/** The level after this one in play order, or null after the last. */
+export function nextLevelId(id: string): string | null {
+  const i = LEVEL_IDS.indexOf(id);
+  return i >= 0 && i < LEVEL_IDS.length - 1 ? LEVEL_IDS[i + 1] : null;
+}

@@ -11,6 +11,8 @@ interface Pickup {
   img: Phaser.GameObjects.Image;
   rect: Rect;
   taken: boolean;
+  /** Eggs only: the egg's index in spawn order. */
+  eggIndex: number;
 }
 
 interface PowerPickup {
@@ -31,6 +33,7 @@ export class Pickups {
 
   constructor(private ctx: LevelContext) {
     const { host: scene } = ctx;
+    let eggIndex = 0;
     for (const s of ctx.level.spawns) {
       if (s.kind !== "coin" && s.kind !== "egg") continue;
       const { x, y } = spawnPoint(s.tx, s.ty);
@@ -40,11 +43,11 @@ export class Pickups {
         const img = scene.add.image(x, cy, "coin").setOrigin(a.originX, a.originY);
         scene.tweens.add({ targets: img, y: cy - 6, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
         // Generous pickup box: a coin one row above the floor is grabbed just by walking past.
-        this.items.push({ kind: "coin", img, taken: false, rect: { left: x - 24, right: x + 24, top: cy - 26, bottom: cy + 28 } });
+        this.items.push({ kind: "coin", img, taken: false, eggIndex: -1, rect: { left: x - 24, right: x + 24, top: cy - 26, bottom: cy + 28 } });
       } else {
         const img = scene.add.image(x, y, "egg").setOrigin(a.originX, a.originY);
         scene.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-        this.items.push({ kind: "egg", img, taken: false, rect: { left: x - 22, right: x + 22, top: y - 52, bottom: y } });
+        this.items.push({ kind: "egg", img, taken: false, eggIndex: eggIndex++, rect: { left: x - 22, right: x + 22, top: y - 52, bottom: y } });
       }
     }
   }
@@ -67,7 +70,7 @@ export class Pickups {
       const at = { x: p.img.x, y: p.img.y };
       this.ctx.host.tweens.killTweensOf(p.img);
       if (p.kind === "coin") this.ctx.addCoins(1, at);
-      else this.ctx.collectEgg(at);
+      else this.ctx.collectEgg(at, p.eggIndex);
       this.vanish(p.img, p.kind === "egg" ? 1.8 : 1.3, p.kind === "egg" ? 700 : 300);
     }
 

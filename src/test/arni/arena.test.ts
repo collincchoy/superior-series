@@ -65,7 +65,7 @@ describe("arenaGuards", () => {
 
 describe("trophies", () => {
   it("awards Beat Rex always, plus All Eggs and Coin Collector when earned", () => {
-    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3 }, 40)).toEqual({ rex: true, eggs: false, coins: false });
-    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3 }, 40)).toEqual({ rex: true, eggs: true, coins: true });
+    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3, eggsFound: [true, false, false] }, 40)).toEqual({ rex: true, eggs: false, coins: false });
+    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3, eggsFound: [true, true, true] }, 40)).toEqual({ rex: true, eggs: true, coins: true });
   });
 });

@@ -1,25 +1,64 @@
 /**
- * Saved progress (in the browser's localStorage): which levels are unlocked
- * and the best result per level. Corrupt, missing or blocked storage always
- * falls back to a fresh save rather than breaking the game.
+ * Saved progress (in the browser's localStorage).
+ *
+ * v2 keys everything by level id ("w1-3"), remembers *which* eggs were rescued
+ * (each one is a baby dino), and keeps a coin wallet. It lives under its own
+ * key: a v1 save is read once and migrated, but never overwritten, so an old
+ * cached copy of the game can't clobber v2 progress.
+ *
+ * Corrupt, missing or blocked storage always falls back to a fresh save rather
+ * than breaking the game.
  */
 import type { Trophies } from "./victory.js";
 
-const KEY = "arni-save";
-const VERSION = 1;
+export const SAVE_KEY = "arni-save-v2";
+export const V1_SAVE_KEY = "arni-save";
+const VERSION = 2;
+/** Every v1 level hides exactly 3 eggs (checked by the level tests). */
+const V1_EGGS_PER_LEVEL = 3;
 
-export interface LevelBest {
-  eggs: number;
+/** One finished run of a level. */
+export interface LevelResult {
+  /** Which of the level's eggs were found this run (by egg index). */
+  eggs: boolean[];
   coins: number;
   trophies: Trophies;
 }
 
+/** Best-ever record for a beaten level. */
+export interface LevelRecord {
+  /** Every egg ever rescued here (by egg index). */
+  eggs: boolean[];
+  /** Best coins in a single run. */
+  coins: number;
+  trophies: Trophies;
+}
+
+export interface Equipped {
+  hat: string | null;
+  color: string | null;
+  trail: string | null;
+}
+
 export interface SaveData {
   version: number;
-  /** How many levels are playable (level indexes 0..unlocked-1). */
-  unlocked: number;
-  /** Best result per level index. */
-  best: Record<number, LevelBest>;
+  /** Level ids that can be played. */
+  unlocked: string[];
+  /** Beaten levels' best results. */
+  levels: Record<string, LevelRecord>;
+  /** Coins banked from every win, to spend in the shop. */
+  wallet: number;
+  /** Shop item ids bought. */
+  purchases: string[];
+  equipped: Equipped;
+  /** Buddy species following Arni, if any. */
+  buddy: string | null;
+  goatKeepFound: boolean;
+  goatModeUnlocked: boolean;
+  goatModeOn: boolean;
+  /** Hard mode's best results, kept apart from the normal run. */
+  hard: Record<string, LevelRecord>;
+  introSeen: boolean;
 }
 
 export interface StorageLike {
@@ -27,19 +66,49 @@ export interface StorageLike {
   setItem(key: string, value: string): void;
 }
 
-export function emptySave(): SaveData {
-  return { version: VERSION, unlocked: 1, best: {} };
+export function emptySave(firstLevelId: string): SaveData {
+  return {
+    version: VERSION,
+    unlocked: [firstLevelId],
+    levels: {},
+    wallet: 0,
+    purchases: [],
+    equipped: { hat: null, color: null, trail: null },
+    buddy: null,
+    goatKeepFound: false,
+    goatModeUnlocked: false,
+    goatModeOn: false,
+    hard: {},
+    introSeen: false,
+  };
 }
 
-export function isUnlocked(s: SaveData, levelIndex: number): boolean {
-  return levelIndex < s.unlocked;
+export function isUnlocked(s: SaveData, levelId: string): boolean {
+  return s.unlocked.indexOf(levelId) >= 0;
 }
 
-export function recordWin(s: SaveData, levelIndex: number, result: LevelBest): SaveData {
-  const prev = s.best[levelIndex];
-  const best: LevelBest = prev
+/** Babies rescued so far: every egg ever found, in every level. */
+export function eggsRescued(s: SaveData): number {
+  let n = 0;
+  for (const id of Object.keys(s.levels)) n += s.levels[id].eggs.filter(Boolean).length;
+  return n;
+}
+
+function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
+  const out: boolean[] = [];
+  for (let i = 0; i < Math.max(a.length, b.length); i++) out.push(!!a[i] || !!b[i]);
+  return out;
+}
+
+/**
+ * A level was won: keep the best record, bank the coins, and unlock the
+ * next level (null when there isn't one).
+ */
+export function recordWin(s: SaveData, levelId: string, result: LevelResult, nextLevelId: string | null): SaveData {
+  const prev = s.levels[levelId];
+  const record: LevelRecord = prev
     ? {
-        eggs: Math.max(prev.eggs, result.eggs),
+        eggs: mergeEggs(prev.eggs, result.eggs),
         coins: Math.max(prev.coins, result.coins),
         trophies: {
           rex: prev.trophies.rex || result.trophies.rex,
@@ -47,31 +116,107 @@ export function recordWin(s: SaveData, levelIndex: number, result: LevelBest): S
           coins: prev.trophies.coins || result.trophies.coins,
         },
       }
-    : result;
+    : { eggs: result.eggs.slice(), coins: result.coins, trophies: { ...result.trophies } };
+  const unlocked = nextLevelId && !isUnlocked(s, nextLevelId) ? s.unlocked.concat([nextLevelId]) : s.unlocked;
   return {
     ...s,
-    unlocked: Math.max(s.unlocked, levelIndex + 2),
-    best: { ...s.best, [levelIndex]: best },
+    unlocked,
+    wallet: s.wallet + Math.max(0, result.coins),
+    levels: { ...s.levels, [levelId]: record },
   };
 }
 
-export function loadSave(storage: StorageLike, levelCount = Infinity): SaveData {
-  try {
-    const raw = storage.getItem(KEY);
-    if (!raw) return emptySave();
-    const data = JSON.parse(raw) as Partial<SaveData>;
-    if (data.version !== VERSION || typeof data.unlocked !== "number" || typeof data.best !== "object" || !data.best) {
-      return emptySave();
-    }
-    return { version: VERSION, unlocked: Math.max(1, Math.min(levelCount, Math.floor(data.unlocked))), best: data.best };
-  } catch {
-    return emptySave();
+// ── Loading ─────────────────────────────────────────────────────────
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const num = (v: unknown): number => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const bool = (v: unknown): boolean => v === true;
+
+function cleanTrophies(v: unknown): Trophies {
+  const t = isObj(v) ? v : {};
+  return { rex: bool(t.rex), eggs: bool(t.eggs), coins: bool(t.coins) };
+}
+
+function cleanRecords(v: unknown, known: readonly string[]): Record<string, LevelRecord> {
+  const out: Record<string, LevelRecord> = {};
+  if (!isObj(v)) return out;
+  for (const id of known) {
+    const r = v[id];
+    if (!isObj(r)) continue;
+    out[id] = {
+      eggs: Array.isArray(r.eggs) ? r.eggs.map(bool) : [],
+      coins: num(r.coins),
+      trophies: cleanTrophies(r.trophies),
+    };
   }
+  return out;
+}
+
+/** Fill in missing fields and drop anything that doesn't fit the current game. */
+function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): SaveData {
+  const base = emptySave(levelIds[0]);
+  const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
+  if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
+  const eq = isObj(raw.equipped) ? raw.equipped : {};
+  return {
+    ...base,
+    unlocked,
+    levels: cleanRecords(raw.levels, levelIds),
+    wallet: num(raw.wallet),
+    purchases: Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
+    equipped: { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail) },
+    buddy: str(raw.buddy),
+    goatKeepFound: bool(raw.goatKeepFound),
+    goatModeUnlocked: bool(raw.goatModeUnlocked),
+    goatModeOn: bool(raw.goatModeOn),
+    hard: cleanRecords(raw.hard, levelIds),
+    introSeen: bool(raw.introSeen),
+  };
+}
+
+/**
+ * Convert a v1 save (levels by index, egg *counts*) to v2. Egg counts become
+ * the first N eggs rescued, and the wallet starts with every best coin score.
+ */
+export function migrateV1(raw: unknown, levelIds: readonly string[]): SaveData {
+  const s = emptySave(levelIds[0]);
+  if (!isObj(raw) || raw.version !== 1 || typeof raw.unlocked !== "number" || !isObj(raw.best)) return s;
+  const unlockedCount = Math.max(1, Math.min(levelIds.length, Math.floor(raw.unlocked)));
+  s.unlocked = levelIds.slice(0, unlockedCount);
+  for (let i = 0; i < levelIds.length; i++) {
+    const b = raw.best[i];
+    if (!isObj(b)) continue;
+    const found = Math.min(V1_EGGS_PER_LEVEL, num(b.eggs));
+    const eggs: boolean[] = [];
+    for (let e = 0; e < V1_EGGS_PER_LEVEL; e++) eggs.push(e < found);
+    const coins = num(b.coins);
+    s.levels[levelIds[i]] = { eggs, coins, trophies: cleanTrophies(b.trophies) };
+    s.wallet += coins;
+  }
+  return s;
+}
+
+/** Load the save for a game whose levels are `levelIds`, in play order. */
+export function loadSave(storage: StorageLike, levelIds: readonly string[]): SaveData {
+  try {
+    const raw = storage.getItem(SAVE_KEY);
+    if (raw) {
+      const data: unknown = JSON.parse(raw);
+      if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
+      return normalize(data, levelIds);
+    }
+    const old = storage.getItem(V1_SAVE_KEY);
+    if (old) return migrateV1(JSON.parse(old), levelIds);
+  } catch {
+    // Corrupt JSON or blocked storage: fall through to a fresh save.
+  }
+  return emptySave(levelIds[0]);
 }
 
 export function storeSave(storage: StorageLike, s: SaveData): void {
   try {
-    storage.setItem(KEY, JSON.stringify(s));
+    storage.setItem(SAVE_KEY, JSON.stringify(s));
   } catch {
     // Storage full or blocked (e.g. private browsing): progress just won't persist.
   }

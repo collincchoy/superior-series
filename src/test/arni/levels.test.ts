@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, LEVEL_IDS, WORLDS, levelById, nextLevelId } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -12,6 +12,29 @@ describe("the 10 levels", () => {
       expect(l.number).toBe(i + 1);
       expect(l.difficulty).toBe(i + 1);
     });
+  });
+
+  it("every level has a unique id like w1-3, matching its world and place", () => {
+    expect(new Set(LEVEL_IDS).size).toBe(LEVELS.length);
+    for (const l of LEVELS) {
+      const inWorld = LEVELS.filter((o) => o.world === l.world);
+      expect(l.id).toBe(`w${l.world}-${inWorld.indexOf(l) + 1}`);
+    }
+    expect(LEVEL_IDS.slice(0, 2)).toEqual(["w1-1", "w1-2"]);
+  });
+
+  it("levels 1–5 are World 1 (Volcanic Jungle), 6–10 World 2 (Banana Factory)", () => {
+    expect(WORLDS.map((w) => w.id)).toEqual([1, 2]);
+    expect(LEVELS.slice(0, 5).every((l) => l.world === 1)).toBe(true);
+    expect(LEVELS.slice(5).every((l) => l.world === 2)).toBe(true);
+    for (const l of LEVELS) expect(WORLDS.find((w) => w.id === l.world)!.theme).toBe(l.theme);
+  });
+
+  it("finds levels by id and knows what comes next", () => {
+    expect(levelById("w1-3")?.name).toBe("Thorny Trail");
+    expect(levelById("nope")).toBeUndefined();
+    expect(nextLevelId("w1-5")).toBe("w2-1");
+    expect(nextLevelId("w2-5")).toBeNull();
   });
 
   it("levels 1–5 are in the volcano, 6–10 in Rex's banana factory", () => {
