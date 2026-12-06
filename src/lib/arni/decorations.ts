@@ -1,0 +1,99 @@
+/**
+ * Nest Valley's decorations (Arni 2, preview only). They unlock by
+ * themselves: `hubDecorations` works them out from the save, so nothing
+ * extra is stored. Where each one stands is fixed here; the hub scene just
+ * draws the unlocked ones (and plays the jukebox).
+ * Design: docs/arni-2-plan.md, "Hub decorations", and docs/arni-babies.md,
+ * "Set complete". Not built yet, because their worlds aren't: the other
+ * bosses' statues, the goat statues, the woolly/plesiosaur/pterodactyl/goat
+ * set rewards, and the night sky after hard mode.
+ */
+import { BABIES, type BabyArea } from "./babies.js";
+import { type SongId } from "./audio/music.js";
+import { LEVELS } from "./level/levels/index.js";
+import { areaProgress, hatchedBabies } from "./nest.js";
+import type { SaveData } from "./save.js";
+
+export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "raptorSwing" | "boltConveyor";
+
+export interface Decoration {
+  id: DecorId;
+  /** Texture key (preview-only art under assets/decor/). */
+  asset: string;
+  /** Centre x (px) in the hub, and the art's size. */
+  x: number;
+  width: number;
+  height: number;
+  /** The row Arni stands on there (its feet sit on top of row groundTy + 1). */
+  groundTy: number;
+  /** Hangs from the branch above (the swing): not standing on the ground. */
+  hang?: boolean;
+  /** Lies flat on the ground and can be walked over (the conveyor). */
+  floor?: boolean;
+  /** What unlocks it, for the docs and a future "what's next" sign. */
+  hint: string;
+  unlocked(s: SaveData): boolean;
+}
+
+const T = 64;
+const GROUND = 11;
+const beat = (s: SaveData, levelId: string) => !!s.levels[levelId];
+const babies = (s: SaveData) => hatchedBabies(s).length;
+const setDone = (s: SaveData, area: BabyArea) => {
+  const p = areaProgress(s, area);
+  return p.hatched >= p.total;
+};
+
+export const DECORATIONS: readonly Decoration[] = [
+  { id: "raptorSwing", asset: "decor-raptor-swing", x: 5.5 * T, width: 96, height: 232, groundTy: GROUND, hang: true, hint: "Hatch every raptor", unlocked: (s) => setDone(s, "jungle") },
+  { id: "boltConveyor", asset: "decor-bolt-conveyor", x: 10.5 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
+  { id: "rexStatue", asset: "decor-rex-statue", x: 16.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
+  { id: "rexThrone", asset: "decor-rex-throne", x: 33 * T, width: 128, height: 168, groundTy: GROUND, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
+  { id: "fountain", asset: "decor-fountain", x: 50.5 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
+  { id: "jukebox", asset: "decor-jukebox", x: 59.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
+  { id: "treehouse", asset: "decor-treehouse", x: 69 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
+  { id: "goldenArni", asset: "decor-golden-arni", x: 73.5 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
+];
+
+/** The decorations this save has unlocked. */
+export function hubDecorations(s: SaveData): DecorId[] {
+  return DECORATIONS.filter((d) => d.unlocked(s)).map((d) => d.id);
+}
+
+export interface DecorAsset {
+  key: string;
+  file: string;
+  width: number;
+  height: number;
+}
+
+/** The decorations' art (preview only). */
+export function decorAssetList(): DecorAsset[] {
+  return DECORATIONS.map((d) => ({ key: d.asset, file: `decor/${d.asset.slice("decor-".length)}.svg`, width: d.width, height: d.height }));
+}
+
+// ── The jukebox ─────────────────────────────────────────────────────
+
+/** Songs you've heard: a world's tune once you've beaten one of its levels, and the boss tune (every level ends with Rex). */
+export function heardSongs(s: SaveData): SongId[] {
+  const out: SongId[] = [];
+  for (const def of LEVELS) {
+    if (!beat(s, def.id)) continue;
+    const song: SongId = def.theme === "factory" ? "factory" : "volcano";
+    if (out.indexOf(song) < 0) out.push(song);
+  }
+  if (out.length) out.push("boss");
+  return out;
+}
+
+/** The song after `current` (the first after none), round and round. */
+export function nextSong(songs: readonly SongId[], current: SongId | null): SongId | null {
+  if (!songs.length) return null;
+  const i = current ? songs.indexOf(current) : -1;
+  return songs[(i + 1) % songs.length];
+}
+
+/** `?dev=decor` (preview only): the hub shows every decoration and the jukebox every song, to look at them. The save isn't touched. */
+export function showsAllDecor(search: string): boolean {
+  return /[?&]dev=decor(?:&|$)/.test(search);
+}

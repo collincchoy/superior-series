@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="160" viewBox="0 0 192 160">
+  <!-- The fountain (25 babies rescued). Bottom edge on the ground. -->
+  <g stroke="#4a4e5a" stroke-width="3" stroke-linejoin="round">
+    <path d="M8 120 Q8 160 96 160 Q184 160 184 120 Z" fill="#b8c2cc"/>
+    <ellipse cx="96" cy="120" rx="88" ry="16" fill="#6fd0ff"/>
+    <rect x="86" y="58" width="20" height="62" fill="#b8c2cc"/>
+    <path d="M50 64 Q50 80 96 80 Q142 80 142 64 Z" fill="#b8c2cc"/>
+    <ellipse cx="96" cy="64" rx="46" ry="9" fill="#6fd0ff"/>
+    <circle cx="96" cy="44" r="10" fill="#b8c2cc"/>
+  </g>
+  <g fill="none" stroke="#bfefff" stroke-width="4" stroke-linecap="round">
+    <path d="M96 34 Q80 4 58 56"/>
+    <path d="M96 34 Q112 4 134 56"/>
+    <path d="M52 70 Q30 80 26 112"/>
+    <path d="M140 70 Q162 80 166 112"/>
+  </g>
+  <g fill="#ffffff"><circle cx="40" cy="118" r="3"/><circle cx="150" cy="122" r="2.5"/><circle cx="100" cy="126" r="3"/></g>
+</svg>

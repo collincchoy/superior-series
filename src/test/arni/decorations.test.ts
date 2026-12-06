@@ -1,0 +1,150 @@
+import { describe, it, expect } from "vitest";
+import { DECORATIONS, decorAssetList, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
+import { GOLD, STONE, goldenArniSvg, mapColors, rexStatueSvg } from "../../lib/arni/statues.js";
+import { BABIES, babiesIn } from "../../lib/arni/babies.js";
+import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
+import { eggKey } from "../../lib/arni/nest.js";
+import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { hubDoors } from "../../lib/arni/hub.js";
+import { TILE_PROPS } from "../../lib/arni/level/legend.js";
+import { ASSETS } from "../../lib/arni/assets.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
+const win = (s: SaveData, id: string): SaveData => recordWin(s, id, { coins: 0, eggs: [false, false, false], trophies: { goal: true, eggs: false, coins: false } }, null);
+
+/** A save where these babies have hatched (eggs faked into level records, any key works for counting). */
+function withHatched(s: SaveData, ids: readonly string[]): SaveData {
+  const hatched: Record<string, string> = {};
+  ids.forEach((id, i) => (hatched[eggKey("w1-1", i)] = id));
+  return { ...s, hatched };
+}
+
+const has = (s: SaveData, id: DecorId) => hubDecorations(s).indexOf(id) >= 0;
+
+describe("hub decorations, worked out from the save", () => {
+  it("a new save has none", () => {
+    expect(hubDecorations(emptySave("w1-1"))).toEqual([]);
+  });
+
+  it("Rex's statue after World 1's boss, his empty throne after World 2", () => {
+    let s = emptySave("w1-1");
+    s = win(s, "w1-4");
+    expect(has(s, "rexStatue")).toBe(false);
+    s = win(s, "w1-5");
+    expect(has(s, "rexStatue")).toBe(true);
+    expect(has(s, "rexThrone")).toBe(false);
+    s = win(s, "w2-5");
+    expect(has(s, "rexThrone")).toBe(true);
+  });
+
+  it("a fountain at 25 babies, a jukebox at 50, a treehouse at 75, golden Arni at all 84", () => {
+    const s = emptySave("w1-1");
+    const n = (k: number) => withHatched(s, BABIES.slice(0, k).map((b) => b.id));
+    expect(has(n(24), "fountain")).toBe(false);
+    expect(has(n(25), "fountain")).toBe(true);
+    expect(has(n(49), "jukebox")).toBe(false);
+    expect(has(n(50), "jukebox")).toBe(true);
+    expect(has(n(75), "treehouse")).toBe(true);
+    expect(has(n(83), "goldenArni")).toBe(false);
+    expect(has(n(BABIES.length), "goldenArni")).toBe(true);
+  });
+
+  it("a set's reward once every baby of that area has hatched", () => {
+    const s = emptySave("w1-1");
+    const jungle = babiesIn("jungle").map((b) => b.id);
+    expect(has(withHatched(s, jungle.slice(1)), "raptorSwing")).toBe(false);
+    expect(has(withHatched(s, jungle), "raptorSwing")).toBe(true);
+    expect(has(withHatched(s, jungle), "boltConveyor")).toBe(false);
+    expect(has(withHatched(s, babiesIn("factory").map((b) => b.id)), "boltConveyor")).toBe(true);
+  });
+
+  it("every decoration has a unique id, art, and a hint for what unlocks it", () => {
+    const ids = DECORATIONS.map((d) => d.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const d of DECORATIONS) expect(d.hint.length, d.id).toBeGreaterThan(0);
+    for (const a of decorAssetList()) {
+      expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);
+      expect(ASSETS[a.key as keyof typeof ASSETS], `${a.key} stays out of the live manifest`).toBeUndefined();
+    }
+    expect(decorAssetList().map((a) => a.key).sort()).toEqual(DECORATIONS.map((d) => d.asset).sort());
+  });
+});
+
+describe("statues made from sprites", () => {
+  const read = (f: string) => readFileSync(join(__dirname, "../../../public/arni/assets", f), "utf8");
+  it("are up to date (run: node scripts/arni/build-arni-colors.ts)", () => {
+    expect(read("decor/rex-statue.svg")).toBe(rexStatueSvg(read("rex.svg")));
+    expect(read("decor/golden-arni.svg")).toBe(goldenArniSvg(read("arni-idle.svg")));
+  });
+
+  it("stone has no colour left in it, gold is gold", () => {
+    const stone = mapColors("#ff0000 #00ff00 #fff", STONE).split(" ");
+    for (const c of stone) {
+      const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+      expect(Math.max(r, g, b) - Math.min(r, g, b), c).toBeLessThan(20);
+    }
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(GOLD(255, 255, 255).slice(i, i + 2), 16));
+    expect(r).toBeGreaterThan(b);
+  });
+});
+
+describe("where decorations stand in Nest Valley", () => {
+  const level = parseLevel(HUB_LEVEL);
+  const span = (x: number, w: number) => ({ left: x - w / 2, right: x + w / 2 });
+  const TILE = 64;
+
+  it("inside the valley, on solid ground", () => {
+    for (const d of DECORATIONS) {
+      const tx = Math.floor(d.x / TILE);
+      expect(tx, d.id).toBeGreaterThan(1);
+      expect(tx, d.id).toBeLessThan(level.width - 2);
+      if (d.hang) continue; // the swing hangs from a branch
+      const ty = d.groundTy;
+      expect(level.tiles[ty][tx], `${d.id} stands in open air`).toBeNull();
+      expect(TILE_PROPS[level.tiles[ty + 1][tx] ?? "ground"].standable, `${d.id} needs ground under it`).toBe(true);
+    }
+  });
+
+  it("never in front of a door, the nest or the shop, nor on top of each other", () => {
+    const fixed = [
+      ...hubDoors(level).map((d) => span((d.tx + 0.5) * TILE, 112)),
+      ...level.spawns.filter((s) => s.kind === "babyNest").map((s) => span((s.tx + 0.5) * TILE, 256)),
+      ...level.spawns.filter((s) => s.kind === "shop").map((s) => span((s.tx + 0.5) * TILE, 224)),
+    ];
+    const boxes = DECORATIONS.filter((d) => !d.hang && !d.floor).map((d) => ({ id: d.id, ...span(d.x, d.width) }));
+    for (const b of boxes) {
+      for (const f of fixed) expect(b.right <= f.left || b.left >= f.right, `${b.id} overlaps a door, the nest or the shop`).toBe(true);
+      for (const o of boxes) if (o !== b) expect(b.right <= o.left || b.left >= o.right, `${b.id} overlaps ${o.id}`).toBe(true);
+    }
+  });
+});
+
+describe("the jukebox", () => {
+  it("plays the songs you've heard: a world's tune once you've beaten one of its levels, the boss tune with them", () => {
+    let s = emptySave("w1-1");
+    expect(heardSongs(s)).toEqual([]);
+    s = win(s, "w1-1");
+    expect(heardSongs(s)).toEqual(["volcano", "boss"]);
+    s = win(s, "w2-1");
+    expect(heardSongs(s)).toEqual(["volcano", "factory", "boss"]);
+  });
+
+  it("each press plays the next one, round and round", () => {
+    const songs = ["volcano", "factory", "boss"] as const;
+    expect(nextSong(songs, null)).toBe("volcano");
+    expect(nextSong(songs, "volcano")).toBe("factory");
+    expect(nextSong(songs, "boss")).toBe("volcano");
+    expect(nextSong([], null)).toBeNull();
+  });
+});
+
+describe("dev preview ?dev=decor", () => {
+  it("shows every decoration (and every song in the jukebox) without touching the save", () => {
+    expect(showsAllDecor("?preview=on&dev=decor")).toBe(true);
+    expect(showsAllDecor("?dev=decor&preview=on")).toBe(true);
+    expect(showsAllDecor("?preview=on")).toBe(false);
+    expect(showsAllDecor("?dev=decorations")).toBe(false);
+  });
+});

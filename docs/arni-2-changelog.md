@@ -19,7 +19,8 @@ Status: `planned` → `building` → `done`
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
 - `done` Hatched babies wander and hop around the nest.
 - `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
-- `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.
+- `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
+- `planned` More decorations as the new worlds arrive: statues of the other bosses, the goat statues, the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
 - `planned` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.

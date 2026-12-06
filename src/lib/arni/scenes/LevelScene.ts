@@ -56,6 +56,8 @@ import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
+import { Decorations, hubSong } from "./systems/Decorations.js";
+import { showsAllDecor } from "../decorations.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
@@ -119,6 +121,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private doors: Doors | null = null;
   private babyNest: BabyNest | null = null;
   private shopStall: ShopStall | null = null;
+  private decorations: Decorations | null = null;
   /** Arni 2 preview: what Arni wears and the shop upgrades he owns. */
   private outfit: Outfit | null = null;
   private upgrades: Upgrades = NO_UPGRADES;
@@ -358,6 +361,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.doors = null;
     this.babyNest = null;
     this.shopStall = null;
+    this.decorations = null;
     this.outfit = preview ? new Outfit(this, lookOf(preview)) : null;
     if (this.hub) {
       const save = loadPreviewSave(gameStorage());
@@ -366,6 +370,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest = new BabyNest(this, save);
       this.babyNest.onHatch = () => this.openOverlay("hatch");
       this.babyNest.onBook = () => this.openOverlay("book");
+      this.decorations = new Decorations(this, save, showsAllDecor(location.search));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
@@ -412,7 +417,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop) this.levelBanner("Nest Valley", "Welcome home");
-    sound(this).playMusic(songForLevel(this.theme));
+    sound(this).playMusic(this.hub ? hubSong(songForLevel(this.theme)) : songForLevel(this.theme));
     sound(this).duck(false);
 
     this.registry.set(HUD_KEYS.maxHearts, this.health.maxHearts);
@@ -456,6 +461,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
     if (!this.dying && this.babyNest) this.babyNest.update(input.jump || input.up);
     if (!this.dying && this.shopStall) this.shopStall.update(input.jump || input.up);
+    if (!this.dying && this.decorations) this.decorations.update(input.jump || input.up);
 
     if (!this.dying) {
       this.tryFireRoar(input);
