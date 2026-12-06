@@ -347,23 +347,43 @@ function goat(feature?: string): Geo {
   };
 }
 
-/** Glimmer, the Golden Egg baby: a little dino of Arni's own kind. */
+/** A shiny, rounded plush spike (Rocco's back plates), pointing up before rotation. */
+function plushSpike(x: number, y: number, rot: number, k: number, c: Colors): string {
+  const hi = c.sil ? "" : `<path d="M-1.2 -3.2 L0 -4.2" fill="none" stroke="${lighten(c.accent, 0.55)}" stroke-width="1.1"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M-3.2 2 L-2.8 -2.8 L0 -5.4 L2.8 -2.8 L3.2 2 Z" fill="${c.accent}" stroke="${c.accentLine}" stroke-width="1.6"/>${hi}</g>`;
+}
+
+/** Rocco, the Golden Egg baby: a chubby plush T. rex with a big round head. */
 function golden(): Geo {
   return {
-    tb: { cx: 33, cy: 47, rx: 15, ry: 12 },
-    eyes: [[44, 24], [52.5, 24]], eyeR: 4.2, mouth: [51, 32], cheek: [39, 30],
-    headTop: [45, 13], headW: 28, headC: [45, 26], headR: 13,
-    neck: [40, 39], chin: [49, 37], hand: [50, 52], above: [45, 3], back: [26, 38], tail: [3, 38],
+    tb: { cx: 31, cy: 47, rx: 14, ry: 12 },
+    eyes: [[44.5, 18.5], [55, 17.5]], eyeR: 2, mouth: [53, 29], cheek: [43, 25],
+    headTop: [44, 6], headW: 30, headC: [44, 21], headR: 16,
+    neck: [40, 37], chin: [52, 35], hand: [53, 40], above: [44, 1], back: [24, 36], tail: [4, 55],
     drawBack: (c) =>
-      `<path d="M21 51 Q4 50 2 38 Q12 46 23 44 Z" fill="${c.body}"/><path d="M19 42 L21 32 L27 38 Z M26 37 L30 27 L35 34 Z" fill="${c.accent}" stroke="${c.accentLine}"/>`,
-    drawLegs: (c) =>
-      `<rect x="23" y="52" width="10" height="12" rx="5" fill="${c.shade}"/><rect x="36" y="52" width="10" height="12" rx="5" fill="${c.body}"/>`,
-    drawBody: (c) => `<ellipse cx="33" cy="47" rx="15" ry="12" fill="${c.body}"/>`,
-    drawBelly: (c) => `<ellipse cx="37" cy="51" rx="8" ry="7" fill="${c.belly}" stroke="none"/>`,
-    drawFront: () => `<path d="M44 46 q6 1 7 6" fill="none"/>`,
-    drawHeadBack: () => "",
+      plushSpike(21, 37, -48, 1, c) + plushSpike(15.5, 42.5, -58, 0.9, c) + plushSpike(10.5, 48, -66, 0.8, c) + plushSpike(6, 52, -72, 0.65, c) +
+      `<path d="M22 43 Q10 45 2 56 Q12 60 23 57 Z" fill="${c.body}"/>`,
+    drawLegs: (c) => `<ellipse cx="23" cy="58" rx="7" ry="5.5" fill="${c.shade}"/>`,
+    drawBody: (c) => `<ellipse cx="31" cy="47" rx="14" ry="12" fill="${c.body}"/>`,
+    drawBelly: (c) => `<ellipse cx="35.5" cy="49" rx="8.5" ry="8" fill="${c.belly}" stroke="none"/>`,
+    drawFront: (c) => {
+      const claw = (x: number, y: number, rot: number) =>
+        c.sil ? "" : `<path d="M${x} ${y - 1.4} L${x + 2.8} ${y} L${x} ${y + 1.4} Z" transform="rotate(${rot} ${x} ${y})" fill="${c.accent}" stroke="${c.accentLine}" stroke-width="1"/>`;
+      return (
+        `<ellipse cx="41" cy="57" rx="8.5" ry="6.5" fill="${c.body}"/>` +
+        `<ellipse cx="45.5" cy="57.5" rx="3" ry="4.4" fill="${c.belly}" stroke="none"/>` +
+        claw(49.2, 54.8, -20) + claw(49.6, 59, 10) +
+        `<ellipse cx="47" cy="41.5" rx="6.2" ry="3.8" transform="rotate(-28 47 41.5)" fill="${c.body}"/>` +
+        claw(52.3, 38.6, -40)
+      );
+    },
+    drawHeadBack: (c) => plushSpike(33, 8.5, -38, 1.1, c) + plushSpike(27.5, 14.5, -62, 1, c) + plushSpike(25.5, 21.5, -84, 0.9, c),
     drawHead: (c) =>
-      `<path d="M30 32 Q29 14 45 13 Q60 13 60 26 Q60 37 47 38 Q36 40 30 32 Z" fill="${c.body}"/><circle cx="58" cy="24" r="1" fill="${c.line}" stroke="none"/>`,
+      `<path d="M27 26 Q25 6 43 5.5 Q61 5.5 62 22 Q62 35 47 36 Q30 37.5 27 26 Z" fill="${c.body}"/>` +
+      (c.sil
+        ? ""
+        : `<ellipse cx="38" cy="13" rx="7" ry="4" fill="${lighten(c.body, 0.35)}" opacity="0.8" stroke="none"/><ellipse cx="54" cy="29" rx="5" ry="3" fill="${lighten(c.body, 0.4)}" opacity="0.8" stroke="none"/><ellipse cx="33" cy="27" rx="4" ry="5" fill="${darken(c.body, 0.1)}" opacity="0.7" stroke="none"/>`) +
+      `<circle cx="60" cy="19.5" r="0.9" fill="${c.line}" stroke="none"/>`,
     drawHeadFront: () => "",
   };
 }
@@ -530,6 +550,8 @@ function eye(kind: Eyes, side: 0 | 1, [x, y]: P, r: number, c: Colors, species: 
       return white(r * 1.1) + star(x + r * 0.1, y + r * 0.1, r * 0.85, "#ffb800", "#7a4a00") + `<circle cx="${n(x + r * 0.5)}" cy="${n(y - r * 0.45)}" r="${n(r * 0.22)}" fill="#ffffff"/>`;
     case "glitch":
       return white(r) + pupil(r) + shine(r);
+    case "bead":
+      return `<ellipse cx="${n(x)}" cy="${n(y)}" rx="${n(r * 0.8)}" ry="${n(r * 1.05)}" fill="#1b1b1b"/><circle cx="${n(x + r * 0.3)}" cy="${n(y - r * 0.4)}" r="${n(r * 0.28)}" fill="#ffffff"/>`;
   }
 }
 
@@ -555,6 +577,7 @@ function screenEye(kind: Eyes, side: 0 | 1, [x, y]: P, g: string): string {
     case "glitch":
       return side === 0 ? `<rect x="${n(x - 2.4)}" y="${n(y - 2.4)}" width="4.8" height="4.8" fill="${g}" stroke="none"/>` : oval(2.3, 3);
     case "round":
+    case "bead":
       return oval(2.3, 3);
   }
 }
@@ -591,6 +614,13 @@ function mouth(kind: Mouth, [x, y]: P, c: Colors, species: BabySpecies): string 
       return `<path d="M${X(-3)} ${Y(0)} L${X(3)} ${Y(0)}" fill="none" ${s}/>`;
     case "bleat":
       return `<ellipse cx="${X(0)}" cy="${Y(0.8)}" rx="3" ry="3.4" fill="${MOUTH_DARK}" stroke="${c.line}" stroke-width="1.6"/><ellipse cx="${X(0)}" cy="${Y(2.4)}" rx="1.8" ry="1.2" fill="#ff7aa8"/>`;
+    case "teeth": {
+      // A long mouth seam with a row of soft felt teeth hanging from it (Rocco).
+      const teeth = [[-6, 1.4], [-2, 1.9], [2, 1.6], [5.6, 0.2]]
+        .map(([dx, dy]) => `<path d="M${X(dx - 1.7)} ${Y(dy - 0.4)} Q${X(dx)} ${Y(dy + 2.6)} ${X(dx + 1.7)} ${Y(dy - 0.4)} Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>`)
+        .join("");
+      return `<path d="M${X(-9)} ${Y(0.5)} Q${X(0)} ${Y(3)} ${X(8)} ${Y(-2)}" fill="none" ${s}/>` + teeth;
+    }
   }
 }
 

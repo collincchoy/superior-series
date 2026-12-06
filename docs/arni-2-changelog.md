@@ -54,7 +54,7 @@ Status: `planned` → `building` → `done`
 - `planned` The Nest Book: a page for every world, with a mystery shadow for each baby still to find.
 - `planned` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
 - `planned` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
-- `planned` Beat Rex at the end to hatch the Golden Egg and meet a legendary baby.
+- `planned` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
 
 ## Goats 🐐
 - `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…

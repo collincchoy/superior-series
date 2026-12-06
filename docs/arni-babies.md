@@ -5,7 +5,7 @@ It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothin
 
 | File | What it is |
 | --- | --- |
-| `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Glimmer), plus the pure `pickHatch()` draw |
+| `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Rocco), plus the pure `pickHatch()` draw |
 | `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe, the hatch draw |
 | `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
 | `scripts/arni/build-babies.ts` | Writes every sprite and egg, and refreshes the roster in this doc and in the Baby Lab |
@@ -46,7 +46,7 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 | Common | 10 (6) | 56 | Bright, funny everyday babies, each with its own hat, prop or face |
 | Rare | 4 (2) | 22 | A bigger idea: glowing patterns, a pet friend, a pirate, a storm cloud |
 | Super-rare | 1 (1) | 6 | Show-stoppers: Prismo, Astro, Lumi, Nessie, Comet, Princess Bleatrice |
-| Legendary | 1 overall | 1 | **Glimmer**, from the Golden Egg at the ending (not one of the 84) |
+| Legendary | 1 overall | 1 | **Rocco**, from the Golden Egg at the ending (not one of the 84) |
 
 ### Egg shells
 
@@ -111,7 +111,7 @@ Hatched babies wander around the nest, hop and play their quirks. For the old iP
 
 ## The roster
 
-84 babies plus Glimmer. The data, and the source for these tables, is `src/lib/arni/babies.ts`. Browse the art and play the hatches in the Baby Lab.
+84 babies plus Rocco. The data, and the source for these tables, is `src/lib/arni/babies.ts`. Browse the art and play the hatches in the Baby Lab.
 
 <!-- ROSTER:BEGIN -->
 <!-- Generated from src/lib/arni/babies.ts by scripts/arni/build-babies.ts. Edit the roster there. -->
@@ -214,7 +214,7 @@ Buddy perk: Catch: once per level, saves you from falling out of the world.
 | 2 | **Breezy** `breezy` | common | Mint green with a round crest and a pink scarf that's always flying. | Light as a breeze and twice as chatty. | Its scarf flutters even when there's no wind. *(sway)* |
 | 3 | **Gusty** `gusty` | common | Silver grey with flying goggles and a determined face. | Wants to be a stunt flyer when it grows up. | Salutes with a wing, then wobbles. *(wave)* |
 | 4 | **Nimbus** `nimbus` | common | Cloud white with a little cloud resting on its head. | Naps on clouds. Sometimes gets mistaken for one. | Dozes off and floats up a little while it sleeps. *(float)* |
-| 5 | **Peep** `peep` | common | Extra small and lemon yellow, with a bright orange beak. | Small, loud and very proud. | Peeps at everything: coins, clouds, its own feet. *(hop)* |
+| 5 | **Bella** `bella` | common | Extra small and lemon yellow, with a bright orange beak. | Small, loud and very proud. | Peeps at everything: coins, clouds, its own feet. *(hop)* |
 | 6 | **Kite** `kite` | common | Kite red with yellow diamonds and a ribbon bow on its tail. | Lives for windy days. | The ribbon on its tail dances in the wind. *(sway)* |
 | 7 | **Doodle** `doodle` | common | Purple with white scribbles all over and a pencil under its wing. | Draws pictures in the sky with its contrail. | Draws a little heart in the air with its wingtip. *(sparkle)* |
 | 8 | **Sunny** `sunny` | common | Sunset orange with a red beak and cool shades. | Always finds the sunny side. | Spreads its wings and sunbathes, even indoors. *(pose)* |
@@ -246,7 +246,7 @@ Buddy perk: Head-start: begin each level with a golden bonus heart.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |
-| 1 | **Glimmer** `glimmer` | legendary | A golden little dino of Arni's own kind, with amber back spikes, star eyes and a soft glow. | The last egg home. Calm, kind, and glad to finally meet everyone. | Hums a lullaby, and every baby in the nest hums along. *(sing)* |
+| 1 | **Rocco** `rocco` | legendary | A soft, tie-dye blue plush T. rex with a big round head, felt teeth, shiny teal spikes and a few gold stars. | The egg Rex guarded most closely. Squishy, brave, and glad to finally meet everyone. | Hums a lullaby, and every baby in the nest hums along. *(sing)* |
 
 <!-- ROSTER:END -->
 
@@ -256,14 +256,14 @@ Hand-drawing 85 sprites one by one would take ages and they'd drift apart in sty
 
 | Layer | Options |
 | --- | --- |
-| **Species base** | raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid (+ Glimmer, a little dino of Arni's kind) |
+| **Species base** | raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid (+ Rocco, a chubby plush T. rex with a big round head, felt teeth and shiny spikes) |
 | **Palette** | body, belly (the face/legs for woollies, the muzzle for goats), accent (crest, beak, horns, antenna), glow (bolt-baby screen eyes). Outlines are computed as a dark shade of the body colour, like the existing sprites. |
 | **Species feature** | raptor crest (spiky, feather, mohawk, rainbow) · bolt antenna (ball, bolt, spring, propeller, gear, dish) · woolly horns, tusks, shaggy · plesiosaur fin, glowing lure, long neck · pterodactyl crest (long, round, double, plume, star) and wings up · goat horns (nubs, curly, long) and beard |
 | **Pattern** (clipped to the body) | spots, stripes, hazard, dapple, patches, zigzag, stars, belly heart, waves, lava cracks, pixels, rivets, aurora, speckles, glow dots, scribbles, diamonds, snowflakes, speaker |
 | **Eyes** | round, big, sleepy, happy, wink, determined, shy, star, glitch. Bolt-babies draw them as glowing shapes on a screen, and goats get goat-shaped pupils. |
 | **Mouth** | smile, open, grin, tongue, tooth, smirk, o, flat, bleat (and a beak version for pterodactyls) |
 | **Wear** (65 items, each anchored to the head, eyes, neck, chin, hand, above or behind) | hats (beanie, bobble hat, nightcap, hard hat, captain's cap, pirate hat, propeller cap, shell hat, cloud hat…), eyewear (glasses, shades, snow goggles, flying goggles, snorkel, eyepatch), neckwear (lei, scarves, bow tie, pearls, bell, boa, icicle beard…), held props (leaf, pebble, cookie, mug, wrench, bucket, pencil, clover, upside-down leaf umbrella), floating extras (firefly, smoke, steam, notes, bubbles, a fountain, mist, a rain cloud, sparkles) and backs (cape, surfboard, coral with a fish, tail ribbon) |
-| **Size** | 1.0, or a little smaller for Nugget, Puff, Squirt, Peep and Squeaker |
+| **Size** | 1.0, or a little smaller for Nugget, Puff, Squirt, Bella and Squeaker |
 
 **Sprite format.** 64×64, facing right, feet on the bottom edge, so `feet("babies/<id>.svg", 64, 64)` (origin 0.5, 1) works like every other character in `assets.ts`. Eggs stay 44×52 with the same anchor as `egg.svg`. Files are 2–4 KB, using only paths, basic shapes, transforms, one `clipPath` and one gradient (the golden egg). There are no filters, `<style>`, masks or CSS variables, so Safari 12 is fine. A test enforces this.
 
@@ -296,7 +296,7 @@ setComplete:{ wave: "square", freq: 392, ms: 1100, volume: 0.28, duty: 0.25, arp
 - plesiosaur: a bubbly sine glide with fast vibrato
 - pterodactyl: a high saw "kree" sliding down
 - goat kid: a short saw bleat with a 7 Hz wobble ("meh")
-- Glimmer: a gentle triangle arpeggio, like a music box
+- Rocco: a gentle triangle arpeggio, like a music box
 
 The Baby Lab plays rough versions of all of these, so you can hear the idea.
 
@@ -324,7 +324,7 @@ The quirk text in the roster says what the full version adds (Mango sighs, Clank
 ## Decisions for you
 
 1. **Random draw vs fixed babies.** I recommend the random draw described above. If you'd rather have fixed eggs, `pickHatch` becomes a lookup table and the level egg sprite can show its rarity.
-2. **Glimmer and the Golden Egg.** I made the Golden Egg's baby an 85th "legendary" that isn't part of the 84, so 100% stays 84. Should Glimmer be a buddy? Options: hub-only (it sits on Rex's empty throne), or a buddy with no perk, or a buddy that lets you pick any unlocked perk.
+2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. Still open: should Rocco be a buddy? Options: hub-only (he sits on Rex's empty throne), or a buddy with no perk, or a buddy that lets you pick any unlocked perk.
 3. **Set rewards:** a decoration plus coins (as proposed), and maybe a free species hat?
 4. **The v1 eggs:** switch their sprite to the area shells (`egg-jungle`/`egg-factory`) in levels? I'd say yes, for consistency.
 5. **Names and personalities.** Review them in the Baby Lab and export your notes. Names to check in particular: "Princess Bleatrice" (the Goat King's kid, so it tells a little story) and "Nessie" (a nod to the Loch Ness legend, not to any toy line).

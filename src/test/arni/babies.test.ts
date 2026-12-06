@@ -49,6 +49,16 @@ describe("baby roster", () => {
     expect(GOLDEN_BABY.rarity).toBe("legendary");
   });
 
+  it("the Golden Egg hatches Rocco, the plush blue T. rex", () => {
+    expect(GOLDEN_BABY.name).toBe("Rocco");
+    expect(GOLDEN_BABY.area).toBe("finale");
+    // Kids can beat Rex with eggs still out there, so he isn't "the last egg home".
+    expect(GOLDEN_BABY.personality).not.toMatch(/last egg/i);
+    expect(GOLDEN_BABY.art.eyes).toBe("bead");
+    expect(GOLDEN_BABY.art.mouth).toBe("teeth");
+    expect(GOLDEN_BABY.art.wear).toContain("sparkles");
+  });
+
   it("every baby has a look, personality and quirk", () => {
     for (const b of everyone) {
       expect(b.look.length, b.id).toBeGreaterThan(10);
@@ -66,7 +76,10 @@ describe("baby roster", () => {
 
   it("babyById finds roster babies and the golden baby", () => {
     expect(babyById("pip")?.name).toBe("Pip");
-    expect(babyById("glimmer")).toBe(GOLDEN_BABY);
+    expect(babyById("rocco")).toBe(GOLDEN_BABY);
+    expect(babyById("glimmer")).toBeUndefined();
+    expect(babyById("bella")?.name).toBe("Bella");
+    expect(babyById("peep")).toBeUndefined();
     expect(babyById("nope")).toBeUndefined();
   });
 });

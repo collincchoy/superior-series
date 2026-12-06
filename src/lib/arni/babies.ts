@@ -50,7 +50,7 @@ export const SPECIES_LABEL: Record<BabySpecies, string> = {
   plesio: "Plesiosaur",
   ptero: "Pterodactyl",
   goat: "Goat kid",
-  golden: "Golden dino",
+  golden: "Plush T. rex",
 };
 
 /** The buddy perk is per species (decided in arni-2-plan.md). */
@@ -80,9 +80,9 @@ export type Pattern =
   | "glowdots" | "scribble" | "diamonds" | "snowflakes" | "speaker" | "hazard";
 
 export type Eyes =
-  | "round" | "big" | "sleepy" | "happy" | "wink" | "determined" | "shy" | "star" | "glitch";
+  | "round" | "big" | "sleepy" | "happy" | "wink" | "determined" | "shy" | "star" | "glitch" | "bead";
 
-export type Mouth = "smile" | "open" | "grin" | "tongue" | "tooth" | "smirk" | "o" | "flat" | "bleat";
+export type Mouth = "smile" | "open" | "grin" | "tongue" | "tooth" | "smirk" | "o" | "flat" | "bleat" | "teeth";
 
 export type Wear =
   // on the head
@@ -682,7 +682,7 @@ const SKY = area("sky", [
     art: { body: "#f0f6ff", belly: "#ffffff", accent: "#9ec9ff", eyes: "sleepy", mouth: "o", feature: "round", wear: ["cloudHat"] },
   },
   {
-    id: "peep", name: "Peep", rarity: "common",
+    id: "bella", name: "Bella", rarity: "common",
     look: "Extra small and lemon yellow, with a bright orange beak.",
     personality: "Small, loud and very proud.",
     quirk: "Peeps at everything: coins, clouds, its own feet.",
@@ -849,14 +849,14 @@ const GOAT = area("goat", [
 /** All 84 rescuable babies, grouped by area in BABY_AREAS order. */
 export const BABIES: readonly Baby[] = [...JUNGLE, ...FACTORY, ...PEAKS, ...LAGOON, ...SKY, ...GOAT];
 
-/** The Golden Egg's baby (finale reward). Not one of the 84. */
+/** The Golden Egg's baby (finale reward). Not one of the 84. Based on a real plush T. rex. */
 export const GOLDEN_BABY: Baby = {
-  id: "glimmer", name: "Glimmer", species: "golden", area: "finale", rarity: "legendary",
-  look: "A golden little dino of Arni's own kind, with amber back spikes, star eyes and a soft glow.",
-  personality: "The last egg home. Calm, kind, and glad to finally meet everyone.",
+  id: "rocco", name: "Rocco", species: "golden", area: "finale", rarity: "legendary",
+  look: "A soft, tie-dye blue plush T. rex with a big round head, felt teeth, shiny teal spikes and a few gold stars.",
+  personality: "The egg Rex guarded most closely. Squishy, brave, and glad to finally meet everyone.",
   quirk: "Hums a lullaby, and every baby in the nest hums along.",
   idle: "sing", voice: 1.0,
-  art: { body: "#ffd23f", belly: "#fff6c2", accent: "#ff9f1c", pattern: "stars", patternColor: "#fff6c2", eyes: "star", mouth: "smile", wear: ["sparkles"] },
+  art: { body: "#5cb8ee", belly: "#d6eefc", accent: "#2f6f9f", pattern: "patches", patternColor: "#8fd0f6", eyes: "bead", mouth: "teeth", wear: ["sparkles"] },
 };
 
 export function babiesIn(a: BabyArea): Baby[] {
