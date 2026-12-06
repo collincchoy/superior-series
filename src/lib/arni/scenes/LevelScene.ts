@@ -23,8 +23,10 @@ import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
+import { finishTour, tourStep } from "../tour.js";
+import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
-import { loadPreviewSave, saveWin } from "../saveStore.js";
+import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { gameStorage } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -374,6 +376,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.decorations = new Decorations(this, save, showsAllDecor(location.search));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
+      const step = tourStep(save);
+      if (step) new TourGuide(this, step);
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
@@ -527,6 +531,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private enterWorld(world: number): void {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)
+    updatePreviewSave(gameStorage(), finishTour);
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(220, 27, 20, 51);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

@@ -34,6 +34,11 @@ export function canBeBuddy(s: SaveData, babyId: string): boolean {
   return !!b && hatchedIds(s).indexOf(babyId) >= 0;
 }
 
+/** The first baby ever hatched becomes the buddy straight away, so the hub tour can show one off. */
+export function claimFirstBuddy(s: SaveData, babyId: string): SaveData {
+  return s.buddy ? s : setBuddy(s, babyId);
+}
+
 /** Make this baby the buddy (or none with null). A baby that isn't allowed leaves the save as it was. */
 export function setBuddy(s: SaveData, babyId: string | null): SaveData {
   if (babyId === null) return { ...s, buddy: null };

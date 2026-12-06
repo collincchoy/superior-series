@@ -1,9 +1,10 @@
 import Phaser from "phaser";
 import { ASSETS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { INTRO_CARDS, type IntroCard } from "../intro.js";
+import { introCards, type IntroCard } from "../intro.js";
+import { waitingEggs } from "../nest.js";
 import { freshPress } from "../input.js";
-import { updatePreviewSave } from "../saveStore.js";
+import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
@@ -19,6 +20,7 @@ export class IntroScene extends Phaser.Scene {
   private index = 0;
   private card: Phaser.GameObjects.Container | null = null;
   private done = false;
+  private cards: IntroCard[] = [];
 
   constructor() {
     super("intro");
@@ -28,8 +30,10 @@ export class IntroScene extends Phaser.Scene {
     this.index = 0;
     this.card = null;
     this.done = false;
+    // The eggs Arni held onto when moving in (hub.ts moveIn), all still to hatch.
+    this.cards = introCards(waitingEggs(loadPreviewSave(gameStorage())).length);
     sound(this).playMusic("volcano");
-    this.show(INTRO_CARDS[0]);
+    this.show(this.cards[0]);
 
     const next = () => this.next();
     this.input.on("pointerdown", next);
@@ -83,7 +87,7 @@ export class IntroScene extends Phaser.Scene {
         .text(VIEW_WIDTH / 2, 625, c.text, { fontFamily: FONT, fontSize: "32px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6, align: "center", wordWrap: { width: 1100 } })
         .setOrigin(0.5),
     );
-    const last = this.index === INTRO_CARDS.length - 1;
+    const last = this.index === this.cards.length - 1;
     box.add(
       this.add
         .text(VIEW_WIDTH - 30, VIEW_HEIGHT - 20, last ? "Tap to go home ▶" : "Tap to continue ▶", { fontFamily: FONT, fontSize: "20px", color: "#d6ccff" })
@@ -95,13 +99,13 @@ export class IntroScene extends Phaser.Scene {
 
   private next(): void {
     if (this.done) return;
-    if (this.index >= INTRO_CARDS.length - 1) {
+    if (this.index >= this.cards.length - 1) {
       this.finish();
       return;
     }
     this.index++;
     sound(this).play("menuMove");
-    this.show(INTRO_CARDS[this.index]);
+    this.show(this.cards[this.index]);
   }
 
   private finish(): void {

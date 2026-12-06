@@ -1,11 +1,11 @@
 import Phaser from "phaser";
-import { AREA_LABEL, type Baby, type BabyArea, type Rarity } from "../babies.js";
+import { AREA_LABEL, SPECIES_LABEL, SPECIES_PERK, type Baby, type BabyArea, type Rarity } from "../babies.js";
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import { canBeBuddy, setBuddy } from "../buddy.js";
+import { canBeBuddy, claimFirstBuddy, setBuddy } from "../buddy.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
@@ -54,6 +54,8 @@ export class HatchScene extends Phaser.Scene {
   private stage: Phaser.GameObjects.Container | null = null;
   private timers: Phaser.Time.TimerEvent[] = [];
   private hatchedThisVisit = 0;
+  /** This hatch gave Arni his first buddy. */
+  private firstBuddy = false;
   private current: Hatch | null = null;
   /** The sequence reached the name card (taps no longer skip). */
   private settled = false;
@@ -109,7 +111,10 @@ export class HatchScene extends Phaser.Scene {
       this.close();
       return;
     }
-    updatePreviewSave(gameStorage(), () => out.save);
+    // The very first baby becomes Arni's buddy on the spot (the hub tour shows it off).
+    const save = claimFirstBuddy(out.save, out.baby.id);
+    this.firstBuddy = !out.save.buddy && save.buddy === out.baby.id;
+    updatePreviewSave(gameStorage(), () => save);
     this.current = out;
     this.hatchedThisVisit++;
     this.play(out);
@@ -271,7 +276,10 @@ export class HatchScene extends Phaser.Scene {
     const pill = this.add.text(0, -16, rs.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: rs.text, backgroundColor: rs.bg, padding: { x: 10, y: 3 } }).setOrigin(0.5);
     card.add(pill);
     card.add(this.add.text(0, 22, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0.5));
-    card.add(this.add.text(0, 70, b.personality, { fontFamily: FONT, fontSize: "22px", color: "#ffffff", align: "center", wordWrap: { width: 700 } }).setOrigin(0.5));
+    const about = this.firstBuddy
+      ? `${b.name} is your buddy and will follow you into the levels!\n${SPECIES_LABEL[b.species]} buddy: ${SPECIES_PERK[b.species]}`
+      : b.personality;
+    card.add(this.add.text(0, 70, about, { fontFamily: FONT, fontSize: "22px", fontStyle: this.firstBuddy ? "bold" : "normal", color: this.firstBuddy ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 720 } }).setOrigin(0.5));
     card.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
 

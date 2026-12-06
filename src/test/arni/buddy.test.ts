@@ -3,6 +3,7 @@ import {
   bookPages,
   buddyPerk,
   canBeBuddy,
+  claimFirstBuddy,
   currentBuddy,
   guardHit,
   isSafeGround,
@@ -39,6 +40,15 @@ describe("picking a buddy", () => {
     const notHatched = babiesIn("jungle").filter((b) => hatchedIds(one).indexOf(b.id) < 0)[0].id;
     expect(canBeBuddy(one, notHatched)).toBe(false);
     expect(canBeBuddy(one, "no-such-baby")).toBe(false);
+  });
+
+  it("the first baby ever hatched becomes the buddy; later ones don't replace it", () => {
+    const one = withJungle(1);
+    const first = hatchedIds(one)[0];
+    const s = claimFirstBuddy(one, first);
+    expect(s.buddy).toBe(first);
+    const two = withJungle(2);
+    expect(claimFirstBuddy({ ...two, buddy: first }, hatchedIds(two)[1]).buddy).toBe(first);
   });
 
   it("sets and clears the buddy, refusing one that isn't allowed", () => {

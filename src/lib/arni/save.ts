@@ -64,6 +64,8 @@ export interface SaveData {
   /** Hard mode's best results, kept apart from the normal run. */
   hard: Record<string, LevelRecord>;
   introSeen: boolean;
+  /** Nest Valley's first-visit tour is over (tour.ts). */
+  tourDone: boolean;
   /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
@@ -92,6 +94,7 @@ export function emptySave(firstLevelId: string): SaveData {
     goatModeOn: false,
     hard: {},
     introSeen: false,
+    tourDone: false,
     movedIn: false,
     hatched: {},
   };
@@ -220,6 +223,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
+    tourDone: bool(raw.tourDone),
     movedIn: bool(raw.movedIn),
     hatched,
     // The buddy must be a hatched baby (buddy.ts decides who may become one).
