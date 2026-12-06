@@ -103,7 +103,8 @@ export class SoundBank {
 
   // ── Sound effects ──────────────────────────────────────────────
 
-  play(id: SoundId): void {
+  /** `rate`: play faster/higher (>1) or slower/lower (<1), e.g. a baby's own voice. */
+  play(id: SoundId, rate?: number): void {
     const ctx = this.ctx;
     if (!ctx || !this.settings.sfx || ctx.state !== "running") return;
     let buf = this.buffers.get(id);
@@ -116,7 +117,8 @@ export class SoundBank {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     const vary = VARY[id];
-    if (vary) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
+    if (rate) src.playbackRate.value = rate;
+    else if (vary) src.playbackRate.value = 1 + (Math.random() * 2 - 1) * vary;
     src.connect(this.sfxGain);
     src.start();
   }

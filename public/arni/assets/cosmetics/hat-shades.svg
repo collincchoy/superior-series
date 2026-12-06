@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 40 20">
+  <!-- Cool shades in profile: one lens over Arni's eye (the origin), the arm runs back over his head. -->
+  <path d="M2 6 L36 5" stroke="#1b1b1b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M17 5 L35 5 Q35 17 26 17 Q17 17 17 5 Z" fill="#1b1b1b"/>
+  <path d="M21 8 L26 8" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+</svg>

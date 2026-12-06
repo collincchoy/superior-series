@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+  <!-- Propeller cap -->
+  <g stroke="#3e2478" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M24 12 L24 18" fill="none"/>
+    <path d="M8 10 Q16 4 24 10 Q32 4 40 10 Q32 14 24 10 Q16 14 8 10 Z" fill="#ffd34a"/>
+    <path d="M6 36 Q6 18 24 18 Q42 18 42 36 Z" fill="#4ac8ff"/>
+    <path d="M24 18 Q30 26 30 36 M24 18 Q18 26 18 36" fill="none" stroke="#ff5a6a"/>
+    <path d="M38 36 L48 37" fill="none"/>
+  </g>
+  <circle cx="24" cy="10" r="2.5" fill="#ff5a6a" stroke="#3e2478" stroke-width="1.5"/>
+</svg>

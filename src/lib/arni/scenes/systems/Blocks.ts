@@ -5,6 +5,7 @@ import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
+import { luckyReward } from "../../shop.js";
 import { landsOnTop, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
@@ -118,8 +119,10 @@ export class Blocks {
     const sprite = this.sprites.get(key(t.tx, t.ty));
     if (!sprite) return;
     if (t.kind === "amber") {
-      const { level, reward } = hitAmber(this.ctx.level, t.tx, t.ty);
-      if (!reward) return;
+      const hit = hitAmber(this.ctx.level, t.tx, t.ty);
+      const { level } = hit;
+      if (!hit.reward) return;
+      const reward = luckyReward(hit.reward, this.ctx.luckyAmber, Math.random());
       this.ctx.level = level;
       sprite.setTexture(tileTextureKey("spent", "single"));
       sprite.setData("tile", { ...t, kind: "spent" });

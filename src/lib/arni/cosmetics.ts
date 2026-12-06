@@ -1,0 +1,138 @@
+/**
+ * Arni's cosmetics from the shop (Arni 2, preview only): colours, hats and
+ * trails. Colours are generated SVG variants of Arni's two pose sprites
+ * (scripts/arni/build-arni-colors.ts); hats are one sprite each, drawn as a
+ * layer at a fixed anchor on Arni's head (or face), so one hat works in every
+ * pose. All of it loads only with the preview on (cosmeticAssetList).
+ */
+
+export interface ArniColor {
+  id: string;
+  name: string;
+  /** Replace Arni's green body gradient (light → dark), outline and spikes. */
+  light: string;
+  dark: string;
+  outline: string;
+  spikes: string;
+}
+
+export const ARNI_COLORS: readonly ArniColor[] = [
+  { id: "blue", name: "Sky Blue", light: "#7fd0ff", dark: "#2f86d6", outline: "#164a7a", spikes: "#ffd34a" },
+  { id: "purple", name: "Berry Purple", light: "#c99bff", dark: "#7d4fd6", outline: "#3e2478", spikes: "#7df9ff" },
+  { id: "pink", name: "Bubblegum Pink", light: "#ffa8d6", dark: "#e0558f", outline: "#7a2148", spikes: "#ffe066" },
+  { id: "orange", name: "Sunset Orange", light: "#ffbf6b", dark: "#e8742a", outline: "#7a3510", spikes: "#6fd0ff" },
+  { id: "red", name: "Lava Red", light: "#ff8a7a", dark: "#d6402f", outline: "#6b1a12", spikes: "#ffd34a" },
+];
+
+/** Arni's own colours in the base sprites. */
+const GREEN = { light: "#7ee04a", dark: "#3fae2a", outline: "#1f5c14", spikes: "#ff8a3d" };
+
+function swap(svg: string, from: string, to: string): string {
+  // split/join rather than replaceAll (Safari 12); colours appear in either case.
+  return svg.split(from).join(to).split(from.toUpperCase()).join(to);
+}
+
+/** Arni's sprite in another colour: body, outline and spikes change; belly, eyes and cheeks stay. */
+export function recolorArni(svg: string, c: ArniColor): string {
+  let out = svg;
+  out = swap(out, GREEN.light, c.light);
+  out = swap(out, GREEN.dark, c.dark);
+  out = swap(out, GREEN.outline, c.outline);
+  out = swap(out, GREEN.spikes, c.spikes);
+  return out;
+}
+
+export type ArniPoseArt = "idle" | "crouch";
+
+/** Path (under the asset dir) of a colour variant. */
+export function colorFile(colorId: string, pose: ArniPoseArt): string {
+  return `cosmetics/arni-${colorId}-${pose}.svg`;
+}
+
+/** The texture for Arni's pose ("stand" or anything lower) in this colour. */
+export function arniTexture(colorId: string | null, pose: "stand" | "crouch"): string {
+  const art: ArniPoseArt = pose === "stand" ? "idle" : "crouch";
+  return colorId ? `arni-${colorId}-${art}` : `arni-${art}`;
+}
+
+// ── Hats ────────────────────────────────────────────────────────────
+
+/** Where a hat sits: on top of the head, or over the eyes (sunglasses). */
+export type HatAnchor = "head" | "face";
+
+export interface Hat {
+  id: string;
+  name: string;
+  anchor: HatAnchor;
+  /** Sprite size (px) and the point that sits on the anchor (0..1). */
+  width: number;
+  height: number;
+  originX: number;
+  originY: number;
+}
+
+export const HATS: readonly Hat[] = [
+  { id: "party", name: "Party Hat", anchor: "head", width: 40, height: 48, originX: 0.5, originY: 0.92 },
+  { id: "crown", name: "Crown", anchor: "head", width: 48, height: 36, originX: 0.5, originY: 0.9 },
+  { id: "viking", name: "Viking Helmet", anchor: "head", width: 64, height: 40, originX: 0.5, originY: 0.78 },
+  { id: "propeller", name: "Propeller Cap", anchor: "head", width: 48, height: 40, originX: 0.5, originY: 0.88 },
+  { id: "shades", name: "Cool Shades", anchor: "face", width: 40, height: 20, originX: 0.65, originY: 0.5 },
+];
+
+/**
+ * Anchor points in Arni's 96×96 sprites, relative to his feet (the sprite's
+ * origin: bottom centre), facing right, upright.
+ */
+const ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: number }>> = {
+  head: { stand: { x: 26, y: -79 }, crouch: { x: 30, y: -37 } },
+  face: { stand: { x: 28, y: -69 }, crouch: { x: 32, y: -30 } },
+};
+
+/**
+ * Where to draw a hat relative to Arni's feet, given his pose, facing and the
+ * sprite's angle (degrees, as Phaser's `angle`: clockwise, y down).
+ */
+export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number): { x: number; y: number; flip: boolean; angle: number } {
+  const p = ANCHORS[kind][pose];
+  const x = p.x * facing;
+  const r = (angleDeg * Math.PI) / 180;
+  const cos = Math.cos(r);
+  const sin = Math.sin(r);
+  return { x: x * cos - p.y * sin, y: x * sin + p.y * cos, flip: facing < 0, angle: angleDeg };
+}
+
+// ── Trails ──────────────────────────────────────────────────────────
+
+export interface Trail {
+  id: string;
+  name: string;
+  /** Particle texture and tints. */
+  tints: readonly number[];
+}
+
+export const TRAILS: readonly Trail[] = [
+  { id: "sparkles", name: "Sparkles", tints: [0xfff59d, 0xffd36a, 0xffffff] },
+  { id: "bubbles", name: "Bubbles", tints: [0xbfefff, 0x7ad0ff, 0xffffff] },
+  { id: "leaves", name: "Leaves", tints: [0x6fbf4a, 0x9be36a, 0x3fae2a] },
+];
+
+export const hatKey = (id: string): string => `hat-${id}`;
+export const trailKey = (id: string): string => `trail-${id}`;
+
+export interface CosmeticAsset {
+  key: string;
+  file: string;
+  width: number;
+  height: number;
+}
+
+/** Everything the shop's cosmetics need (preview only). */
+export function cosmeticAssetList(): CosmeticAsset[] {
+  const out: CosmeticAsset[] = [];
+  for (const c of ARNI_COLORS) {
+    for (const pose of ["idle", "crouch"] as const) out.push({ key: `arni-${c.id}-${pose}`, file: colorFile(c.id, pose), width: 96, height: 96 });
+  }
+  for (const h of HATS) out.push({ key: hatKey(h.id), file: `cosmetics/hat-${h.id}.svg`, width: h.width, height: h.height });
+  for (const t of TRAILS) out.push({ key: trailKey(t.id), file: `cosmetics/trail-${t.id}.svg`, width: 20, height: 20 });
+  return out;
+}

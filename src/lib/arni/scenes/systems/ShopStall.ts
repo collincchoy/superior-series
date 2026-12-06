@@ -1,0 +1,43 @@
+import type Phaser from "phaser";
+import { ASSETS } from "../../assets.js";
+import { overlaps, type Rect } from "../../combat.js";
+import { spawnPoint } from "../../level/parseLevel.js";
+import type { LevelContext } from "../context.js";
+
+const FONT = "system-ui, sans-serif";
+
+/**
+ * Barnaby's stall in Nest Valley: stand at it and press JUMP (or ↑) to open
+ * the shop.
+ */
+export class ShopStall {
+  private rect: Rect | null = null;
+  private prompt: Phaser.GameObjects.Text | null = null;
+  private wasPressed = true; // ignore a button still held from the screen before
+  onOpen: (() => void) | null = null;
+
+  constructor(private ctx: LevelContext) {
+    const spot = ctx.level.spawns.filter((s) => s.kind === "shop")[0];
+    if (!spot) return;
+    const scene = ctx.host;
+    const { x, y } = spawnPoint(spot.tx, spot.ty);
+    const a = ASSETS["hub-shop"];
+    scene.add.image(x, y, "hub-shop").setOrigin(a.originX, a.originY).setDepth(4);
+    this.rect = { left: x - a.width / 2, right: x + a.width / 2, top: y - a.height, bottom: y };
+    this.prompt = scene.add
+      .text(x, y - a.height - 30, "JUMP to shop", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(30)
+      .setVisible(false);
+  }
+
+  /** `pressed`: JUMP or ↑ held this frame. Opens on the press, not the hold. */
+  update(pressed: boolean): void {
+    if (!this.rect) return;
+    const fresh = pressed && !this.wasPressed;
+    this.wasPressed = pressed;
+    const here = overlaps(this.ctx.arniRect(), this.rect);
+    this.prompt?.setVisible(here);
+    if (here && fresh) this.onOpen?.();
+  }
+}

@@ -28,6 +28,8 @@ export interface LevelContext {
   /** Arni touched a power-up pickup. */
   collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
   sparks(x: number, y: number, n: number): void;
+  /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
+  readonly luckyAmber: boolean;
   dust(x: number, y: number, n: number): void;
 }
 

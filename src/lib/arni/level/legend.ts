@@ -59,6 +59,8 @@ export const SPAWN_KINDS = [
   "nest", // goal nest: touch it to finish the level
   // Nest Valley (the hub)
   "door", // a world door; numbered left to right (World 1, 2, …)
+  "babyNest", // where rescued eggs hatch and the babies play
+  "shop", // Barnaby's stall: spend the coin wallet
   // Rex's banana minions, by ripeness
   "bunchling", // green — jittery walker
   "peelback", // ripe yellow — charger
@@ -106,6 +108,8 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   "|": "gate",
   N: "nest",
   D: "door",
+  n: "babyNest",
+  $: "shop",
   g: "bunchling",
   y: "peelback",
   b: "bruiser",

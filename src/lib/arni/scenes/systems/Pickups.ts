@@ -4,6 +4,7 @@ import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import type { PowerUpKind } from "../../level/legend.js";
 import { spawnPoint } from "../../level/parseLevel.js";
+import { magnetStep } from "../../buddy.js";
 import { centerX, centerY, type LevelContext } from "../context.js";
 
 interface Pickup {
@@ -13,6 +14,8 @@ interface Pickup {
   taken: boolean;
   /** Eggs only: the egg's index in spawn order. */
   eggIndex: number;
+  /** Coins only: pulled in by the raptor buddy's magnet (stops bobbing). */
+  pulled?: boolean;
 }
 
 interface PowerPickup {
@@ -30,6 +33,10 @@ const POWER_HOME_SPEED = 460;
 export class Pickups {
   private items: Pickup[] = [];
   private powers: PowerPickup[] = [];
+  /** Raptor buddy: nearby coins fly to Arni. */
+  magnet = false;
+  /** A coin started flying in (the buddy cheers). */
+  onMagnet: (() => void) | null = null;
 
   constructor(private ctx: LevelContext) {
     const { host: scene } = ctx;
@@ -62,8 +69,30 @@ export class Pickups {
     this.ctx.sparks(at.x, at.y, 14);
   }
 
+  /** Eggs still out there (the bolt-baby's egg radar). */
+  eggsLeft(): { x: number; y: number; id: string }[] {
+    return this.items.filter((p) => p.kind === "egg" && !p.taken).map((p) => ({ x: p.img.x, y: p.img.y, id: String(p.eggIndex) }));
+  }
+
+  private pullCoins(arni: Rect, dtMs: number): void {
+    const to = { x: centerX(arni), y: centerY(arni) };
+    for (const p of this.items) {
+      if (p.kind !== "coin" || p.taken) continue;
+      const next = magnetStep({ x: p.img.x, y: p.img.y }, to, dtMs);
+      if (next.x === p.img.x && next.y === p.img.y) continue;
+      if (!p.pulled) {
+        p.pulled = true;
+        this.ctx.host.tweens.killTweensOf(p.img);
+        this.onMagnet?.();
+      }
+      p.img.setPosition(next.x, next.y);
+      p.rect = { left: next.x - 24, right: next.x + 24, top: next.y - 26, bottom: next.y + 28 };
+    }
+  }
+
   update(dtMs = 16): void {
     const arni = this.ctx.arniRect();
+    if (this.magnet) this.pullCoins(arni, dtMs);
     for (const p of this.items) {
       if (p.taken || !overlaps(arni, p.rect)) continue;
       p.taken = true;

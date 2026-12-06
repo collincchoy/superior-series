@@ -100,4 +100,9 @@ describe("fire roar", () => {
     const later = tickPowers(first.powers, POWER.fireCooldownMs);
     expect(tryFire(later).fired).toBe(true);
   });
+
+  it("a power can be granted for longer (the plesiosaur buddy)", () => {
+    expect(grantPower(initialPowers(), "fire", 25000).timers.fire).toBe(25000);
+    expect(grantPower(initialPowers(), "fire").timers.fire).toBe(POWER.durationMs);
+  });
 });

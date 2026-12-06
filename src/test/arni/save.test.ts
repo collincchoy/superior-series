@@ -122,6 +122,44 @@ describe("save data", () => {
     expect(loadSave(store, IDS).movedIn).toBe(false);
   });
 
+  it("remembers which baby hatched from which egg, dropping anything that doesn't fit", () => {
+    const store = new FakeStorage();
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, false], 0), "w1-2");
+    expect(s.hatched).toEqual({});
+    s = { ...s, hatched: { "w1-1#0": "pip" } };
+    storeSave(store, s);
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
+
+    const raw = JSON.parse(store.getItem(SAVE_KEY)!);
+    raw.hatched = {
+      "w1-1#0": "pip",
+      "w1-1#1": "pip", // the same baby twice: keep the first
+      "w1-1#2": "mango", // egg 2 was never rescued
+      "w9-9#0": "mango", // no such level
+      "w1-2#x": "mango", // not an egg key
+      "w1-1#3": 7, // not a baby id
+    };
+    raw.levels["w1-2"] = { eggs: [true, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
+    raw.hatched["w1-2#0"] = "beep"; // a factory baby can't come out of a jungle egg
+    raw.hatched["w1-1#1"] = "rocco"; // the Golden Egg's baby isn't in a level egg
+    raw.hatched["w1-1#01"] = "mango"; // not how egg keys are written (would hatch egg 1 twice)
+    store.setItem(SAVE_KEY, JSON.stringify(raw));
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
+    raw.hatched = { "w1-1#1": "no-such-baby" };
+    store.setItem(SAVE_KEY, JSON.stringify(raw));
+    expect(loadSave(store, IDS).hatched).toEqual({});
+  });
+
+  it("keeps the buddy only if it's a hatched baby", () => {
+    const store = new FakeStorage();
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 0), "w1-2");
+    s = { ...s, hatched: { "w1-1#0": "pip" }, buddy: "pip" };
+    storeSave(store, s);
+    expect(loadSave(store, IDS).buddy).toBe("pip");
+    storeSave(store, { ...s, buddy: "mango" });
+    expect(loadSave(store, IDS).buddy).toBeNull();
+  });
+
   it("writes only the v2 key, leaving an old v1 save untouched", () => {
     const store = new FakeStorage();
     const v1 = JSON.stringify({ version: 1, unlocked: 2, best: {} });

@@ -9,6 +9,10 @@
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
  */
+import { babyById } from "./babies.js";
+import { areaOfLevel, eggKey } from "./nest.js";
+import type { TimedPower } from "./powerups.js";
+import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
@@ -37,6 +41,8 @@ export interface Equipped {
   hat: string | null;
   color: string | null;
   trail: string | null;
+  /** The timed power-up to start levels with (the Power Pack upgrade). */
+  power: TimedPower | null;
 }
 
 export interface SaveData {
@@ -50,7 +56,7 @@ export interface SaveData {
   /** Shop item ids bought. */
   purchases: string[];
   equipped: Equipped;
-  /** Buddy species following Arni, if any. */
+  /** The baby (id) following Arni as a buddy, if any. */
   buddy: string | null;
   goatKeepFound: boolean;
   goatModeUnlocked: boolean;
@@ -60,6 +66,11 @@ export interface SaveData {
   introSeen: boolean;
   /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
+  /**
+   * Which baby hatched from which egg: "w1-2#0" (level id # egg index) → baby id.
+   * Rescued eggs without an entry are still waiting in the nest (nest.ts).
+   */
+  hatched: Record<string, string>;
 }
 
 export interface StorageLike {
@@ -74,7 +85,7 @@ export function emptySave(firstLevelId: string): SaveData {
     levels: {},
     wallet: 0,
     purchases: [],
-    equipped: { hat: null, color: null, trail: null },
+    equipped: { hat: null, color: null, trail: null, power: null },
     buddy: null,
     goatKeepFound: false,
     goatModeUnlocked: false,
@@ -82,6 +93,7 @@ export function emptySave(firstLevelId: string): SaveData {
     hard: {},
     introSeen: false,
     movedIn: false,
+    hatched: {},
   };
 }
 
@@ -162,26 +174,55 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
   return out;
 }
 
+/** Only hatches of rescued eggs, into a baby of that egg's area, each baby once. */
+function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!isObj(v)) return out;
+  const seen: string[] = [];
+  for (const key of Object.keys(v)) {
+    const m = /^(.+)#(\d+)$/.exec(key);
+    const id = v[key];
+    const baby = typeof id === "string" ? babyById(id) : undefined;
+    // Only keys written as eggKey writes them ("w1-2#1", never "w1-2#01").
+    if (!m || key !== eggKey(m[1], Number(m[2])) || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(m[1])) continue;
+    const rec = levels[m[1]];
+    if (!rec || !rec.eggs[Number(m[2])]) continue;
+    out[key] = baby.id;
+    seen.push(baby.id);
+  }
+  return out;
+}
+
 /** Fill in missing fields and drop anything that doesn't fit the current game. */
 function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): SaveData {
   const base = emptySave(levelIds[0]);
   const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
   const eq = isObj(raw.equipped) ? raw.equipped : {};
+  const shop = cleanShop(Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [], {
+    hat: str(eq.hat),
+    color: str(eq.color),
+    trail: str(eq.trail),
+    power: str(eq.power),
+  });
+  const levels = cleanRecords(raw.levels, levelIds);
+  const hatched = cleanHatched(raw.hatched, levels);
   return {
     ...base,
     unlocked,
-    levels: cleanRecords(raw.levels, levelIds),
+    levels,
     wallet: num(raw.wallet),
-    purchases: Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
-    equipped: { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail) },
-    buddy: str(raw.buddy),
+    purchases: shop.purchases,
+    equipped: shop.equipped,
     goatKeepFound: bool(raw.goatKeepFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     movedIn: bool(raw.movedIn),
+    hatched,
+    // The buddy must be a hatched baby (buddy.ts decides who may become one).
+    buddy: typeof raw.buddy === "string" && Object.keys(hatched).some((k) => hatched[k] === raw.buddy) ? raw.buddy : null,
   };
 }
 

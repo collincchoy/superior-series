@@ -15,8 +15,10 @@ Status: `planned` → `building` → `done`
 - `done` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
 - `done` Walk up to a world's door and jump to pick a level. Beat a world to open the door to the next one.
 - `done` Nest Valley counts every coin you've saved and every baby you've rescued.
-- `planned` Rescued babies hatch and play in the nest.
-- `planned` A shop where you spend your coins.
+- `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
+- `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
+- `done` Hatched babies wander and hop around the nest.
+- `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `planned` The valley fills with statues, a fountain, a jukebox and more as you make progress.
 
 ## New worlds
@@ -39,12 +41,13 @@ Status: `planned` → `building` → `done`
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
-- `planned` Pick a baby dino buddy to follow you. Each kind has its own special perk:
+- `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
+- `done` Pick a baby dino buddy to follow you (hatch 3 of a kind first). Each kind has its own special perk:
   - Raptor pulls in coins.
   - Bolt-baby sniffs out eggs.
   - Woolly blocks a hit.
   - Plesiosaur makes power-ups last longer.
-  - Pterodactyl catches you when you fall.
+  - Pterodactyl catches you when you fall (into a pit or lava), once per level.
   - Goat kid gives you a bonus heart.
 - `planned` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.

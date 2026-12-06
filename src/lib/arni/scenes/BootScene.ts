@@ -1,7 +1,10 @@
 import Phaser from "phaser";
 import { ASSETS, ASSET_DIR, ASSET_KEYS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS } from "../level/levels/index.js";
+import { LEVELS, WORLDS } from "../level/levels/index.js";
+import { babyAssetList } from "../babyAssets.js";
+import { cosmeticAssetList } from "../cosmetics.js";
+import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
 import { loadPreviewSave } from "../saveStore.js";
@@ -23,6 +26,11 @@ export class BootScene extends Phaser.Scene {
       } else {
         this.load.image(key, a.file);
       }
+    }
+    // Arni 2 preview: baby dinos and egg shells for the hatch, for the worlds that exist.
+    if (isPreview()) {
+      for (const a of babyAssetList(WORLDS.map((w) => WORLD_AREA[w.id]))) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
+      for (const a of cosmeticAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
     }
 
     const bar = this.add.rectangle(VIEW_WIDTH / 2 - 200, VIEW_HEIGHT / 2, 0, 24, 0xffc93c).setOrigin(0, 0.5);

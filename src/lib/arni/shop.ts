@@ -1,0 +1,162 @@
+/**
+ * The Nest Valley shop (Arni 2, preview only): spend the coin wallet on
+ * cosmetics (hats, colours, trails) and upgrades (each bought once). Pure:
+ * the ShopScene shows it, LevelScene applies what's owned.
+ * Design: docs/arni-2-plan.md, "Coins and the shop". Prices get tuned in
+ * Milestone 9 against the kids' real wallets.
+ */
+import type { AmberReward } from "./blocks.js";
+import { ARNI_COLORS, HATS, TRAILS, hatKey, trailKey } from "./cosmetics.js";
+import { TIMED_POWERS, type TimedPower } from "./powerups.js";
+import type { Equipped, SaveData } from "./save.js";
+
+export type ShopKind = "hat" | "color" | "trail" | "upgrade";
+export type UpgradeId = "up-heart" | "up-powers" | "up-lucky" | "up-start-power";
+
+export interface ShopItem {
+  id: string;
+  kind: ShopKind;
+  name: string;
+  price: number;
+  /** One line for the shop card. */
+  blurb: string;
+  /** Texture keys that show it (none for upgrades). */
+  art: readonly string[];
+}
+
+const UPGRADES: readonly ShopItem[] = [
+  { id: "up-heart", kind: "upgrade", name: "Fourth Heart", price: 150, blurb: "Start every level with 4 hearts.", art: [] },
+  { id: "up-powers", kind: "upgrade", name: "Longer Powers", price: 120, blurb: "Power-ups last 20% longer.", art: [] },
+  { id: "up-lucky", kind: "upgrade", name: "Lucky Amber", price: 100, blurb: "Amber sometimes holds a power-up instead of coins.", art: [] },
+  { id: "up-start-power", kind: "upgrade", name: "Power Pack", price: 200, blurb: "Start each level with the power-up you pick.", art: [] },
+];
+
+export const SHOP_ITEMS: readonly ShopItem[] = [
+  ...HATS.map((h, i): ShopItem => ({ id: `hat-${h.id}`, kind: "hat", name: h.name, price: 20 + i * 10, blurb: "A hat for Arni.", art: [hatKey(h.id)] })),
+  ...ARNI_COLORS.map((c, i): ShopItem => ({
+    id: `color-${c.id}`,
+    kind: "color",
+    name: c.name,
+    price: 30 + i * 5,
+    blurb: "Paint Arni a new colour.",
+    art: [`arni-${c.id}-idle`, `arni-${c.id}-crouch`],
+  })),
+  ...TRAILS.map((t, i): ShopItem => ({ id: `trail-${t.id}`, kind: "trail", name: t.name, price: 40 + i * 10, blurb: "Leave a trail as you run.", art: [trailKey(t.id)] })),
+  ...UPGRADES,
+];
+
+export function itemById(id: string): ShopItem | undefined {
+  return SHOP_ITEMS.filter((i) => i.id === id)[0];
+}
+
+export function owns(s: SaveData, id: string): boolean {
+  return s.purchases.indexOf(id) >= 0;
+}
+
+export function canAfford(s: SaveData, id: string): boolean {
+  const item = itemById(id);
+  return !!item && s.wallet >= item.price;
+}
+
+export type BuyResult = { ok: true; save: SaveData } | { ok: false; save: SaveData; reason: "unknown" | "owned" | "coins" };
+
+/**
+ * Buy an item: coins come out of the wallet, and it works straight away: a
+ * cosmetic goes on, and the Power Pack starts with the first power-up picked.
+ */
+export function buy(s: SaveData, id: string): BuyResult {
+  const item = itemById(id);
+  if (!item) return { ok: false, save: s, reason: "unknown" };
+  if (owns(s, id)) return { ok: false, save: s, reason: "owned" };
+  if (s.wallet < item.price) return { ok: false, save: s, reason: "coins" };
+  const bought: SaveData = { ...s, wallet: s.wallet - item.price, purchases: s.purchases.concat([id]) };
+  if (id === "up-start-power") return { ok: true, save: equip(bought, "power", TIMED_POWERS[0]) };
+  return { ok: true, save: item.kind === "upgrade" ? bought : equip(bought, item.kind, id) };
+}
+
+export type Slot = keyof Equipped;
+
+/**
+ * Wear an owned item in its slot (or take it off with null). For "power",
+ * the value is the timed power-up to start levels with, once the Power Pack
+ * is owned. Anything not allowed leaves the save as it was.
+ */
+export function equip(s: SaveData, slot: Slot, id: string | null): SaveData {
+  if (id === null) return { ...s, equipped: { ...s.equipped, [slot]: null } };
+  if (slot === "power") {
+    if (!owns(s, "up-start-power") || !isTimedPower(id)) return s;
+    return { ...s, equipped: { ...s.equipped, power: id } };
+  }
+  const item = itemById(id);
+  if (!item || item.kind !== slot || !owns(s, id)) return s;
+  return { ...s, equipped: { ...s.equipped, [slot]: id } };
+}
+
+function isTimedPower(id: string): id is TimedPower {
+  return (TIMED_POWERS as readonly string[]).indexOf(id) >= 0;
+}
+
+/** The item worn in a cosmetic slot. */
+export function equippedItem(s: SaveData, slot: "hat" | "color" | "trail"): ShopItem | null {
+  const id = s.equipped[slot];
+  return id ? (itemById(id) ?? null) : null;
+}
+
+/** The cosmetic's own id ("hat-crown" → "crown"), for cosmetics.ts lookups. */
+export function cosmeticId(item: ShopItem | null): string | null {
+  return item ? item.id.slice(item.id.indexOf("-") + 1) : null;
+}
+
+/** Keep only real, owned items in the right slots (used when loading the save). */
+export function cleanShop(purchases: readonly string[], eq: Partial<Record<Slot, string | null>>): { purchases: string[]; equipped: Equipped } {
+  const owned: string[] = [];
+  for (const p of purchases) if (itemById(p) && owned.indexOf(p) < 0) owned.push(p);
+  const wear = (slot: "hat" | "color" | "trail"): string | null => {
+    const id = eq[slot];
+    const item = id ? itemById(id) : undefined;
+    return item && item.kind === slot && owned.indexOf(item.id) >= 0 ? item.id : null;
+  };
+  const power = eq.power;
+  return {
+    purchases: owned,
+    equipped: {
+      hat: wear("hat"),
+      color: wear("color"),
+      trail: wear("trail"),
+      power: owned.indexOf("up-start-power") >= 0 && typeof power === "string" && isTimedPower(power) ? power : null,
+    },
+  };
+}
+
+// ── Upgrades ────────────────────────────────────────────────────────
+
+export interface Upgrades {
+  extraHeart: boolean;
+  longerPowers: boolean;
+  lucky: boolean;
+  /** The power-up to start levels with, if the Power Pack is owned and one is picked. */
+  startPower: TimedPower | null;
+}
+
+export const NO_UPGRADES: Upgrades = { extraHeart: false, longerPowers: false, lucky: false, startPower: null };
+
+/** What the owned upgrades do. Hard mode stays hard: no 4th heart, no head-start power. */
+export function upgradesOf(s: SaveData, hard = false): Upgrades {
+  const power = s.equipped.power;
+  return {
+    extraHeart: !hard && owns(s, "up-heart"),
+    longerPowers: owns(s, "up-powers"),
+    lucky: owns(s, "up-lucky"),
+    startPower: !hard && owns(s, "up-start-power") && power ? power : null,
+  };
+}
+
+/** Lucky amber: the chance that a coin amber holds a power-up instead. */
+export const LUCKY_CHANCE = 0.15;
+
+/** A coin amber may turn into a power-up when Lucky Amber is owned. `rand` is 0..1. */
+export function luckyReward(reward: AmberReward, lucky: boolean, rand: number): AmberReward {
+  if (!lucky || "powerUp" in reward || rand >= LUCKY_CHANCE) return reward;
+  const i = Math.min(TIMED_POWERS.length - 1, Math.floor((rand / LUCKY_CHANCE) * TIMED_POWERS.length));
+  return { powerUp: TIMED_POWERS[i] };
+}
