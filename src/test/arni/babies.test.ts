@@ -151,6 +151,22 @@ describe("baby art", () => {
   });
 });
 
+describe("Baby Lab", () => {
+  const lab = resolve(__dirname, "../../../public/arni/baby-lab.html");
+
+  it("ships with the site, next to the art it shows", () => {
+    expect(existsSync(lab)).toBe(true);
+  });
+
+  it("only points at files that exist, relative to public/arni/", () => {
+    const html = readFileSync(lab, "utf8");
+    expect(html).not.toMatch(/\.\.\/public\//);
+    const refs = [...html.matchAll(/(?:src="|url\()(assets\/[^")]+\.svg)/g)].map((m) => m[1]);
+    expect(refs.length).toBeGreaterThan(0);
+    for (const r of refs) expect(existsSync(resolve(lab, "..", r)), r).toBe(true);
+  });
+});
+
 describe("pickHatch", () => {
   it("draws from the area's babies that haven't hatched yet", () => {
     expect(pickHatch("jungle", [], 0)?.area).toBe("jungle");

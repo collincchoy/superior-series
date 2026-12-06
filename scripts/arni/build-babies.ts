@@ -1,7 +1,7 @@
 /**
  * Builds every baby dino sprite, species base, silhouette and egg shell into
  * public/arni/assets/babies/, and refreshes the roster data inside
- * docs/arni-baby-lab.html.
+ * public/arni/baby-lab.html.
  *
  *   node scripts/arni/build-babies.ts
  *
@@ -27,7 +27,7 @@ import { renderBaby, renderBeam, renderEggs } from "./baby-art.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const outDir = resolve(root, "public/arni/assets/babies");
-const labFile = resolve(root, "docs/arni-baby-lab.html");
+const labFile = resolve(root, "public/arni/baby-lab.html");
 mkdirSync(outDir, { recursive: true });
 
 let count = 0;

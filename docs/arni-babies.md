@@ -10,7 +10,7 @@ It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. Nothin
 | `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
 | `scripts/arni/build-babies.ts` | Writes every sprite and egg, and refreshes the roster in this doc and in the Baby Lab |
 | `public/arni/assets/babies/` | 85 babies, 6 species bases, 6 silhouettes, 19 egg shells (+ top/bottom halves), 2 crack overlays, and Rocco's roar beam frames (`rocco-lights-1..3`, `rocco-roar`, the `rocco-beam` strip) |
-| `docs/arni-baby-lab.html` | **Baby Lab**: browse, play the hatch and quirks, and review every baby (open the file in a browser) |
+| `public/arni/baby-lab.html` | **Baby Lab**: browse, play the hatch and quirks, and review every baby. Unlisted page on the site at `/superior-series/arni/baby-lab.html` (locally `http://localhost:4321/superior-series/arni/baby-lab.html` with `pnpm dev`); also opens straight from disk |
 
 Regenerate everything after changing the roster or the parts: `node scripts/arni/build-babies.ts` (Node 22.18+ runs the TypeScript directly).
 
@@ -114,7 +114,7 @@ Rocco is a buddy too, and his perk is the only one you trigger yourself. The res
 3. **He roars:** the jaw opens wide, the brows go down, and he shakes.
 4. **The beam:** a wide, bright beam fires straight ahead from his mouth across the screen.
 
-The timings and the light spots are data (`ROCCO_BEAM` in `babies.ts`), so the game and the Baby Lab use the same numbers. The whole sequence is under 3 seconds. Play it in the Baby Lab with **▶ Roar beam** (key B), or open `arni-baby-lab.html#rocco:beam`.
+The timings and the light spots are data (`ROCCO_BEAM` in `babies.ts`), so the game and the Baby Lab use the same numbers. The whole sequence is under 3 seconds. Play it in the Baby Lab with **▶ Roar beam** (key B), or open `baby-lab.html#rocco:beam`.
 
 Decided: **no limit.** Use it as often as you like. The sequence itself (about 2.8 s) is the only cooldown.
 

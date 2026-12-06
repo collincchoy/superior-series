@@ -6,8 +6,8 @@
 <title>Arni vs. Rex: Baby Lab</title>
 <!--
   Baby Lab: review every baby dino, play its hatch and quirk, and leave feedback.
-  Open straight from the file system (no build step). Sprites come from
-  ../public/arni/assets/babies/. The roster block below is rewritten by
+  Served with the site (unlisted) at /superior-series/arni/baby-lab.html, and
+  also works opened straight from disk. Sprites come from assets/babies/. The roster block below is rewritten by
   `node scripts/arni/build-babies.ts`; edit the roster in src/lib/arni/babies.ts.
   Reviews are saved in this browser's localStorage.
 -->
@@ -71,7 +71,7 @@
   .stage .baby { position:absolute; left:50%; width:150px; height:150px; margin-left:-75px; bottom:26px; opacity:0; transform-origin:50% 100%; }
   .stage .glow { position:absolute; left:50%; bottom:20px; width:220px; height:220px; margin-left:-110px; border-radius:50%; opacity:0; }
   /* Rocco's roar beam: the 32x24 strip at the baby's 150/64 scale, starting at his mouth (x 62, y 27) */
-  .stage .beam { position:absolute; left:calc(50% + 70px); bottom:85px; width:0; height:56px; background:url(../public/arni/assets/babies/rocco-beam.svg) repeat-x; background-size:75px 56px; opacity:0; }
+  .stage .beam { position:absolute; left:calc(50% + 70px); bottom:85px; width:0; height:56px; background:url(assets/babies/rocco-beam.svg) repeat-x; background-size:75px 56px; opacity:0; }
   @keyframes beamOut { 0%{width:0; opacity:1} 30%{width:420px; opacity:1} 85%{width:420px; opacity:1} 100%{width:420px; opacity:0} }
   @keyframes roarShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-3px) rotate(-2deg)} 75%{transform:translateX(3px) rotate(1deg)} }
   .stage .glow.rare { background:radial-gradient(circle, rgba(190,180,255,.95), rgba(190,180,255,0) 65%); }
@@ -187,8 +187,8 @@
         <div class="views">
           <div class="view light"><span class="lbl">large, light</span><img class="big" id="dBigL" alt=""></div>
           <div class="view dark"><span class="lbl">large, dark</span><img class="big" id="dBigD" alt=""></div>
-          <div class="view light game"><span class="lbl">game size next to Arni</span><img src="../public/arni/assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameL" width="64" height="64" alt=""></div>
-          <div class="view dark game"><span class="lbl">game size, dark</span><img src="../public/arni/assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameD" width="64" height="64" alt=""></div>
+          <div class="view light game"><span class="lbl">game size next to Arni</span><img src="assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameL" width="64" height="64" alt=""></div>
+          <div class="view dark game"><span class="lbl">game size, dark</span><img src="assets/arni-idle.svg" width="96" height="96" alt="Arni"><img id="dGameD" width="64" height="64" alt=""></div>
         </div>
         <div class="stagewrap">
           <div class="stage" id="stage">
@@ -196,8 +196,8 @@
             <div class="nest"></div>
             <img class="egg" id="sEgg" alt="">
             <img class="half" id="sBottom" alt="" style="display:none">
-            <img class="crack" id="sCrack1" src="../public/arni/assets/babies/egg-crack-1.svg" alt="">
-            <img class="crack" id="sCrack2" src="../public/arni/assets/babies/egg-crack-2.svg" alt="">
+            <img class="crack" id="sCrack1" src="assets/babies/egg-crack-1.svg" alt="">
+            <img class="crack" id="sCrack2" src="assets/babies/egg-crack-2.svg" alt="">
             <img class="baby" id="sBaby" alt="">
             <img class="half" id="sTop" alt="" style="display:none">
             <div class="emote" id="sEmote"></div>
@@ -252,7 +252,7 @@
 <script>
 (function () {
   var DATA = JSON.parse(document.getElementById("roster").textContent);
-  var ART = "../public/arni/assets/babies/";
+  var ART = "assets/babies/";
   var KEY = "arni-baby-lab:v1";
   var babies = DATA.babies || [];
   var areaLabel = {}; (DATA.areas || []).forEach(function (a) { areaLabel[a.id] = a.label; });
