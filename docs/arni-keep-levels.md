@@ -70,7 +70,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
   - **When startled** it goes stiff, then faints for **4 s**. It shakes near the end, then gets up.
   - **The platform:** its back is a step **56 px** (about ⅞ of a tile) high. Reachability lets a goat step rise **5 rows**, assuming a charge that's 85% full; that's the limit, with 1 px to spare.
   - When it topples under Arni, he's popped onto its back **only if there's headroom**, otherwise beside it.
-  - **Stomp-hopping** is how you cross a pen: jump on a goat's head, it faints under you, hop on to the next.
+  - **Stomp-hopping** is how you cross a pen: jump on a goat's head and **bounce off it**, the same bounce as any stomp. The bounce keeps Arni in the air through the goat's stiff beat (0.35 s), so he comes down on its fainted back rather than in the brambles under it. Then hop on to the next. (Before this rule, a stomp had no bounce, so Arni fell into the brambles and lost a heart.) Every other startle keeps the stiff beat with no bounce.
 - **(b)** A charging ram that hits a fainted goat is stunned, the same as hitting a wall.
 - **(c)** Walls block scream rings.
 - **(d)** A ground pound startles fainters within 4 tiles, with line of sight.

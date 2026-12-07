@@ -58,6 +58,7 @@ import {
   SCREAM,
   startledByLanding,
   stepRing,
+  stompEffect,
   type Ring,
 } from "../../goats.js";
 import { spawnPoint, type Level } from "../../level/parseLevel.js";
@@ -423,12 +424,12 @@ export class Enemies {
       if (result === "whip") {
         this.swingHits.add(m);
         this.hit(m, "whip", whipDamage);
-      } else if (result === "stomp" && m.kind === "fainter") {
-        // Landing on it startles it, with no bounce: it topples and Arni ends up on its back.
-        this.startle(m);
-      } else if (result === "stomp" && outcome === "none") {
-        this.hit(m, "stomp");
-        outcome = "stomp";
+      } else if (result === "stomp") {
+        // Arni bounces off; a fainting goat is startled (and comes down under him), anything else is hit (one a frame).
+        const stomp = stompEffect(m.kind, m.ai.mode);
+        if (stomp.effect === "startle") this.startle(m);
+        else if (stomp.effect === "hit" && outcome === "none") this.hit(m, "stomp");
+        if (stomp.bounce) outcome = "stomp";
       } else if (result === "hurt" && contactHurts(m.kind, m.ai.mode)) {
         this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1, contactKnock(m.kind, m.ai.mode));
       }

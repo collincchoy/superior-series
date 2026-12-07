@@ -50,6 +50,17 @@ export function contactHurts(kind: MinionKind, mode: AiMode): boolean {
   return true;
 }
 
+/**
+ * What landing on a minion's head does. Arni bounces off, as off any stomp. A
+ * walking fainting goat is startled rather than hit: the bounce keeps him in
+ * the air through its stiff beat, so he comes down on its fainted back (not
+ * in the brambles it grazes on). Stiff or down, it's scenery and its back a platform.
+ */
+export function stompEffect(kind: MinionKind, mode: AiMode): { bounce: boolean; effect: "hit" | "startle" | "none" } {
+  if (kind !== "fainter") return { bounce: true, effect: "hit" };
+  return mode === "walk" ? { bounce: true, effect: "startle" } : { bounce: false, effect: "none" };
+}
+
 /** How hard a touch knocks Arni back (1 = a normal hit). A charging ram sends him flying. */
 export function contactKnock(kind: MinionKind, mode: AiMode): number {
   return kind === "billyRam" && mode === "charge" ? 2.2 : 1;
