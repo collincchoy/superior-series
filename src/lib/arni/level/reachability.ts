@@ -11,6 +11,7 @@ import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
 import { TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
+import { isEnemyKind } from "../combat.js";
 import { TILE_PROPS, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
@@ -169,6 +170,13 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
       if (spotMap.has(k)) continue;
       spotMap.set(k, c);
       hangOnly.add(k);
+    }
+  // Ice breath: a minion frozen where it stands is a block to stand on (approximated at its spawn).
+  if (abilities.has("iceBreath"))
+    for (const sp of level.spawns) {
+      if (!isEnemyKind(sp.kind) || sp.ty < 1) continue;
+      const k = key(sp.tx, sp.ty - 1);
+      if (!spotMap.has(k) && isAir(level.tiles[sp.ty - 1][sp.tx])) spotMap.set(k, { tx: sp.tx, ty: sp.ty - 1 });
     }
   // Updraft tops: Arni rides up to them and leaves from there like a jump (he can't stand there).
   const lifts = new Map<string, number>();

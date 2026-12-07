@@ -106,7 +106,7 @@ export const SPAWN_KINDS = [
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
 // wings, claws, jetpack, dig: Arni 2's movement powers (preview only)
-export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig"] as const;
+export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig", "iceBreath"] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 /** Amber blocks that hold a power-up instead of coins (plain `A` holds coins). */
@@ -120,6 +120,7 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   k: "claws", // claws ("klaws": c is the crownie)
   t: "jetpack", // jet pack ("thrust")
   d: "dig", // dig claws
+  i: "iceBreath", // ice breath
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);

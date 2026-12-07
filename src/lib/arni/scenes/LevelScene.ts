@@ -16,6 +16,7 @@ import {
   tickPowers,
   tryFire,
   tryDig,
+  tryBreathe,
   loseTimedPowers,
   burnJetFuel,
   canThrust,
@@ -35,6 +36,8 @@ import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
 import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
 import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
 import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
+import { ICE_BREATH_TEST_LEVEL } from "../level/levels/iceBreathTestLevel.js";
+import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
@@ -104,6 +107,7 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   claws: "Claws!\nPush into a wall to climb",
   jetpack: "Jet Pack!\nHold K to fly",
   dig: "Dig Claws!\nPress K to dig",
+  iceBreath: "Ice Breath!\nPress K to freeze a minion",
 };
 
 interface CheckpointEntity {
@@ -133,7 +137,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -143,6 +147,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   special: SPECIAL_TEST_LEVEL,
   ice: ICE_TEST_LEVEL,
   wind: WIND_TEST_LEVEL,
+  breath: ICE_BREATH_TEST_LEVEL,
 };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
@@ -184,6 +189,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Claws gripping the wall while Arni clings, and the jet pack on his back. */
   private clawsView: Phaser.GameObjects.Image | null = null;
   private jetpackView: Phaser.GameObjects.Image | null = null;
+  private scarfView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
   /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
   private fuelGauge: Phaser.GameObjects.Graphics | null = null;
@@ -343,6 +349,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const power = specialPower(this.powers);
     if (power === "fire") this.tryFireRoar(input);
     else if (power === "dig") this.tryDigClaws(input);
+    else if (power === "iceBreath") this.tryIceBreath(input);
+  }
+
+  private tryIceBreath(input: PlayerInput): void {
+    if (!input.special || this.specialHeld) return;
+    const { powers, breathed } = tryBreathe(this.powers);
+    this.powers = powers;
+    if (!breathed) return;
+    const p = this.player;
+    const y = p.pose === "stand" ? this.body.top + 22 : this.body.top + 14;
+    this.enemies.breathe(this.body.center.x + p.facing * 26, y, p.facing);
+    sound(this).play("iceBreath");
+    this.squashView(1.12, 0.92, 60);
   }
 
   private tryDigClaws(input: PlayerInput): void {
@@ -707,6 +726,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.fuelGauge = isPreview() ? this.add.graphics().setDepth(12) : null;
     this.clawsView = isPreview() ? this.add.image(start.x, start.y, CLAWS_KEY).setDepth(11).setVisible(false) : null;
     this.jetpackView = isPreview() ? this.add.image(start.x, start.y, JETPACK_KEY).setDepth(9).setVisible(false) : null;
+    this.scarfView = isPreview() ? this.add.image(start.x, start.y, PEAKS_EXTRA_ART.icebreath).setDepth(11).setVisible(false) : null;
     this.lastBottom = this.body.bottom;
   }
 
@@ -1088,6 +1108,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.swordView.setVisible(false);
     this.syncWings();
     this.syncJetPack();
+    this.syncScarf();
     const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
     if (this.dying) {
       this.outfit?.sync(v, pose, p.facing, false, true);
@@ -1126,6 +1147,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
+  }
+
+  /** Ice breath: a frosty scarf round Arni's neck, its tail flapping behind him. */
+  private syncScarf(): void {
+    const scarf = this.scarfView;
+    if (!scarf) return;
+    const on = hasPower(this.powers, "iceBreath") && !this.dying;
+    scarf.setVisible(on);
+    if (!on) return;
+    const p = this.player;
+    const low = p.pose === "stand" ? 0 : 18;
+    const flap = Math.abs(p.vx) > 60 ? Math.sin(this.time.now / 70) * 2 : 0;
+    scarf.setPosition(this.body.center.x + p.facing * 4, this.body.top + 30 + low + flap).setFlipX(p.facing < 0);
   }
 
   /** Jet pack: flames under Arni while he flies, and the fuel gauge over his head until it's full again. */

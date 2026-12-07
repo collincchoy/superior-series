@@ -25,6 +25,9 @@ import {
 } from "../../enemyAi.js";
 import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js";
 import { POWER } from "../../powerups.js";
+import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
+import { PEAKS_ART } from "../../peaksArt.js";
+import { PEAKS_EXTRA_ART } from "../../peaksExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -46,6 +49,21 @@ interface Minion {
   idle: Phaser.Tweens.Tween;
   active: boolean;
   gone: boolean;
+  /** Ice breath: frozen into a block Arni can stand on, until `ms` runs out. */
+  frozen: Frozen | null;
+}
+
+interface Frozen {
+  ms: number;
+  block: Phaser.Physics.Arcade.Image;
+  collider: Phaser.Physics.Arcade.Collider;
+}
+
+interface Breath {
+  img: Phaser.GameObjects.Image;
+  dir: 1 | -1;
+  travelled: number;
+  dead: boolean;
 }
 
 interface Peel {
@@ -89,6 +107,7 @@ export class Enemies {
   private goo: Goo[] = [];
   private fireballs: Fireball[] = [];
   private magic: MagicShot[] = [];
+  private breaths: Breath[] = [];
   /** Minions already hit by the current tail swing. */
   private swingHits = new Set<Minion>();
 
@@ -149,7 +168,7 @@ export class Enemies {
       repeat: -1,
       ease: "Sine.inOut",
     });
-    const m: Minion = { kind, ai: initialAi(kind, facing), enemy: newEnemy(kind), body, view, idle, active, gone: false };
+    const m: Minion = { kind, ai: initialAi(kind, facing), enemy: newEnemy(kind), body, view, idle, active, gone: false, frozen: null };
     this.minions.push(m);
     return m;
   }
@@ -169,6 +188,10 @@ export class Enemies {
         m.body.enable = true;
       }
       if (m.enemy.defeated) continue;
+      if (m.frozen) {
+        this.updateFrozen(m, dtMs);
+        continue;
+      }
       const b = m.body;
       const halfW = b.width / 2;
       const facing = m.ai.facing;
@@ -200,6 +223,7 @@ export class Enemies {
 
     this.updatePeels(dtMs, arni);
     this.updateFireballs(dtMs);
+    this.updateBreaths(dtMs);
     this.updateMagic(dtMs, arni);
     this.updateGoo(dtMs);
   }
@@ -209,7 +233,7 @@ export class Enemies {
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated) continue;
       // Flying crowns bob gently in the air (view only — the body flies level).
-      const bob = m.kind === "crownie" ? Math.sin(now / 280 + m.body.x * 0.01) * 8 : 0;
+      const bob = m.kind === "crownie" && !m.frozen ? Math.sin(now / 280 + m.body.x * 0.01) * 8 : 0;
       m.view.setPosition(m.body.center.x, m.body.bottom + bob);
       m.view.setFlipX(m.ai.facing > 0);
     }
@@ -271,6 +295,14 @@ export class Enemies {
     let outcome: ContactOutcome = "none";
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active) continue;
+      if (m.frozen) {
+        // A block of ice: harmless, and the tail whip shatters it.
+        if (whip && !this.swingHits.has(m) && overlaps(whip, frozenBlockRect(m.body.center.x, m.body.bottom))) {
+          this.swingHits.add(m);
+          this.hit(m, "whip", m.enemy.hp);
+        }
+        continue;
+      }
       const enemyRect = bodyRect(m.body);
       const result = resolveEnemyContact({
         arni,
@@ -301,6 +333,12 @@ export class Enemies {
 
   private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1): void {
     const { host: scene } = this.ctx;
+    if (m.frozen) {
+      // Frozen solid: any hit shatters it.
+      this.unfreeze(m);
+      amount = m.enemy.hp;
+      sound(scene).play("icicleShatter");
+    }
     m.enemy = damageEnemy(m.enemy, amount);
     sound(this.ctx.host).play(m.enemy.defeated ? "enemyDefeat" : "enemyHit");
     this.ctx.sparks(m.body.center.x, m.body.center.y, 10);
@@ -358,6 +396,85 @@ export class Enemies {
     m.body.enable = false;
     m.view.setVisible(false);
     m.idle.stop();
+  }
+
+  // ── Ice breath ─────────────────────────────────────────────────
+
+  /** A puff of frost from Arni's mouth: the first minion it touches freezes. */
+  breathe(x: number, y: number, dir: 1 | -1): void {
+    const img = this.ctx.host.add.image(x, y, PEAKS_EXTRA_ART.icebreathPuff).setOrigin(0, 0.5).setDepth(13).setFlipX(dir < 0);
+    if (dir < 0) img.setOrigin(1, 0.5);
+    this.breaths.push({ img, dir, travelled: 0, dead: false });
+  }
+
+  private updateBreaths(dtMs: number): void {
+    for (const p of this.breaths) {
+      if (p.dead) continue;
+      const step = (BREATH.speed * dtMs) / 1000;
+      p.travelled += step;
+      p.img.x += p.dir * step;
+      p.img.setAlpha(1 - (p.travelled / BREATH.rangePx) * 0.6);
+      const front = p.img.x + p.dir * (p.dir > 0 ? p.img.displayWidth : 0);
+      const r = { left: Math.min(p.img.x, front), right: Math.max(p.img.x, front), top: p.img.y - 16, bottom: p.img.y + 16 };
+      const target = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && !m.frozen && overlaps(r, bodyRect(m.body)));
+      if (target) {
+        this.freeze(target);
+        this.killBreath(p);
+      } else if (p.travelled >= BREATH.rangePx || rectHitsSolid(this.ctx.level, r.left, r.top, r.right, r.bottom)) {
+        this.killBreath(p);
+      }
+    }
+    this.breaths = this.breaths.filter((p) => !p.dead);
+  }
+
+  private killBreath(p: Breath): void {
+    p.dead = true;
+    this.ctx.host.tweens.add({ targets: p.img, alpha: 0, scale: 1.4, duration: 140, onComplete: () => p.img.destroy() });
+  }
+
+  /** Freeze a minion into a block of ice where it is. */
+  private freeze(m: Minion): void {
+    const { host: scene, arniBody } = this.ctx;
+    const r = frozenBlockRect(m.body.center.x, m.body.bottom);
+    m.body.setVelocity(0, 0);
+    m.body.enable = false;
+    m.idle.pause();
+    m.view.setTint(0x9fdcff).setPosition(m.body.center.x, m.body.bottom);
+    const block = scene.physics.add.staticImage((r.left + r.right) / 2, (r.top + r.bottom) / 2, PEAKS_ART.frozenBlock).setDepth(9).setAlpha(0.8);
+    const collider = scene.physics.add.collider(arniBody, block);
+    m.frozen = { ms: FREEZE.ms, block, collider };
+    scene.tweens.add({ targets: block, scale: { from: 0.6, to: 1 }, duration: 160, ease: "Back.out" });
+    sound(scene).play("freeze");
+    this.ctx.sparks(m.body.center.x, m.body.center.y, 6);
+  }
+
+  private updateFrozen(m: Minion, dtMs: number): void {
+    const f = m.frozen;
+    if (!f) return;
+    f.ms -= dtMs;
+    if (f.ms <= 0) {
+      this.unfreeze(m);
+      sound(this.ctx.host).play("thaw");
+      this.ctx.dust(m.body.center.x, m.body.bottom - 20, 6);
+      return;
+    }
+    // About to thaw: it shakes and flickers.
+    const r = frozenBlockRect(m.body.center.x, m.body.bottom);
+    const shake = thawing(f.ms) ? Math.sin(f.ms / 30) * 2 : 0;
+    f.block.setX((r.left + r.right) / 2 + shake);
+    f.block.setAlpha(thawing(f.ms) ? 0.55 + 0.25 * Math.sin(f.ms / 60) : 0.8);
+  }
+
+  /** The ice goes (thawed or shattered): the minion is back in play. */
+  private unfreeze(m: Minion): void {
+    const f = m.frozen;
+    if (!f) return;
+    f.collider.destroy();
+    f.block.destroy();
+    m.frozen = null;
+    m.body.enable = true;
+    m.idle.resume();
+    m.view.clearTint();
   }
 
   // ── Fire roar & ground pound ───────────────────────────────────
