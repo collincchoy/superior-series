@@ -57,7 +57,7 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
     for (let x = arena.leftTx; x <= arena.rightTx; x++) expect(isSolidTile(level, x, 14), `floor ${x}`).toBe(true);
   });
 
-  it("has two scaffolds at s9 and a high beam at s4 over the dais", () => {
+  it("has two scaffolds at s9 and a high beam at s5 over the dais, 4 rows above them", () => {
     const runs = (row: number) => {
       const out: string[] = [];
       let start = -1;
@@ -73,7 +73,8 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
     };
     expect(runs(10)).toEqual(["70-74", "82-86"]);
     expect(runs(9)).toEqual([]);
-    expect(runs(5)).toEqual(["85-90"]);
+    expect(runs(5)).toEqual([]);
+    expect(runs(6)).toEqual(["85-90"]); // 4 rows above the scaffolds: a goat step, not the eggs-only 5
   });
 
   it("puts the scaffolds within a charged jump of the floor (4 rows, not 5)", () => {
@@ -89,7 +90,7 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
     const beamEnd = 90;
     expect(arena.rex.tx - beamEnd).toBe(1);
     // Walking off the end, Arni falls onto the crown: the beam's top is well above it.
-    const beamTop = 5 * T;
+    const beamTop = 6 * T;
     const crownTop = (arena.floorTy + 1) * T - (GOAT_KING.height - BOSS_HIT_INSET.top);
     expect(crownTop - beamTop).toBeGreaterThan(2 * T);
     // And within a run-off's drift: his hitbox starts within a tile of the beam's end.

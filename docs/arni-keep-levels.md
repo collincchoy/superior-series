@@ -495,8 +495,8 @@ There are no bottomless pits in K2: every fall lands on a floor.
  2  .................................................................................................###
  3  .................................................................................................###
  4  .................................................................................................###
- 5  ............#######################........................o.o.......................======......###
- 6  ............#######################........................===...................................###
+ 5  ............#######################........................o.o...................................###
+ 6  ............#######################........................===.......................======......###
  7  .................................................................................................###
  8  ......................oo.....................o...................................................###
  9  ......................==....................###............===...................................###
@@ -522,7 +522,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 
 - The gate `|` drops behind you at x 66.
 - Two wooden scaffolds at s9: left (x 70–74) and right (x 82–86). They're 4 rows up, so a charged jump from the floor reaches them (256 px, inside 265).
-- A high beam at s4 (x 85–90), over the throne dais. Walk off its right end and you drop onto the King's crown at the dais (x 91).
+- A high beam at s5 (x 85–90), over the throne dais, 4 rows above the scaffolds (a goat step from a fainter on the right scaffold). Walk off its right end and you drop onto the King's crown at the dais (x 91).
 - The throne at the right wall (x 92–96). The King (`K`, x 91) starts **seated in front of it** (`bossOnThrone`) and stands up when the gate shuts.
 - No pits: the King's arena is about the goats, not falling.
 
