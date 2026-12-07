@@ -18,6 +18,7 @@ import { LEVEL_10 } from "./level10.js";
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
 import type { BossId } from "../../bossDef.js";
+import type { ChaseDef } from "../../chase.js";
 
 export interface WorldDef {
   id: number;
@@ -46,6 +47,8 @@ export interface LevelDef {
   bossOnThrone: boolean;
   /** 1–10; scales the boss. */
   difficulty: number;
+  /** A scrolling chase (Avalanche Pass, Sky's airship): see chase.ts. */
+  chase?: ChaseDef;
   rows: readonly string[];
 }
 

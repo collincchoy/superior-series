@@ -38,6 +38,9 @@ import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
 import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
 import { ICE_BREATH_TEST_LEVEL } from "../level/levels/iceBreathTestLevel.js";
 import { FROST_TEST_LEVEL } from "../level/levels/frostTestLevel.js";
+import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
+import { Chase } from "./systems/Chase.js";
+import type { ChaseDef } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
@@ -138,7 +141,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -150,7 +153,11 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   wind: WIND_TEST_LEVEL,
   breath: ICE_BREATH_TEST_LEVEL,
   frost: FROST_TEST_LEVEL,
+  chase: CHASE_TEST_LEVEL,
 };
+
+/** Sandboxes with a scrolling chase. */
+const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -206,6 +213,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private enemies!: Enemies;
   private icicles!: Icicles;
   private wind!: Wind;
+  /** A scrolling chase (Avalanche Pass); null in other levels. */
+  private chase: Chase | null = null;
   private boss!: Boss;
   private nest!: Nest;
   private won = false;
@@ -439,6 +448,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.platforms = new Platforms(this);
     this.icicles = new Icicles(this);
     this.wind = new Wind(this);
+    const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
+    this.chase = chaseDef ? new Chase(this, chaseDef) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -558,6 +569,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.updateArni(input, dt);
     this.enemies.update(dt);
     this.icicles.update(dt);
+    if (!this.dying && this.chase?.update(dt, this.arniRect())) this.caughtByChase();
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
@@ -942,6 +954,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     else this.respawn(false);
   }
 
+  /** The avalanche got him: a heart, and back to the checkpoint (no pterodactyl rescue: it would land him in the snow). */
+  private caughtByChase(): void {
+    this.cameras.main.shake(220, 0.01);
+    const { health, result } = damage({ ...this.health, invulnMs: 0 });
+    this.health = health;
+    this.registry.set(HUD_KEYS.hearts, health.hearts);
+    if (result === "dead") this.die();
+    else this.respawn(false);
+  }
+
   private die(): void {
     sound(this).play("death");
     this.dying = true;
@@ -957,6 +979,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private respawn(refill: boolean): void {
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
+    this.chase?.restart(this.body.center.x);
     this.health = refill ? respawnHealth(this.health) : { ...this.health, invulnMs: TUNING.invulnMs };
     this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     this.dying = false;
@@ -1229,5 +1252,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Tall levels also look up while climbing and down while falling fast (camera.ts).
     this.lookY += (followOffsetY(p, this.tall) - this.lookY) * 0.04;
     this.cameras.main.setFollowOffset(-this.lookahead, this.lookY);
+    // A chase: the camera never looks back into the snow.
+    if (this.chase) {
+      const left = this.chase.cameraLeft;
+      this.cameras.main.setBounds(left, 0, this.level.width * TILE_SIZE - left, this.level.height * TILE_SIZE);
+    }
   }
 }
