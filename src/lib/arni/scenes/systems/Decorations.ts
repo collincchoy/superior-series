@@ -14,6 +14,8 @@ const SONG_NAME: Record<SongId, string> = {
   boss: "Rex's Theme",
   peaks: "Frozen Peaks",
   bananaSplit: "Banana Split",
+  goatKeep: "Goat Keep",
+  goatKing: "The Goat King",
 };
 
 /** The jukebox's song survives the hub restarting (after the shop, the book…), until the page reloads. */
