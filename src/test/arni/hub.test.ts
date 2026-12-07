@@ -151,8 +151,11 @@ describe("hub doors", () => {
     expect(levelListFor(2).map((i) => LEVELS[i].id)).toEqual(["w2-1", "w2-2", "w2-3", "w2-4", "w2-5"]);
   });
 
-  it("counts every egg in the game", () => {
-    expect(totalEggs()).toBe(LEVELS.reduce((n, l) => n + eggsExpected(l), 0));
+  it("counts every egg in the game (a secret world's only once it's found)", () => {
+    const eggs = (ls: readonly (typeof LEVELS)[number][]) => ls.reduce((n, l) => n + eggsExpected(l), 0);
+    expect(totalEggs(true)).toBe(eggs(LEVELS));
+    expect(totalEggs(false)).toBe(eggs(LEVELS.filter((l) => !WORLDS.some((w) => w.id === l.world && w.secret))));
+    expect(totalEggs(true) - totalEggs(false)).toBe(9);
   });
 });
 

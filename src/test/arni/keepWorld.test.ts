@@ -162,6 +162,7 @@ describe("the secret exit `@`", () => {
     const t = victoryText({ goal: "nest", finale: false, secret: true });
     expect(t.title).toBe("You found a secret trail!");
     expect(t.blurb).toContain("Goat Keep");
+    for (const line of t.blurb.split("\n")) expect(line.length).toBeLessThanOrEqual(victoryText({ goal: "nest", finale: false }).blurb.split("\n")[1].length);
     expect(t.goalTrophy).toBe(victoryText({ goal: "nest", finale: false }).goalTrophy);
   });
 

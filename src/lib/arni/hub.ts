@@ -142,13 +142,18 @@ export function hubDoors(level: Level): HubDoor[] {
     .map((d, i) => ({ world: i + 1, tx: d.tx, ty: d.ty }));
 }
 
-let eggCount: number | null = null;
+const eggCounts: Record<string, number> = {};
 
-/** Eggs in the whole game (every level's `E`s), for the hub's babies counter. */
-export function totalEggs(): number {
-  if (eggCount === null) {
-    eggCount = 0;
-    for (const l of LEVELS) eggCount += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+/**
+ * Eggs in the whole game (every level's `E`s), for the hub's babies counter.
+ * A secret world's (Goat Keep's) count only once it's found: no spoilers.
+ */
+export function totalEggs(keepFound: boolean): number {
+  const k = String(keepFound);
+  if (eggCounts[k] === undefined) {
+    let n = 0;
+    for (const l of LEVELS) if (keepFound || !isSecretWorld(l.world)) n += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+    eggCounts[k] = n;
   }
-  return eggCount;
+  return eggCounts[k];
 }

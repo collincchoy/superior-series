@@ -558,7 +558,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const save = loadPreviewSave(gameStorage());
       this.registry.set(HUD_KEYS.coins, save.wallet);
       this.registry.set(HUD_KEYS.eggs, eggsRescued(save));
-      this.registry.set(HUD_KEYS.eggsTotal, totalEggs());
+      this.registry.set(HUD_KEYS.eggsTotal, totalEggs(save.goatKeepFound));
     }
     this.registry.set(HUD_KEYS.powers, this.hudPowers);
     this.touchInput = emptyInput(); // the HUD writes pressed touch buttons into this each frame

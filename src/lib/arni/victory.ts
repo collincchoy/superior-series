@@ -42,7 +42,7 @@ export interface VictoryText {
 export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean }): VictoryText {
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
-    return { title: "You found a secret trail!", blurb: "A goat trail, up into the rocks…\non to Goat Keep!", goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };
+    return { title: "You found a secret trail!", blurb: "Goats went this way…\nOn to Goat Keep!", goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };
   }
   if (opts.goal === "nest") {
     const blurb = opts.finale ? "Safe and sound!\nYou made it all the way!" : "Safe and sound!\nOn to the next level!";
