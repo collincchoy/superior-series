@@ -1,7 +1,9 @@
 /**
  * Dev sandbox for Goat Keep's goats (`?preview=on&level=goats`).
- * A Billy Ram (B) paws, then charges: jump over him so he rams the wall
- * behind you, then stomp him while he's stunned (twice). Past the low wall
+ * A Billy Ram (B) ambles over from the far end (a few seconds to look
+ * around first), paws, then charges: jump over him so he rams the wall
+ * behind you, then stomp him while he's stunned (twice). He charges right
+ * off ledges too. Past the low wall
  * a Screamer (Y) shoves you back into the pit with its shockwave rings.
  * Then a fainting goat (Z) wanders under a tower too tall to jump: land
  * next to it (or whip it) and climb on while it lies stiff. Down the other
@@ -18,7 +20,7 @@ export const GOATS_TEST_LEVEL: readonly string[] = [
   "#.......................ooo....................######....................#",
   "#..............................................######....................#",
   "#...............#........==....................######....................#",
-  "#..P.........B..#..C...........Y....C...#...Z..######....jjjjjj.......N..#",
+  "#.P...........B.#..C...........Y....C...#...Z..######....jjjjjj.......N..#",
   "#######################.....##############################################",
   "#######################.....##############################################",
   "##########################################################################",

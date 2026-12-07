@@ -114,4 +114,6 @@ export const TUNING = {
   shoveX: 520,
   shoveY: 260,
   shoveStunMs: 260,
+  /** Crouched on the ground, Arni braces: the shove is this much of a full one. */
+  shoveBraceMult: 0.25,
 } as const;

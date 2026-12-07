@@ -122,13 +122,23 @@ describe("Billy Ram", () => {
     expect(run(dazed.s, sense(), 200).s.mode).toBe("walk");
   });
 
-  it("won't run off a ledge: he skids to a stop at the edge (not stunned) and turns back to walking", () => {
+  it("charges right off a ledge (lure him into a pit), and keeps charging as he falls", () => {
     const charging = run(initialAi("billyRam", -1), ahead, AI.billyRam.pawMs + 100).s;
     const edge = stepAi(charging, sense({ groundAhead: false }), 16);
-    expect(edge.events).toContain("skid");
-    expect(edge.state.mode).toBe("skid");
-    expect(edge.vx).toBe(0);
-    expect(run(edge.state, sense({ groundAhead: false }), AI.billyRam.skidMs + 100).s.mode).toBe("walk");
+    expect(edge.events).not.toContain("skid");
+    expect(edge.state.mode).toBe("charge");
+    expect(edge.vx).toBe(-AI.billyRam.chargeSpeed);
+    const falling = run(edge.state, sense({ grounded: false, groundAhead: false }), 300);
+    expect(falling.s.mode).toBe("charge");
+    expect(falling.outs.every((o) => o.vx === -AI.billyRam.chargeSpeed)).toBe(true);
+  });
+
+  it("a charge that meets no wall runs out of steam: he skids to a stop (not stunned) and walks again", () => {
+    const charging = run(initialAi("billyRam", -1), ahead, AI.billyRam.pawMs + 100).s;
+    const spent = run(charging, sense(), AI.billyRam.chargeMaxMs);
+    expect(events(spent.outs)).toContain("skid");
+    expect(events(spent.outs)).not.toContain("stun");
+    expect(run(spent.s, sense(), AI.billyRam.skidMs + 100).s.mode).toBe("walk");
   });
 
   it("only a stunned ram can be hurt; his horns shrug off stomps and whips otherwise", () => {
@@ -221,6 +231,15 @@ describe("scream shockwave rings", () => {
     expect(s.vy).toBeLessThan(0);
     expect(s.stunMs).toBeGreaterThan(0);
     expect(applyShove(initialPlayer(), -1).vx).toBe(-TUNING.shoveX);
+    // Crouching on the ground braces him: a much smaller nudge, and he stays down and crouched.
+    const braced = applyShove({ ...initialPlayer(), grounded: true, pose: "crouch" }, 1);
+    expect(braced.vx).toBe(TUNING.shoveX * TUNING.shoveBraceMult);
+    expect(TUNING.shoveBraceMult).toBeLessThanOrEqual(0.3);
+    expect(braced.pose).toBe("crouch");
+    expect(braced.grounded).toBe(true);
+    expect(braced.vy).toBeGreaterThanOrEqual(0);
+    // Crouching in mid-air doesn't count.
+    expect(applyShove({ ...initialPlayer(), grounded: false, pose: "crouch" }, 1).vx).toBe(TUNING.shoveX);
     // Every ring of one scream together pushes him at least two tiles.
     const perRing = TUNING.shoveX * (TUNING.shoveStunMs / 1000) - 0.5 * TUNING.airDecel * (TUNING.shoveStunMs / 1000) ** 2;
     expect(perRing * SCREAM.rings).toBeGreaterThanOrEqual(2 * T);

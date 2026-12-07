@@ -58,7 +58,7 @@ export const AI = {
   /** Ice speeds it up to a slide it can't stop; off the ice it slows back to a careful walk. */
   frostling: { walkSpeed: 60, slideSpeed: 320, slideAccel: 420, offIceDecel: 500 },
   mush: { speed: 45, gooSpacing: 40 },
-  /** Doesn't run off ledges: a charge that reaches one skids to a stop. Only a wall stuns him. */
+  /** Charges right off ledges (lure him into a pit). Only a wall stuns him; a long charge skids out. */
   billyRam: {
     walkSpeed: 55,
     sightTiles: 8,
@@ -358,7 +358,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
           s.mode = "stunned";
           s.timerMs = A.stunMs;
           out.events.push("stun");
-        } else if (s.timerMs <= EPS || (sense.grounded && !sense.groundAhead)) {
+        } else if (s.timerMs <= EPS && sense.grounded) {
           s.mode = "skid";
           s.timerMs = A.skidMs;
           out.events.push("skid");
@@ -366,7 +366,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
           out.vx = s.facing * A.chargeSpeed;
         }
       } else if (s.timerMs <= EPS) {
-        // Stunned or skidded: back to a walk (patrol turns him away from the wall or edge).
+        // Stunned or skidded: back to a walk (patrol turns him away from the wall).
         s.mode = "walk";
         patrol(A.walkSpeed, true);
       }

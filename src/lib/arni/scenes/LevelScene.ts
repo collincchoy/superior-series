@@ -956,11 +956,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** A Screamer's shockwave ring: shoved toward `dir`, no damage. */
   shoveArni(dir: -1 | 1): void {
     if (this.dying) return;
+    const braced = this.player.grounded && this.player.pose === "crouch";
     this.player = applyShove(this.player, dir);
-    if (this.player.pose !== "stand" && this.canStand()) this.player.pose = "stand";
     this.resizeBody(this.player.pose);
     this.body.setVelocity(this.player.vx, this.player.vy);
-    this.squashView(1.2, 0.85);
+    if (!braced) this.squashView(1.2, 0.85);
   }
 
   /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */
