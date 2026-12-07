@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420">
+  <!-- Icicle Caverns far layer: ice columns and crystal clusters on the cave floor.
+       Left and right edges match so it tiles horizontally. -->
+  <path d="M0 260 Q100 220 200 250 Q320 200 440 245 Q560 215 680 250 Q800 210 920 248 Q1040 222 1160 250 Q1220 236 1280 260 V420 H0 Z" fill="#1f3c6c"/>
+  <!-- ice columns -->
+  <g fill="#4f86bf" opacity="0.8">
+    <path d="M150 420 V180 Q170 150 190 180 V420 Z"/>
+    <path d="M700 420 V140 Q726 104 752 140 V420 Z"/>
+    <path d="M1060 420 V200 Q1076 176 1092 200 V420 Z"/>
+  </g>
+  <g fill="#a9dcff" opacity="0.5">
+    <path d="M158 420 V190 Q164 176 170 190 V420 Z M710 420 V150 Q716 132 722 150 V420 Z M1066 420 V210 Q1070 198 1074 210 V420 Z"/>
+  </g>
+  <!-- crystal clusters -->
+  <g fill="#6fd6f2" stroke="#2c5a8e" stroke-width="4" stroke-linejoin="round">
+    <path d="M380 330 L396 262 L412 330 Z M404 330 L426 240 L448 330 Z M440 330 L452 284 L464 330 Z"/>
+    <path d="M900 320 L914 266 L928 320 Z M922 320 L942 236 L962 320 Z"/>
+  </g>
+  <g fill="#e6f8ff" opacity="0.8"><path d="M420 300 L426 254 L430 300 Z M936 290 L942 250 L946 290 Z"/></g>
+  <!-- near floor -->
+  <path d="M0 360 Q160 340 320 362 T640 358 T960 362 T1280 360 V420 H0 Z" fill="#132a52"/>
+  <path d="M0 360 Q160 340 320 362 T640 358 T960 362 T1280 360" fill="none" stroke="#8fd0f5" stroke-width="5" opacity="0.6"/>
+</svg>

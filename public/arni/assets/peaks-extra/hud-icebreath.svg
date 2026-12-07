@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Ice breath SPECIAL / HUD icon: a snowflake blown on a frosty puff. -->
+  <circle cx="24" cy="24" r="22" fill="#c8ecff" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M5 30 Q10 25 16 27 Q20 22 26 25 Q30 22 34 26 Q38 30 34 34 Q29 38 24 35 Q18 38 14 34 Q8 35 5 30 Z" fill="#e6f8ff" stroke="#5fb8e8" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M27 8 V28 M18.3 13 L35.7 23 M18.3 23 L35.7 13" stroke="#1d4f7a" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 9 L27 12 L30 9 M24 27 L27 24 L30 27" fill="none" stroke="#1d4f7a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>
