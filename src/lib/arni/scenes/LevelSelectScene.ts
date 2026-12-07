@@ -77,6 +77,8 @@ export class LevelSelectScene extends Phaser.Scene {
     this.shown = this.world ? levelListFor(this.world) : levelsInPlay(preview, keepFound).map((_, i) => i);
     this.map = loadLevelMap(gameStorage(), preview);
     this.nodes = [];
+    // Phaser reuses this scene object: the last visit's text was destroyed with it.
+    this.summary = null;
     // Start on the furthest unlocked level.
     this.selected = 0;
     this.shown.forEach((i, slot) => {
