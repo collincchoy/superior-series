@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="168" viewBox="0 0 104 168">
+  <!-- Goat Banana Split, left twin: one frozen goat with a single icy horn (his twin has the other); the dashed seam is the side he split from. Faces left; feet at the bottom. -->
+  <g>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <rect x="18" y="152" width="34" height="14" rx="5" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="3.5"/>
+    <rect x="56" y="152" width="30" height="14" rx="5" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="3.5"/>
+    <path d="M24 157 H38 M60 157 H72" stroke="#ffffff" stroke-width="3"/>
+    <path d="M80 102 Q96 94 98 80 Q90 90 78 94 Z" fill="#ffe14d" stroke="#9a7a00" stroke-width="3.5"/>
+    <rect x="26" y="128" width="16" height="26" rx="6" fill="#f2d24a" stroke="#9a7a00" stroke-width="3.5"/>
+    <rect x="62" y="128" width="16" height="26" rx="6" fill="#f2d24a" stroke="#9a7a00" stroke-width="3.5"/>
+    <path d="M25 146 h18 v7 h-18 Z M61 146 h18 v7 h-18 Z" fill="#6b4320" stroke="#3d2814" stroke-width="3"/>
+    <ellipse cx="54" cy="116" rx="32" ry="26" fill="#ffe14d" stroke="#9a7a00" stroke-width="4"/>
+    <path d="M86 98 Q90 116 84 134" fill="none" stroke="#6fb0dc" stroke-width="3" stroke-dasharray="6 5"/>
+    <path d="M34 104 Q30 122 40 136" fill="none" stroke="#fffbe0" stroke-width="6"/>
+    <g fill="#bfe7fb" opacity="0.75" stroke="none"><path d="M30 112 Q26 128 36 140 Q42 132 40 122 Q38 114 30 112 Z"/></g>
+    <path d="M40 140 l3 10 l3 -9 M66 140 l2.5 8 l2.5 -8" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="2.5"/>
+    <path d="M30 108 Q14 102 10 86" fill="none" stroke="#c49a00" stroke-width="6"/>
+    <path d="M4 79 h11 v8 h-11 Z" fill="#6b4320" stroke="#3d2814" stroke-width="3"/>
+    <ellipse cx="22" cy="62" rx="11" ry="4.5" transform="rotate(25 22 62)" fill="#f2d24a" stroke="#9a7a00" stroke-width="3.5"/>
+    <ellipse cx="76" cy="60" rx="10" ry="4.2" transform="rotate(-25 76 60)" fill="#f2d24a" stroke="#9a7a00" stroke-width="3.5"/>
+    <path d="M38 46 Q30 28 16 26 Q28 34 31 50 Z" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="3.5"/>
+    <ellipse cx="50" cy="72" rx="26" ry="25" fill="#ffe14d" stroke="#9a7a00" stroke-width="4"/>
+    <ellipse cx="45" cy="91" rx="16" ry="11" fill="#fffbe0" stroke="#9a7a00" stroke-width="3.5"/>
+    <path d="M38 100 Q41 114 45 108 Q48 114 51 101 Z" fill="#ffffff" stroke="#3d6fa3" stroke-width="2"/>
+  </g>
+  <g transform="translate(40 26) scale(0.7)">
+  <path d="M0 34 L4 12 L14 26 L22 2 L30 26 L40 12 L44 34 Q22 42 0 34 Z" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 22 L22 10" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M30 60 l11 4 M48 64 l11 -3" stroke="#4d3600" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="38" cy="72" rx="6" ry="6.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/>
+  <ellipse cx="55" cy="72" rx="6" ry="6.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/>
+  <rect x="33.5" y="71.7" width="6.0" height="2.5" rx="1.2" fill="#1b1b1b"/><rect x="50.5" y="71.7" width="6.0" height="2.5" rx="1.2" fill="#1b1b1b"/>
+  <ellipse cx="40" cy="87" rx="1.6" ry="1.2" fill="#4d3600"/><ellipse cx="49" cy="87" rx="1.6" ry="1.2" fill="#4d3600"/>
+  <path d="M37 95 Q45 90 54 95" fill="none" stroke="#4d3600" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M40 93.5 l2 3.6 l2 -3.6 M48 93.4 l2 3.6 l2 -3.6" fill="#fff" stroke="#4d3600" stroke-width="1.1"/>
+  </g>
+</svg>
