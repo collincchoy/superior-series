@@ -3,12 +3,14 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, levelsInPlay } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
+import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
+import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
@@ -292,7 +294,9 @@ export class LevelSelectScene extends Phaser.Scene {
       disarm?.remove();
       resetSave(gameStorage());
       sound(this).play("menuSelect");
-      this.scene.restart({ notice: "Preview save reset" } satisfies SelectStartData);
+      // A reset save is out of goat mode: reload the dino skin if goat mode was showing.
+      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, "Preview save reset");
+      else this.scene.restart({ notice: "Preview save reset" } satisfies SelectStartData);
     });
   }
 

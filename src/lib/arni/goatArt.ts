@@ -14,7 +14,7 @@
  * ANCHORS), so the equipped hat needs no new anchor.
  */
 import { BABIES, type Baby } from "./babies.js";
-import { ARNI_COLORS } from "./cosmetics.js";
+import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
   // Arni as a goat (96×96, feet at the bottom edge, faces right)
@@ -128,4 +128,21 @@ export const GOAT_SKINS: Record<string, string> = (() => {
 /** Goat Arni's outfit: he keeps the hat; his colours are his own and he has no trail. */
 export function goatLook<L extends { color: string | null; hat: string | null; trail: string | null }>(look: L): L {
   return { ...look, color: null, trail: null };
+}
+
+/**
+ * Whatever switches goat mode (the dev param, a reset save, the hub statue)
+ * must leave the loaded skin matching the save: true when it doesn't, and the
+ * game should reload its skins (BootScene.reloadSkins). Never with the preview off.
+ */
+export function needsReskin(runningGoat: boolean, save: { goatModeOn: boolean }, preview: boolean): boolean {
+  return preview && save.goatModeOn !== runningGoat;
+}
+
+/** In goat mode every `arni-<colour>-*` texture is goat Arni, so the shop's colour cards use these instead. */
+export const plainArniKey = (colorId: string): string => `plain-arni-${colorId}-idle`;
+
+/** Each colour's own (dino) art, loaded in goat mode for the shop's colour cards. */
+export function plainArniAssetList(): GoatAsset[] {
+  return ARNI_COLORS.map((c) => ({ key: plainArniKey(c.id), file: colorFile(c.id, "idle"), width: 96, height: 96 }));
 }
