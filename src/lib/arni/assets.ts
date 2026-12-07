@@ -260,6 +260,8 @@ const SPAWN_TEXTURES = {
   screamer: KEEP_ART.screamer,
   fainter: KEEP_ART.fainter,
   kid: KEEP_ART.kid,
+  cutie: KEEP_ART.cutie,
+  mainDoor: KEEP_ART.door,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {

@@ -97,6 +97,18 @@ export const SFX = {
       { wave: "noise", freq: 0, ms: 700, volume: 0.14 },
     ],
   },
+  // Goat Keep: Cutie's tiny "meh-eh", the guard's grumpy "MEH-meh" (no dinos!) and his happy melting "maaa~"
+  cutieBleat: { wave: "saw", freq: 980, freqEnd: 860, ms: 260, volume: 0.18, arp: [0, 2], vibrato: { hz: 16, depth: 0.1 } },
+  guardNo: { wave: "saw", freq: 220, freqEnd: 170, ms: 420, volume: 0.26, arp: [0, -3], vibrato: { hz: 8, depth: 0.1 } },
+  guardMelt: {
+    wave: "saw",
+    freq: 330,
+    ms: 1100,
+    volume: 0.24,
+    arp: [0, 4, 7, 12, 7],
+    vibrato: { hz: 9, depth: 0.1 },
+    layers: [{ wave: "triangle", freq: 660, ms: 1100, volume: 0.12, arp: [0, 4, 7, 12, 7] }],
+  },
 
   // Rex
   rexTaunt: { wave: "saw", freq: 180, ms: 520, volume: 0.22, arp: [0, 3, 0, -2], vibrato: { hz: 6, depth: 0.05 } },

@@ -68,9 +68,9 @@ Status: `planned` → `building` → `done`
 - `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
 ## Goats 🐐
-- `building` A secret goat dungeon is hidden somewhere in Frozen Peaks… (find it and a sixth door opens in Nest Valley)
-- `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats. Fainting goats on brambles stand there grazing.
-- `planned` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
+- `building` A secret goat dungeon is hidden somewhere in Frozen Peaks…
+- `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
+- `building` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `planned` Battle the Goat King.
 - `building` Goat mode: turn everything into a goat. Everything.
 - `building` Goat Arni still wears your hat.

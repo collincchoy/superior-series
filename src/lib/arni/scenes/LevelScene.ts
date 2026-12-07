@@ -100,6 +100,10 @@ import { Platforms } from "./systems/Platforms.js";
 import { Icicles } from "./systems/Icicles.js";
 import { Wind } from "./systems/Wind.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
+import { Cutie } from "./systems/Cutie.js";
+import { KeepDoor } from "./systems/KeepDoor.js";
+import { findCutie, mainDoor } from "../cutie.js";
+import { CUTIE_TEST_LEVEL } from "../level/levels/cutieTestLevel.js";
 
 const LOOKAHEAD_X = 110;
 const CHARGE_TINT = 0xfff27a;
@@ -146,7 +150,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase" | "goats";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase" | "goats" | "cutie";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -160,6 +164,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   frost: FROST_TEST_LEVEL,
   chase: CHASE_TEST_LEVEL,
   goats: GOATS_TEST_LEVEL,
+  cutie: CUTIE_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -227,6 +232,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private secretExit: ExitGate | null = null;
   /** Going through the exit gate: the level is frozen while the eggs fly home. */
   private exiting = false;
+  /** Goat Keep (Arni 2 preview): Cutie, the main door's guard, and the melt moment holding the level still. */
+  private cutie: Cutie | null = null;
+  private keepDoor: KeepDoor | null = null;
+  private melting = false;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -510,6 +519,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       }
     }
     this.createCheckpoints();
+    const cutieAt = isPreview() ? findCutie(this.level) : null;
+    this.cutie = cutieAt ? new Cutie(this, cutieAt) : null;
+    const doorAt = isPreview() ? mainDoor(this.level) : null;
+    this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
+    this.melting = false;
+    if (this.keepDoor) {
+      this.keepDoor.onMeltStart = (focus) => this.holdForMelt(focus);
+      this.keepDoor.onMeltEnd = () => this.endMelt();
+    }
     this.pickups.magnet = this.perks.perk === "magnet";
     this.pickups.onMagnet = () => {
       if (this.time.now - this.magnetCheerAt < 1500) return;
@@ -579,7 +597,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // The hat and trail follow Arni into the gate.
       this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false);
     }
-    if (dt === 0 || this.exiting) {
+    if (dt === 0 || this.exiting || this.melting) {
       this.updateCamera();
       return;
     }
@@ -619,6 +637,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.pickups.update(dt);
       this.trackSafeGround();
       this.checkCheckpoints();
+      this.cutie?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
+      this.keepDoor?.update(this.time.now, this.cutie, this.player.grounded);
     }
     this.specialHeld = input.special;
 
@@ -665,6 +685,24 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.exiting = true;
     this.body.setVelocity(0, 0);
     this.physics.world.pause();
+  }
+
+  /** Cutie melted the guard: hold everything still (like the exit gate) and look at the two of them. */
+  private holdForMelt(focus: { x: number; y: number }): void {
+    this.melting = true;
+    this.body.setVelocity(0, 0);
+    this.physics.world.pause();
+    const cam = this.cameras.main;
+    cam.stopFollow();
+    cam.pan(focus.x, focus.y, 450, "Sine.easeInOut");
+  }
+
+  /** The door is open: back to playing. */
+  private endMelt(): void {
+    if (!this.melting) return;
+    this.melting = false;
+    this.physics.world.resume();
+    this.cameras.main.startFollow(this.view, true, 0.12, 0.08);
   }
 
   eggsFound(): readonly boolean[] {
@@ -1046,6 +1084,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
     this.chase?.restart(this.body.center.x);
+    this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
     this.health = refill ? respawnHealth(this.health) : { ...this.health, invulnMs: TUNING.invulnMs };
     this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     this.dying = false;

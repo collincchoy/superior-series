@@ -49,6 +49,9 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   snowballBurst: "grunt",
   gust: "meh",
   goatScream: "ouch", // a Screamer is a goat already: in goat mode its scream is a big indignant MEHH
+  cutieBleat: "kid",
+  guardNo: "grunt",
+  guardMelt: "happy",
   rumble: "bellow",
   icicleCrack: "tiny",
   icicleShatter: "grunt",
