@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SPAWN_CHARS } from "../../lib/arni/level/legend.js";
+import { arenaGuards, findArena } from "../../lib/arni/arena.js";
 import { countsAsFoe, enemyMaxHp, isEnemyKind } from "../../lib/arni/combat.js";
 import { AI, aiStartle, initialAi, stepAi, type AiOutput, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
 import {
@@ -10,9 +11,15 @@ import {
   fainterWaking,
   goatArmored,
   goatTexture,
-  kidHopPhase,
+  blockedByObstacle,
+  breathFreezes,
+  kidHerds,
   newRings,
+  poundStartles,
   ringPush,
+  ringReaches,
+  ringTouches,
+  shatterDamage,
   SCREAM,
   startledByLanding,
   stepRing,
@@ -232,7 +239,8 @@ describe("scream shockwave rings", () => {
     expect(s.stunMs).toBeGreaterThan(0);
     expect(applyShove(initialPlayer(), -1).vx).toBe(-TUNING.shoveX);
     // Crouching on the ground braces him: a much smaller nudge, and he stays down and crouched.
-    const braced = applyShove({ ...initialPlayer(), grounded: true, pose: "crouch" }, 1);
+    const braced = applyShove({ ...initialPlayer(), grounded: true, pose: "crouch", chargeMs: 400 }, 1);
+    expect(braced.chargeMs).toBe(400);
     expect(braced.vx).toBe(TUNING.shoveX * TUNING.shoveBraceMult);
     expect(TUNING.shoveBraceMult).toBeLessThanOrEqual(0.3);
     expect(braced.pose).toBe("crouch");
@@ -299,6 +307,10 @@ describe("fainting goat", () => {
     // From the floor a charged jump falls short of 5 tiles; from the goat's back it clears them, with room to spare.
     expect(charged).toBeLessThan(5 * T);
     expect(charged + FAINTED.stepPx).toBeGreaterThanOrEqual(5 * T + 8);
+    // …even without a perfect full charge.
+    const v = TUNING.jumpVelocity + FAINTED.chargeFraction * (TUNING.chargedJumpVelocity - TUNING.jumpVelocity);
+    expect(FAINTED.chargeFraction).toBeLessThanOrEqual(0.85);
+    expect((v * v) / (2 * TUNING.gravity) + FAINTED.stepPx).toBeGreaterThanOrEqual(5 * T);
     expect((r.left + r.right) / 2).toBe(200);
     expect(r.right - r.left).toBeGreaterThanOrEqual(T);
   });
@@ -322,12 +334,24 @@ describe("kid goats", () => {
     expect(airborne.some((o) => o.hopVy > 0)).toBe(false);
   });
 
-  it("in a herd, neighbours hop one after another, so the group ripples like a wave", () => {
-    expect(kidHopPhase(5)).not.toBe(kidHopPhase(6));
-    expect(kidHopPhase(6) - kidHopPhase(5)).toBe(AI.kid.waveStepMs);
+  it("in a herd (a row of side-by-side kids), each hops a beat after the one before, so it ripples like a wave", () => {
+    const l = parseLevel(["#.jjjjjj...j..#", "#P....jjjjjjjjjjjj", "##################"].map((r) => (r + "...").slice(0, 18)));
+    const herds = kidHerds(l.spawns);
+    const at = (tx: number, ty: number) => herds[`${tx},${ty}`];
+    // The six on top: one herd, phases 0, 160, 320…
+    expect(at(2, 0).herd).toBe(at(7, 0).herd);
+    for (let tx = 2; tx < 7; tx++) expect(at(tx + 1, 0).phaseMs - at(tx, 0).phaseMs).toBe(AI.kid.waveStepMs);
+    expect(at(2, 0).phaseMs).toBe(0);
+    // A lone kid is its own herd.
+    expect(at(11, 0).herd).not.toBe(at(7, 0).herd);
+    expect(at(11, 0).phaseMs).toBe(0);
+    // A long herd squeezes its beat so the wave never wraps round within a hop.
+    const long: number[] = [];
+    for (let tx = 6; tx <= 17; tx++) long.push(at(tx, 1).phaseMs);
+    for (let i = 1; i < long.length; i++) expect(long[i]).toBeGreaterThan(long[i - 1]);
+    expect(long[long.length - 1]).toBeLessThan(AI.kid.hopEveryMs);
     const firstHop = (phase: number) => run(initialAi("kid", -1, phase), sense(), 3000).outs.findIndex((o) => o.hopVy > 0);
-    expect(firstHop(kidHopPhase(6))).toBeGreaterThan(firstHop(kidHopPhase(5)));
-    for (let tx = 0; tx < 40; tx++) expect(kidHopPhase(tx)).toBeLessThan(AI.kid.hopEveryMs);
+    expect(firstHop(at(3, 0).phaseMs)).toBeGreaterThan(firstHop(at(2, 0).phaseMs));
   });
 
   it("turn back at walls and ledges", () => {
@@ -361,4 +385,68 @@ describe("the goats sandbox", () => {
     expect(without.length).toBeGreaterThan(0);
     expect(unreachableThings(parseLevel(rows("Z")), jumpReach())).toEqual([]);
   });
+});
+
+describe("review fixes and Keep puzzle rules", () => {
+  const W = (rows: string[]) => parseLevel(rows);
+
+  it("a fainting goat that just got up can't be startled again at once (Arni on its back doesn't keep it down)", () => {
+    const down = run(aiStartle(initialAi("fainter", -1)), sense(), AI.fainter.stiffMs + 100).s;
+    const up = run(down, sense(), AI.fainter.faintMs + 50).s;
+    expect(up.mode).toBe("walk");
+    expect(aiStartle(up)).toEqual(up);
+    const later = run(up, sense(), AI.fainter.getUpGraceMs + 50).s;
+    expect(aiStartle(later).mode).toBe("stiff");
+  });
+
+  it("walls block scream rings: no shove without a clear line from the ring's centre to Arni", () => {
+    const l = W(["#.........", "#.........", "#....#....", "#P...#....", "##########"]);
+    const ring = { x: 2 * T, y: 3.5 * T, radius: 0, delayMs: 0, pushed: false, done: false };
+    expect(ringReaches(l, ring, 4.5 * T, 3.5 * T)).toBe(true);
+    expect(ringReaches(l, ring, 7.5 * T, 3.5 * T)).toBe(false); // behind the wall
+    expect(ringReaches(l, ring, 2 * T, 5.5 * T)).toBe(false); // under the floor
+  });
+
+  it("a ring's front touching a rect is the same test the shove uses", () => {
+    const r = { x: 0, y: 0, radius: 100, delayMs: 0, pushed: false, done: false };
+    expect(ringTouches(r, { left: 80, right: 120, top: -20, bottom: 20 })).toBe(true);
+    expect(ringTouches(r, { left: 200, right: 240, top: -20, bottom: 20 })).toBe(false);
+    expect(ringTouches(r, { left: 10, right: 20, top: -20, bottom: 20 })).toBe(false);
+  });
+
+  it("ice breath clangs off a Billy Ram unless he's stunned; shattering a frozen ram deals one hit, not all", () => {
+    expect(breathFreezes("billyRam", "charge")).toBe(false);
+    expect(breathFreezes("billyRam", "walk")).toBe(false);
+    expect(breathFreezes("billyRam", "stunned")).toBe(true);
+    expect(breathFreezes("fainter", "walk")).toBe(false); // it's startled instead
+    expect(breathFreezes("bunchling", "walk")).toBe(true);
+    expect(shatterDamage("billyRam", 2)).toBe(1);
+    expect(shatterDamage("bruiser", 2)).toBe(2);
+  });
+
+  it("a fainting goat in a boss arena isn't a throne guard (the boss would wait for it forever)", () => {
+    const l = W(["#P..|..Z.g..K.#", "###############"]);
+    const guards = arenaGuards(l, findArena(l)!).map((s) => s.kind);
+    expect(guards).toEqual(["bunchling"]);
+  });
+
+  it("a ground pound startles fainting goats within 4 tiles on the same floor", () => {
+    expect(poundStartles(4 * T, 0)).toBe(true);
+    expect(poundStartles(-3 * T, 8)).toBe(true);
+    expect(poundStartles(4.5 * T, 0)).toBe(false);
+    expect(poundStartles(T, -2 * T)).toBe(false);
+  });
+
+  it("a charging ram that runs into a stiff fainting goat is stopped as by a wall", () => {
+    const ram = { left: 100, right: 160, top: 580, bottom: 640 };
+    const goat = { left: 164, right: 250, top: 592, bottom: 640 };
+    expect(blockedByObstacle(ram, 1, [goat])).toBe(true);
+    expect(blockedByObstacle(ram, -1, [goat])).toBe(false);
+    expect(blockedByObstacle(ram, 1, [{ ...goat, left: 220, right: 300 }])).toBe(false);
+    expect(blockedByObstacle(ram, 1, [{ ...goat, top: 400, bottom: 450 }])).toBe(false);
+    // …and the AI treats that like a wall: stunned.
+    const charging = run(initialAi("billyRam", 1), sense({ arniDx: 5 * T }), AI.billyRam.pawMs + 100).s;
+    expect(stepAi(charging, sense({ wallAhead: true }), 16).state.mode).toBe("stunned");
+  });
+
 });

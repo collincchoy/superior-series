@@ -8,6 +8,8 @@ import type { Rect } from "./combat.js";
 import { TILE_SIZE as T } from "./constants.js";
 import { AI, type AiMode, type MinionKind } from "./enemyAi.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
+import { isSolidTile } from "./level/collision.js";
+import type { Level, Spawn } from "./level/parseLevel.js";
 
 export const GOAT_KINDS = ["billyRam", "screamer", "fainter", "kid"] as const;
 export type GoatKind = (typeof GOAT_KINDS)[number];
@@ -88,15 +90,30 @@ export function stepRing(r: Ring, dtMs: number): Ring {
   return { ...r, radius: Math.min(radius, SCREAM.ringMaxRadius), done: radius >= SCREAM.ringMaxRadius };
 }
 
+/** Is the ring's front passing over this rect right now? */
+export function ringTouches(r: Ring, rect: Rect): boolean {
+  if (r.done || r.delayMs > 0 || r.radius <= 0) return false;
+  const nx = Math.max(rect.left, Math.min(r.x, rect.right));
+  const ny = Math.max(rect.top, Math.min(r.y, rect.bottom));
+  const d = Math.hypot(nx - r.x, ny - r.y);
+  return d <= r.radius && d >= r.radius - SCREAM.frontPx;
+}
+
 /** Which way this ring shoves Arni right now (-1 left, 1 right), or 0. Each ring shoves once. */
 export function ringPush(r: Ring, arni: Rect): -1 | 0 | 1 {
-  if (r.done || r.pushed || r.delayMs > 0 || r.radius <= 0) return 0;
-  const nx = Math.max(arni.left, Math.min(r.x, arni.right));
-  const ny = Math.max(arni.top, Math.min(r.y, arni.bottom));
-  const d = Math.hypot(nx - r.x, ny - r.y);
-  if (d > r.radius || d < r.radius - SCREAM.frontPx) return 0;
+  if (r.pushed || !ringTouches(r, arni)) return 0;
   const cx = (arni.left + arni.right) / 2;
   return cx >= r.x ? 1 : -1;
+}
+
+/** Walls block rings: can the ring's centre see (x, y) through open tiles? */
+export function ringReaches(level: Level, r: Ring, x: number, y: number): boolean {
+  const steps = Math.ceil(Math.hypot(x - r.x, y - r.y) / (T / 4));
+  for (let i = 0; i <= steps; i++) {
+    const t = steps === 0 ? 0 : i / steps;
+    if (isSolidTile(level, Math.floor((r.x + (x - r.x) * t) / T), Math.floor((r.y + (y - r.y) * t) / T))) return false;
+  }
+  return true;
 }
 
 // ── Fainting goat ──────────────────────────────────────────────────
@@ -106,6 +123,11 @@ export function startledByLanding(dx: number, dy: number): boolean {
   return Math.abs(dx) <= 2.5 * T && Math.abs(dy) <= T / 2;
 }
 
+/** A ground pound this close, on (about) the goat's own floor, startles it. */
+export function poundStartles(dx: number, dy: number): boolean {
+  return Math.abs(dx) <= 4 * T && Math.abs(dy) <= T / 2;
+}
+
 /** About to get up: it twitches for the last moment. */
 export function fainterWaking(msLeft: number): boolean {
   return msLeft > 0 && msLeft < AI.fainter.wakeWarnMs;
@@ -113,13 +135,16 @@ export function fainterWaking(msLeft: number): boolean {
 
 /**
  * A fainted goat lies on its side: its flat back (keep-fainter-stiff: y=30, x 18–80 of 96×64)
- * is the platform. Drawn a bit bigger than standing so the step is ¾ of a tile: high enough
- * that a charged jump from it clears one more tile than from the floor.
+ * is the platform. Drawn bigger than standing (and a bit taller still) so the step is 56 px:
+ * a charged jump from it clears one more tile than from the floor, even at `chargeFraction`
+ * of a full charge (reachability counts on that much, not a perfect charge).
  */
 export const FAINTED = {
-  stepPx: 48,
-  artScale: 48 / 34,
-  backWidthPx: 62 * (48 / 34),
+  stepPx: 56,
+  artScaleX: 1.4,
+  artScaleY: 56 / 34,
+  backWidthPx: 62 * 1.4,
+  chargeFraction: 0.85,
 } as const;
 
 /** The platform a fainted goat makes, where its feet were. */
@@ -128,9 +153,49 @@ export function faintedRect(centerX: number, feetY: number): Rect {
   return { left: centerX - half, right: centerX + half, top: feetY - FAINTED.stepPx, bottom: feetY };
 }
 
+/** Does an obstacle (a stiff fainting goat) stand right in front of a ram facing `facing`? */
+export function blockedByObstacle(ram: Rect, facing: 1 | -1, obstacles: Rect[]): boolean {
+  const reach = 6;
+  return obstacles.some((o) => {
+    if (o.bottom <= ram.top || o.top >= ram.bottom) return false;
+    // A frame's charge (at a low frame rate) of overlap still counts, so he can't skip through.
+    const into = 20;
+    return facing > 0 ? o.left >= ram.right - into && o.left <= ram.right + reach : o.right <= ram.left + into && o.right >= ram.left - reach;
+  });
+}
+
+// ── Ice breath on goats ────────────────────────────────────────────
+
+/** Does ice breath freeze it? Not an armoured ram (it clangs off) nor a fainting goat (it startles). */
+export function breathFreezes(kind: MinionKind, mode: AiMode): boolean {
+  return !goatArmored(kind, mode);
+}
+
+/** Damage when a frozen minion is shattered: everything it has, except a ram takes one normal hit. */
+export function shatterDamage(kind: MinionKind, hp: number): number {
+  return kind === "billyRam" ? Math.min(1, hp) : hp;
+}
+
 // ── Kid goats ──────────────────────────────────────────────────────
 
-/** A kid's first-hop delay from its column: neighbours hop one after another, like a wave. */
-export function kidHopPhase(tx: number): number {
-  return (tx * AI.kid.waveStepMs) % AI.kid.hopEveryMs;
+/**
+ * Herds of kids: each run of side-by-side kids on a row is one herd, and each kid's
+ * first hop waits a beat more than its left neighbour's, so the herd ripples. A long
+ * herd squeezes the beat so the wave never wraps within one hop. Keyed "tx,ty".
+ */
+export function kidHerds(spawns: readonly Spawn[]): Record<string, { herd: number; phaseMs: number }> {
+  const kids = spawns.filter((s) => s.kind === "kid").sort((a, b) => a.ty - b.ty || a.tx - b.tx);
+  const out: Record<string, { herd: number; phaseMs: number }> = {};
+  let herd = -1;
+  let i = 0;
+  while (i < kids.length) {
+    let j = i;
+    while (j + 1 < kids.length && kids[j + 1].ty === kids[i].ty && kids[j + 1].tx === kids[j].tx + 1) j++;
+    herd++;
+    const n = j - i + 1;
+    const step = Math.min(AI.kid.waveStepMs, AI.kid.hopEveryMs / n);
+    for (let k = i; k <= j; k++) out[`${kids[k].tx},${kids[k].ty}`] = { herd, phaseMs: (k - i) * step };
+    i = j + 1;
+  }
+  return out;
 }

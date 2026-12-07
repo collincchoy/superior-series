@@ -71,7 +71,8 @@ export const AI = {
   },
   /** Stands still; screams on a rhythm while Arni is near (rings: goats.ts SCREAM). */
   screamer: { wakeTiles: 6, wakeDyTiles: 3, windupMs: 650, screamMs: 600, screamEveryMs: 3000, sleepAfterMs: 2500 },
-  fainter: { walkSpeed: 35, stiffMs: 350, faintMs: 4000, wakeWarnMs: 900 },
+  /** After getting up it can't be startled for `getUpGraceMs` (so Arni on its back doesn't keep it down). */
+  fainter: { walkSpeed: 35, stiffMs: 350, faintMs: 4000, wakeWarnMs: 900, getUpGraceMs: 800 },
   /** Kids in a row hop `waveStepMs` apart (goats.ts kidHopPhase), so a herd ripples. */
   kid: { speed: 85, hopEveryMs: 1000, hopVy: 520, waveStepMs: 160 },
   miniMush: { speed: 85 },
@@ -166,7 +167,7 @@ export function aiOnHit(s: AiState): AiState {
 
 /** A fainting goat startled (landed near, whipped, roared at): it freezes stiff. Others don't care. */
 export function aiStartle(s: AiState): AiState {
-  if (s.kind !== "fainter" || s.mode !== "walk") return s;
+  if (s.kind !== "fainter" || s.mode !== "walk" || s.timerMs > EPS) return s;
   return { ...s, mode: "stiff", timerMs: AI.fainter.stiffMs };
 }
 
@@ -422,6 +423,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
       } else if (s.mode === "fainted") {
         if (s.timerMs <= EPS) {
           s.mode = "walk";
+          s.timerMs = A.getUpGraceMs;
           out.events.push("getup");
         }
       } else {

@@ -42,15 +42,21 @@ import {
   goatArmored,
   goatTexture,
   isGoat,
-  kidHopPhase,
+  blockedByObstacle,
+  breathFreezes,
+  kidHerds,
   newRings,
+  poundStartles,
+  ringReaches,
+  ringTouches,
+  shatterDamage,
   ringPush,
   SCREAM,
   startledByLanding,
   stepRing,
   type Ring,
 } from "../../goats.js";
-import { spawnPoint } from "../../level/parseLevel.js";
+import { spawnPoint, type Level } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -75,6 +81,8 @@ interface Minion {
   frozen: Frozen | null;
   /** A fainted goat: the platform it makes while it lies stiff. */
   fainted: Fainted | null;
+  /** Kid goats: which herd it hops with (they all wake together), or -1. */
+  herd: number;
 }
 
 interface Fainted {
@@ -171,10 +179,12 @@ export class Enemies {
     private ctx: LevelContext,
     private blocks: Blocks,
   ) {
+    const herds = kidHerds(ctx.level.spawns);
     for (const s of ctx.level.spawns) {
       if (!isEnemyKind(s.kind)) continue;
       const { x, y } = spawnPoint(s.tx, s.ty);
-      this.spawn(s.kind, x, y, -1, false);
+      const kid = s.kind === "kid" ? herds[`${s.tx},${s.ty}`] : undefined;
+      this.spawn(s.kind, x, y, -1, false, kid ? kid.phaseMs : 0, kid ? kid.herd : -1);
     }
   }
 
@@ -190,7 +200,7 @@ export class Enemies {
 
   /** Minions still standing between x0 and x1 (e.g. Rex's throne guards, incl. mini mushes they split into). */
   aliveBetween(x0: number, x1: number): number {
-    return this.minions.filter((m) => !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
+    return this.minions.filter((m) => countsAsFoe(m.kind) && !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
   }
 
   /** Where the walking minions are (gates wait for them to pass before shutting). */
@@ -200,7 +210,7 @@ export class Enemies {
       .map((m) => bodyRect(m.body));
   }
 
-  private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean): Minion {
+  private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean, phaseMs = 0, herd = -1): Minion {
     const { host: scene } = this.ctx;
     const a = artFor(kind);
     const tex = a.key;
@@ -225,10 +235,9 @@ export class Enemies {
       repeat: -1,
       ease: "Sine.inOut",
     });
-    const phase = kind === "kid" ? kidHopPhase(Math.floor(x / TILE_SIZE)) : 0;
     const m: Minion = {
       kind,
-      ai: initialAi(kind, facing, phase),
+      ai: initialAi(kind, facing, phaseMs),
       enemy: newEnemy(kind),
       body,
       view,
@@ -237,6 +246,7 @@ export class Enemies {
       gone: false,
       frozen: null,
       fainted: null,
+      herd,
     };
     this.minions.push(m);
     return m;
@@ -251,12 +261,22 @@ export class Enemies {
     const arniLanded = this.ctx.player.grounded && !this.arniWasGrounded;
     this.arniWasGrounded = this.ctx.player.grounded;
 
+    // Stiff or fainted goats stop a charging ram like a wall.
+    const goatBlocks = this.minions
+      .filter((m) => m.kind === "fainter" && !m.gone && (m.ai.mode === "stiff" || m.fainted))
+      .map((m) => (m.fainted ? faintedRect(m.body.center.x, m.body.bottom) : bodyRect(m.body)));
+
     for (const m of this.minions) {
       if (m.gone) continue;
       if (!m.active) {
         if (Math.abs(m.body.center.x - cam.midPoint.x) > VIEW_WIDTH) continue;
-        m.active = true;
-        m.body.enable = true;
+        // A kid herd wakes all at once, so its hop wave starts in step.
+        for (const k of this.minions) {
+          if (k === m || (m.herd >= 0 && k.kind === "kid" && k.herd === m.herd && !k.active && !k.gone)) {
+            k.active = true;
+            k.body.enable = true;
+          }
+        }
       }
       if (m.enemy.defeated) continue;
       if (m.frozen) {
@@ -272,7 +292,8 @@ export class Enemies {
           grounded: b.blocked.down,
           wallAhead:
             wallAhead(level, b.center.x, b.bottom, b.height, facing, halfW) ||
-            (facing < 0 ? b.blocked.left : b.blocked.right),
+            (facing < 0 ? b.blocked.left : b.blocked.right) ||
+            (m.kind === "billyRam" && blockedByObstacle(bodyRect(b), facing, goatBlocks)),
           wallBehind:
             wallAhead(level, b.center.x, b.bottom, b.height, -facing as Facing, halfW) ||
             (facing < 0 ? b.blocked.right : b.blocked.left),
@@ -297,7 +318,7 @@ export class Enemies {
       if (b.top > level.height * TILE_SIZE + 200) this.remove(m);
     }
 
-    this.updateShockwaves(dtMs, arni);
+    this.updateShockwaves(dtMs, arni, level);
     this.updatePeels(dtMs, arni);
     this.updateSnowballs(dtMs, arni);
     this.updateFireballs(dtMs);
@@ -396,6 +417,9 @@ export class Enemies {
       if (result === "whip") {
         this.swingHits.add(m);
         this.hit(m, "whip", whipDamage);
+      } else if (result === "stomp" && m.kind === "fainter") {
+        // Landing on it startles it, with no bounce: it topples and Arni ends up on its back.
+        this.startle(m);
       } else if (result === "stomp" && outcome === "none") {
         this.hit(m, "stomp");
         outcome = "stomp";
@@ -419,20 +443,14 @@ export class Enemies {
   private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1): void {
     const { host: scene } = this.ctx;
     if (!m.frozen && goatArmored(m.kind, m.ai.mode)) {
-      if (m.kind === "fainter") {
-        this.startle(m);
-      } else {
-        // A Billy Ram's horns: the hit glances off (stun him against a wall first).
-        sound(scene).play("locked");
-        this.ctx.sparks(m.body.center.x, m.body.top + 10, 5);
-        scene.tweens.add({ targets: m.view, x: m.view.x + 4, duration: 40, yoyo: true, repeat: 2 });
-      }
+      if (m.kind === "fainter") this.startle(m);
+      else this.clang(m);
       return;
     }
     if (m.frozen) {
       // Frozen solid: any hit shatters it.
       this.unfreeze(m);
-      amount = m.enemy.hp;
+      amount = shatterDamage(m.kind, m.enemy.hp);
       sound(scene).play("icicleShatter");
     }
     m.enemy = damageEnemy(m.enemy, amount);
@@ -487,6 +505,14 @@ export class Enemies {
     }
   }
 
+  /** A Billy Ram's horns: the hit glances off (stun him against a wall first). */
+  private clang(m: Minion): void {
+    const { host: scene } = this.ctx;
+    sound(scene).play("locked");
+    this.ctx.sparks(m.body.center.x, m.body.top + 10, 5);
+    scene.tweens.add({ targets: m.view, x: m.view.x + 4, duration: 40, yoyo: true, repeat: 2 });
+  }
+
   private remove(m: Minion): void {
     m.gone = true;
     m.body.enable = false;
@@ -515,7 +541,8 @@ export class Enemies {
       const target = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && !m.frozen && !m.fainted && m.body.enable && overlaps(r, bodyRect(m.body)));
       if (target) {
         if (target.kind === "fainter") this.startle(target);
-        else this.freeze(target);
+        else if (breathFreezes(target.kind, target.ai.mode)) this.freeze(target);
+        else this.clang(target);
         this.killBreath(p);
       } else if (p.travelled >= BREATH.rangePx || rectHitsSolid(this.ctx.level, r.left, r.top, r.right, r.bottom)) {
         this.killBreath(p);
@@ -618,6 +645,10 @@ export class Enemies {
   poundShock(x: number, feetY: number, radius: number): void {
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active || m.fainted) continue;
+      if (m.kind === "fainter") {
+        if (poundStartles(m.body.center.x - x, m.body.bottom - feetY)) this.startle(m);
+        continue;
+      }
       const near = Math.abs(m.body.center.x - x) <= radius && Math.abs(m.body.bottom - feetY) <= TILE_SIZE;
       if (near && m.body.blocked.down) this.hit(m, "pound");
     }
@@ -773,8 +804,9 @@ export class Enemies {
 
   /** Startle a fainting goat: it freezes stiff in fright (then topples). */
   private startle(m: Minion): void {
-    if (m.kind !== "fainter" || m.ai.mode !== "walk") return;
-    m.ai = aiStartle(m.ai);
+    const next = aiStartle(m.ai);
+    if (next === m.ai) return; // not a walking fainter, or it only just got up
+    m.ai = next;
     m.body.setVelocityX(0);
     m.idle.pause();
     m.view.setScale(1);
@@ -792,7 +824,12 @@ export class Enemies {
     scene.physics.add.existing(zone, true);
     const collider = scene.physics.add.collider(arniBody, zone);
     m.fainted = { zone, collider };
-    m.view.setScale(FAINTED.artScale);
+    m.view.setScale(FAINTED.artScaleX, FAINTED.artScaleY);
+    // Arni standing where it falls (say, he landed on it) ends up on its back.
+    const a = this.ctx.arniRect();
+    if (overlaps(a, r) && a.bottom - r.top <= r.bottom - r.top) {
+      arniBody.reset(arniBody.x, r.top - arniBody.height);
+    }
     sound(scene).play("land");
     this.ctx.dust(m.body.center.x, m.body.bottom, 6);
     scene.tweens.add({ targets: m.view, angle: { from: m.ai.facing * 25, to: 0 }, duration: 160, ease: "Quad.in" });
@@ -829,7 +866,7 @@ export class Enemies {
     scene.tweens.add({ targets: m.view, scaleX: 1.15, scaleY: 1.1, duration: 80, yoyo: true, repeat: 3 });
   }
 
-  private updateShockwaves(dtMs: number, arni: Rect): void {
+  private updateShockwaves(dtMs: number, arni: Rect, level: Level): void {
     for (const w of this.shockwaves) {
       w.ring = stepRing(w.ring, dtMs);
       const r = w.ring;
@@ -837,10 +874,16 @@ export class Enemies {
       // The art's ring is 96 px across (radius 48 at scale 1); it fades as it spreads.
       w.img.setVisible(!r.done).setScale(Math.max(0.05, r.radius / 48));
       w.img.setAlpha(1 - 0.75 * (r.radius / SCREAM.ringMaxRadius));
+      // Walls block rings: only what the ring's centre can see is shoved or startled.
       const dir = ringPush(r, arni);
-      if (dir !== 0) {
+      if (dir !== 0 && ringReaches(level, r, centerX(arni), (arni.top + arni.bottom) / 2)) {
         w.ring = { ...r, pushed: true };
         this.ctx.shoveArni(dir);
+      }
+      for (const m of this.minions) {
+        if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk") continue;
+        const g = bodyRect(m.body);
+        if (ringTouches(r, g) && ringReaches(level, r, m.body.center.x, m.body.center.y)) this.startle(m);
       }
     }
     const spent = this.shockwaves.filter((w) => w.ring.done);

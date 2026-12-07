@@ -172,7 +172,7 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1, knock = 1): Playe
 
 /** Shoved by a shockwave toward `dir`: no damage, but no steering for a moment. Crouching on the ground braces. */
 export function applyShove(s: PlayerState, dir: -1 | 1): PlayerState {
-  if (s.grounded && s.pose === "crouch") return { ...s, vx: dir * T.shoveX * T.shoveBraceMult, chargeMs: 0 };
+  if (s.grounded && s.pose === "crouch") return { ...s, vx: dir * T.shoveX * T.shoveBraceMult };
   return {
     ...s,
     vx: dir * T.shoveX,

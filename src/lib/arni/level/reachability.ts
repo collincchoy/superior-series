@@ -175,14 +175,16 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   // Ice breath: a minion frozen where it stands is a block to stand on (approximated at its spawn).
   if (abilities.has("iceBreath"))
     for (const sp of level.spawns) {
-      if (!isEnemyKind(sp.kind) || sp.ty < 1) continue;
+      if (!isEnemyKind(sp.kind) || sp.kind === "fainter" || sp.ty < 1) continue;
       const k = key(sp.tx, sp.ty - 1);
       if (!spotMap.has(k) && isAir(level.tiles[sp.ty - 1][sp.tx])) spotMap.set(k, { tx: sp.tx, ty: sp.ty - 1 });
     }
   // A fainting goat: startled, it topples into a low step (goats.ts FAINTED) where it stands
   // (approximated at its spawn). Standing on it, a charged jump goes that much higher.
   const goatSteps = new Set(level.spawns.filter((sp) => sp.kind === "fainter").map((sp) => key(sp.tx, sp.ty)));
-  const goatRise = Math.floor(((T.chargedJumpVelocity * T.chargedJumpVelocity) / (2 * T.gravity) + FAINTED.stepPx) / TILE_SIZE);
+  // Not counting on a perfect full charge: FAINTED.chargeFraction of one.
+  const goatV = T.jumpVelocity + FAINTED.chargeFraction * (T.chargedJumpVelocity - T.jumpVelocity);
+  const goatRise = Math.floor((goatV * goatV) / (2 * T.gravity) / TILE_SIZE + FAINTED.stepPx / TILE_SIZE);
   // Updraft tops: Arni rides up to them and leaves from there like a jump (he can't stand there).
   const lifts = new Map<string, number>();
   for (const u of updrafts(level)) {
