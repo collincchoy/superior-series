@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Thin ice, whole: pale and see-through, so it reads as fragile. -->
+  <rect x="1" y="4" width="62" height="58" rx="5" fill="#dff4ff" fill-opacity="0.8" stroke="#6aa6d6" stroke-width="2.5"/>
+  <path d="M4 10 H60" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M4 54 Q32 50 60 54" fill="none" stroke="#b5dcf3" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.9"><path d="M10 36 L22 24" stroke-width="3"/><path d="M40 44 L50 34" stroke-width="3"/></g>
+  <path d="M28 40 l6 -3 M46 20 l4 2" stroke="#9cc9e8" stroke-width="1.5" stroke-linecap="round"/>
+</svg>

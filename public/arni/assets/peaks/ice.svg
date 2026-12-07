@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A single slippery ice block: glossy, chunky, with a bright top so it reads as slick. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#c8ecfc"/><stop offset="1" stop-color="#86c8ee"/>
+  </linearGradient></defs>
+  <rect x="2" y="2" width="60" height="60" rx="8" fill="url(#g)" stroke="#3d6fa3" stroke-width="2.5"/>
+  <path d="M4 12 Q4 4 12 4 H52 Q60 4 60 12 V15 H4 Z" fill="#effaff"/>
+  <path d="M4 15 H60" stroke="#7fbfe6" stroke-width="2"/>
+  <path d="M8 7.5 H56" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M36 15 L60 40 V54 Q60 60 54 60 H46 Z" fill="#78b9e2" opacity="0.6"/>
+  <g stroke="#ffffff" stroke-linecap="round" opacity="0.85">
+    <path d="M10 44 L24 30" stroke-width="4"/><path d="M12 52 L17 47" stroke-width="2.5"/><path d="M30 50 L40 40" stroke-width="3"/>
+  </g>
+  <path d="M50 22 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#ffffff"/>
+</svg>

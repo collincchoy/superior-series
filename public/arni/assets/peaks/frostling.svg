@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72" viewBox="0 0 56 72">
+  <!-- Frostling: a Bunchling frozen stiff, sliding on little ice-block feet. Panicked, can't stop. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <rect x="11" y="63" width="16" height="8" rx="3" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="2.5"/>
+    <rect x="29" y="63" width="16" height="8" rx="3" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="2.5"/>
+    <path d="M14 65.5 H20 M32 65.5 H38" stroke="#ffffff" stroke-width="2"/>
+    <rect x="24" y="2" width="8" height="9" rx="2" fill="#6b4a2b" stroke="#3a6a96" stroke-width="3"/>
+    <path d="M26 10 C6 22 6 52 20 63 C28 68 40 67 46 60 C34 54 30 32 32 11 Z" fill="#b9ecc0" stroke="#3a6a96" stroke-width="3"/>
+    <path d="M28 14 C16 26 16 48 24 58" fill="none" stroke="#ecfff0" stroke-width="3"/>
+    <!-- frost on the head and drips off the tip -->
+    <path d="M21 7 Q28 1 35 7 Q36 12 32 12 Q30 15 28 12 Q25 15 23 12 Q19 12 21 7 Z" fill="#ffffff" stroke="#3a6a96" stroke-width="2"/>
+    <path d="M38 61 l2 6 l2 -6 M43 58 l1.5 4 l1.5 -4" fill="#d6f2ff" stroke="#3a6a96" stroke-width="1.6"/>
+    <path d="M12 40 Q10 46 13 52" fill="none" stroke="#ffffff" stroke-width="2.5" opacity="0.9"/>
+  </g>
+  <!-- huge panicked eyes -->
+  <ellipse cx="22" cy="31" rx="5.5" ry="7" fill="#fff" stroke="#24476b" stroke-width="2"/>
+  <ellipse cx="34" cy="32" rx="5.5" ry="7" fill="#fff" stroke="#24476b" stroke-width="2"/>
+  <circle cx="21" cy="30" r="2" fill="#1b1b1b"/><circle cx="33" cy="31" r="2" fill="#1b1b1b"/>
+  <path d="M16 22 l7 -2 M39 22 l-6 -2" stroke="#24476b" stroke-width="2" stroke-linecap="round"/>
+  <!-- chattering teeth + blue cheeks -->
+  <rect x="21" y="43" width="12" height="7" rx="2" fill="#fff" stroke="#24476b" stroke-width="2"/>
+  <path d="M24 43 v7 M27 43 v7 M30 43 v7" stroke="#24476b" stroke-width="1.2"/>
+  <g fill="#8fc4ee" opacity="0.8"><ellipse cx="15" cy="40" rx="3" ry="2"/><ellipse cx="38" cy="41" rx="2.5" ry="1.8"/></g>
+  <!-- shiver lines + sparkle -->
+  <path d="M4 30 l-3 -2 M4 36 l-3 0 M50 36 l3 -2 M50 42 l3 0" stroke="#7fbfe6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M46 12 l1.2 2.8 l2.8 1.2 l-2.8 1.2 l-1.2 2.8 l-1.2 -2.8 l-2.8 -1.2 l2.8 -1.2 Z" fill="#ffffff" stroke="#7fbfe6" stroke-width="1"/>
+</svg>
