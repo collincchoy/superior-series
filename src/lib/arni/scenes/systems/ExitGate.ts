@@ -72,8 +72,8 @@ export class ExitGate {
   }
 
   /**
-   * The cave mouth, 2 tiles tall, feet on the cave floor. Placeholder art: the
-   * Keep's open door (TODO(art): keep-cave-mouth from keepExtraArt.ts).
+   * The cave mouth (keep-cave-mouth, 2×2 tiles), feet on the cave floor. Its
+   * opening glows on its own, so it isn't pulsed like the gate.
    */
   private drawCave(x: number, y: number): void {
     const scene = this.ctx.host;
@@ -81,7 +81,6 @@ export class ExitGate {
     img.setScale((2 * TILE_SIZE) / img.height);
     const w = img.displayWidth;
     const h = img.displayHeight;
-    scene.tweens.add({ targets: img, alpha: 0.8, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.rect = { left: x - w / 2 + 12, right: x + w / 2 - 12, top: y - h, bottom: y };
     this.centre = { x, y: y - h / 2 };
   }

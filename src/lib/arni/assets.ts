@@ -16,6 +16,7 @@ import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
+import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -240,8 +241,7 @@ const SPAWN_TEXTURES = {
   rex: "rex",
   gate: "gate",
   nest: "goal-nest",
-  // TODO(art): keep-cave-mouth (keepExtraArt.ts) replaces this stand-in once it lands.
-  secretExit: KEEP_ART.doorOpen,
+  secretExit: KEEP_EXTRA_ART.caveMouth,
   door: "hub-door",
   babyNest: "hub-nest",
   shop: "hub-shop",
@@ -300,11 +300,12 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /**
- * Goat Keep: brick for ground, wooden scaffold for one-way ledges (keepArt.ts,
- * same size and anchor). Everything else keeps its own art; `^` stays the
- * bramble `thorns` until the Keep's own lands (TODO(art): keep-bramble and its variants).
+ * Goat Keep: brick for ground, wooden scaffold for one-way ledges (keepArt.ts)
+ * and brambles for `^` (keepExtraArt.ts), all the same size and anchor as what
+ * they replace. Everything else keeps its own art.
  */
-const KEEP: Partial<Record<AssetKey, KeepArtKey>> = {
+const KEEP: Partial<Record<AssetKey, KeepArtKey | KeepExtraArtKey>> = {
+  thorns: KEEP_EXTRA_ART.bramble,
   "ground-top": KEEP_ART.brickTop,
   "ground-top-left": KEEP_ART.brickTopLeft,
   "ground-top-right": KEEP_ART.brickTopRight,
@@ -319,7 +320,7 @@ const KEEP: Partial<Record<AssetKey, KeepArtKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;

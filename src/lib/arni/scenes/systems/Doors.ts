@@ -3,7 +3,7 @@ import { ASSETS } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { doorState, hubDoors, type DoorState } from "../../hub.js";
 import { WORLDS, isSecretWorld } from "../../level/levels/index.js";
-import { KEEP_ART } from "../../keepArt.js";
+import { KEEP_EXTRA_ART } from "../../keepExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { SaveData } from "../../save.js";
 import type { LevelContext } from "../context.js";
@@ -69,12 +69,12 @@ export class Doors {
   }
 
   /**
-   * A secret world's door: the Keep's open door, no number. Placeholder art
-   * (TODO(art): keep-hub-door from keepExtraArt.ts replaces KEEP_ART.doorOpen).
+   * A secret world's door: the Keep's gatehouse (same size and anchor as
+   * hub-door), always open, with the world's name instead of a number.
    */
   private addSecretDoor(world: number, x: number, y: number): void {
     const scene = this.ctx.host;
-    const img = scene.add.image(x, y, KEEP_ART.doorOpen).setOrigin(0.5, 1).setDepth(3);
+    const img = scene.add.image(x, y, KEEP_EXTRA_ART.hubDoor).setOrigin(0.5, 1).setDepth(3);
     const h = img.displayHeight;
     const w = WORLDS.filter((v) => v.id === world)[0];
     scene.add

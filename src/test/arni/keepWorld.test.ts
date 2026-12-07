@@ -24,6 +24,7 @@ import { spawnTextureKey, themed } from "../../lib/arni/assets.js";
 import { backdropFor } from "../../lib/arni/backdrop.js";
 import { songForLevel } from "../../lib/arni/audio/music.js";
 import { KEEP_ART, keepAssetList } from "../../lib/arni/keepArt.js";
+import { KEEP_EXTRA_ART, keepExtraAssetList } from "../../lib/arni/keepExtraArt.js";
 import { AI, aiStartle, initialAi, stepAi, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
 import { grazesOn } from "../../lib/arni/goats.js";
 import { WORLD_AREA } from "../../lib/arni/nest.js";
@@ -130,9 +131,9 @@ describe("the hub's Keep door", () => {
 });
 
 describe("the secret exit `@`", () => {
-  it("is a spawn: the cave mouth (placeholder art until keep-cave-mouth lands)", () => {
+  it("is a spawn: the cave mouth", () => {
     expect(SPAWN_CHARS["@"]).toBe("secretExit");
-    expect(spawnTextureKey("secretExit")).toBe(KEEP_ART.doorOpen);
+    expect(spawnTextureKey("secretExit")).toBe(KEEP_EXTRA_ART.caveMouth);
   });
 
   it("is found in a level by findSecretExit", () => {
@@ -191,8 +192,17 @@ describe("the keep theme", () => {
     for (const k of ["ground-top", "ground-fill", "branch-mid"] as const) expect(keys.has(themed(k, "keep"))).toBe(true);
   });
 
-  it("keeps the bramble thorns art for `^` until keep-bramble lands", () => {
-    expect(themed("thorns", "keep")).toBe("thorns");
+  it("draws `^` as the Keep's brambles, from the preview art lists", () => {
+    expect(themed("thorns", "keep")).toBe(KEEP_EXTRA_ART.bramble);
+    expect(themed("thorns", "volcano")).toBe("thorns");
+    const extra = new Set<string>(keepExtraAssetList().map((a) => a.key));
+    expect(extra.has(themed("thorns", "keep"))).toBe(true);
+  });
+
+  it("draws the secret exit as the cave mouth, loaded from the preview list", () => {
+    expect(spawnTextureKey("secretExit")).toBe(KEEP_EXTRA_ART.caveMouth);
+    expect(keepExtraAssetList().map((a) => a.key)).toContain(KEEP_EXTRA_ART.caveMouth);
+    expect(KEEP_EXTRA_ART.hubDoor).toBe("keep-hub-door");
   });
 
   it("has the Keep's sky and walls behind it, and plays the Goat Keep tune", () => {
