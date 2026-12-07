@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Nest Valley world door for Goat Keep: a little stone gatehouse with battlements, an iron portcullis and a golden goat-horn crest. Same size and sign spot as hub-door; the scene writes the world number on the sign. -->
+  <path d="M6 160 V14 H24 V24 H36 V14 H76 V24 H88 V14 H106 V160 Z" fill="#9590a8" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M12 30 H100" stroke="#b9b4ca" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#4a4560" stroke-width="2.5" stroke-linecap="round">
+    <path d="M6 48 H16 M96 48 H106 M6 84 H16 M96 84 H106 M6 120 H16 M96 120 H106"/>
+  </g>
+  <path d="M16 160 V84 Q16 36 56 36 Q96 36 96 84 V160 Z" fill="#c3bed3" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
+  <g stroke="#6e6987" stroke-width="2" stroke-linecap="round">
+    <path d="M22 70 L17 68 M31 50 L26 45 M45 40 L43 37 M67 40 L69 37 M81 50 L86 45 M90 70 L95 68 M16 104 H22 M90 104 H96"/>
+  </g>
+  <path d="M24 160 V86 Q24 46 56 46 Q88 46 88 86 V160 Z" fill="#2e2a40" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M28 160 V88 Q28 52 56 52 Q84 52 84 88 V160 Z" fill="#43376a"/>
+  <g stroke="#2e2a40" stroke-width="6" stroke-linecap="round">
+    <path d="M34 66 V156 M45 55 V156 M56 52 V156 M67 55 V156 M78 66 V156 M28 100 H84 M28 128 H84"/>
+  </g>
+  <g stroke="#8a859e" stroke-width="3" stroke-linecap="round">
+    <path d="M34 66 V156 M45 55 V156 M56 52 V156 M67 55 V156 M78 66 V156 M28 100 H84 M28 128 H84"/>
+  </g>
+  <g fill="#c3bed3"><circle cx="34" cy="100" r="2"/><circle cx="45" cy="100" r="2"/><circle cx="67" cy="100" r="2"/><circle cx="78" cy="100" r="2"/>
+  <circle cx="34" cy="128" r="2"/><circle cx="45" cy="128" r="2"/><circle cx="67" cy="128" r="2"/><circle cx="78" cy="128" r="2"/></g>
+  <rect x="34" y="48" width="44" height="34" rx="8" fill="#fff6e0" stroke="#5c3a1a" stroke-width="3.5"/>
+  <path d="M42 24 H70 L68 38 Q56 46 44 38 Z" fill="#7b3fa0" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
+  <g transform="translate(56 30) scale(0.62)">
+    <path d="M-6 -6 C-18 -10 -20 6 -10 6 C-6 6 -6 0 -9 0" fill="none" stroke="#ffd36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M6 -6 C18 -10 20 6 10 6 C6 6 6 0 9 0" fill="none" stroke="#ffd36a" stroke-width="4" stroke-linecap="round"/>
+    <path d="M-7 -6 Q0 -10 7 -6 L5 8 Q0 16 -5 8 Z" fill="#ffd36a" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="-3" cy="0" r="1.5" fill="#8a5a00"/><circle cx="3" cy="0" r="1.5" fill="#8a5a00"/>
+  </g>
+</svg>
