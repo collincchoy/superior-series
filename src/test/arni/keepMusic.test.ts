@@ -29,7 +29,7 @@ function semis(note: string): number {
 }
 
 describe("Goat Keep music", () => {
-  it("has a Frozen Peaks level tune and a Banana Split boss theme", () => {
+  it("has a Goat Keep level tune and a Goat King boss theme", () => {
     for (const id of KEEP) expect(song(id)).toBeDefined();
   });
 
@@ -113,12 +113,13 @@ describe("Goat Keep music", () => {
     });
   }
 
-  it("each is its own tune (no lead copied from another song)", () => {
+  it("each is its own tune (no lead melody copied from another song, even re-spaced)", () => {
+    const melody = (id: string): string => parsePattern(track(song(id), "lead")).map((n) => n.note).join(" ");
     const others = (Object.keys(SONGS) as string[]).filter((id) => KEEP.indexOf(id as (typeof KEEP)[number]) < 0);
     for (const id of KEEP) {
-      for (const other of others) expect(track(song(id), "lead")).not.toBe(track(song(other), "lead"));
+      for (const other of others) expect(melody(id), `${id} vs ${other}`).not.toBe(melody(other));
     }
-    expect(track(song("goatKeep"), "lead")).not.toBe(track(song("goatKing"), "lead"));
+    expect(melody("goatKeep")).not.toBe(melody("goatKing"));
   });
 
   it("Goat Keep marches at a steady level pace; the Goat King is boss-fast", () => {
