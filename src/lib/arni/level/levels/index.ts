@@ -22,6 +22,8 @@ import type { ChaseDef } from "../../chase.js";
 import type { BackdropId } from "../../backdrop.js";
 import { LEVEL_W3_1 } from "./w3-1.js";
 import { LEVEL_W3_2 } from "./w3-2.js";
+import { LEVEL_W3_3 } from "./w3-3.js";
+import { LEVEL_W3_4 } from "./w3-4.js";
 
 export interface WorldDef {
   id: number;
@@ -97,6 +99,11 @@ export const LEVELS: readonly LevelDef[] = [
   def(10, "Rex's Throne", "factory", LEVEL_10),
   nestLevel(11, "Snowy Foothills", "peaks", LEVEL_W3_1),
   nestLevel(12, "The Big Climb", "peaks", LEVEL_W3_2, { backdrop: "climb" }),
+  nestLevel(13, "Icicle Caverns", "peaks", LEVEL_W3_3, { backdrop: "cave" }),
+  // The snow is a little over half Arni's run speed (340): keep moving and it never catches up.
+  nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
+    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
+  }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

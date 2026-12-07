@@ -170,6 +170,28 @@ describe("World 3: Frozen Peaks (preview only)", () => {
     expect(kinds).toContain("frostling");
   });
 
+  it("there are four levels before the boss, each with its own name", () => {
+    expect(peaks.map((l) => l.name).slice(0, 4)).toEqual(["Snowy Foothills", "The Big Climb", "Icicle Caverns", "Avalanche Pass"]);
+  });
+
+  it("Icicle Caverns is a cave of icicles with locked doors to find keys for", () => {
+    const def = levelById("w3-3")!;
+    const l = parseLevel(def.rows);
+    expect(def.backdrop).toBe("cave");
+    expect(l.spawns.filter((s) => s.kind === "icicle").length).toBeGreaterThanOrEqual(8);
+    expect(l.spawns.filter((s) => s.kind === "key").length).toBeGreaterThanOrEqual(2);
+    expect(l.tiles.some((r) => r.indexOf("lockedDoor") >= 0)).toBe(true);
+    // A cave: a rock roof over the whole level.
+    expect(l.tiles[0].every((k) => k === "ground")).toBe(true);
+  });
+
+  it("Avalanche Pass is a chase, slower than Arni, that stops before the nest", () => {
+    const def = levelById("w3-4")!;
+    expect(def.chase).toBeDefined();
+    expect(chaseProblems(parseLevel(def.rows), def.chase!)).toEqual([]);
+    expect(parseLevel(def.rows).width).toBeGreaterThan(150);
+  });
+
   it("The Big Climb is a vertical level, with claws to help", () => {
     const l = parseLevel(levelById("w3-2")!.rows);
     expect(isTallLevel(l.height)).toBe(true);
