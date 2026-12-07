@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { HATS, TRAILS, TRAIL_FX, arniTexture, hatAnchor, hatKey, trailAnchor, trailKey, type Hat, type Trail } from "../../cosmetics.js";
-import { goatLook } from "../../goatArt.js";
+import { goatLook, plainArniKey } from "../../goatArt.js";
 import type { SaveData } from "../../save.js";
 import { cosmeticId, equippedItem } from "../../shop.js";
 
@@ -85,11 +85,15 @@ export class Outfit {
   }
 }
 
-/** A still picture of Arni dressed up (the shop's try-on cards). Feet at (x, y). */
-export function dressedArni(scene: Phaser.Scene, x: number, y: number, look: Look, scale: number): Phaser.GameObjects.Container {
+/**
+ * A still picture of Arni dressed up (the shop's try-on cards). Feet at (x, y).
+ * `plainColor`: in goat mode, show the colour on the dino (its plain-arni art) rather than goat Arni.
+ */
+export function dressedArni(scene: Phaser.Scene, x: number, y: number, look: Look, scale: number, plainColor = false): Phaser.GameObjects.Container {
   const box = scene.add.container(x, y);
   const color = look.color && has(scene, arniTexture(look.color, "stand")) ? look.color : null;
-  box.add(scene.add.image(0, 0, arniTexture(color, "stand")).setOrigin(0.5, 1).setScale(scale));
+  const plain = plainColor && color ? plainArniKey(color) : null;
+  box.add(scene.add.image(0, 0, plain && has(scene, plain) ? plain : arniTexture(color, "stand")).setOrigin(0.5, 1).setScale(scale));
   const hat = hatById(look.hat);
   if (hat && has(scene, hatKey(hat.id))) {
     const a = hatAnchor(hat.anchor, "stand", 1, 0);

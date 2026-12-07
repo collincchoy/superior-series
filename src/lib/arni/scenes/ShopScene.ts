@@ -127,6 +127,10 @@ export class ShopScene extends Phaser.Scene {
         box.add(this.add.image(x - tagText.width / 2 - 6, CARD_Y + 96, "coin").setScale(0.6));
       }
     });
+    if (this.save.goatModeOn && TABS[this.tab].kind === "color") {
+      const note = "Goat Arni keeps his own goat colours: these show when goat mode is off.";
+      box.add(this.add.text(CX, CARD_Y - 140, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#7a3510" }).setOrigin(0.5));
+    }
     this.select(Math.min(this.selected, items.length - 1), false);
   }
 
@@ -134,7 +138,8 @@ export class ShopScene extends Phaser.Scene {
   private preview(item: ShopItem, look: Look, x: number, y: number): Phaser.GameObjects.GameObject {
     const id = cosmeticId(item);
     if (item.kind === "hat") return dressedArni(this, x, y, { ...look, hat: id }, 1);
-    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, 1);
+    // Goat mode: goat Arni has his own colours, so the cards show each colour on the dino.
+    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, 1, this.save.goatModeOn);
     if (item.kind === "trail") {
       const t = TRAILS.filter((tr) => tr.id === id)[0];
       const c = this.add.container(x, y - 50);

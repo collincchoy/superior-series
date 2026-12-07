@@ -2,8 +2,8 @@ import { describe, it, expect } from "vitest";
 import { ASSETS, goatified, goatSkinned } from "../../lib/arni/assets.js";
 import { BABY_AREAS } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
-import { cosmeticAssetList } from "../../lib/arni/cosmetics.js";
-import { GOAT_ART, GOAT_SKINS, goatAssetList, goatLook } from "../../lib/arni/goatArt.js";
+import { ARNI_COLORS, colorFile, cosmeticAssetList } from "../../lib/arni/cosmetics.js";
+import { GOAT_ART, GOAT_SKINS, goatAssetList, goatLook, needsReskin, plainArniAssetList, plainArniKey } from "../../lib/arni/goatArt.js";
 import { devAction, withoutDevAction } from "../../lib/arni/hub.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
@@ -150,5 +150,37 @@ describe("bleats (goat mode sound effects)", () => {
 
   it("is deterministic (the SoundBank caches it)", () => {
     expect(bleatFor("coin")).toEqual(bleatFor("coin"));
+  });
+});
+
+describe("needsReskin (the running skin must match the save)", () => {
+  it("reskins when goat mode in the save differs from what's loaded, preview only", () => {
+    expect(needsReskin(true, { goatModeOn: false }, true)).toBe(true);
+    expect(needsReskin(false, { goatModeOn: true }, true)).toBe(true);
+    expect(needsReskin(true, { goatModeOn: true }, true)).toBe(false);
+    expect(needsReskin(false, { goatModeOn: false }, true)).toBe(false);
+  });
+
+  it("a reset preview save is out of goat mode", () => {
+    expect(needsReskin(true, emptySave("w1-1"), true)).toBe(true);
+  });
+
+  it("never with the preview off (the live game has no goat mode)", () => {
+    expect(needsReskin(false, { goatModeOn: true }, false)).toBe(false);
+  });
+});
+
+describe("plain Arni colours (the shop's colour cards in goat mode)", () => {
+  it("loads each colour's own dino art under a key goat mode doesn't touch", () => {
+    const list = plainArniAssetList();
+    expect(list.length).toBe(ARNI_COLORS.length);
+    for (const c of ARNI_COLORS) {
+      const a = list.filter((x) => x.key === plainArniKey(c.id))[0];
+      expect(a, c.id).toBeDefined();
+      expect(a.file).toBe(colorFile(c.id, "idle"));
+      expect({ width: a.width, height: a.height }).toEqual({ width: 96, height: 96 });
+      expect(GOAT_SKINS[a.key]).toBeUndefined();
+      expect(goatSkinned(a, true)).toEqual(a);
+    }
   });
 });
