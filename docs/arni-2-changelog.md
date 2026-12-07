@@ -70,7 +70,7 @@ Status: `planned` → `building` → `done`
 ## Goats 🐐
 - `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…
 - `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
-- `planned` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
+- `building` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `planned` Battle the Goat King.
 - `building` Goat mode: turn everything into a goat. Everything.
 - `building` Goat Arni still wears your hat.
