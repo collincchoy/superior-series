@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { findArena, type Arena } from "../../arena.js";
+import { bossFloor, findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, type BossId, type BossInstance, type BossPart } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
@@ -63,6 +63,9 @@ export class Boss {
     this.body = scene.physics.add.body(x - width / 2, y - height, width, height);
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
+    const floor = bossFloor(a);
+    const floorBody = scene.physics.add.staticBody(floor.left, floor.top, floor.right - floor.left, floor.bottom - floor.top);
+    scene.physics.add.collider(this.body, floorBody);
     if (throne) {
       // The boss lounges in front of the golden throne until the guards are beaten.
       scene.add.image(x + 6, y, "throne").setOrigin(0.5, 1).setDepth(7);

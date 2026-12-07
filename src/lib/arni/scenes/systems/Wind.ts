@@ -1,38 +1,51 @@
 import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { PEAKS_ART } from "../../peaksArt.js";
-import { gustStrength, gustWarning, windAt, windZones, type WindZone } from "../../wind.js";
+import { gustStarted, gustStrength, gustWarning, streakAlpha, streakCount, windAt, windZones, type WindZone } from "../../wind.js";
 import type { LevelContext } from "../context.js";
+import { sound } from "../sound.js";
 
 interface Streak {
   img: Phaser.GameObjects.Image;
   zone: WindZone;
-  /** Position along the wind (0…1 of the zone) and across it (px from the zone's edge). */
+  /** Position along the wind (0…1 of the zone). */
   along: number;
   speed: number;
 }
 
-/** Streaks drift faster in a gust; the lull still shows a faint drift so the zone is visible. */
-const STREAK_SPEED = 520;
+/** Streaks race along in a gust; the lull still shows a slow drift so the zone is visible. */
+const STREAK_SPEED = 620;
 const LULL_SPEED = 60;
+/** Snow flurries blown through a zone in a gust (px/s along the wind, how often per zone). */
+const FLURRY_SPEED = 520;
+const FLURRY_EVERY_MS = 70;
+
+const ANGLE: Record<WindZone["dir"], number> = { right: 0, left: 180, up: -90 };
 
 /**
- * Wind zones (`>` `<` `'`): gusts on a shared clock push Arni (see wind.ts),
- * and streaks show where and which way it blows, flickering before a gust.
+ * Wind zones (`>` `<` `'`): gusts on a shared clock push Arni (see wind.ts).
+ * Bold streaks race the way it blows, snow flurries fly through in a gust, an
+ * arrow flashes in the zone just before the next one, and each gust whooshes.
  */
 export class Wind {
   private streaks: Streak[] = [];
+  private zones: WindZone[];
+  private arrows: Phaser.GameObjects.Image[] = [];
+  private flurries: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private t = 0;
   private strength = 0;
+  private flurryAt = 0;
 
   constructor(private ctx: LevelContext) {
     const scene = ctx.host;
-    for (const zone of windZones(ctx.level)) {
+    this.zones = windZones(ctx.level);
+    const streakKey = scene.textures.exists(PEAKS_ART.windStreak) ? PEAKS_ART.windStreak : PEAKS_ART.windGust;
+    for (const zone of this.zones) {
       const w = zone.right - zone.left;
       const h = zone.bottom - zone.top;
-      const n = Math.max(2, Math.min(10, Math.round((w * h) / (64 * 64 * 3))));
+      const n = streakCount(zone);
       for (let i = 0; i < n; i++) {
-        const img = scene.add.image(0, 0, PEAKS_ART.windGust).setDepth(7).setScale(0.5).setAlpha(0);
+        const img = scene.add.image(0, 0, streakKey).setDepth(7).setScale(0.8).setAlpha(0);
         if (zone.dir === "up") img.setAngle(-90);
         if (zone.dir === "left") img.setFlipX(true);
         // Spread across the zone so they don't move in lockstep.
@@ -41,6 +54,25 @@ export class Wind {
         else img.y = zone.top + across * h;
         this.streaks.push({ img, zone, along: (i * 0.618) % 1, speed: 0.8 + ((i * 37) % 10) / 25 });
       }
+      if (scene.textures.exists(PEAKS_ART.windArrow)) {
+        const arrow = scene.add
+          .image((zone.left + zone.right) / 2, (zone.top + zone.bottom) / 2, PEAKS_ART.windArrow)
+          .setDepth(7.5)
+          .setAngle(ANGLE[zone.dir])
+          .setAlpha(0);
+        this.arrows.push(arrow);
+      }
+    }
+    if (this.zones.length && scene.textures.exists(PEAKS_ART.windFlurry)) {
+      this.flurries = scene.add
+        .particles(0, 0, PEAKS_ART.windFlurry, {
+          lifespan: 900,
+          rotate: { min: 0, max: 360 },
+          scale: { min: 0.6, max: 1.2 },
+          alpha: { start: 0.95, end: 0 },
+          frequency: -1,
+        })
+        .setDepth(7.2);
     }
   }
 
@@ -52,12 +84,11 @@ export class Wind {
   }
 
   update(dtMs: number): void {
-    if (this.streaks.length === 0) return;
+    if (this.zones.length === 0) return;
+    const prev = this.t;
     this.t += dtMs;
     this.strength = gustStrength(this.t);
-    const warn = gustWarning(this.t);
-    const flicker = warn ? 0.25 + 0.2 * Math.sin(this.t / 40) : 0;
-    const alpha = Math.max(0.12 + 0.6 * this.strength, flicker);
+    const alpha = streakAlpha(this.t);
     const v = LULL_SPEED + (STREAK_SPEED - LULL_SPEED) * this.strength;
     for (const s of this.streaks) {
       const z = s.zone;
@@ -70,5 +101,31 @@ export class Wind {
       const edge = Math.min(s.along, 1 - s.along) * 5;
       s.img.setAlpha(alpha * Math.min(1, edge));
     }
+    // The warning arrow: flashes and bobs the way the wind will blow, only before a gust.
+    const warn = gustWarning(this.t);
+    for (const a of this.arrows) a.setAlpha(warn ? 0.7 + 0.3 * Math.sin(this.t / 60) : 0).setScale(warn ? 1.4 + 0.2 * Math.sin(this.t / 90) : 1.4);
+    if (this.strength > 0.5 && this.flurries && this.t >= this.flurryAt) {
+      this.flurryAt = this.t + FLURRY_EVERY_MS;
+      for (const z of this.zones) this.flurry(z);
+    }
+    if (gustStarted(prev, this.t) && this.zones.some((z) => this.onScreen(z))) sound(this.ctx.host).play("gust");
+  }
+
+  /** One snowflake blown through the zone from its upwind edge. */
+  private flurry(z: WindZone): void {
+    if (!this.flurries || !this.onScreen(z)) return;
+    const r = Math.random();
+    const x = z.dir === "up" ? z.left + r * (z.right - z.left) : z.dir === "right" ? z.left : z.right;
+    const y = z.dir === "up" ? z.bottom : z.top + r * (z.bottom - z.top);
+    const vx = z.dir === "right" ? FLURRY_SPEED : z.dir === "left" ? -FLURRY_SPEED : (Math.random() - 0.5) * 60;
+    const vy = z.dir === "up" ? -FLURRY_SPEED : (Math.random() - 0.5) * 60;
+    this.flurries.speedX = vx;
+    this.flurries.speedY = vy;
+    this.flurries.emitParticleAt(x, y, 1);
+  }
+
+  private onScreen(z: Rect): boolean {
+    const v = this.ctx.host.cameras.main.worldView;
+    return z.right > v.x && z.left < v.x + v.width && z.bottom > v.y && z.top < v.y + v.height;
   }
 }

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { HATS, TRAILS, arniTexture, hatAnchor, hatKey, trailKey, type Hat, type Trail } from "../../cosmetics.js";
+import { HATS, TRAILS, TRAIL_FX, arniTexture, hatAnchor, hatKey, trailAnchor, trailKey, type Hat, type Trail } from "../../cosmetics.js";
 import type { SaveData } from "../../save.js";
 import { cosmeticId, equippedItem } from "../../shop.js";
 
@@ -43,14 +43,13 @@ export class Outfit {
     const t = trailById(look.trail);
     if (t && has(scene, trailKey(t.id))) {
       this.trail = scene.add.particles(0, 0, trailKey(t.id), {
-        lifespan: 650,
-        frequency: 55,
-        speed: { min: 10, max: 50 },
-        angle: { min: 240, max: 300 },
-        gravityY: t.id === "leaves" ? 60 : -40,
+        lifespan: TRAIL_FX.lifespanMs,
+        frequency: 40,
+        speed: { min: 5, max: 30 },
+        gravityY: t.id === "leaves" ? 60 : -25,
         rotate: { min: 0, max: 360 },
-        scale: { start: 1.3, end: 0.3 },
-        alpha: { start: 0.9, end: 0 },
+        scale: { start: 1.2, end: 0.4 },
+        alpha: { start: 0.95, end: 0 },
         tint: t.tints.slice(),
         emitting: false,
       });
@@ -76,7 +75,9 @@ export class Outfit {
         .setVisible(view.visible);
     }
     if (this.trail) {
-      this.trail.setPosition(view.x - 18 * facing, view.y - 30);
+      const a = trailAnchor(pose, facing);
+      this.trail.setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY);
+      this.trail.gravityX = -facing * TRAIL_FX.driftBack;
       this.trail.emitting = moving && !dying && view.visible;
     }
   }

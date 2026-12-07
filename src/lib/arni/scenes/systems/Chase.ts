@@ -2,12 +2,17 @@ import type Phaser from "phaser";
 import { caughtByChase, chaseCameraLeft, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
 import type { Rect } from "../../combat.js";
 import { VIEW_HEIGHT } from "../../constants.js";
+import { PEAKS_ART } from "../../peaksArt.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
 /** How far back the snow is drawn behind its front (px): always past the left edge of the screen. */
 const BODY_PX = 900;
 const RUMBLE_EVERY_MS = 1100;
+/** The front sprite's leading lumps reach this far across it (px); the spray goes a little past. */
+const FRONT_REACH = 176;
+const FRONT_W = 192;
+const FRONT_H = 256;
 
 /**
  * A scrolling chase in the level (chase.ts): here, World 3's avalanche.
@@ -18,6 +23,15 @@ export class Chase {
   private gfx: Phaser.GameObjects.Graphics;
   private t = 0;
   private rumbleAt = 0;
+  /** The drawn avalanche (when its art loaded): a tiled body, a churning front, and flung chunks and powder. */
+  private art: {
+    body: Phaser.GameObjects.TileSprite;
+    front: Phaser.GameObjects.TileSprite;
+    chunks: Phaser.GameObjects.Particles.ParticleEmitter[];
+    puffs: Phaser.GameObjects.Particles.ParticleEmitter;
+  } | null = null;
+  private nextChunkMs = 0;
+  private nextPuffMs = 0;
 
   constructor(
     private ctx: LevelContext,
@@ -25,6 +39,37 @@ export class Chase {
   ) {
     this.state = startChase(def, (ctx.arniRect().left + ctx.arniRect().right) / 2);
     this.gfx = ctx.host.add.graphics().setDepth(14);
+    const scene = ctx.host;
+    const P = PEAKS_ART;
+    if ([P.avalancheFront, P.avalancheBody, P.avalancheChunk1, P.avalanchePuff].every((k) => scene.textures.exists(k))) {
+      const h = VIEW_HEIGHT + FRONT_H;
+      const body = scene.add.tileSprite(0, 0, BODY_PX, h, P.avalancheBody).setOrigin(1, 0).setDepth(14);
+      const front = scene.add.tileSprite(0, 0, FRONT_W, h, P.avalancheFront).setOrigin(0, 0).setDepth(14.1);
+      const puffs = scene.add.particles(0, 0, P.avalanchePuff, {
+        lifespan: 900,
+        speedX: { min: 40, max: 160 },
+        speedY: { min: -60, max: 20 },
+        scale: { start: 0.6, end: 1.4 },
+        alpha: { start: 0.85, end: 0 },
+        frequency: -1,
+      }).setDepth(14.2);
+      const chunks = [P.avalancheChunk1, P.avalancheChunk2, P.avalancheChunk3]
+        .filter((k) => scene.textures.exists(k))
+        .map((k) =>
+          scene.add
+            .particles(0, 0, k, {
+              lifespan: 1100,
+              speedX: { min: 120, max: 320 },
+              speedY: { min: -420, max: -160 },
+              gravityY: 1100,
+              rotate: { start: 0, end: 540 },
+              scale: { min: 0.7, max: 1.1 },
+              frequency: -1,
+            })
+            .setDepth(14.2),
+        );
+      this.art = { body, front, chunks, puffs };
+    }
   }
 
   get front(): number {
@@ -56,6 +101,10 @@ export class Chase {
 
   /** A wall of tumbling snow, its bumpy front churning. */
   private draw(moving: boolean): void {
+    if (this.art) {
+      this.drawArt(moving);
+      return;
+    }
     const g = this.gfx;
     const cam = this.ctx.host.cameras.main;
     const top = cam.scrollY - 40;
@@ -71,5 +120,32 @@ export class Chase {
     g.fillStyle(0xb9d7ee, 0.6);
     for (let y = top + 20, i = 0; y < bottom; y += 70, i++) g.fillCircle(x - 120 + Math.sin(this.t / 140 + i) * 16, y, 30);
     if (moving && Math.floor(this.t / 80) % 2 === 0) this.ctx.dust(x - 10, cam.scrollY + VIEW_HEIGHT - 60 - Math.random() * 300, 1);
+  }
+
+  /** The drawn avalanche: the front's leading edge at the chase's front, rolling downward, flinging snow ahead. */
+  private drawArt(moving: boolean): void {
+    const art = this.art!;
+    const cam = this.ctx.host.cameras.main;
+    const x = this.state.front;
+    const top = cam.scrollY - FRONT_H / 2;
+    // A little surge back and forth so the wall never looks parked.
+    const surge = moving ? Math.sin(this.t / 260) * 8 : 0;
+    const left = x - FRONT_REACH + surge;
+    art.front.setPosition(left, top);
+    art.body.setPosition(left + 2, top);
+    // Rolling: the lumps tumble over and down (tiles seamlessly in y).
+    if (moving) art.front.tilePositionY = -this.t * 0.12;
+    art.body.tilePositionY = -this.t * 0.03;
+    if (!moving) return;
+    const floorY = cam.scrollY + VIEW_HEIGHT;
+    if (this.t >= this.nextChunkMs) {
+      this.nextChunkMs = this.t + 140;
+      const emitter = art.chunks[Math.floor(Math.random() * art.chunks.length)];
+      emitter.emitParticleAt(x - 10, floorY - 80 - Math.random() * (VIEW_HEIGHT - 160), 1);
+    }
+    if (this.t >= this.nextPuffMs) {
+      this.nextPuffMs = this.t + 90;
+      art.puffs.emitParticleAt(x, floorY - 40 - Math.random() * VIEW_HEIGHT, 1);
+    }
   }
 }

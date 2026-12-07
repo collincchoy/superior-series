@@ -66,7 +66,7 @@ export class VictoryScene extends Phaser.Scene {
     items.forEach((it, i) => {
       const x = (i - 1) * 190;
       const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
-      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.55 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
+      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.42 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
       const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
       const icon = this.add.image(x, 40, iconKey).setOrigin(0.5).setScale(iconScale);
       if (!it.got) icon.setAlpha(0.35);

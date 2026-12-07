@@ -35,6 +35,27 @@ export function gustWarning(ms: number): boolean {
   return p >= CYCLE - WIND.warnMs;
 }
 
+/** Did a new gust begin between these two times? (One whoosh per gust.) */
+export function gustStarted(prevMs: number, ms: number): boolean {
+  return Math.floor(prevMs / CYCLE) !== Math.floor(ms / CYCLE);
+}
+
+/** How the streaks show: bold in a gust, faint but visible in the lull, flashing as a warning. */
+export const WIND_LOOK = { gustAlpha: 0.95, lullAlpha: 0.25, warnAlpha: 0.65 } as const;
+
+/** Streak opacity at time `ms`. */
+export function streakAlpha(ms: number): number {
+  const L = WIND_LOOK;
+  const flash = gustWarning(ms) ? L.lullAlpha + (L.warnAlpha - L.lullAlpha) * (0.5 + 0.5 * Math.sin(ms / 45)) : 0;
+  return Math.max(L.lullAlpha + (L.gustAlpha - L.lullAlpha) * gustStrength(ms), flash);
+}
+
+/** How many streaks a wind zone gets: about one per tile and a half, at least 4, at most 16. */
+export function streakCount(zone: Rect): number {
+  const tiles = ((zone.right - zone.left) * (zone.bottom - zone.top)) / (TILE_SIZE * TILE_SIZE);
+  return Math.max(4, Math.min(16, Math.round(tiles / 1.5)));
+}
+
 const VECTORS: Record<WindDir, { x: number; y: number }> = {
   right: { x: 1, y: 0 },
   left: { x: -1, y: 0 },

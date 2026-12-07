@@ -67,6 +67,10 @@ export const TUNING = {
   // Claws (power-up): cling to walls
   climbSpeed: 230,
   wallSlideSpeed: 280,
+  /** Claws tire after this much climbing on one wall (rested by landing or a wall on the other side). */
+  climbTireMs: 2500,
+  /** Tired claws can't hold: a slow slide down the wall. */
+  tiredSlideSpeed: 110,
   wallKickX: 420,
   wallKickY: 760,
   /** After a wall kick, steering is ignored this long so Arni leaves the wall. */
@@ -92,6 +96,12 @@ export const TUNING = {
   // Goo (left by Mush): slippery footing
   gooAccelMult: 0.2,
   gooDecelMult: 0.05,
+
+  // Ice (World 3): slipperier than goo. Slow to get going, very slow to stop,
+  // a long skid to turn, and a running slide a bit faster than a run.
+  iceAccelMult: 0.15,
+  iceDecelMult: 0.025,
+  iceSpeedMult: 1.25,
 
   // Getting hurt
   maxHearts: 3,

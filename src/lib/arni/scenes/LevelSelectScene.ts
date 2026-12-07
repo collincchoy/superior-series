@@ -5,6 +5,7 @@ import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { levelBadges } from "../levelMap.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
@@ -15,6 +16,9 @@ const FONT = "system-ui, sans-serif";
 const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = [290, 556];
+
+/** A trophy badge's background: warm when earned, dark when not. */
+const got = (yes: boolean): number => (yes ? 0x4a3a7a : 0x2a2148);
 
 /** Passed to scene.start("select", …). */
 export interface SelectStartData {
@@ -48,6 +52,8 @@ export class LevelSelectScene extends Phaser.Scene {
   /** The world whose door this list was opened from (Nest Valley), or null for the whole map. */
   private world: number | null = null;
   private nodes: Node[] = [];
+  /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
+  private summary: Phaser.GameObjects.Text | null = null;
   private selected = 0;
   private marker!: Phaser.GameObjects.Image;
 
@@ -179,9 +185,32 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(x, y + NODE_R + 18, name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: open ? "#ffffff" : "#a99fcc", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
-    // Trophies earned: Rex, eggs, then coins (live game) or every baddie (Arni 2 preview)
+    // Arni 2 preview: each egg, then a badge per trophy (the end-of-level screen's icons).
+    const entry = this.map[i];
+    const shown = isPreview() && entry ? levelBadges(def, entry) : null;
+    if (shown) {
+      // One line above the stop: goal badge · eggs · baddies badge.
+      const rowY = y - NODE_R - 22;
+      const eggsW = shown.eggs.length * 24;
+      shown.eggs.forEach((found, k) => {
+        this.add
+          .image(x - eggsW / 2 + 12 + k * 24, rowY + 12, "egg")
+          .setOrigin(0.5, 1)
+          .setScale(0.46)
+          .setAlpha(found ? 1 : 0.35)
+          .setTint(found ? 0xffffff : 0x6b5b9a);
+      });
+      shown.badges.forEach((b, k) => {
+        const bx = x + (k === 0 ? -1 : 1) * (eggsW / 2 + 24);
+        this.add.circle(bx, rowY, 17, got(b.got), 1).setStrokeStyle(3, b.got ? 0xffd36a : 0x6b5b9a);
+        const icon = this.add.image(bx, rowY, b.icon).setAlpha(b.got ? 1 : 0.35);
+        icon.setScale(26 / Math.max(icon.width, icon.height));
+      });
+    }
+
+    // Trophies earned: Rex, eggs, then coins (live game)
     const best = this.map[i]?.trophies;
-    if (best) {
+    if (best && !shown) {
       const marks: [boolean, string][] = [
         [best.goal, "#ffd36a"],
         [best.eggs, "#fff6e0"],
@@ -302,6 +331,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (animate && slot !== this.selected) sound(this).play("menuMove");
     this.selected = slot;
     const n = this.nodes[slot];
+    this.showSummary(n.index);
     for (const other of this.nodes) other.circle.setScale(other.slot === slot ? 1.15 : 1);
     if (animate) {
       this.tweens.killTweensOf(this.marker);
@@ -322,5 +352,19 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!this.open(i)) return;
     sound(this).play("menuSelect");
     this.scene.start("level", { levelIndex: i } satisfies LevelStartData);
+  }
+
+  /** Arni 2 preview: the selected level's name and trophies along the bottom of the map. */
+  private showSummary(i: number): void {
+    if (!isPreview()) return;
+    const entry = this.map[i];
+    const shown = entry ? levelBadges(LEVELS[i], entry) : null;
+    const text = shown ? `${LEVELS[i].name}:  ${shown.summary}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
+    if (!this.summary) {
+      this.summary = this.add
+        .text(VIEW_WIDTH / 2, 118, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+        .setOrigin(0.5);
+    }
+    this.summary.setText(text);
   }
 }

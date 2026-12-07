@@ -8,6 +8,7 @@ import { decorAssetList } from "../decorations.js";
 import { powerAssetList } from "../powerups.js";
 import { mechanismAssetList } from "../mechanisms.js";
 import { peaksAssetList } from "../peaksArt.js";
+import { exitAssetList } from "../exitArt.js";
 import { peaksExtraAssetList } from "../peaksExtraArt.js";
 import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
 import { WORLD_AREA } from "../nest.js";
@@ -44,6 +45,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of powerAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of mechanismAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of peaksAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
+      for (const a of exitAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of peaksExtraAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of peaksTerrainAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
     }

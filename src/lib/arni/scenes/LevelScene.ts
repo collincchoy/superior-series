@@ -79,7 +79,7 @@ import { HUD_EVENTS, HUD_KEYS } from "./HudScene.js";
 import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
-import { Nest } from "./systems/Nest.js";
+import { ExitGate } from "./systems/ExitGate.js";
 import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
@@ -218,7 +218,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** A scrolling chase (Avalanche Pass); null in other levels. */
   private chase: Chase | null = null;
   private boss!: Boss;
-  private nest!: Nest;
+  private nest!: ExitGate;
+  /** Going through the exit gate: the level is frozen while the eggs fly home. */
+  private exiting = false;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -465,7 +467,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.progress = activateCheckpoint(this.progress, { tx: arena.leftTx, ty: arena.floorTy }).progress;
     };
     this.boss.onDefeated = () => this.win();
-    this.nest = new Nest(this);
+    this.exiting = false;
+    this.physics.world.resume();
+    this.nest = new ExitGate(this);
+    this.nest.onEnter = () => this.freezeForExit();
     this.nest.onReached = () => this.win();
     this.doors = null;
     this.babyNest = null;
@@ -558,7 +563,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Lockstep with physics: on frames without a physics step, contact flags
     // are stale (they cancelled jumps and re-triggered the mushroom). See frameTiming.ts.
     const dt = logicDeltaMs(this.physics.world.stepsLastFrame, this.physics.world.fps);
-    if (dt === 0) {
+    if (this.exiting) {
+      // The hat and trail follow Arni into the gate.
+      this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false);
+    }
+    if (dt === 0 || this.exiting) {
       this.updateCamera();
       return;
     }
@@ -628,6 +637,21 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     sound(this).stopMusic();
     sound(this).play("victory");
     this.scene.launch("victory", data);
+  }
+
+  /** Arni stepped into the exit gate: stop the world so nothing moves or hurts him while the eggs go home. */
+  private freezeForExit(): void {
+    this.exiting = true;
+    this.body.setVelocity(0, 0);
+    this.physics.world.pause();
+  }
+
+  eggsFound(): readonly boolean[] {
+    return this.score.eggsFound;
+  }
+
+  enterGate(x: number, y: number, ms: number): void {
+    this.tweens.add({ targets: this.view, x, y: y + 30, scale: 0.15, alpha: 0, angle: 200, duration: ms, ease: "Quad.in" });
   }
 
   /** In Nest Valley (the hub) rather than a level. */
@@ -825,7 +849,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       {
         grounded,
         canStand: this.canStand(),
-        slippery: grounded && (this.enemies.onGoo(this.arniRect()) || onSlipperyGround(this.level, this.arniRect())),
+        slippery: grounded && this.enemies.onGoo(this.arniRect()),
+        icy: grounded && onSlipperyGround(this.level, this.arniRect()),
         wind: this.wind.pushAt(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
         thrust: input.special && canThrust(this.powers),
@@ -1072,6 +1097,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           break;
         case "ledgePop":
           sound(this).play("jump");
+          break;
+        case "clawsTired":
+          // Claws give out: a scrape of snow off the wall as he starts to slide.
+          sound(this).play("cling");
+          this.squashView(1.08, 0.92, 90);
+          this.dust(this.body.center.x + this.player.facing * 24, this.body.top + 10, 8);
           break;
         case "jetStart":
           sound(this).play("jet");

@@ -20,6 +20,9 @@ export interface MapEntry {
   unlocked: boolean;
   /** Best trophies ever earned, once the level has been beaten. */
   trophies?: Trophies;
+  /** Arni 2 preview only: which eggs were ever found here, and the best coins in a run. */
+  eggs?: boolean[];
+  coins?: number;
 }
 
 /** Record a won level (by index into LEVELS). */
@@ -52,7 +55,9 @@ export function loadLevelMap(storage: v2.StorageLike, preview: boolean): MapEntr
   const s = v2.loadSave(storage, LEVEL_IDS);
   return LEVELS.map((l) => {
     const rec = s.levels[l.id];
-    return rec ? { unlocked: v2.isUnlocked(s, l.id), trophies: rec.trophies } : { unlocked: v2.isUnlocked(s, l.id) };
+    return rec
+      ? { unlocked: v2.isUnlocked(s, l.id), trophies: rec.trophies, eggs: rec.eggs.slice(), coins: rec.coins }
+      : { unlocked: v2.isUnlocked(s, l.id) };
   });
 }
 

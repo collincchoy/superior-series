@@ -33,6 +33,10 @@ export interface LevelContext {
   /** Broken thin ice freezes over again (not on a boss's lake). */
   readonly thinIceRegrows: boolean;
   dust(x: number, y: number, n: number): void;
+  /** Which of the level's eggs Arni has found so far this run (by egg index). */
+  eggsFound(): readonly boolean[];
+  /** The exit gate: Arni shrinks into it at (x, y) over `ms` (the level is already frozen). */
+  enterGate(x: number, y: number, ms: number): void;
 }
 
 export const centerX = (r: Rect): number => (r.left + r.right) / 2;

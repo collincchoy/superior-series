@@ -4,7 +4,8 @@ import { BOSSES, bossName, type BossSense } from "../../lib/arni/bossDef.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { levelById } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { findArena } from "../../lib/arni/arena.js";
+import { bossFloor, findArena } from "../../lib/arni/arena.js";
+import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { TUNING } from "../../lib/arni/tuning.js";
 
 const B = BANANA_SPLIT;
@@ -148,5 +149,14 @@ describe("its lake (w3-5)", () => {
     floor.forEach((k, i) => {
       if (k === "thinIce") expect(under[i]).toBe("lava");
     });
+  });
+
+  it("the boss has its own floor across the whole lake, so broken ice never drops it into the slush", () => {
+    const a = findArena(level)!;
+    const f = bossFloor(a);
+    expect(f.top).toBe((a.floorTy + 1) * TILE_SIZE);
+    expect(f.left).toBe(a.leftTx * TILE_SIZE);
+    expect(f.right).toBe((a.rightTx + 1) * TILE_SIZE);
+    expect(f.bottom).toBeGreaterThan(f.top);
   });
 });

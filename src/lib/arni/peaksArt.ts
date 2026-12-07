@@ -20,6 +20,19 @@ export const PEAKS_ART = {
   icicleShard: "peaks-icicle-shard",
   windGust: "peaks-wind-gust",
   snowball: "peaks-snowball",
+  // Avalanche wall (chases rightward). `avalancheFront` tiles in y; its left
+  // columns are flat AVALANCHE_BODY_COLOUR, so `avalancheBody` (tiles both ways)
+  // or a plain rect in that colour can fill everything behind it.
+  avalancheFront: "peaks-avalanche-front",
+  avalancheBody: "peaks-avalanche-body",
+  avalancheChunk1: "peaks-avalanche-chunk-1",
+  avalancheChunk2: "peaks-avalanche-chunk-2",
+  avalancheChunk3: "peaks-avalanche-chunk-3",
+  avalanchePuff: "peaks-avalanche-puff",
+  // Bolder wind: a gust streak, a flurry particle, and a warning arrow (points right).
+  windStreak: "peaks-wind-streak",
+  windFlurry: "peaks-wind-flurry",
+  windArrow: "peaks-wind-arrow",
   // Minions (feet at the bottom edge, like banana-*.svg)
   frostling: "peaks-frostling",
   snowpeel: "peaks-snowpeel",
@@ -33,6 +46,12 @@ export const PEAKS_ART = {
   bgSky: "peaks-bg-sky",
   bgMountains: "peaks-bg-mountains",
 } as const;
+
+/** Flat fill of the avalanche body: the front's left edge and the body tile's base. */
+export const AVALANCHE_BODY_COLOUR = "#dbe8f5";
+
+/** The front's first this-many columns are exactly AVALANCHE_BODY_COLOUR. */
+export const AVALANCHE_FRONT_BLEND_WIDTH = 40;
 
 export type PeaksArtKey = (typeof PEAKS_ART)[keyof typeof PEAKS_ART];
 
@@ -68,6 +87,15 @@ export function peaksAssetList(): PeaksAsset[] {
     a(P.icicleShard, 24, 24),
     a(P.windGust, 128, 64),
     a(P.snowball, 32, 32),
+    a(P.avalancheFront, 192, 256),
+    a(P.avalancheBody, 128, 128),
+    a(P.avalancheChunk1, 40, 40),
+    a(P.avalancheChunk2, 36, 36),
+    a(P.avalancheChunk3, 32, 32),
+    a(P.avalanchePuff, 64, 64),
+    a(P.windStreak, 160, 48),
+    a(P.windFlurry, 24, 24),
+    a(P.windArrow, 48, 48),
     a(P.frostling, 56, 72),
     a(P.snowpeel, 56, 72),
     a(P.bananaSplit, 176, 192),

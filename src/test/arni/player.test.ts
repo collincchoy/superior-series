@@ -32,6 +32,7 @@ class Sim {
   floor = true;
   canStand = true;
   slippery = false;
+  icy = false;
   canPound = false;
   events: PlayerEvent[] = [];
   maxHeight = 0;
@@ -49,6 +50,7 @@ class Sim {
         grounded,
         canStand: this.canStand,
         slippery: this.slippery,
+        icy: this.icy,
         canPound: this.canPound,
         vx: this.state.vx,
         vy,
@@ -382,6 +384,50 @@ describe("goo (slippery ground)", () => {
   });
 });
 
+describe("ice (World 3)", () => {
+  const onIce = () => {
+    const s = new Sim();
+    s.icy = true;
+    return s;
+  };
+  const stopFrames = (sim: Sim): number => {
+    let n = 0;
+    while (sim.state.vx > 1 && n < 2000) {
+      sim.step(input());
+      n++;
+    }
+    return n;
+  };
+
+  it("is slipperier than goo: let go and Arni glides on much further", () => {
+    const goo = new Sim();
+    goo.slippery = true;
+    goo.step(input({ right: true }), 120);
+    const ice = onIce().step(input({ right: true }), 120);
+    expect(stopFrames(ice)).toBeGreaterThan(stopFrames(goo) * 2);
+  });
+
+  it("still sliding a whole second after letting go", () => {
+    const ice = onIce().step(input({ right: true }), 120).step(input(), 60);
+    expect(ice.state.vx).toBeGreaterThan(T.runSpeed * 0.7);
+  });
+
+  it("turning around takes a long skid", () => {
+    const goo = new Sim();
+    goo.slippery = true;
+    goo.step(input({ right: true }), 120).step(input({ left: true }), 20);
+    const ice = onIce().step(input({ right: true }), 120).step(input({ left: true }), 20);
+    expect(ice.state.vx).toBeGreaterThan(goo.state.vx);
+    expect(ice.state.vx).toBeGreaterThan(0);
+  });
+
+  it("a running start on ice builds up to a faster slide than a run, but not wildly faster", () => {
+    const ice = onIce().step(input({ right: true }), 400);
+    expect(ice.state.vx).toBeGreaterThan(T.runSpeed * 1.1);
+    expect(ice.state.vx).toBeLessThanOrEqual(T.runSpeed * T.iceSpeedMult + 1e-6);
+  });
+});
+
 describe("ground pound (power-up)", () => {
   const airborne = (canPound: boolean) => {
     const sim = new Sim();
@@ -585,6 +631,68 @@ describe("claws (power-up): push into a wall to cling and climb", () => {
     expect(stepPlayer(s, input({ left: true }), { grounded: true, canStand: true, ...leftWall, vx: 0, vy: 0 }, DT).state.clinging).toBe(0);
     expect(applyHurt(s, 1).clinging).toBe(0);
     expect(airStep(s, input({ left: true }), { wallLeft: true }).state.clinging).toBe(0);
+  });
+
+  describe("claws get tired", () => {
+    const rightWall = { canClimb: true, wallRight: true };
+    /** Grab the left wall and climb for `ms`. */
+    const climb = (ms: number, from = falling()) => {
+      let s = airStep(from, input({ left: true }), leftWall).state;
+      const events: string[] = [];
+      for (let t = 0; t < ms; t += DT) {
+        const r = airStep(s, input({ left: true }), leftWall);
+        s = r.state;
+        events.push(...r.events);
+      }
+      return { s, events };
+    };
+
+    it("climbs for a couple of seconds, then slowly slides down however hard Arni pushes", () => {
+      expect(T.climbTireMs).toBeGreaterThanOrEqual(2000);
+      expect(T.climbTireMs).toBeLessThanOrEqual(3000);
+      expect(climb(T.climbTireMs - 100).s.vy).toBe(-T.climbSpeed);
+      const tired = climb(T.climbTireMs + 100);
+      expect(tired.events).toContain("clawsTired");
+      expect(tired.s.clinging).toBe(-1);
+      expect(tired.s.vy).toBe(T.tiredSlideSpeed);
+      expect(T.tiredSlideSpeed).toBeGreaterThan(0);
+      expect(T.tiredSlideSpeed).toBeLessThan(T.wallSlideSpeed);
+    });
+
+    it("hanging still doesn't stop the slide once tired", () => {
+      const s = airStep(climb(T.climbTireMs + 100).s, input(), leftWall).state;
+      expect(s.vy).toBe(T.tiredSlideSpeed);
+    });
+
+    it("so one wall only takes Arni about nine tiles up", () => {
+      expect((T.climbSpeed * T.climbTireMs) / 1000 / 64).toBeLessThan(10);
+    });
+
+    it("kicking off and grabbing the same wall again doesn't rest the claws", () => {
+      let s = climb(T.climbTireMs + 100).s;
+      s = airStep(s, input({ jump: true }), leftWall).state;
+      for (let i = 0; i < 15; i++) s = airStep(s, input(), { canClimb: true }).state;
+      s = airStep(s, input({ left: true }), leftWall).state;
+      s = airStep(s, input({ left: true }), leftWall).state;
+      expect(s.clinging).toBe(-1);
+      expect(s.vy).toBe(T.tiredSlideSpeed);
+    });
+
+    it("grabbing a wall on the other side is fresh (zig-zag up a shaft)", () => {
+      let s = climb(T.climbTireMs + 100).s;
+      s = airStep(s, input({ jump: true }), leftWall).state;
+      for (let i = 0; i < 15; i++) s = airStep(s, input(), { canClimb: true }).state;
+      s = airStep(s, input({ right: true }), rightWall).state;
+      s = airStep(s, input({ right: true }), rightWall).state;
+      expect(s.clinging).toBe(1);
+      expect(s.vy).toBe(-T.climbSpeed);
+    });
+
+    it("landing rests the claws", () => {
+      let s = climb(T.climbTireMs + 100).s;
+      s = stepPlayer(s, input(), { grounded: true, canStand: true, vx: 0, vy: 0 }, DT).state;
+      expect(climb(500, { ...s, grounded: false, vy: 400 }).s.vy).toBe(-T.climbSpeed);
+    });
   });
 
   it("doesn't grab while standing on the ground", () => {

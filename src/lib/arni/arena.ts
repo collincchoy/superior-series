@@ -1,5 +1,6 @@
 /** Rex's arena: from the gate (`|`) to the wall on Rex's (`K`) right. */
-import { isEnemyKind } from "./combat.js";
+import { isEnemyKind, type Rect } from "./combat.js";
+import { TILE_SIZE } from "./constants.js";
 import { isSolidTile } from "./level/collision.js";
 import type { Level, Spawn, TilePos } from "./level/parseLevel.js";
 
@@ -27,4 +28,15 @@ export function findArena(level: Level): Arena | null {
 /** Minions placed inside the arena — Rex's throne guards in the final level. */
 export function arenaGuards(level: Level, arena: Arena): Spawn[] {
   return level.spawns.filter((s) => isEnemyKind(s.kind) && s.tx >= arena.leftTx && s.tx <= arena.rightTx);
+}
+
+/**
+ * A floor only the boss stands on: the top of the arena's floor tiles, wall to
+ * wall. Breakable floors (Banana Split's thin-ice lake) give way under Arni,
+ * but the boss skates over the holes instead of dropping into them and getting
+ * stuck below the arena where it can never crash into a wall.
+ */
+export function bossFloor(a: Arena): Rect {
+  const top = (a.floorTy + 1) * TILE_SIZE;
+  return { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE, top, bottom: top + TILE_SIZE / 2 };
 }

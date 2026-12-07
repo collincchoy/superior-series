@@ -1,4 +1,5 @@
 /** End-of-level results. */
+import { EXIT_ART } from "./exitArt.js";
 import type { Score } from "./pickups.js";
 
 /** Coins needed for the Coin Collector trophy in the test level. */
@@ -41,7 +42,7 @@ export interface VictoryText {
 export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean }): VictoryText {
   if (opts.goal === "nest") {
     const blurb = opts.finale ? "Safe and sound!\nYou made it all the way!" : "Safe and sound!\nOn to the next level!";
-    return { title: "Nest reached!", blurb, goalTrophy: "Reach the Nest", goalIcon: "goal-nest" };
+    return { title: "Eggs home!", blurb, goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };
   }
   if (opts.finale) {
     return { title: "Rex is beaten for good!", blurb: "You saved every\nbanana. Hooray!", goalTrophy: "Beat Rex", goalIcon: "rex" };
