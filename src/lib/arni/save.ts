@@ -100,6 +100,11 @@ export function emptySave(firstLevelId: string): SaveData {
   };
 }
 
+/** Goat mode on or off (the hub's goat statue; `?dev=goat` for testing). Nothing else changes. */
+export function setGoatMode(s: SaveData, on: boolean): SaveData {
+  return { ...s, goatModeOn: on };
+}
+
 export function isUnlocked(s: SaveData, levelId: string): boolean {
   return s.unlocked.indexOf(levelId) >= 0;
 }
