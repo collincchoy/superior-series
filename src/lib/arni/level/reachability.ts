@@ -94,6 +94,9 @@ function climbable(level: Level, tx: number, ty: number): boolean {
   return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard;
 }
 
+/** Tiles a wall kick lifts Arni (claws): hanging on a wall he can't crouch-charge a jump. */
+const KICK_RISE = Math.floor((T.wallKickY * T.wallKickY) / (2 * T.gravity) / TILE_SIZE);
+
 /** Claws: open cells right beside a climbable wall, where Arni can hang. */
 function hangCells(level: Level): { tx: number; ty: number }[] {
   const out: { tx: number; ty: number }[] = [];
@@ -115,7 +118,15 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
     for (let tx = 0; tx < level.width; tx++)
       if (isStandable(level, tx, ty)) spotMap.set(key(tx, ty), { tx, ty });
   for (const c of platformCells(level)) spotMap.set(key(c.tx, c.ty), c);
-  if (abilities.has("claws")) for (const c of hangCells(level)) spotMap.set(key(c.tx, c.ty), c);
+  // Cells Arni can only hang in (not stand in): moves from there are wall kicks.
+  const hangOnly = new Set<string>();
+  if (abilities.has("claws"))
+    for (const c of hangCells(level)) {
+      const k = key(c.tx, c.ty);
+      if (spotMap.has(k)) continue;
+      spotMap.set(k, c);
+      hangOnly.add(k);
+    }
   const spots = [...spotMap.values()];
 
   const onSpring = (c: { tx: number; ty: number }) => level.tiles[c.ty + 1]?.[c.tx] === "bounce";
@@ -125,16 +136,20 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   const queue = [start];
   while (queue.length) {
     const a = queue.shift()!;
-    let maxRise = onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
-    if (jet) maxRise = Math.max(maxRise, JET_RISE);
-    const across = reach.across + (jet ? JET_RISE : 0);
+    // From a wall: only a kick, and no fresh tank (the jet pack refills on the ground).
+    const onWall = hangOnly.has(key(a.tx, a.ty));
+    const fuel = jet && !onWall;
+    let maxRise = onWall ? KICK_RISE : onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
+    if (fuel) maxRise = Math.max(maxRise, JET_RISE);
+    const across = reach.across + (fuel ? JET_RISE : 0);
+    const hop = onWall ? Math.min(reach.rise, KICK_RISE) : reach.rise;
     for (const b of spots) {
       const k = key(b.tx, b.ty);
       if (seen.has(k)) continue;
       const dx = Math.abs(b.tx - a.tx);
       const rise = a.ty - b.ty;
       // Wings: jump, then glide down the drop (plus the jump's own height).
-      const glide = wings && rise <= 0 ? Math.floor((reach.rise - rise) * GLIDE_RATIO) : 0;
+      const glide = wings && rise <= 0 ? Math.floor((hop - rise) * GLIDE_RATIO) : 0;
       const ok =
         rise > 0
           ? rise <= maxRise && dx <= across
