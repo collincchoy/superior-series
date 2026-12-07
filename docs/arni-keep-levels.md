@@ -5,22 +5,23 @@ These are drafts for review **before anything is built**; nothing here is code y
 - the decisions in `arni-2-plan.md` ("Goats 🐐");
 - the user's notes from the World 3 playtest;
 - the user's answers to the first draft's open questions (section 7);
-- the goats as built in PR #55 (`src/lib/arni/goats.ts`, `enemyAi.ts`).
+- the goats as built in PR #55 (`src/lib/arni/goats.ts`, `enemyAi.ts`, final at 9805b29);
+- an adversarial review of the second draft (fixes listed in section 7).
 
 ## 1. Overview
 
 Goat Keep is a mountain fortress at the top of the Frozen Peaks. It is **its own secret world** (world 6), and the whole dungeon is one long climb to the Goat King's throne. Each level does a different job:
 
 - **The Goat Trail** (K1) comes out of the secret cave in Avalanche Pass, crosses two bramble pens of fainting goats and climbs a cliff shaft. It ends at the Keep's main door, where Cutie and the guard live.
-- **The Ram Halls** (K2) is the keys level. It has rams in long halls, a tower climb in the middle, a one-way chute into a lower hall, a key past a Screamer's pen, a switch and a lift.
-- **The Screaming Tower** (K3) is the hardest level. It has a stomp stair, a stair a Screamer shoves you off, a glide between two towers, and a belfry puzzle that chains key, door, switch, gates and goats.
+- **The Ram Halls** (K2) is the keys level. It has rams in long halls, a two-row crawl under the floor where a fainted goat is your only shield, a tower climb, a one-way chute into a lower hall with an egg vault, a key past a Screamer's pen, a switch and a lift.
+- **The Screaming Tower** (K3) is the hardest level. It has a stomp stair, a stair a Screamer shoves you off, a glide between two towers, and a belfry: key, door, switch, then a gate opens into a shaft whose only footholds are grazing goats.
 - **The Goat King's Throne** (K4) is a short approach and the arena.
 
 **Difficulty** ramps through the goats rather than through precision:
 
 - K1 teaches each goat alone.
 - K2 puts two together: a ram against a stiff fainter, or a Screamer shoving you while you're on the goats.
-- K3 makes you *use* goats as machinery. The goats have to be let out of their stalls before the stairs exist, and they're platforms on a timer.
+- K3 makes you *use* goats as machinery: a whole shaft whose only footholds are goats, each one a platform on a 4-second timer.
 
 Every level **weaves vertical and sideways**:
 
@@ -33,14 +34,14 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 | Level (id) | Size (cols × rows) | Shape | Checkpoints | Eggs | Powers (amber) | Goats | Est. play (first clear) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | K1 The Goat Trail (`w6-1`) | 132 × 36 | sideways → up → sideways | 4 | 3 | claws `k` | all four, one at a time; Cutie + guard | 4–5 min |
-| K2 The Ram Halls (`w6-2`) | 150 × 30 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
-| K3 The Screaming Tower (`w6-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, goat stalls | 6–8 min |
+| K2 The Ram Halls (`w6-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
+| K3 The Screaming Tower (`w6-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
 | K4 The Goat King's Throne (`w6-4`) | 100 × 16 | sideways + arena | 2 | **0** | heart `h` | kid stampede; the King | 2 min + fight |
 | *for comparison: World 3* | 22×64 to 184×14 | | 1–3 | 3 | | | 1.5–3 min |
 
 **9 eggs in all** (3 each in K1–K3; the throne level has none).
 
-**Size check** against the old-iPad budget: the largest v1 level (Rex's Throne) has 611 non-empty cells. K1 has 558, K3 634 and K4 343. **K2 has 1067**, mostly thick hall floors and roofs. When building, thin those to one row or draw them as backdrop. K3's pillar can also be 4 wide instead of 5.
+**Size check** against the old-iPad budget: the largest v1 level (Rex's Throne) has 611 non-empty cells. K1 has 558, K3 546 and K4 343. **K2 has 1055**, mostly thick hall floors and roofs. When building, thin those to one row or draw them as backdrop.
 
 ## 2. Letters and goat rules
 
@@ -56,46 +57,44 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 | `K` | The Goat King. It reuses the boss letter, with `boss: "goatKing"` and `bossOnThrone: true` | proposed |
 | `#` `=` `^` | With `theme: "keep"`: brick, wooden scaffold (one-way) and **brambles** (keep art for `^`; goats graze on them) | proposed (brambles need one new tile sprite) |
 
-### What the puzzles use from #55, as built
+### Goat rules: built in #55, and to build with the levels
 
-- **Fainting goat `Z`.** It wanders slowly and turns at edges. It is harmless and can't be beaten (hits only startle it).
+**Built in #55** (final at 9805b29):
+
+- **Fainting goat `Z`.** On stone it wanders slowly and turns at edges. It's harmless, and hits only startle it.
   - **Startled by:**
     - Arni landing within **2.5 tiles on its own floor**;
-    - a **whip**;
-    - a **stomp** (jumping on its head);
-    - fire;
-    - a ground pound;
-    - ice breath.
+    - a whip, a **stomp**, fire or ice breath;
+    - a ground pound (with line of sight);
+    - **(a)** a scream ring that reaches it (with line of sight).
   - **When startled** it goes stiff, then faints for **4 s**. It shakes near the end, then gets up.
-  - **The platform:** its back is a step **¾ of a tile** high. A normal jump from it clears 3 rows; a charged jump clears 5, one more than from the floor.
-  - In practice, **"stomp-hopping" is how you cross a pen.** You jump on each goat's head, it faints under you, and you hop to the next. That works without any new rule, so no pen can soft-lock.
+  - **The platform:** its back is a step **56 px** (about ⅞ of a tile) high. Reachability lets a goat step rise **5 rows**, assuming a charge that's 85% full; that's the limit, with 1 px to spare.
+  - When it topples under Arni, he's popped onto its back **only if there's headroom**, otherwise beside it.
+  - **Stomp-hopping** is how you cross a pen: jump on a goat's head, it faints under you, hop on to the next.
+- **(b)** A charging ram that hits a fainted goat is stunned, the same as hitting a wall.
+- **(c)** Walls block scream rings.
+- **(d)** A ground pound startles fainters within 4 tiles, with line of sight.
 - **Billy Ram `B`.**
   - He sees 8 tiles ahead and paws for 0.7 s, then charges.
-  - He **charges right off ledges**: he falls and keeps charging until he hits a wall, which stuns him. A charge on flat ground ends in a skid after 2.2 s.
-  - He can only be hurt while stunned. A charging ram knocks Arni back hard (2.2×).
-  - **Baiting a ram into a pit is now a trick** the levels use.
-- **Screamer `Y`.**
-  - It wakes when Arni is within 6 tiles. It screams every 3 s after a 0.65 s wind-up (the warning).
-  - Its rings reach **5 tiles**, push only, and never hurt.
-  - **Crouching on the ground braces** you, so the shove is a quarter as strong. Free Screamers take one stomp.
+  - He **charges right off ledges** and keeps charging until a wall stuns him. On flat ground the charge ends in a skid after 2.2 s.
+  - He can only be hurt while stunned. He is 62 px tall, and a charging ram knocks Arni back hard (2.2×).
+- **Screamer `Y`.** It wakes within 6 tiles and screams every 3 s, after a 0.65 s wind-up. Its rings reach **5 tiles** and only push. **Crouching on the ground braces** you, so the shove is a quarter as strong.
 - **Kid goat `j`.** Kids hop in a ripple, about one hop a second, and go down in one hit.
 
-### Rules to add to the goats (for #55)
+**To build with the Keep levels** (not in #55):
 
-The drafts need **only one** new rule for the main path (b). A second (d) is used once, by a helper that's never required. The Goat King has his own boss rules (section 5).
+| Rule | Why |
+| --- | --- |
+| **Grazing:** a fainter whose floor is **brambles** (`^`) stands in place, facing its spawn direction, with no patrol, until startled. After it gets up it grazes again. | Every bramble pen, tuft and shelf in K1–K4 relies on it: the goats stay exactly where the map puts them. |
+| **Reachability:** a grazing fainter is a goat step at **its own cell**, the same as #55's goat step but on brambles. | #55 only counts goats on standable floor, so every bramble goat reads as unreachable today. The checks in section 8 patch this in. |
+| **Level tests:** a boss-level egg exemption | K4 has no eggs. |
 
-| Rule | Used by | Needed? |
-| --- | --- | --- |
-| **(b) A charging ram that hits a fainted (stiff) goat is stunned, as if it were a wall.** | K2 Low Hall (main path); K2 key shelf (one solution); the Goat King's charge in K4 | **yes** |
-| (d) A ground pound startles fainters within 4 tiles | K2's ground pound amber (a helper, never needed) | nice to have |
-| (a) A scream ring startles fainters it reaches | not needed by K1–K3 any more; the King's own scream does it in K4, as a boss rule | no |
-| (c) Walls block scream rings | not needed any more (the first draft's caged Screamers are gone) | no |
+**Design limits the drafts keep to:**
 
-**For the level tests**, rather than the goats:
-
-1. A **boss-level egg exemption** for K4: `levels.test.ts` wants exactly 3 eggs in every level, and the throne level has none.
-2. **Reachability needs to treat a fainting goat as a step** at its spawn, ¾ tile high, the way ice breath treats a frozen minion. Every Keep fainter can be stomped, so no "is there a way to startle it" check is needed.
-3. **K3's stall goats** count from their shelf, not their stall (see K3).
+- **Main-path goat steps are at most 4 rows.**
+- **5-row goat steps are only for eggs** (and K2's optional vault key), with the goat **at the ledge's edge**, never under it.
+- **Nothing overhangs a grazing goat.**
+- Goats sit on bramble tufts so they stay at their step.
 
 ## 3. The secret trail entrance (Avalanche Pass, w3-4)
 
@@ -104,7 +103,10 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
 **What happens:**
 
 1. **Teaser, during the chase** (optional; art and script only, no level change). As Arni passes the egg ledge `====` at x 158–161, Cutie peeks over the ridge above it, bleats, and darts off to the right. There's no detour, so the chase's fairness is untouched.
-2. **The find, on the safe ground.** Cutie (`u`) waits at x 174, in front of the nest. When Arni comes within about 4 tiles she bleats and does a little hoof-wave ("this way!", a one-line bubble). Then she hops up two hidden scaffold ledges to a cave mouth in a new rock face right of the nest. She waits on each ledge until Arni is close, and never goes back left.
+2. **The find, on the safe ground.** Cutie (`u`) waits at **x 173**, the first safe column, 5 tiles before the nest.
+   - She starts bleating and hoof-waving the moment the avalanche stops ("this way!", a one-line bubble), so she's calling while Arni is still running in.
+   - When he comes within about 4 tiles she hops up two hidden scaffold ledges to a cave mouth in a new rock face right of the nest. She waits on each ledge until Arni is close, and never goes back left.
+   - The camera's look-ahead puts her on screen well before the nest. Even so, a kid sprinting right can still touch the nest first; that's the nature of a secret.
 3. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w6-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
 
 **The w3-4 change** affects columns 140–183 only; the rows are unchanged, and *w3-4.ts is not edited*:
@@ -123,7 +125,7 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
  8    ..................====......................     ..................====..............==.#####
  9    .............W..............................     .............W.........................#####
 10    ............###..........o.o.o..............     ............###..........o.o.o...==....#####
-11    ............###.......................N.....     ............###...................u...N#####
+11    ............###.......................N.....     ............###..................u....N#####
 12    #####^^^####################################     #####^^^####################################
 13    #####^^^####################################     #####^^^####################################
 ```
@@ -143,7 +145,11 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
 - "s27" means "standing in row 27".
 - Rulers over each map give the column, and the leading number is the row. Strip the 4-character prefix to get the level rows.
 
-**Jump numbers** are the ones reachability uses: a normal jump climbs 2 rows, a charged jump 4, and a level jump crosses 4 columns. Claws climb about 8 tiles before tiring. A fainted goat adds ¾ of a tile.
+**Jump numbers** are the ones reachability uses (#55):
+
+- A normal jump climbs 2 rows, a charged jump 4, and a level jump crosses 4 columns.
+- From a goat's back, a jump climbs 5 rows (at the limit).
+- Claws climb about 8 tiles before tiring.
 
 ### K1: The Goat Trail (`w6-1`)
 
@@ -161,58 +167,63 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
  6  ...................................................................................................................===............##
  7  ...................................................................................................................C..Y...M....N..##
  8  .................................................................................##.............................B.##################
- 9  .................................................................................##.....................==========##################
+ 9  .................................................................................##.......................========##################
 10  .................................................................................##E.......o.o.....C..............##################
 11  .................................................................................####............====.##..........##################
 12  .................................................................................##...................##............................
 13  .................................................................................##.......=====.......##............................
 14  .................................................................................##...................##............................
 15  .................................................................................##...................##............................
-16  .................................................................................######...............##............................
-17  .................................................................................##...................##............................
+16  .................................................................................##...................##............................
+17  .................................................................................######...............##............................
 18  .................................................................................##...................##............................
 19  .................................................................................##...................##............................
 20  .................................................................................##......Z.C..........##............................
-21  .................................................................................##......=====........##............................
-22  .................................................................................##...............o.o.##............................
-23  .................................................................................##...................##............................
-24  ##...............................................................................##..............#######............................
-25  ##...............................................................................##...................##............................
+21  .................................................................................##......^====........##............................
+22  .................................................................................##...................##............................
+23  .................................................................................##...............o.o.##............................
+24  ##...............................................................................##...................##............................
+25  ##...............................................................................##..............#######............................
 26  ##...............................................................................##...................##............................
 27  ##...............................................................................##...................##............................
 28  ##..............................o.E..................................................k.......Z........##............................
-29  ##.............................#####........................o..o..o..o..................======........##............................
+29  ##.............................#####....................................................=====^........##............................
 30  ##.......................................o.o.o.o......................................................##............................
-31  ##....o.o.o...............o.o............................................o.o..........................##............................
+31  ##....o.o.o...............o.o...............................o..o..o..o...o.o..........................##............................
 32  ##...............................................................................#######################............................
-33  ##.P..........j.j.j...........Z...........Z..Z.....C........Z..Z..Z..Z.#......B..#######################............................
-34  ######################^^^###############^^^^^^^^##########^^^^^^^^^^^^^#################################............................
+33  ##.P..........j.j.j...........Z...........Z..Z.....C........Z..Z..Z..Z.#.j.j..B..#######################............................
+34  ######################^^^#####^#########^^^^^^^^##########^^^^^^^^^^^^^#################################............................
 35  ######################^^^###############^^^^^^^^##########^^^^^^^^^^^^^#################################............................
 ```
 
-**Sections:** a sideways trail along the mountain (x 0–80, s33) → a **vertical** cliff shaft (x 83–101, s31 up to s10, 21 rows) → a sideways plank bridge and courtyard (rows 7–10).
+**Sections:** a sideways trail along the mountain (x 0–80, s33) → a **vertical** cliff shaft (x 83–101, s31 up to s10) → a sideways plank bridge and courtyard (rows 7–10).
 
 **Step by step**
 
 1. **Kids (x 14–18).** A herd of three ripples toward you. Stomp them or hop them.
-2. **Fainter lesson (x 30).** The egg ledge (x 31–35, s28) is 5 rows up, one more than a charged jump. Make the goat faint: land right beside it, whip it, or stomp it. Then stand on its back and charge-jump. This teaches "a goat is a step", with an egg as the reward, off the main path.
-3. **Pen 1 (x 40–47).** It is 8 brambles wide, more than a level jump of 4. Stomp the first goat (x 42): it faints under you, so stomp-hop to the second (x 45) and out. If one has wandered right up to the edge, landing next to it does the job. The main path needs this: without goats the model can't get past.
+2. **Fainter lesson (x 30).** A goat grazes on a bramble tuft (30, 34) in the trail. Hop the tuft.
+   - The egg ledge (x 31–35, s28) starts right beside the goat and is 5 rows up, one more than a charged jump.
+   - Faint the goat (land beside it, whip it, or stomp it), stand on its back and charge-jump.
+   - It teaches "a goat is a step", with an egg as the reward, off the main path.
+3. **Pen 1 (x 40–47).** It is 8 brambles wide, more than a level jump of 4, with two goats grazing 3 apart. **Stomp-hop**: stomp the first (x 42), it faints under you, then hop and stomp the second (x 45), and out. The main path needs it: without goats, nothing past the pen can be reached.
 4. **Checkpoint (51, 33).**
-5. **Pen 2 (x 58–70)** has four goats that wander. It's the same stomp-hop, but they drift: a gap of more than 4 between two goats means waiting for them to bunch. This is the first timing test, and a slip only costs a heart in the brambles.
+5. **Pen 2 (x 58–70)** has four grazing goats, 3 apart: the same stomp-hop, four times.
+   - The twist is **two kids on the far bank** (x 73–75) hopping toward you as you come off the last goat.
+   - Land on them, or wait on a goat's back for the ripple to pass. You have 4 s, so don't dawdle.
 6. **The ram's patch (x 72–80).** The first Billy Ram paws, then charges you.
    - There's a stone **post at the pen's edge (71, 33)** on his left and the 2-tile step into the shaft on his right. Whichever way he charges, he hits stone and is stunned: jump him, then stomp him.
-   - If he somehow gets past the post, he charges into pen 2 and on along the trail until a wall stops him. That's harmless to the goats.
-7. **The shaft.** Claws are in the amber at (85, 28). The climb zig-zags:
-   1. Scaffold a (s28). A fainter on a's right end is the step to the right jut b (s23, 5 rows up), or climb the right wall with claws.
-   2. Scaffold c, with **checkpoint (91, 20)**. A fainter on c's left end steps up to jut d (s15).
-   3. Then e (s12) and f (s10), with **checkpoint (99, 10)**: the checkpoint right before the bridge.
-8. **The bridge** is planks over a **bottomless chasm**, with a ram at the far end (112, 8).
-   - When he sees you he charges along the planks and **right off the end**. He drops past the wall top into the shaft and charges about down there until a wall stuns him.
-   - So: stand near the bridge's left end, hop up as he comes (a charged jump clears him), and he sails off. It's the "bait a ram into a pit" trick, and its first appearance. A hit from him on the planks can knock you off, which is why the checkpoint is right there.
+7. **The shaft is effectively a claws climb.** The claws amber is on the path (85, 28).
+   - The ledges zig-zag 4 rows apart: scaffold a (s28), right jut b (s24), scaffold c (s20, **checkpoint (91, 20)**), left jut d (s16), e (s12), f (s10, **checkpoint (99, 10)**).
+   - Each is one charged jump or a short claw climb.
+   - Goats graze on tufts at a's right end (93, 28) and c's left end (89, 20). They're optional helpers: from a goat's back, a 4-row hop is an easy jump.
+8. **The bridge** is planks (x 106–113, s8) over a **bottomless chasm**, with a ram at the far end (112, 8).
+   - There's a **2-column gap at x 104–105** between the wall top (s10) and the planks. You hop it; a charging ram doesn't. He charges west along the planks and **straight off the end into the chasm**.
+   - So: stand near the planks' west end and hop up as he comes. It's the first "bait a ram into a pit" trick.
+   - A hit from him on the planks can knock you off too, which is why **checkpoint (99, 10)** is right before.
 9. **The courtyard.** **Checkpoint (115, 7).**
-   - A Screamer (118, 7) teaches the brace: when it winds up, crouch and the shove is small. Then stomp it.
+   - A Screamer (118, 7) teaches the brace: when it winds up, crouch, and the shove is small. Then stomp it.
    - The **guard** stands in front of the main door `M` (122–123, rows 5–7). Walk up and he stamps and bleats "No dinos!" (one line), and you bounce off.
-10. **Cutie** is stuck on the top scaffold above the courtyard (115, 1). It's three easy scaffold hops up (s5, s3, s1). Reach her and she hops onto your trail.
+10. **Cutie** is stuck on the top scaffold above the courtyard (115, 1). It's three easy scaffold hops (s5, s3, s1). Reach her and she hops onto your trail.
 11. **Back to the guard** is just drops: walk off the scaffolds down to the courtyard. **The guard melts**: hearts, a happy bleat, and the camera holds still about 2 s. He steps aside, the door opens, and the nest is inside (127, 7).
 
 **How Cutie can't be lost:**
@@ -220,18 +231,17 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
 - The route from her to the guard is **drops only, no puzzles**, about 8 tiles.
 - She uses the buddy's follow: she trails Arni's path and can't be hurt.
 - If she's ever more than about 8 tiles behind or off-screen, or Arni respawns, she pops in next to him with a heart puff. A checkpoint remembers that she's following.
-- She sits *above* the courtyard, so the guard and Cutie are on one screen: the kid sees the problem and the answer together.
-- The courtyard Screamer is between them. If it's still screaming, it shoves Arni, not Cutie.
+- She sits *above* the courtyard, so the guard and Cutie are on one screen.
 
 **Eggs:**
 
-1. (34, 28), the fainter lesson.
-2. (83, 10), a perch beside the shaft's left wall. Only claws reach it: climb the wall from jut d. The model agrees that without claws it's unreachable.
-3. (128, 3), on the gatehouse roof. Hop right from Cutie's top scaffold (5 columns, dropping 2 rows).
+1. (34, 28), the fainter lesson: a 5-row goat step, with the goat at the ledge's edge.
+2. (83, 10), a perch beside the shaft's left wall. Only claws reach it: climb the wall from jut d, 6 rows up. Reachability agrees that without claws it can't be reached.
+3. (128, 3), on the gatehouse roof. It's a **bonus for climbing up to Cutie**: from her top scaffold, drop right onto the roof (5 columns, 2 rows down). Easy once you're up there; the climb to Cutie is the work.
 
-**Checkpoints:** 4, at (51, 33), (91, 20), (99, 10) (before the bridge) and (115, 7).
+**Checkpoints:** 4, at (51, 33), (91, 20), (99, 10) (right before the bridge) and (115, 7).
 
-**Powers:** claws (amber `k` at the shaft's foot; they last the level).
+**Powers:** claws (amber `k` at the shaft's foot, on the path; they last the level).
 
 ### K2: The Ram Halls (`w6-2`)
 
@@ -244,134 +254,143 @@ The drafts need **only one** new rule for the main path (b). A second (d) is use
  1  ......................................................##....................##########################################################################
  2  ......................................................##....................................................................................#.......##
  3  ......................................................##....................................................................................#.......##
- 4  ......................................................##...............................................########........q....................#.......##
- 5  ......................................................##......................................................#......#####........#.........#.......##
- 6  ......................................................##......................................................#...................#.==......#.......##
- 7  ......................................................##......................................o...o...........L...................#.........L....N..##
- 8  ......................................................##..................................................o.o.L...................#.........L..####.##
- 9  ......................................................##.....................C......j.j.j.j..............E....L.......Z.......B...#.......C.L..####.##
-10  ......................................................##.E................#####################...#################################......#############
-11  ......................................................##.###..............#####################...#################################......#############
+ 4  ......................................................##..................................................................q.................#.......##
+ 5  ......................................................##................................................................#####.....#.........#.......##
+ 6  ......................................................##..........................................................................#.==......#.......##
+ 7  ......................................................##......................................o...o...............................#.........L....N..##
+ 8  ......................................................##..........................................................................#.........L..####.##
+ 9  ......................................................##.....................C......j.j.j.j...........................Z.......B...#.......C.L..####.##
+10  ......................................................##...E..............#####################...####################^############......#############
+11  ......................................................##...###............#####################...#################################......#############
 12  ......................................................##.............####.##......................................................#......###..........
 13  ......................................................##.........o.o......##......................................................#......###..........
 14  ......................................................##..................##......................................................#......###..........
 15  ......................................................##.......Z..........##......................................................#...V..###..........
-16  ......................................................##.......=====......##......................................................#......###..........
+16  ......................................................##.......^====......##......................................................#......###..........
 17  ......................................................##..................##......................................................#......###..........
 18  ########################################################..................##......................................................#......###..........
 19  ########################################################................Y.##......................................................#V.....###..........
-20  ##......................................################..............######......................................................#......###..........
-21  ##......................................################..................##......................................................#......###..........
-22  ##......................................################..................##....................................E.................G......###..........
-23  ##......................................################..................##...................................##.................G...V..###..........
-24  ##.......p..............................################......#####.......##..o.o.o.......h..............................f........G......###..........
-25  ##........................o.o.o...........................................##......................................................G......###..........
-26  ##....................#.......................o.o.........................##..........................##..........................G......###..........
-27  ##.P.........j.j.j.j..#...........B...C.....Z......B.....V.C..............##....j.j.j.j............C..##....Z..Z..Z..Z.....Y..q.S.GV.....###..........
-28  ##########################################################################################################^^^^^^^^^^^^^###############################
-29  ##########################################################################################################^^^^^^^^^^^^^###############################
+20  ##....................................................##..............######......................................................#......###..........
+21  ##....................................................##..................###########.............................................#......###..........
+22  ##....................................................##..................##........#............................E................G......###..........
+23  ##....................................................##..................##........#...........................##................G...V..###..........
+24  ##.......p............................................##......#####.......##........#.....h..............................f........G......###..........
+25  ##........................o.o.o.......................##..................##........L.............................................G......###..........
+26  ##....................#...............................##..................##.o...o..L.................##..........................G......###..........
+27  ##.P.........j.j.j.j..#...........B..C................##....C.............##...E....L.j.j.j.j......C..##....Z..Z..Z..Z.....Y..q.S.GV.....###..........
+28  #########################################.##############...###############################################^^^^^^^^^^^^^###############################
+29  #########################################.##############...###############################################^^^^^^^^^^^^^###############################
+30  .......................................##.##############...#..........................................................................................
+31  .......................................#...o...o...........#..........................................................................................
+32  .......................................#......Z......B...V.#..........................................................................................
+33  .......................................#######^############...........................................................................................
+34  .......................................####################...........................................................................................
 ```
 
-**Sections:** a sideways west hall (s27) → the **vertical** tower (x 56–73, s27 up to s9) → the sideways upper hall (s9) → a one-way chute **down** (x 95–97) → the sideways lower east hall (s27) → the **vertical** lift (x 131–136) → the landing, a locked door, and the nest (s7).
+**Sections:** a sideways west hall (s27) → **down** into the Low Hall, a 2-row crawl under the floor (s32) → the **vertical** tower (x 56–73, s27 up to s9) → the sideways upper hall (s9) → a one-way chute **down** (x 95–97) → the sideways lower east hall (s27) → the **vertical** lift (x 131–136) → the landing, a locked door, and the nest (s7).
 
 There are no bottomless pits in K2: every fall lands on a floor.
 
 **Step by step**
 
-1. **Ground pound** is in the amber at (9, 24). It's a helper, never needed: with rule (d), its thump startles fainters within 4 tiles.
-2. **Kids, then the first ram (34, 27).** The hall roof is high, so jump him. The knee-high wall at x 22 is there to stun him if he chases you back. **Checkpoint (38, 27).**
-3. **The Low Hall (x 40–53)** is only 3 rows tall, too low to jump the ram at (51, 27).
-   - The fainter at (44, 27) is the answer. Whip it and it faints. The ram charges, **hits the fainted goat and is stunned** (rule (b)), and you stomp him from the goat's back.
-   - If you're slow, the goat gets up and the ram just paws again. You can retry; nobody dies.
-   - This is the first "two goats together" puzzle.
-4. **The tower.** **Checkpoint (59, 27).**
-   - A rising slab (57, 27) takes you to L1, then L2.
-   - On L2 a **Screamer** (72, 19) shoves you back down to the tower floor if you don't crouch as it winds up. That's annoying, not deadly: brace, then stomp it.
+1. **Ground pound** is in the amber at (9, 24). It's a helper, never needed: its thump faints goats within 4 tiles.
+2. **Kids, then the first ram (34, 27).** The hall roof is high, so jump him. The knee-high wall at x 22 stuns him if he chases you back. **Checkpoint (37, 27).**
+3. **The Low Hall.** The west hall ends at the tower's wall (x 54). The only way on is the **hole at x 41**: drop 5 rows into a hall **2 rows tall** (x 40–58, s32), with no way back up.
+   - In a 2-row hall Arni can't jump the 62 px ram (53, 32), and nothing in it is a wall the ram could hit before he reaches you.
+   - The one way: the goat grazing on its tuft (46, 32) between you. Walk up and **whip it** as the ram paws.
+   - He charges, **hits the fainted goat and is stunned** (rule (b)). There's no room to stomp, so **whip him** over the goat's low back.
+   - Wait for the goat to get up, and walk through it (standing goats don't block).
+   - The ram can't leave: the hall's west wall and the slab's 1-row step at the east end pen him in.
+   - Out at the east end, a rising slab (57, 32) lifts you up the well into the tower.
+   - If you're slow the goat gets up and the ram paws again. A hit costs a heart; nobody gets stuck.
+4. **The tower.** **Checkpoint (60, 27).**
+   - L1, then L2, where a **Screamer** (72, 19) shoves you back down if you don't crouch as it winds up. Then stomp it.
    - Then L3 and L4 to the top.
-   - **Egg 1**: the fainter at the left end of L3 (63, 15) is the step to the perch at (57–59, 10), 5 rows up.
-5. **The upper hall.** **Checkpoint (77, 9).**
-   - Kids again.
-   - You pass the **chute**, a 3-wide hole (x 95–97).
-   - You pass the **egg vault**: a locked door `L` at x 110, with the egg at (105, 9).
-6. **The key shelf (x 117–121, s4) and its ram.** The shelf is 5 rows up, and the fainter at (118, 9) is the step. The ram at (126, 9) charges whenever you're on the floor in his sight. There are two solutions:
-   - **Make the goat faint first.** The ram's charge stops dead on it (rule (b)), so stomp him, then climb.
-   - **Bait him west.** He charges right past you and **off into the chute**. You'll meet him stunned against the tower wall in the lower hall later.
-   
-   Either way you get **Key 1**. Spend it on the vault now (**egg 2**), or keep it.
-7. **A dead end.** The wall at x 130 blocks the upper hall, but you can see the lift landing and the locked nest door beyond it. The landing's ledge `==` and the wall's open top let you come *back* this way later, but not go in. So you go back to the chute and **drop**.
-8. **The lower east hall.** **Checkpoint (99, 27).** There's a heart amber at (90, 24).
-   - The **bramble pen** (x 106–118) holds four fainters, 3 apart: stomp-hop them.
-   - Beyond the pen a free **Screamer** (123, 27) screams every 3 s. Its rings reach the last goats, so on the far end of the pen, **crouch on a goat's back** while it winds up, or get shoved into the brambles.
+   - **Egg 1**: a goat grazes on the tuft at L3's left end (63, 15). From its back, a 5-row step reaches the perch at (59–61, 10), which starts 2 columns from the goat.
+5. **The upper hall.** **Checkpoint (77, 9).** Kids again, then the **chute**, a 3-wide hole in the floor (x 95–97).
+6. **The key shelf (x 120–124, s4).** It's 5 rows up from the floor; a goat grazes on a tuft at the shelf's edge (118, 9).
+   - The ram (126, 9) charges whenever he sees you on the floor. There are two solutions:
+     - **Faint the goat first.** His charge stops dead on it, so stomp him, then climb.
+     - **Bait him west.** He charges past and **off into the chute**, and lands in the lower hall. He'll be there later, stunned against the vault wall or grumpy.
+   - **Key 1** only matters for the egg vault, so the 5-row goat step stays an egg-only step.
+7. **A dead end.** The wall at x 130 blocks the upper hall, but you can see the lift landing and the locked nest door beyond. The landing's ledge `==` and the wall's open top let you come *back* this way later, but not go in. So you go back to the chute and **drop**.
+8. **The lower east hall.** **Checkpoint (99, 27).**
+   - The **egg vault** is at the hall's west end (x 76–83). It's closed on every side: the tower wall on the west, a roof at row 21, and its own **locked door `L` in its east wall** (x 84, rows 25–27).
+   - **Egg 2 needs a key.**
+   - There's a heart amber at (90, 24).
+9. **The bramble pen** (x 106–118) has four grazing goats, 3 apart: stomp-hop them.
+   - Beyond the pen a free **Screamer** (123, 27) screams every 3 s. Its rings reach the last goat, so on the far end **crouch on a goat's back** while it winds up, or get shoved into the brambles.
    - The block at x 102–103 is a resting spot at the near end.
-   - **Egg 3** is on the post (111–112, s22) over the middle goat. It's a charged jump from a fainted goat (5 rows), then hop back down before the goats get up.
+   - **Egg 3** is on the post (112–113, s22) **beside** the goat at x 111, not over it. It's a 5-row goat step, then hop back down before the goats get up.
    - The fire roar amber (121, 24) lets the older kid faint the far goats from a distance.
-9. **The lift.** **Key 2** is at (126, 27). Whip the **switch** (128, 27) and the gate (x 130) opens into the lift shaft. Four rising slabs, alternating sides, take you up to the landing. **Checkpoint (138, 9).** The **locked door** (x 140) opens, and the nest is on the dais (145, 7).
+10. **The lift.** **Key 2** is at (126, 27). Whip the **switch** (128, 27) and the gate (x 130) opens into the lift shaft. Four rising slabs, alternating sides, take you up to the landing. **Checkpoint (138, 9).** The **locked door** (x 140) opens, and the nest is on the dais (145, 7).
 
 **Why it can't soft-lock:**
 
-- There are two keys and two doors, opened in any order. Key 2 is always picked up on the way to the lift, so even if key 1 went into the vault, you reach the nest door with a key.
-- The chute is one-way down, but the landing's `==` and the wall top give a one-way path back into the upper hall. A missed vault egg is still reachable in the same run.
-- A ram that falls down the chute ends up stunned against a wall, and can be stomped.
+- There are two keys and two doors, opened in any order. Key 2 is always picked up on the way to the lift, so you always reach the nest door with a key.
+- Used key 2 on the vault? Then go back for key 1: the landing → the upper hall (one way) → the shelf → the chute → the lift.
+- The Low Hall can't trap you: the ram is penned, and the slab is always there.
+- A ram that falls down the chute charges until a wall stuns him.
 
 **Eggs:**
 
-1. (57, 10) in the tower: the fainter step.
-2. (105, 9) in the vault: needs a key.
-3. (112, 22) over the pen: timing.
+1. (59, 10) in the tower: a goat step.
+2. (79, 27) in the vault: needs a key.
+3. (113, 22) on the pen post: timing.
 
-**Checkpoints:** 5, at (38, 27), (59, 27), (77, 9), (99, 27) and (138, 9).
+**Checkpoints:** 5, at (37, 27), (60, 27), (77, 9), (99, 27) and (138, 9).
 
 **Powers:** ground pound `p` (9, 24), heart `h` (90, 24) and fire roar `f` (121, 24). All are timed helpers; none is needed.
 
 ### K3: The Screaming Tower (`w6-3`)
 
-*The King's own tower: a stomp stair, a stair a Screamer shoves you off, a glide between towers, and a belfry where the goats are locked in their stalls until you let them out.*
+*The King's own tower: a stomp stair, a stair a Screamer shoves you off, a glide between towers, and a belfry shaft whose only footholds are grazing goats.*
 
 ```
     0         1         2         3         4         5         6   
     0123456789012345678901234567890123456789012345678901234567890123
- 0  ..........................................##.................###
- 1  ..........................................##................E###
- 2  ..........................................##...............#####
- 3  ..........................................##.................###
- 4  ..........................................##....o.o.o........###
- 5  ..........................................##.................###
- 6  ..........................................##..N..............GZ#
- 7  ..........................................################.^^###
- 8  ..........................................##.........#####...###
- 9  ..........................................##.........###ZG...###
-10  ..........................................##.........#####^^.###
-11  ..........................................##.........#####...###
-12  ..........................................##.........#####...GZ#
-13  ..........................................##.........#####.^^###
-14  ..........................................##.........#####...###
-15  ..........................................##.........###ZG...###
-16  ..........................................##.........#####^^.###
-17  ..........................................##.........#####...###
-18  ..........................................##.........#####...GZ#
-19  ..........................................##.........#####.^^###
-20  ..........................................##.........#####...###
-21  ..........................................##.........###ZG...###
-22  ..........................................##.........#####^^.###
-23  ..........................................##.................###
-24  ..........................................#########.......C.q###
-25  ..........................................##......L.......######
-26  ########################....E.............##......L..........###
-27  ##.......................v..##............##.S....L..........###
-28  ##........................................###############....###
-29  ##.................................o......##.................###
-30  ##................C.....j.jB...C..........##.................###
-31  ##E...........========############........##..............######
-32  ####..................############...........................###
-33  ##....................##..................o..................###
-34  ##......=====.........##.....................C..j.j.j.j......###
+ 0  ..........................................##..................##
+ 1  ..........................................##..................##
+ 2  ..........................................##..................##
+ 3  ..........................................##..................##
+ 4  ..........................................##....o.o.o.........##
+ 5  ..........................................##.............Z....##
+ 6  ..........................................##..N.......#^^^....##
+ 7  ..........................................#############.......##
+ 8  ..........................................##..........#.......##
+ 9  ..........................................##..........#....Z..##
+10  ..........................................##..........#....^^^##
+11  ..........................................##..........#.......##
+12  ..........................................##..........#.......##
+13  ..........................................##..........#..Z....##
+14  ..........................................##..........#^^^....##
+15  ..........................................##..........#.......##
+16  ..........................................##..........#.......##
+17  ..........................................##..........#....Z..##
+18  ..........................................##..........#....^^^##
+19  ..........................................##..........#.......##
+20  ..........................................##..........#.......##
+21  ..........................................##..........#..Z....##
+22  ..........................................##E.........#^^^....##
+23  ..........................................####........#.......##
+24  ..........................................##..........#.......##
+25  ..........................................##..........#....Z..##
+26  ########################....E.............##..........G....^^^##
+27  ##.......................v..##............##q..Z......G.......##
+28  ##........................................#####^^.....G.......##
+29  ##...............................o........##.......C..G.......##
+30  ##................C...#.j.jB..C...................##############
+31  ##E...........========##########.......................L......##
+32  ####..................##########..........o...###......L......##
+33  ##....................##...............................L......##
+34  ##......=====.........##.....................C.j.j.j...L....S.##
 35  ##....................##..................######################
-36  ##Y.Z.................##..................######################
-37  ######................##........................................
+36  ##..Z.................##..................######################
+37  ####^#................##........................................
 38  ##....................##........................................
 39  ##....Z...............##........................................
-40  ##....^^..............##........................................
-41  ##.......Z............##........................................
+40  ##....^^......Y.......##........................................
+41  ##.......Z....##......##........................................
 42  ##.......^^...........##........................................
 43  ##..........Z.........##........................................
 44  ##..........^^........##........................................
@@ -380,8 +399,8 @@ There are no bottomless pits in K2: every fall lands on a floor.
 47  ##................######........................................
 48  ##..............Z.....##........................................
 49  ##..............^^....##........................................
-50  ##.......o.o..Z.......##........................................
-51  ##............^^......##........................................
+50  ##............Z.......##........................................
+51  ##........o.o.^^......##........................................
 52  ##..........Z.........##........................................
 53  ##..........^^........##........................................
 54  ##........Z...........##........................................
@@ -392,49 +411,47 @@ There are no bottomless pits in K2: every fall lands on a floor.
 59  ########################........................................
 ```
 
-**Sections:** the **vertical** tower A (x 2–21, s57 up to s30) → the sideways battlements and a **glide** (s30, x 22–43) → the **vertical** tower B (x 44–60, s34 up to s6).
+**Sections:** the **vertical** tower A (x 2–21, s57 up to s30) → the sideways battlements and a **glide** (s30, x 22–41) → the **vertical** tower B (x 44–61, s34 up to s6).
 
 **Step by step**
 
-1. **Stair 1, the stomp stair (tower A, x 8–17).** Five fainters graze on bramble perches, each 2 across and 2 up. Jump on the first one's head; it faints under you. Then hop up and stomp the next, five times, to safe ledge 1 and **checkpoint (20, 46)**. A fall lands you on the tower floor, and nothing in tower A is deadly.
-2. **Stair 2, the brace stair (x 6–15).**
-   - Four perches 3 across and 2 up, with a free **Screamer** on safe ledge 2 at the top (2, 36).
-   - Its rings reach the last two perches, so the rhythm is: hop, hop. Then, when it winds up (0.65 s), **crouch on the goat's back** and the shove shrinks to a nudge. Hop, hop, stomp it.
-   - It's the level's signature move and needs no new rule.
-3. **Egg 1.** A fainter grazes on safe ledge 2 itself (4, 36). It's the step up to the perch at (2, 31), 5 rows up.
-4. Next comes the scaffold at s33 and the exit scaffold, with **checkpoint (18, 30)**.
+1. **Stair 1, the stomp stair (tower A, x 8–17).** Five fainters graze on bramble perches, each 2 across and 2 up.
+   - Stomp the first; it faints under you. Hop up and stomp the next, five times, to safe ledge 1 and **checkpoint (20, 46)**.
+   - A fall lands you on the tower floor; nothing in tower A is deadly.
+2. **Stair 2, the brace stair (x 6–15).** Four perches, 3 across and 2 up.
+   - A free **Screamer** stands on its own perch in the middle of the stair (14, 40). Its rings reach the middle hops (within 5 tiles: the perches at x 15, 12 and 9).
+   - The rhythm: hop; when it winds up (0.65 s), **crouch on the goat's back** and the shove shrinks to a nudge; hop again.
+   - Stomp it from the perch at x 12 if you like (3 rows up). Free Screamers just go down.
+3. **Egg 1.** A fainter grazes on a tuft on safe ledge 2 (4, 36), at the edge of the egg perch (2–3, s31), 5 rows up.
+4. Next come the scaffold at s33 and the exit scaffold, with **checkpoint (18, 30)**.
 5. **The battlements.**
    - **Wings** are in the amber at (25, 27).
    - The hanging beam (28–29, s26) holds **egg 2** (a charged jump).
-   - Two kids are on the walk. A **ram** (27, 30) charges whenever he sees you: jump him and he runs on into the tower A doorway until a wall stops him.
-   - The trick: once you're past him, **let him turn and charge you at the edge**. Hop, and he flies off into the gap.
-   - **Checkpoint (31, 30)**, right before the glide.
-6. **The glide.** From the battlement edge to tower B's door is 11 columns and 4 rows down. That's impossible by jumping (the most is 8) and easy with wings. The gap is bottomless.
+   - Two kids are on the walk, and a **ram** (27, 30) charges whenever he sees you.
+   - A **sill** in the doorway (22, 30) stuns him if he charges west, so he can't run you back into tower A.
+   - Jump him going east, and when he turns and charges you at the edge, **hop**: he flies off into the gap.
+   - **Checkpoint (30, 30)**, right before the glide.
+6. **The glide.** The gap is **8 columns** (x 32–41). Tower B's door is a **5-row** slot (rows 30–34). Landing in it means 11 columns and 4 rows down from the edge: impossible by jumping (the most is 8), easy with wings. The gap is bottomless.
 7. **Tower B, the belfry.** **Checkpoint (45, 34).** There are kids on the floor.
-   - The goat shaft (x 58–60) runs up between the pillar and the thick right wall.
-   - **Every foothold in it is a goat.** Each shelf is a bramble patch with a **stall** cut into the stone behind it, closed by a gate `G`. The goats are drawn in their stalls at x 56 and x 62.
-   - While the gates are shut the goats are penned, so the shaft is bare brambles and stone, and there is no way up.
+   1. **The key.** Hop up the step (46–48, s31) to the entry ledge (50–53, s29), with **checkpoint (51, 29)**. From there it's a short hop to the key ledge (44–46, s27) and the **key** (44, 27).
+   2. **The door.** The **switch room** is at the bottom right, behind a **locked door** (x 55, rows 31–34). Open it and whip the **switch** (60, 34).
+   3. **The gate.** The switch opens the **gate** (x 54, rows 26–29) between the entry ledge and the **goat shaft** (x 55–61). You could see the goats inside bleating all along.
+   4. **The shaft.** Its floor is the switch room's roof (s29), and its only footholds are **six goats grazing on bramble shelves**. The shelves stick out of alternate walls, 4 rows apart and 2 columns apart (the goats at x 59 and x 57), with nothing over any goat's head (6 clear rows above each).
+   5. **Up.** Stomp a goat, stand on its back, jump 4 rows to the next one and stomp it, and so on. The last left shelf (s5) puts you level with the shaft wall's top. Step over it onto the top floor and the **nest (46, 6)**.
    
-   The chain:
-   1. Climb the right side (R1 s30, then R2 s27) to the **key** (60, 24) at the shaft's foot. **Checkpoint (58, 24).**
-   2. Back on R2, the **locked door** (x 50) opens into the switch room. Whip the **switch** (45, 27).
-   3. The switch opens **every gate**: six goats wander out of their stalls onto their shelves (they turn at the shelf's edge, so they stay put).
-   4. **Climb the shaft by stomp-hopping** the goats, alternating sides, 3 rows apart. Each one is a charged jump past the goat and a stomp on the way down, and it's the next one's turn while this one is still fainted. Five goats bring you to the top floor and the **nest (46, 6)**.
-   5. **Egg 3**: the sixth goat (off the top, right side, row 6) is the step to the egg ledge (60, 1), 5 rows up.
-   
-   The kid can see the chain: goats bleating behind bars with no way up, the key opens the door, the switch opens the bars, and the goats are the ladder.
-   
-   If you whip the switch again, the gates shut. A gate never closes on a goat that's out, so it waits until the goat wanders back in. Whip it once more to reopen.
+   - The steps the kid can see: goats behind a gate, the key, the door, the switch, the gate opens, and the goats are the ladder.
+   - Whip the switch again and the gate shuts (it never closes on Arni). Whip it once more to reopen it.
+   - **Egg 3**: a goat grazes on a tuft at the key ledge's edge (47, 27). From its back, a 5-row step reaches the egg ledge (44–45, s22).
 
 **No claws in K3** (decided). Claws would let a kid climb the towers' walls past every goat puzzle.
 
 **Eggs:**
 
-1. (2, 31) in tower A: a fainter on a ledge.
+1. (2, 31) in tower A: a goat step on ledge 2.
 2. (28, 26) on the battlements beam.
-3. (60, 1) via the belfry's extra goat.
+3. (44, 22) in the belfry: the goat by the key ledge.
 
-**Checkpoints:** 5, at (20, 46), (18, 30), (31, 30) (before the glide), (45, 34) and (58, 24).
+**Checkpoints:** 5, at (20, 46), (18, 30), (30, 30) (right before the glide), (45, 34) and (51, 29).
 
 **Powers:** wings `v`. They're needed for the glide; the amber is on the path, and it drifts to Arni like every power-up.
 
@@ -549,42 +566,45 @@ The Keep is **its own secret world**, not a row on World 3's list.
 
 1. Cutie is the scout in Avalanche Pass.
 2. The throne level has **no eggs**, so the Keep has **9**. The level tests need a boss-level egg exemption.
-3. The goat rules are as built in #55, plus the "rules to add" table in section 2.
-4. Bottomless pits (K1's bridge, K3's glide) are OK, with a **checkpoint right before each one**: (99, 10) and (31, 30).
+3. The goat rules are as built in #55, plus grazing (section 2).
+4. Bottomless pits (K1's bridge, K3's glide) are OK, with a **checkpoint right before each one**: (99, 10) and (30, 30).
 5. The Keep is its **own secret world** with its own hub door.
 6. K3 has **no claws**, and there is no brick-grip rule.
 
-**Changes after #55:**
+**Fixed after the review of the second draft:**
 
-- **Rams charge off ledges.** K1's bridge and K3's battlements now use "bait the ram into the pit". K1's ram patch got a stone post at the pen's edge, so he still stuns.
-- **The fainter landing radius is 2.5 tiles on its own floor.** The first draft's "landing on one goat startles the next" chains don't happen under this rule. Pens are now **stomp-hopped**: a stomp startles the goat, and it faints under you.
-- **The fainted step is ¾ tile.** All the "5 rows via a goat" spots are charged jumps, which #55 tuned for exactly this.
-- **Screamer rings reach 5 tiles, and crouching braces.**
-  - The first draft's caged rhythm Screamers are gone, so rules (a) and (c) aren't needed.
-  - K3's tower A stair 2 became a **brace stair**.
-  - K3's belfry now locks its **goats** behind the switch's gates, instead of locking up the Screamer.
+- **K3 belfry.** The stall goats could never leave their 1-tile stalls, and the shelves had too little headroom. It's now a 7-wide shaft behind one gate, with grazing goats on bramble shelves 4 rows apart and nothing overhead.
+- **Grazing everywhere.** Every pen, perch and tuft uses grazing goats, and K1's pen 2 no longer relies on wandering (its twist is the kids on the far bank).
+- **K2's egg vault** moved into the lower hall. It's closed on every side, with its door in its own wall, so egg 2 really needs a key. The upper hall is open, and "bait the ram into the chute" works.
+- **K3 battlements:** a sill at (22, 30) stops the ram at the doorway.
+- **K1 bridge:** a 2-column gap at x 104–105, so a charging ram falls into the chasm, not into the shaft near the checkpoint.
+- **Goat steps:**
+  - Main-path goat steps are 4 rows. K1's shaft is now 4-row ledges, effectively a claws climb.
+  - 5-row goat steps are for eggs only (and K2's optional vault key), with the goat at the ledge's edge. K2's egg-3 post moved beside its goat.
+- **K2 Low Hall** is now a 2-row crawl you drop into, so it can't be skipped. The ram is penned, and the stunned ram is whipped.
+- **Nits:**
+  - K3's Screamer now sits mid-stair, so its rings reach the middle hops.
+  - K1's egg 3 is described as the easy bonus it is.
+  - K3's glide gap is 8 columns, with a 5-row door slot.
+  - Cutie waits at x 173 and bleats from the moment the avalanche stops.
 
-## 8. Reachability check (re-run on these drafts)
+## 8. Reachability check (re-run with #55's model)
 
-A throwaway script ran each draft through the real `parseLevel` and `unreachableThings` / `abilitiesInReach`, using the repo's vitest. It also checked `enoughKeys`, `findArena`, the nest-position rule, the updraft limit and `chaseProblems` (for w3-4), and counted eggs and checkpoints. The new letters were **mapped to stand-ins**:
+Each draft was run through **#55's own** `parseLevel` and `unreachableThings` / `abilitiesInReach` (final 9805b29, copied read-only into a scratch folder). Fainters are real `Z` goat steps there: a 5-row rise at the goat's cell.
 
-- `Z` fainter becomes `=`, a one-way ledge in its own cell. That's a goat as a step one tile up; the real step is ¾, which the charged jumps clear.
-- `B`, `Y` and `j` become a bunchling `g`, so they must be reachable.
-- `u` Cutie and `@` the secret exit become a coin `o`, so they must be reachable.
-- `M` the door becomes empty (the model ignores walls anyway).
+The copy has one patch: **the grazing rule**. A fainter standing on brambles is a goat step at its own cell, as the Keep build will add.
 
-K3 was checked twice: once with the goats in their stalls, as drawn, and once with them out on their shelves, which is what the switch does.
+The run also checked `enoughKeys`, `findArena`, the nest-position rule, the updraft limit and `chaseProblems` (w3-4), and counted eggs and checkpoints. Only three new letters were stood in for: `u` Cutie and `@` the secret exit as coins (they must be reachable), and `M` the door as empty.
 
-| Draft | Parses, rows equal | Eggs | Checkpoints | Goal rule | Keys ≥ doors | All reachable (goats as steps) | Without fainters | Without movement powers |
+| Draft | Parses, rows equal | Eggs | Checkpoints | Goal rule | Keys ≥ doors | All reachable | Without fainters | Without movement powers |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | w3-4 + trail | ✅ 184×14 | 3 ✅ | 2 | nest (178, 11) ✅; `chaseProblems` = [] ✅ | ✅ | ✅ | ✅ | ✅ |
-| K1 | ✅ 132×36 (tall) | 3 ✅ | 4 | nest (127, 7), row < 8 ✅ | ✅ | ✅ (claws found) | everything after pen 1 unreachable: the pen gates the level ✅ | only egg (83, 10), the claws egg ✅ |
-| K2 | ✅ 150×30 (tall) | 3 ✅ | 5 | nest (145, 7) ✅ | ✅ (2 and 2) | ✅ | key 1 and egg 1 need fainters ✅ | ✅ (no movement power used) |
-| K3, goats out | ✅ 64×60 (tall) | 3 ✅ | 5 | nest (46, 6) ✅ | ✅ (1 and 1) | ✅ (wings found) | everything above stair 1 unreachable ✅ | tower B unreachable without wings (the glide) ✅ |
-| K3, goats penned | ✅ | 3 | 5 | | ✅ | **the shaft top, nest and egg 3 are unreachable**: the gates really gate the climb ✅ | | |
+| K1 | ✅ 132×36 (tall) | 3 ✅ | 4 | nest (127, 7), row < 8 ✅ | ✅ | ✅ (claws found) | everything after pen 1 unreachable ✅ | only egg (83, 10), the claws egg ✅ |
+| K2 | ✅ 150×35 (tall) | 3 ✅ | 5 | nest (145, 7) ✅ | ✅ (2 and 2) | ✅ | key 1 and egg 1 need goats ✅ | ✅ (no movement power used) |
+| K3 | ✅ 64×60 (tall) | 3 ✅ | 5 | nest (46, 6) ✅ | ✅ (1 and 1) | ✅ (wings found) | everything above stair 1 unreachable ✅ | tower B unreachable without wings (the glide) ✅ |
 | K4 | ✅ 100×16 | **0** (needs the boss exemption) | 2 | arena 67–96, width 29 ≥ 14 ✅ | ✅ | ✅ | the pen gates the arena ✅ | ✅ |
 
 **What the model doesn't check** (it isn't in the model):
 
-- **Walls.** The model ignores walls, so these were checked by hand as written above: locked doors, the K2 lift gate, the one-way chute, and K3's stall gates (apart from the penned run).
-- **Goat behaviour.** These are design assumptions: ram charges and falls, Screamer shoves and braces, fainter wandering, and the 4 s window. They need a playtest with #55's goats.
+- **Walls.** The model ignores walls, so these were checked by hand as written above: locked doors, the gates (K2's lift, K3's shaft), the one-way chute, the Low Hall's one-way drop, and headroom.
+- **Goat behaviour and timing.** Ram charges and falls, Screamer shoves and braces, and the 4 s windows are design assumptions. They need a playtest with #55's goats.
