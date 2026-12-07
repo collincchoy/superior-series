@@ -104,6 +104,11 @@ export const SPAWN_KINDS = [
   "icicle", // hangs from the block above; falls when Arni walks under it, then grows back
   "frostling", // a frozen bunchling: slides across ice and can't stop
   "snowpeel", // lobs snowballs that grow as they roll
+  // Goat Keep (preview-only levels)
+  "billyRam", // paws, then charges; stomp him while he's stunned against a wall
+  "screamer", // its scream's shockwave rings shove Arni (no damage)
+  "fainter", // fainting goat: startle it and it's a platform for a few seconds
+  "kid", // kid goat: tiny, hops in herds
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -173,4 +178,8 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   "!": "icicle", // a spike with a drip
   F: "frostling", // f is the fire amber
   W: "snowpeel", // sno-W
+  B: "billyRam",
+  Y: "screamer", // yell
+  Z: "fainter", // zonked
+  j: "kid", // jumpy
 };
