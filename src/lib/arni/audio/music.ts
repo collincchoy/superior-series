@@ -176,6 +176,99 @@ export const SONGS = {
       { instrument: "drums", pattern: Array(4).fill("k . h . s . h k k . h . s . s s").join(" | ") },
     ],
   },
+
+  /**
+   * Crisp and adventurous — World 3, Frozen Peaks. D major, 126 bpm, 8 bars.
+   * A (bars 1–4): D · Bm · G · A, a sparkly arpeggio climb with room to breathe.
+   * B (bars 5–8): G · A · F#m Bm · Em A, longer notes up high, then an A7
+   * run down (A5 G5 E5 C#5) that lands on the opening A4 D5 when it loops.
+   */
+  peaks: {
+    bpm: 126,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "A4 . D5 . F#5 . A5 - - - F#5 . D5 . E5 .",
+          "F#5 - - . D5 . B4 - - - . . B4 . D5 .",
+          "G5 . F#5 . G5 . B5 - - - A5 . G5 . D5 .",
+          "E5 - - - . . A4 . C#5 . E5 . A5 - - .",
+          "B5 - . . A5 - . . G5 . D5 . G5 - - .",
+          "A5 - . . G5 - . . E5 . C#5 . E5 - - .",
+          "C#5 . F#5 . A5 - . . B5 . A5 . F#5 . D5 .",
+          "E5 - G5 - B5 - G5 - A5 . G5 . E5 . C#5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          "D3 . . A2 D3 . A2 . D3 . . A2 D3 . A2 .",
+          "B2 . . F#2 B2 . F#2 . B2 . . F#2 B2 . F#2 .",
+          "G2 . . D3 G2 . D3 . G2 . . D3 G2 . D3 .",
+          "A2 . . E3 A2 . E3 . A2 . . E3 A2 . C#3 .",
+          "G2 . . D3 G2 . D3 . G2 . . D3 G2 . D3 .",
+          "A2 . . E3 A2 . E3 . A2 . . E3 A2 . E3 .",
+          "F#2 . . C#3 F#2 . C#3 . B2 . . F#2 B2 . F#2 .",
+          "E2 . . B2 E2 . B2 . A2 . . E3 A2 . C#3 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [
+          ...Array(3).fill("k . h . s . h . k . h . s . h ."),
+          "k . h . s . h . k . h . s . s .",
+          ...Array(3).fill("k . h . s . h . k . h . s . h ."),
+          "k . h . s . h . k . s . s s s s",
+        ].join(" | "),
+      },
+    ],
+  },
+
+  /**
+   * Tense and slippery — World 3's boss, Banana Split. B minor, 162 bpm, 8 bars.
+   * A (bars 1–4): Bm · Bm · G · F#, a driving icy arpeggio over pumping octaves.
+   * B (bars 5–8): Bm · Em · G · F#, the "split": each phrase answers itself an
+   * octave down (two banana halves), then a cheeky F#–F–F# wobble and C#5
+   * pickup back to the top.
+   */
+  bananaSplit: {
+    bpm: 162,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "B4 . D5 . F#5 . B5 . F#5 . D5 . B4 . C#5 .",
+          "D5 . . D5 C#5 . B4 . F#5 - - . F#4 - . .",
+          "G5 . G5 . D5 . B4 . D5 . E5 . G5 . B5 .",
+          "A#5 - - . F#5 - - . C#5 . E5 . F#5 - - .",
+          "B5 . F#5 . B5 . . . B4 . F#4 . B4 . . .",
+          "G5 . E5 . G5 . . . G4 . E4 . G4 . . .",
+          "D5 . E5 . D5 . G5 . B5 . A5 . G5 . E5 .",
+          "F#5 . G5 . F#5 . F5 . F#5 - - - A#4 . C#5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          "B1 . B2 . B1 . B2 . B1 . B2 . B1 . B2 .",
+          "B1 . B2 . B1 . B2 . B1 . B2 . A1 . A2 .",
+          "G2 . D3 . G2 . D3 . G2 . D3 . G2 . D3 .",
+          "F#2 . C#3 . F#2 . C#3 . F#2 . C#3 . F#2 . C#3 .",
+          "B1 . B2 . B1 . B2 . B1 . B2 . B1 . B2 .",
+          "E2 . E3 . E2 . E3 . E2 . E3 . E2 . E3 .",
+          "G2 . D3 . G2 . D3 . G2 . D3 . G2 . D3 .",
+          "F#2 . C#3 . F#2 . C#3 . F#2 . A#2 . F#2 . C#2 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [
+          ...Array(7).fill("k . h k s . h . k . h k s . h h"),
+          "k . s . k . s . s s s s s s s s",
+        ].join(" | "),
+      },
+    ],
+  },
 } satisfies Record<string, Song>;
 
 export type SongId = keyof typeof SONGS;
