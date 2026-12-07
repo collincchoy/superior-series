@@ -21,8 +21,8 @@ export interface LevelContext {
   jumpHeld(): boolean;
   /** `knock` scales the knockback (a charging Billy Ram hits hard). */
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): void;
-  /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. */
-  shoveArni(dir: -1 | 1): void;
+  /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */
+  shoveArni(dir: -1 | 1, power?: number): void;
   /** Set Arni down here (feet at `bottom`, centred on `cx`), not as a landing. */
   moveArni(cx: number, bottom: number): void;
   addCoins(n: number, at: { x: number; y: number }): void;

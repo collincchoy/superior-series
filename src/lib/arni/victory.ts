@@ -1,6 +1,9 @@
 /** End-of-level results. */
 import { EXIT_ART } from "./exitArt.js";
 import type { Score } from "./pickups.js";
+import type { BossId } from "./bossDef.js";
+import { KEEP_ART } from "./keepArt.js";
+import { PEAKS_ART } from "./peaksArt.js";
 
 /** Coins needed for the Coin Collector trophy in the test level. */
 export const COIN_TROPHY = 40;
@@ -38,8 +41,19 @@ export interface VictoryText {
   goalIcon: string;
 }
 
-/** What the victory screen says, by how the level ended. */
-export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean }): VictoryText {
+/** Each boss as the victory screen and level map name it. */
+export const BOSS_TITLES: Record<BossId, string> = { rex: "Rex", bananaSplit: "Banana Split", goatKing: "the Goat King" };
+
+/** Each boss's picture, for its level's goal badge. */
+export const BOSS_ICONS: Record<BossId, string> = { rex: "rex", bananaSplit: PEAKS_ART.bananaSplit, goatKing: KEEP_ART.goatKing };
+
+/** What the victory screen says, by how the level ended (and, for a boss level, which boss: Rex by default). */
+export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId }): VictoryText {
+  if (opts.goal === "boss" && opts.boss && opts.boss !== "rex" && !opts.secret) {
+    const name = BOSS_TITLES[opts.boss];
+    const blurb = opts.boss === "goatKing" ? "Crown off!\nThe goats cheer!" : "Hooray!\nOn you go!";
+    return { title: `You beat ${name}!`, blurb, goalTrophy: `Beat ${name}`, goalIcon: BOSS_ICONS[opts.boss] };
+  }
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
     return { title: "You found a secret trail!", blurb: "Goats went this way…\nOn to Goat Keep!", goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };

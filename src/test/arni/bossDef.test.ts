@@ -17,8 +17,9 @@ describe("boss definitions", () => {
     for (const l of LEVELS) if (l.goal === "boss") expect(BOSSES[l.boss!]).toBeDefined();
   });
 
-  it("only the final factory level puts Rex on his throne", () => {
-    expect(LEVELS.filter((l) => l.bossOnThrone).map((l) => l.id)).toEqual(["w2-5"]);
+  it("only the final factory level puts Rex on his throne (and the Goat King sits on his own)", () => {
+    expect(LEVELS.filter((l) => l.bossOnThrone && l.boss === "rex").map((l) => l.id)).toEqual(["w2-5"]);
+    expect(LEVELS.filter((l) => l.bossOnThrone).map((l) => l.id)).toEqual(["w2-5", "w3b-4"]);
   });
 });
 

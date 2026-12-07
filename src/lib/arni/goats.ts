@@ -76,20 +76,35 @@ export interface Ring {
   delayMs: number;
   pushed: boolean;
   done: boolean;
+  /** How far it reaches (default: a Screamer's SCREAM.ringMaxRadius). */
+  maxRadius?: number;
+  /** How hard it shoves (1: a Screamer's). */
+  power?: number;
+  /** How fast it grows, px/s (default SCREAM.ringSpeed). */
+  speed?: number;
 }
 
-/** The rings of one scream, from the goat's mouth at (x, y). */
-export function newRings(x: number, y: number): Ring[] {
+/** The rings of one scream, from the goat's mouth at (x, y). A bigger goat's (the Goat King's) reach further, grow faster and shove harder. */
+export function newRings(x: number, y: number, big?: { maxRadius: number; power: number; speed: number }): Ring[] {
   const out: Ring[] = [];
-  for (let i = 0; i < SCREAM.rings; i++) out.push({ x, y, radius: 0, delayMs: i * SCREAM.ringGapMs, pushed: false, done: false });
+  for (let i = 0; i < SCREAM.rings; i++) {
+    const r: Ring = { x, y, radius: 0, delayMs: i * SCREAM.ringGapMs, pushed: false, done: false };
+    out.push(big ? { ...r, ...big } : r);
+  }
   return out;
+}
+
+/** How far this ring reaches. */
+export function ringReach(r: Ring): number {
+  return r.maxRadius ?? SCREAM.ringMaxRadius;
 }
 
 export function stepRing(r: Ring, dtMs: number): Ring {
   if (r.done) return r;
   if (r.delayMs > 0) return { ...r, delayMs: Math.max(0, r.delayMs - dtMs) };
-  const radius = r.radius + (SCREAM.ringSpeed * dtMs) / 1000;
-  return { ...r, radius: Math.min(radius, SCREAM.ringMaxRadius), done: radius >= SCREAM.ringMaxRadius };
+  const max = ringReach(r);
+  const radius = r.radius + ((r.speed ?? SCREAM.ringSpeed) * dtMs) / 1000;
+  return { ...r, radius: Math.min(radius, max), done: radius >= max };
 }
 
 /** Is the ring's front passing over this rect right now? */

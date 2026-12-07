@@ -170,13 +170,16 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1, knock = 1): Playe
   };
 }
 
-/** Shoved by a shockwave toward `dir`: no damage, but no steering for a moment. Crouching on the ground braces. */
-export function applyShove(s: PlayerState, dir: -1 | 1): PlayerState {
-  if (s.grounded && s.pose === "crouch") return { ...s, vx: dir * T.shoveX * T.shoveBraceMult };
+/**
+ * Shoved by a shockwave toward `dir`: no damage, but no steering for a moment. Crouching on the ground braces.
+ * `power` scales it (the Goat King's scream shoves harder than a Screamer's).
+ */
+export function applyShove(s: PlayerState, dir: -1 | 1, power = 1): PlayerState {
+  if (s.grounded && s.pose === "crouch") return { ...s, vx: dir * T.shoveX * T.shoveBraceMult * power };
   return {
     ...s,
-    vx: dir * T.shoveX,
-    vy: Math.min(s.vy, -T.shoveY),
+    vx: dir * T.shoveX * power,
+    vy: Math.min(s.vy, -T.shoveY * power),
     stunMs: Math.max(s.stunMs, T.shoveStunMs),
     grounded: false,
     rising: false,

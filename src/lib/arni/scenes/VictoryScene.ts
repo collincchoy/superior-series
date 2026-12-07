@@ -4,6 +4,7 @@ import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import type { Goal } from "../goal.js";
+import type { BossId } from "../bossDef.js";
 import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -22,6 +23,8 @@ export interface VictoryData {
   secret?: boolean;
   /** … which leads on to this level (Goat Keep's first). */
   secretTo?: string;
+  /** Who was beaten, on a boss level (Rex when not given). */
+  boss?: BossId;
 }
 
 const FONT = "system-ui, sans-serif";
@@ -43,14 +46,14 @@ export class VictoryScene extends Phaser.Scene {
     panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
-    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale, secret: data.secret });
+    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
     panel.add(
       this.add
         .text(0, -210, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
     panel.add(this.add.image(-150, -110, "arni-idle").setScale(1.2));
-    panel.add(this.add.image(150, -100, data.goal === "nest" ? "goal-nest" : "rex-defeated").setScale(data.goal === "nest" ? 1 : 0.75));
+    panel.add(this.add.image(150, -100, data.goal === "nest" ? "goal-nest" : data.boss && data.boss !== "rex" ? goalIcon : "rex-defeated").setScale(data.goal === "nest" ? 1 : data.boss && data.boss !== "rex" ? 0.55 : 0.75));
     panel.add(
       this.add
         .text(0, -100, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })

@@ -673,6 +673,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       goal: this.goal,
       secret,
       secretTo: to,
+      boss: this.levelIndex >= 0 ? LEVELS[this.levelIndex].boss : undefined,
     };
     this.scene.pause();
     sound(this).stopMusic();
@@ -787,6 +788,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       tx: Math.floor(this.body.center.x / TILE_SIZE),
       ty: Math.floor((this.body.bottom - 1) / TILE_SIZE),
       paused: !this.sys.isActive(),
+      boss: this.boss.debug(),
     };
   }
 
@@ -1010,10 +1012,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** A Screamer's shockwave ring: shoved toward `dir`, no damage. */
-  shoveArni(dir: -1 | 1): void {
+  shoveArni(dir: -1 | 1, power = 1): void {
     if (this.dying) return;
     const braced = this.player.grounded && this.player.pose === "crouch";
-    this.player = applyShove(this.player, dir);
+    this.player = applyShove(this.player, dir, power);
     this.resizeBody(this.player.pose);
     this.body.setVelocity(this.player.vx, this.player.vy);
     if (!braced) this.squashView(1.2, 0.85);
