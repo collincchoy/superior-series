@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40" viewBox="0 0 64 40">
+  <!-- Goat horns (shop hat): a furry headband with two horns sweeping back (Arni faces right, so they curl left). Drawn like hat-viking: origin (0.5, 0.78) sits on the head anchor. -->
+  <g stroke="#5a4630" stroke-width="2.5" stroke-linejoin="round">
+  <path d="M21 30 C19 14 10 6 2 9 C12 12 22 18 33 30 Z" fill="#d9c79c"/>
+  <path d="M35 30 C35 12 26 3 13 5 C24 10 36 16 49 30 Z" fill="#efe2bf"/>
+  </g>
+  <path d="M36 22 l4 -2 M32 15 l3 -3 M26 10 l1.5 -3.4 M18 17 l3 -2 M12 12 l2 -2.6" stroke="#b39a6a" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M12 34 Q12 24 32 24 Q52 24 52 34 Q52 38 46 38 H18 Q12 38 12 34 Z" fill="#f4f1ea" stroke="#5a4630" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M16 30 q3 -3 6 0 q3 -3 6 0 q3 -3 6 0 q3 -3 6 0 q3 -3 6 0" fill="none" stroke="#d4cfc4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M20 28 Q26 25 32 26" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

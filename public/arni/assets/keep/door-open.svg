@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192">
+  <!-- Goat Keep main door, swung open onto a warm torch-lit hall. Same frame as keep-door. -->
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2440"/><stop offset="0.6" stop-color="#5a3d4a"/><stop offset="1" stop-color="#c9894a"/></linearGradient></defs>
+  <path d="M4 192 V72 Q4 6 64 6 Q124 6 124 72 V192 Z" fill="#9590a8" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M12 72 Q12 16 64 14" fill="none" stroke="#b9b4ca" stroke-width="4" stroke-linecap="round"/>
+  <g stroke="#4a4560" stroke-width="2.5" stroke-linecap="round">
+  <path d="M21 62 L7 56 M30 40 L19 30 M46 27 L40 12 M82 27 L88 12 M98 40 L109 30 M107 62 L121 56"/>
+  <path d="M4 104 H20 M108 104 H124 M4 148 H20 M108 148 H124"/>
+  </g>
+  <path d="M20 192 V78 Q20 26 64 26 Q108 26 108 78 V192 Z" fill="url(#g)" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M44 192 L54 120 H74 L84 192 Z" fill="#ffcf7a" opacity="0.35"/>
+  <circle cx="64" cy="96" r="10" fill="#ffcf7a" opacity="0.25"/>
+  <path d="M22 76 L36 66 V184 L22 192 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M106 76 L92 66 V184 L106 192 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M22 100 L36 94 M22 146 L36 142 M106 100 L92 94 M106 146 L92 142" stroke="#4a4560" stroke-width="5"/>
+  <path d="M52 4 H76 L72 28 H56 Z" fill="#c3bed3" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M58 14 C50 14 50 6 56 7 M70 14 C78 14 78 6 72 7" fill="none" stroke="#d9a62a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="64" cy="17" r="4" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.8"/>
+</svg>
