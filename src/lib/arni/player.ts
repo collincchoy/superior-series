@@ -40,6 +40,10 @@ export interface PlayerState {
   gliding: boolean;
   /** Claws: holding the wall on this side (-1 left, 1 right), or 0. */
   clinging: Facing | 0;
+  /** Time spent climbing since the claws last rested (TUNING.climbTireMs). */
+  climbMs: number;
+  /** The side of the last wall grabbed since landing (0: none yet). */
+  wallSide: Facing | 0;
   /** Just kicked off a wall: steering is ignored until this runs out. */
   kickLockMs: number;
   /** Flying on the jet pack's thrust. */
@@ -88,6 +92,7 @@ export type PlayerEvent =
   | "cling"
   | "wallKick"
   | "ledgePop"
+  | "clawsTired"
   | "jetStart"
   | "jetEnd";
 
@@ -128,6 +133,8 @@ export function initialPlayer(): PlayerState {
     downHeld: false,
     gliding: false,
     clinging: 0,
+    climbMs: 0,
+    wallSide: 0,
     kickLockMs: 0,
     jetting: false,
   };
@@ -152,6 +159,8 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1): PlayerState {
     pounding: false,
     gliding: false,
     clinging: 0,
+    climbMs: 0,
+    wallSide: 0,
     kickLockMs: 0,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
@@ -166,6 +175,8 @@ export function applySpring(s: PlayerState, jumpHeld: boolean): PlayerState {
     grounded: false,
     rising: false, // springs can't be cut short — the fun is the big launch
     clinging: 0,
+    climbMs: 0,
+    wallSide: 0,
     coyoteMs: 0,
     jumpBufferMs: 0,
     chargeMs: 0,
@@ -180,6 +191,8 @@ export function applyBounce(s: PlayerState, jumpHeld: boolean): PlayerState {
     grounded: false,
     rising: jumpHeld,
     clinging: 0,
+    climbMs: 0,
+    wallSide: 0,
     coyoteMs: 0,
     jumpBufferMs: 0,
   };
@@ -207,6 +220,10 @@ export function stepPlayer(
     s.rising = false;
   }
   if (s.grounded || !env.canClimb) s.clinging = 0;
+  if (s.grounded) {
+    s.climbMs = 0;
+    s.wallSide = 0;
+  }
   s.kickLockMs = Math.max(0, s.kickLockMs - dtMs);
   s.coyoteMs = s.grounded ? T.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
 
@@ -287,11 +304,18 @@ export function stepPlayer(
     } else {
       s.facing = side;
       s.vx = 0;
-      s.vy = input.down ? T.wallSlideSpeed : dir === side ? -T.climbSpeed : 0;
+      const wasTired = s.climbMs >= T.climbTireMs;
+      if (!wasTired && dir === side && !input.down) s.climbMs += dtMs;
+      const tired = s.climbMs >= T.climbTireMs;
+      if (tired && !wasTired) events.push("clawsTired");
+      s.vy = input.down ? T.wallSlideSpeed : tired ? T.tiredSlideSpeed : dir === side ? -T.climbSpeed : 0;
       s.jumpBufferMs = 0;
       return { state: s, events };
     }
   } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet) {
+    // A wall on the other side rests the claws (zig-zag up a shaft); the same wall again doesn't.
+    if (s.wallSide !== dir) s.climbMs = 0;
+    s.wallSide = dir as Facing;
     s.clinging = dir as Facing;
     s.facing = dir as Facing;
     s.vx = 0;

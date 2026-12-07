@@ -1074,6 +1074,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         case "ledgePop":
           sound(this).play("jump");
           break;
+        case "clawsTired":
+          // Claws give out: a scrape of snow off the wall as he starts to slide.
+          sound(this).play("cling");
+          this.squashView(1.08, 0.92, 90);
+          this.dust(this.body.center.x + this.player.facing * 24, this.body.top + 10, 8);
+          break;
         case "jetStart":
           sound(this).play("jet");
           this.dust(this.body.center.x, this.body.bottom, 4);

@@ -67,6 +67,10 @@ export const TUNING = {
   // Claws (power-up): cling to walls
   climbSpeed: 230,
   wallSlideSpeed: 280,
+  /** Claws tire after this much climbing on one wall (rested by landing or a wall on the other side). */
+  climbTireMs: 2500,
+  /** Tired claws can't hold: a slow slide down the wall. */
+  tiredSlideSpeed: 110,
   wallKickX: 420,
   wallKickY: 760,
   /** After a wall kick, steering is ignored this long so Arni leaves the wall. */
