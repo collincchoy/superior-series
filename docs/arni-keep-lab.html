@@ -177,5 +177,70 @@
     putIn(t, K + "brick-fill.svg", x * T, 2 * T);
   });
 </script>
+
+<h2 id="extra">Brambles, cave mouth and hub door (keepExtraArt.ts)</h2>
+<p class="note">Preview only, not wired in. Keys in <code>src/lib/arni/keepExtraArt.ts</code>: <code>keep-bramble</code> 64×64 (the Keep's <code>^</code>, one tile like <code>thorns</code>), <code>keep-cave-mouth</code> 128×128 (Avalanche Pass secret exit, bottom on the floor), <code>keep-hub-door</code> 112×160 (same size and sign spot as <code>hub-door</code>).</p>
+<h3>Brambles in a row on keep brick (1×)</h3>
+<div class="scene" id="brambles" style="width:640px;height:192px"></div>
+<h3>Cave mouth on Frozen Peaks rock, next to Arni (1×)</h3>
+<div class="scene" id="cave" style="width:640px;height:320px;background:url(../public/arni/assets/peaks/bg-mountains.svg) repeat-x left bottom / 640px 210px, url(../public/arni/assets/peaks/bg-sky.svg) center / cover"></div>
+<h3>Hub doors side by side (1×; the world number is drawn on the sign the way Doors.ts does it)</h3>
+<div class="scene" id="hub" style="width:640px;height:288px;background:url(../public/arni/assets/bg-jungle.svg) repeat-x left bottom / 640px 210px, url(../public/arni/assets/bg-sky.svg) center / cover"></div>
+<h3>Each new piece at 1× and 2×</h3>
+<div class="gallery" id="extraGallery"></div>
+<script>
+  (function () {
+    var A = "../public/arni/assets/", K = A + "keep/", P = A + "peaks-terrain/", T = 64;
+    function put(el, f, x, y, w, h) {
+      var img = document.createElement("img");
+      img.src = f; img.style.left = x + "px"; img.style.top = y + "px"; img.width = w || T; img.height = h || T;
+      el.appendChild(img); return img;
+    }
+    var b = document.getElementById("brambles");
+    ["brick-top-left", "brick-top", "brick-top", "brick-top", "brick-top", "brick-top", "brick-top", "brick-top", "brick-top", "brick-top-right"].forEach(function (t, x) {
+      put(b, K + t + ".svg", x * T, 2 * T);
+      if (x >= 2 && x <= 6) put(b, K + "bramble.svg", x * T, T);
+    });
+    put(b, K + "bramble.svg", 8 * T, T);
+    put(b, A + "arni-idle.svg", 20, T - 32, 96, 96);
+    put(b, K + "kid.svg", 470, 2 * T - 40, 40, 40);
+
+    var c = document.getElementById("cave");
+    for (var x = 0; x < 10; x++) {
+      var top = x === 0 ? "ground-top-left" : x === 9 ? "ground-top-right" : "ground-top";
+      put(c, P + top + ".svg", x * T, 4 * T);
+    }
+    put(c, P + "ground-fill.svg", 9 * T, 3 * T); put(c, P + "ground-top.svg", 9 * T, 2 * T);
+    put(c, K + "cave-mouth.svg", 6 * T, 4 * T - 128, 128, 128);
+    put(c, A + "arni-idle.svg", 4 * T, 4 * T - 96, 96, 96);
+    put(c, A + "peaks/snowball.svg", 2 * T, 4 * T - 32, 32, 32);
+
+    var h = document.getElementById("hub");
+    for (var i = 0; i < 10; i++) put(h, A + (i === 0 ? "ground-top-left" : i === 9 ? "ground-top-right" : "ground-top") + ".svg", i * T, 3.5 * T);
+    var floor = 3.5 * T;
+    [["../public/arni/assets/hub-door.svg", 150, "3"], [K + "hub-door.svg", 420, "4"]].forEach(function (d) {
+      put(h, d[0], d[1] - 56, floor - 160, 112, 160);
+      var n = document.createElement("div");
+      n.textContent = d[2];
+      n.style.cssText = "position:absolute;left:" + (d[1] - 20) + "px;top:" + (floor - 160 + 65 - 18) + "px;width:40px;text-align:center;font:bold 30px/36px system-ui;color:#5c3a1a";
+      h.appendChild(n);
+    });
+    put(h, A + "arni-idle.svg", 250, floor - 96, 96, 96);
+
+    var g = document.getElementById("extraGallery");
+    [["bramble", 64, 64, "url(../public/arni/assets/keep/brick-fill.svg) 0 0 / 64px 64px"],
+     ["cave-mouth", 128, 128, "url(../public/arni/assets/peaks/bg-sky.svg) center / cover"],
+     ["hub-door", 112, 160, "url(../public/arni/assets/bg-sky.svg) center / cover"]].forEach(function (a) {
+      var card = document.createElement("div"); card.className = "card";
+      var pair = document.createElement("div"); pair.className = "pair"; pair.style.background = a[3];
+      [1, 2].forEach(function (s) {
+        var img = document.createElement("img"); img.src = K + a[0] + ".svg"; img.width = a[1] * s; img.height = a[2] * s; pair.appendChild(img);
+      });
+      card.appendChild(pair);
+      card.insertAdjacentHTML("beforeend", "<b>keep-" + a[0] + "</b><small>" + a[1] + "×" + a[2] + " · 1× and 2×</small>");
+      g.appendChild(card);
+    });
+  })();
+</script>
 </body>
 </html>
