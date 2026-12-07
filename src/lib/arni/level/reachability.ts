@@ -192,6 +192,8 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   const withWind = Math.floor((reach.across * (runSpeed + T.windSpeed)) / runSpeed);
   const intoWind = Math.floor((reach.across * (runSpeed - T.windSpeed)) / runSpeed);
 
+  // Only levels with a side wind (> or <) need the per-jump wind scan.
+  const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
   const onSpring = (c: { tx: number; ty: number }) => level.tiles[c.ty + 1]?.[c.tx] === "bounce";
 
   const start = level.playerStart;
@@ -216,15 +218,15 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
       const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };
       const dx = Math.abs(to.tx - a.tx);
       const rise = a.ty - to.ty;
-      const wind = windAlong(level, reach, a, to);
-      const across0 = wind > 0 ? Math.max(across, withWind + (across - reach.across)) : wind < 0 ? Math.min(across, intoWind) : across;
       // Wings: jump, then glide down the drop (plus the jump's own height).
       const glide = wings && rise <= 0 ? Math.floor((hop - rise) * GLIDE_RATIO) : 0;
-      const ok =
-        rise > 0
-          ? rise <= maxRise && dx <= across0
-          : dx <= across0 - rise + glide;
-      if (ok) {
+      const fits = (acr: number) => (rise > 0 ? rise <= maxRise && dx <= acr : dx <= acr - rise + glide);
+      // Cheap check first, with the most a tailwind could give: scanning for wind is the slow part.
+      const tailAcross = Math.max(across, withWind + (across - reach.across));
+      if (!fits(sideWind ? tailAcross : across)) continue;
+      const wind = sideWind ? windAlong(level, reach, a, to) : 0;
+      const across0 = wind > 0 ? tailAcross : wind < 0 ? Math.min(across, intoWind) : across;
+      if (fits(across0)) {
         seen.add(k);
         queue.push(b);
       }

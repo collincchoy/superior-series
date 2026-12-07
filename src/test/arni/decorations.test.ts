@@ -131,6 +131,13 @@ describe("the jukebox", () => {
     expect(heardSongs(s)).toEqual(["volcano", "factory", "boss"]);
   });
 
+  it("World 3 adds the Peaks tune, and Banana Split's once you've beaten it", () => {
+    let s = win(emptySave("w1-1"), "w3-1");
+    expect(heardSongs(s)).toEqual(["peaks", "boss"]);
+    s = win(s, "w3-5");
+    expect(heardSongs(s)).toEqual(["peaks", "boss", "bananaSplit"]);
+  });
+
   it("each press plays the next one, round and round", () => {
     const songs = ["volcano", "factory", "boss"] as const;
     expect(nextSong(songs, null)).toBe("volcano");

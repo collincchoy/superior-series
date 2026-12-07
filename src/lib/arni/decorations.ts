@@ -83,6 +83,8 @@ export function heardSongs(s: SaveData): SongId[] {
     if (out.indexOf(song) < 0) out.push(song);
   }
   if (out.length) out.push("boss");
+  // A world boss's own tune, once it's beaten (Rex's is "boss").
+  for (const def of LEVELS) if (def.boss === "bananaSplit" && beat(s, def.id) && out.indexOf("bananaSplit") < 0) out.push("bananaSplit");
   return out;
 }
 

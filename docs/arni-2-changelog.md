@@ -24,7 +24,9 @@ Status: `planned` → `building` → `done`
 - `planned` More decorations as the new worlds arrive: statues of the other bosses, the goat statues, the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
-- `building` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
+- `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
+- `done` New World 3 minions: Frostlings that slide across the ice and can't stop, and Snowpeels that throw snowballs which grow as they roll.
+- `done` Boss: Banana Split, a giant frozen banana on a cracking lake. It splits into two halves you fight at once, then joins back together, faster.
 - `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
@@ -40,7 +42,7 @@ Status: `planned` → `building` → `done`
 - `done` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
 - `done` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
 - `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
-- `planned` Ice breath: freeze minions into blocks you can stand on.
+- `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
 - `planned` Swim fins: zoom around underwater.
 - `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.
 - `planned` Mega Arni: go giant and stomp everything.
