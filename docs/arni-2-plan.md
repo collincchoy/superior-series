@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Milestones 1–3 are built (behind the preview flag); Milestone 4 is next.
+It builds on the v1 design in `arni-design.md`. Milestones 1–4 are built (behind the preview flag); Milestone 5 (the Goat Keep) is in progress.
 
 ## Why
 
@@ -273,33 +273,3 @@ Even though everything ships at once, try to put Milestone 4 in front of the kid
 7. ~~**Bonus levels**~~ **Decided:** cut. Goat Keep is the only bonus content; the time goes into the main worlds.
 
 All open questions are answered (2026-12-05).
-
-## Handoff (temporary: the next session updates or deletes this)
-
-Written 2026-12-07 when #59 (Keep world foundations) was ready to merge. Starting prompt for the next session:
-
-> Continue Arni 2, Milestone 5 (the Goat Keep). Read CLAUDE.md, this plan, docs/arni-2-changelog.md and docs/arni-keep-levels.md (the approved level design) first.
->
-> Already merged: goat mode, the goat enemies (Billy Ram, Screamer, fainter, kid herds), the Keep music, the Keep art (keepArt.ts, keepExtraArt.ts), Cutie and the goat guard (`u`/`M`, ?level=cutie), and the Keep world foundations (#59). #59 added world 3-B, the hidden secret world: the `@` cave exit in Avalanche Pass (w3-4), the hub Keep door, the keep theme, grazing fainters and the goat-step reachability rule. w3b-1…w3b-4 are still placeholder levels, with Rex standing in for the Goat King.
->
-> Next, in order:
-> 1. Build K1–K3 (w3b-1…w3b-3) from the design doc. Every level must pass the reachability, egg and cutie lint tests.
-> 2. Build the Goat King boss for w3b-4, which has no eggs, and wire his music (goatKing).
-> 3. Add Cutie's scout in w3-4: she appears and leads the player to the `@` cave.
-> 4. Add the hub goat statue that toggles goat mode, using needsReskin/reloadSkins.
-> 5. Add the rewards: a goat-kid buddy, a goat-horn hat and a golden statue. Update the changelog.
->
-> Known gap: only Arni collides with the Keep door. A charging ram passes through it.
->
-> Rules:
-> - Everything Arni 2 is gated by isPreview(). With the flag off, the live game and the v1 save must behave exactly as on main.
-> - Write tests first, in src/test/arni/. No `any`.
-> - The page must run on Safari 12.5, so no ES2020+ runtime APIs.
-> - Use gameStorage(), never localStorage.
-> - Preview art loads from module lists, never the ASSETS manifest.
-> - Check in the browser with headless Chromium through playwright-core run from a temp dir, never added to the repo. Use a spare port, not 4321.
-> - One branch and PR per piece. Run `gh pr view <n> --json state` before every push, since PRs get merged fast; if it's merged, open a new PR off main.
-> - Never let a branch track origin/main.
-> - Run `pnpm check` before every commit.
-> - Usage limits matter: one review round per PR at most, then build and playtest. Stop at natural points and summarize rather than chaining new work.
-> - Update or delete this Handoff section as you go.
