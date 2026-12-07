@@ -8,6 +8,9 @@ import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { GOAT_KING, kingSummonSpots, KING } from "../../lib/arni/goatKing.js";
 import { BOSS_SONGS } from "../../lib/arni/decorations.js";
+import { BOSS_HIT_INSET } from "../../lib/arni/bossDef.js";
+import { FAINTED } from "../../lib/arni/goats.js";
+import { TUNING } from "../../lib/arni/tuning.js";
 import { BOSS_VOICES } from "../../lib/arni/scenes/systems/bossVoices.js";
 import { goatified } from "../../lib/arni/assets.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
@@ -54,7 +57,7 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
     for (let x = arena.leftTx; x <= arena.rightTx; x++) expect(isSolidTile(level, x, 14), `floor ${x}`).toBe(true);
   });
 
-  it("has two scaffolds at s8 and a high beam at s4 in the arena", () => {
+  it("has two scaffolds at s9 and a high beam at s4 over the dais", () => {
     const runs = (row: number) => {
       const out: string[] = [];
       let start = -1;
@@ -68,8 +71,29 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
       }
       return out;
     };
-    expect(runs(9)).toEqual(["70-74", "82-86"]);
-    expect(runs(5)).toEqual(["76-81"]);
+    expect(runs(10)).toEqual(["70-74", "82-86"]);
+    expect(runs(9)).toEqual([]);
+    expect(runs(5)).toEqual(["85-90"]);
+  });
+
+  it("puts the scaffolds within a charged jump of the floor (4 rows, not 5)", () => {
+    const rise = (v: number) => (v * v) / (2 * TUNING.gravity);
+    const charged = TUNING.jumpVelocity + FAINTED.chargeFraction * (TUNING.chargedJumpVelocity - TUNING.jumpVelocity);
+    const up = (arena.floorTy + 1 - 10) * T;
+    expect(up).toBe(4 * T);
+    expect(rise(charged)).toBeGreaterThan(up);
+    expect(rise(TUNING.jumpVelocity)).toBeLessThan(up);
+  });
+
+  it("hangs the high beam over the dais: its right end is right beside the King, high above his crown", () => {
+    const beamEnd = 90;
+    expect(arena.rex.tx - beamEnd).toBe(1);
+    // Walking off the end, Arni falls onto the crown: the beam's top is well above it.
+    const beamTop = 5 * T;
+    const crownTop = (arena.floorTy + 1) * T - (GOAT_KING.height - BOSS_HIT_INSET.top);
+    expect(crownTop - beamTop).toBeGreaterThan(2 * T);
+    // And within a run-off's drift: his hitbox starts within a tile of the beam's end.
+    expect((arena.rex.tx + 0.5) * T - (GOAT_KING.width / 2 - BOSS_HIT_INSET.side) - (beamEnd + 1) * T).toBeLessThan(T);
   });
 
   it("can all be reached", () => {
@@ -102,7 +126,7 @@ describe("where the Goat King's goats appear", () => {
       expect(inArena(p.x)).toBe(true);
       expect(standsOn(p.x, p.landY)).toBe(true);
     }
-    const onScaffolds = spots.filter((p) => p.landY === 9 * T).map((p) => Math.floor(p.x / T));
+    const onScaffolds = spots.filter((p) => p.landY === 10 * T).map((p) => Math.floor(p.x / T));
     expect(onScaffolds.some((x) => x >= 70 && x <= 74)).toBe(true);
     expect(onScaffolds.some((x) => x >= 82 && x <= 86)).toBe(true);
     // And one on the floor in front of his dais: a step up to his crown while he's out of breath.
