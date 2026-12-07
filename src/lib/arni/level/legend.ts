@@ -90,6 +90,7 @@ export const SPAWN_KINDS = [
   // Arni 2 (preview-only levels)
   "key", // opens one locked door
   "switch", // whip it to open (or shut) every switch gate in the level
+  "icicle", // hangs from the block above; falls when Arni walks under it, then grows back
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -152,4 +153,5 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   c: "crownie",
   q: "key", // looks like one
   S: "switch",
+  "!": "icicle", // a spike with a drip
 };

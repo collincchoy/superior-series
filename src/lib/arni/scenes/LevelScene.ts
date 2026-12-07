@@ -84,6 +84,7 @@ import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
+import { Icicles } from "./systems/Icicles.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
 
 const LOOKAHEAD_X = 110;
@@ -192,6 +193,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private mechanisms!: Mechanisms;
   private platforms!: Platforms;
   private enemies!: Enemies;
+  private icicles!: Icicles;
   private boss!: Boss;
   private nest!: Nest;
   private won = false;
@@ -410,6 +412,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms = new Mechanisms(this, this.blocks);
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
+    this.icicles = new Icicles(this);
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -527,6 +530,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.platforms.update(dt);
     this.updateArni(input, dt);
     this.enemies.update(dt);
+    this.icicles.update(dt);
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);

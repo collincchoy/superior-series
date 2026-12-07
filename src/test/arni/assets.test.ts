@@ -106,7 +106,7 @@ describe("asset manifest", () => {
   });
 
   it("every spawn kind has a texture", () => {
-    const preview = mechanismAssetList().map((a) => a.key);
+    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList()].map((a) => a.key);
     for (const kind of SPAWN_KINDS) {
       const k = spawnTextureKey(kind);
       expect(k in ASSETS || preview.indexOf(k) >= 0, kind).toBe(true);

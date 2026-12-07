@@ -244,6 +244,7 @@ const SPAWN_TEXTURES = {
   crownie: "crownie",
   key: MECH_ART.key,
   switch: MECH_ART.switchOff,
+  icicle: PEAKS_ART.icicle,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
