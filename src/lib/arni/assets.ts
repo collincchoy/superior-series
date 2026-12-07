@@ -14,6 +14,7 @@ import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
+import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -294,4 +295,30 @@ export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, th
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   return key;
+}
+
+/**
+ * Goat mode (Arni 2 preview): the goat to draw instead of `key`, or `key`
+ * when goat mode is off or the texture has no goat (tiles, pickups, hats).
+ */
+export function goatified(key: string, goatMode: boolean): string {
+  return (goatMode && GOAT_SKINS[key]) || key;
+}
+
+let goatFiles: Record<string, GoatAsset> | null = null;
+
+/**
+ * What the loader loads under `a.key`. In goat mode a texture with a goat
+ * loads the goat's file under its own key, at its own size (every goat is the
+ * same size as what it replaces), so no scene, hitbox or anchor changes.
+ */
+export function goatSkinned<A extends { key: string; file: string; width: number; height: number }>(a: A, goatMode: boolean): A {
+  const goat = goatified(a.key, goatMode);
+  if (goat === a.key) return a;
+  if (!goatFiles) {
+    goatFiles = {};
+    for (const g of goatAssetList()) goatFiles[g.key] = g;
+  }
+  const g = goatFiles[goat];
+  return g ? { ...a, file: g.file } : a;
 }

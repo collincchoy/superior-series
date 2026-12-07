@@ -9,6 +9,7 @@
  */
 import { noteToFreq, songEvents, SONGS, type NoteEvent, type SongId } from "./music.js";
 import { loadSoundSettings, storeSoundSettings, toggle, type SoundSettings } from "./settings.js";
+import { bleatFor } from "./bleats.js";
 import { SFX, type SoundId } from "./sfx.js";
 import { renderSfx } from "./synth.js";
 import type { StorageLike } from "../save.js";
@@ -28,6 +29,9 @@ export class SoundBank {
   private sfxGain!: GainNode;
   private musicGain!: GainNode;
   private buffers = new Map<SoundId, AudioBuffer>();
+  private bleats = new Map<SoundId, AudioBuffer>();
+  /** Goat mode (Arni 2 preview): every sound effect plays as a bleat (bleats.ts). Music is unchanged. */
+  goat = false;
   private noise: AudioBuffer | null = null;
   private wantSong: SongId | null = null;
   private playing: { id: SongId; start: number; until: number } | null = null;
@@ -107,12 +111,13 @@ export class SoundBank {
   play(id: SoundId, rate?: number): void {
     const ctx = this.ctx;
     if (!ctx || !this.settings.sfx || ctx.state !== "running") return;
-    let buf = this.buffers.get(id);
+    const cache = this.goat ? this.bleats : this.buffers;
+    let buf = cache.get(id);
     if (!buf) {
-      const data = renderSfx(SFX[id], ctx.sampleRate);
+      const data = renderSfx(this.goat ? bleatFor(id) : SFX[id], ctx.sampleRate);
       buf = ctx.createBuffer(1, data.length, ctx.sampleRate);
       buf.getChannelData(0).set(data);
-      this.buffers.set(id, buf);
+      cache.set(id, buf);
     }
     const src = ctx.createBufferSource();
     src.buffer = buf;
