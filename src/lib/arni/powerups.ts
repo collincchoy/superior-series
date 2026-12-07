@@ -150,9 +150,9 @@ export function tryFire(p: Powers): { powers: Powers; fired: boolean } {
   return { powers: { ...p, fireCooldownMs: POWER.fireCooldownMs }, fired: true };
 }
 
-/** Jet pack: is there thrust to give (the power is on and the tank isn't empty)? */
+/** Jet pack: is there thrust to give (it's what SPECIAL does right now, and the tank isn't empty)? */
 export function canThrust(p: Powers): boolean {
-  return hasPower(p, "jetpack") && p.jetFuelMs > 0;
+  return specialPower(p) === "jetpack" && p.jetFuelMs > 0;
 }
 
 /** Thrusting burns fuel; standing on the ground refills it. */

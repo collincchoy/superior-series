@@ -250,6 +250,12 @@ describe("movement powers last the whole level", () => {
     expect(specialPower(p)).toBe("jetpack");
   });
 
+  it("while a fire roar is on top, SPECIAL roars and doesn't also fire the jet pack", () => {
+    const p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
+    expect(canThrust(p)).toBe(false);
+    expect(canThrust(tickPowers(p, POWER.durationMs))).toBe(true);
+  });
+
   it("a new level-long SPECIAL still replaces the old one (and any fire roar)", () => {
     let p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
     p = grantPower(p, "dig");
