@@ -67,6 +67,13 @@ describe("vertical look-ahead", () => {
   it("climbing a wall looks up, to see where it goes", () => {
     expect(followOffsetY({ vy: -230, grounded: false, clinging: 1 }, true)).toBeGreaterThan(CAMERA.baseOffsetY);
   });
+
+  it("flying up on the jet pack looks up too, but not in ordinary levels", () => {
+    const jet = { vy: -520, grounded: false, clinging: 0 as const, jetting: true };
+    expect(followOffsetY(jet, true)).toBe(CAMERA.lookUpOffsetY);
+    expect(followOffsetY(jet, false)).toBe(CAMERA.baseOffsetY);
+    expect(followOffsetY({ ...jet, jetting: false }, true)).toBe(CAMERA.baseOffsetY);
+  });
 });
 
 describe("the tall sandbox", () => {

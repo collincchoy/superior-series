@@ -28,6 +28,18 @@ describe("snow and sand", () => {
 });
 
 describe("digTarget", () => {
+  it("digging down takes the sand under either foot, not only the middle", () => {
+    // Two sand tiles under Arni; he stands across the seam, mostly over column 2.
+    const shaft = parseLevel(["..P..", "##::#", "#####"]);
+    const across = { left: 2 * T + 30, right: 2 * T + 74, top: T - 78, bottom: T };
+    expect(digTarget(shaft, across, 1, true)).toEqual({ tx: 2, ty: 1, kind: "sand" });
+    // With that one dug, he's still held up by column 3: dig that one next.
+    expect(digTarget(digTile(shaft, 2, 1), across, 1, true)).toEqual({ tx: 3, ty: 1, kind: "sand" });
+    // Only plain ground under him: nothing to dig.
+    const rock = parseLevel(["..P..", "#####"]);
+    expect(digTarget(rock, across, 1, true)).toBeNull();
+  });
+
   it("digs the block Arni faces", () => {
     expect(digTarget(level, arni, 1, false)).toEqual({ tx: 3, ty: 1, kind: "sand" });
   });

@@ -18,7 +18,7 @@ export const CAMERA = {
   /** Falling faster than this looks down (a short hop doesn't). */
   lookDownSpeed: 600,
   lookDownOffsetY: -150,
-  /** Climbing a wall looks up. */
+  /** Climbing a wall or flying up on the jet pack looks up. */
   lookUpOffsetY: 170,
 } as const;
 
@@ -40,9 +40,9 @@ export function farLayer(scrollX: number, scrollY: number, worldH: number, tall:
 }
 
 /** The camera's vertical follow offset (positive shows more above Arni). */
-export function followOffsetY(p: { vy: number; grounded: boolean; clinging: Facing | 0 }, tall: boolean): number {
+export function followOffsetY(p: { vy: number; grounded: boolean; clinging: Facing | 0; jetting?: boolean }, tall: boolean): number {
   if (!tall) return CAMERA.baseOffsetY;
-  if (p.clinging !== 0 && p.vy < 0) return CAMERA.lookUpOffsetY;
+  if ((p.clinging !== 0 || p.jetting) && p.vy < 0) return CAMERA.lookUpOffsetY;
   if (!p.grounded && p.vy > CAMERA.lookDownSpeed) return CAMERA.lookDownOffsetY;
   return CAMERA.baseOffsetY;
 }
