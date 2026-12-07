@@ -9,7 +9,8 @@
  * set rewards, and the night sky after hard mode.
  */
 import { BABIES, type BabyArea } from "./babies.js";
-import { type SongId } from "./audio/music.js";
+import { songForLevel, type SongId } from "./audio/music.js";
+import type { BossId } from "./bossDef.js";
 import { LEVELS } from "./level/levels/index.js";
 import { areaProgress, hatchedBabies } from "./nest.js";
 import type { SaveData } from "./save.js";
@@ -74,15 +75,29 @@ export function decorAssetList(): DecorAsset[] {
 
 // ── The jukebox ─────────────────────────────────────────────────────
 
-/** Songs you've heard: a world's tune once you've beaten one of its levels, and the boss tune (every level ends with Rex). */
+/**
+ * Each boss's fight tune. Rex's is "boss"; a new boss must add its own here
+ * (the Record type makes leaving one out a type error).
+ */
+export const BOSS_SONGS: Record<BossId, SongId> = {
+  rex: "boss",
+  bananaSplit: "bananaSplit",
+};
+
+/**
+ * Songs you've heard: a world's tune once you've beaten one of its levels,
+ * then Rex's boss tune (you've always heard it by then: every v1 level ends
+ * with him), then each other boss's tune once its level is beaten.
+ */
 export function heardSongs(s: SaveData): SongId[] {
   const out: SongId[] = [];
-  for (const def of LEVELS) {
-    if (!beat(s, def.id)) continue;
-    const song: SongId = def.theme === "factory" ? "factory" : "volcano";
+  const add = (song: SongId) => {
     if (out.indexOf(song) < 0) out.push(song);
-  }
-  if (out.length) out.push("boss");
+  };
+  const beaten = LEVELS.filter((def) => beat(s, def.id));
+  for (const def of beaten) add(songForLevel(def.theme));
+  if (out.length) add(BOSS_SONGS.rex);
+  for (const def of beaten) if (def.goal === "boss" && def.boss) add(BOSS_SONGS[def.boss]);
   return out;
 }
 

@@ -52,6 +52,15 @@ export const SFX = {
   break: { wave: "noise", freq: 0, ms: 220, volume: 0.4, layers: [{ wave: "square", freq: 130, freqEnd: 55, ms: 160, volume: 0.25 }] },
   amber: { wave: "sine", freq: 1500, ms: 180, volume: 0.35, layers: [{ wave: "triangle", freq: 2250, ms: 120, volume: 0.25 }] },
   crumble: { wave: "noise", freq: 0, ms: 420, volume: 0.25, layers: [{ wave: "sine", freq: 85, freqEnd: 40, ms: 420, volume: 0.35 }] },
+  iceCrack: { wave: "noise", freq: 0, ms: 90, volume: 0.22, layers: [{ wave: "triangle", freq: 1900, freqEnd: 1300, ms: 80, volume: 0.2 }] },
+  iceBreath: { wave: "noise", freq: 0, ms: 260, volume: 0.2, layers: [{ wave: "sine", freq: 1400, freqEnd: 900, ms: 240, volume: 0.15, vibrato: { hz: 22, depth: 0.1 } }] },
+  freeze: { wave: "triangle", freq: 1568, ms: 300, volume: 0.28, arp: [0, 5, 12, 17], layers: [{ wave: "noise", freq: 0, ms: 80, volume: 0.18 }] },
+  thaw: { wave: "sine", freq: 900, freqEnd: 300, ms: 280, volume: 0.22, layers: [{ wave: "noise", freq: 0, ms: 200, volume: 0.12 }] },
+  snowballBurst: { wave: "noise", freq: 0, ms: 200, volume: 0.28, layers: [{ wave: "sine", freq: 220, freqEnd: 90, ms: 160, volume: 0.2 }] },
+  rumble: { wave: "noise", freq: 0, ms: 900, volume: 0.22, layers: [{ wave: "sine", freq: 55, freqEnd: 40, ms: 900, volume: 0.3, vibrato: { hz: 9, depth: 0.2 } }] },
+  icicleCrack: { wave: "triangle", freq: 2100, freqEnd: 1700, ms: 160, volume: 0.18, vibrato: { hz: 30, depth: 0.08 } },
+  icicleShatter: { wave: "noise", freq: 0, ms: 260, volume: 0.3, layers: [{ wave: "triangle", freq: 2600, freqEnd: 900, ms: 220, volume: 0.22, arp: [0, 7, -5] }] },
+  iceBreak: { wave: "noise", freq: 0, ms: 320, volume: 0.32, layers: [{ wave: "triangle", freq: 2400, freqEnd: 600, ms: 260, volume: 0.22, arp: [0, -5, -12] }] },
   bounce: { wave: "sine", freq: 190, freqEnd: 720, ms: 260, volume: 0.45, vibrato: { hz: 18, depth: 0.12 } },
 
   // Pickups

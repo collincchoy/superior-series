@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { loadLevelMap, loadPreviewSave, saveWin, updatePreviewSave } from "../../lib/arni/saveStore.js";
 import * as v1 from "../../lib/arni/saveV1.js";
 import { SAVE_KEY, V1_SAVE_KEY } from "../../lib/arni/save.js";
-import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, LIVE_LEVEL_COUNT } from "../../lib/arni/level/levels/index.js";
 
 class FakeStorage {
   data = new Map<string, string>();
@@ -26,11 +26,17 @@ describe("save store, preview flag off (the live game)", () => {
     const expected = new FakeStorage();
     saveWin(store, false, 0, result([true, false, true], 12));
     saveWin(store, false, 1, result([false, true, false], 50));
-    let s = v1.recordWin(v1.loadSave(expected, LEVELS.length), 0, { eggs: 2, coins: 12, trophies: { rex: true, eggs: false, coins: false } });
+    let s = v1.recordWin(v1.loadSave(expected, LIVE_LEVEL_COUNT), 0, { eggs: 2, coins: 12, trophies: { rex: true, eggs: false, coins: false } });
     s = v1.recordWin(s, 1, { eggs: 1, coins: 50, trophies: { rex: true, eggs: false, coins: true } });
     v1.storeSave(expected, s);
     expect(store.getItem(V1_SAVE_KEY)).toBe(expected.getItem(V1_SAVE_KEY));
     expect(store.getItem(SAVE_KEY)).toBeNull();
+  });
+
+  it("the level map shows only v1's ten levels (Arni 2's worlds stay hidden)", () => {
+    expect(LEVELS.length).toBeGreaterThan(LIVE_LEVEL_COUNT);
+    expect(loadLevelMap(new FakeStorage(), false)).toHaveLength(LIVE_LEVEL_COUNT);
+    expect(loadLevelMap(new FakeStorage(), true)).toHaveLength(LEVELS.length);
   });
 
   it("the level map reads the v1 save", () => {

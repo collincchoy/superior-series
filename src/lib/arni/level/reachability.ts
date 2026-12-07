@@ -11,7 +11,8 @@ import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
 import { TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
-import { TILE_PROPS } from "./legend.js";
+import { isEnemyKind } from "../combat.js";
+import { TILE_PROPS, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
 export interface JumpReach {
@@ -65,10 +66,15 @@ function platformCells(level: Level): { tx: number; ty: number }[] {
 
 const key = (tx: number, ty: number) => `${tx},${ty}`;
 
+/** Open air: an empty cell, or one the wind blows through. */
+function isAir(kind: TileKind | null): boolean {
+  return kind === null || TILE_PROPS[kind].wind !== null;
+}
+
 /** An empty cell with something standable directly below. */
 function isStandable(level: Level, tx: number, ty: number): boolean {
   if (ty < 0 || ty + 1 >= level.height) return false;
-  if (level.tiles[ty][tx] !== null) return false;
+  if (!isAir(level.tiles[ty][tx])) return false;
   const below = level.tiles[ty + 1][tx];
   return below !== null && TILE_PROPS[below].standable;
 }
@@ -109,6 +115,44 @@ function hangCells(level: Level): { tx: number; ty: number }[] {
   return out;
 }
 
+// ── Wind (World 3, Sky) ────────────────────────────────────────────
+//
+// Modelled as a steady push (gusts only make Arni wait). An updraft column
+// carries him to its top, and he leaves it like a jump from there. A side
+// wind across a jump stretches it (tailwind) or shortens it (headwind).
+
+/** The top cell of every updraft column, and the column's lowest row. */
+function updrafts(level: Level): { tx: number; ty: number; bottom: number }[] {
+  const out: { tx: number; ty: number; bottom: number }[] = [];
+  const up = (tx: number, ty: number) => level.tiles[ty]?.[tx] === "windUp";
+  for (let tx = 0; tx < level.width; tx++)
+    for (let ty = 0; ty < level.height; ty++) {
+      if (!up(tx, ty) || up(tx, ty - 1)) continue;
+      let bottom = ty;
+      while (up(tx, bottom + 1)) bottom++;
+      out.push({ tx, ty, bottom });
+    }
+  return out;
+}
+
+/** -1 headwind, 1 tailwind or 0 for a jump between two cells (headwind wins if both). */
+function windAlong(level: Level, reach: JumpReach, a: { tx: number; ty: number }, b: { tx: number; ty: number }): -1 | 0 | 1 {
+  if (a.tx === b.tx) return 0;
+  const way = b.tx > a.tx ? "right" : "left";
+  let along: -1 | 0 | 1 = 0;
+  const x0 = Math.min(a.tx, b.tx), x1 = Math.max(a.tx, b.tx);
+  const y0 = Math.max(0, Math.min(a.ty, b.ty) - reach.rise), y1 = Math.max(a.ty, b.ty);
+  for (let ty = y0; ty <= y1; ty++)
+    for (let tx = x0; tx <= x1; tx++) {
+      const kind = level.tiles[ty]?.[tx];
+      const w = kind ? TILE_PROPS[kind].wind : null;
+      if (w === null || w === "up") continue;
+      if (w !== way) return -1;
+      along = 1;
+    }
+  return along;
+}
+
 /** Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers). */
 export function reachableCells(level: Level, reach: JumpReach, abilities: ReadonlySet<string> = new Set()): Set<string> {
   const wings = abilities.has("wings");
@@ -127,8 +171,29 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
       spotMap.set(k, c);
       hangOnly.add(k);
     }
+  // Ice breath: a minion frozen where it stands is a block to stand on (approximated at its spawn).
+  if (abilities.has("iceBreath"))
+    for (const sp of level.spawns) {
+      if (!isEnemyKind(sp.kind) || sp.ty < 1) continue;
+      const k = key(sp.tx, sp.ty - 1);
+      if (!spotMap.has(k) && isAir(level.tiles[sp.ty - 1][sp.tx])) spotMap.set(k, { tx: sp.tx, ty: sp.ty - 1 });
+    }
+  // Updraft tops: Arni rides up to them and leaves from there like a jump (he can't stand there).
+  const lifts = new Map<string, number>();
+  for (const u of updrafts(level)) {
+    const k = key(u.tx, u.ty);
+    if (spotMap.has(k)) continue;
+    spotMap.set(k, { tx: u.tx, ty: u.ty });
+    hangOnly.add(k);
+    lifts.set(k, u.bottom);
+  }
   const spots = [...spotMap.values()];
+  const runSpeed = T.runSpeed;
+  const withWind = Math.floor((reach.across * (runSpeed + T.windSpeed)) / runSpeed);
+  const intoWind = Math.floor((reach.across * (runSpeed - T.windSpeed)) / runSpeed);
 
+  // Only levels with a side wind (> or <) need the per-jump wind scan.
+  const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
   const onSpring = (c: { tx: number; ty: number }) => level.tiles[c.ty + 1]?.[c.tx] === "bounce";
 
   const start = level.playerStart;
@@ -137,24 +202,31 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   while (queue.length) {
     const a = queue.shift()!;
     // From a wall: only a kick, and no fresh tank (the jet pack refills on the ground).
-    const onWall = hangOnly.has(key(a.tx, a.ty));
-    const fuel = jet && !onWall;
-    let maxRise = onWall ? KICK_RISE : onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
+    const aKey = key(a.tx, a.ty);
+    const inLift = lifts.has(aKey);
+    const onWall = hangOnly.has(aKey) && !inLift;
+    const fuel = jet && !onWall && !inLift;
+    let maxRise = onWall ? KICK_RISE : inLift ? reach.rise : onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
     if (fuel) maxRise = Math.max(maxRise, JET_RISE);
     const across = reach.across + (fuel ? JET_RISE : 0);
     const hop = onWall ? Math.min(reach.rise, KICK_RISE) : reach.rise;
     for (const b of spots) {
       const k = key(b.tx, b.ty);
       if (seen.has(k)) continue;
-      const dx = Math.abs(b.tx - a.tx);
-      const rise = a.ty - b.ty;
+      // Into an updraft: anywhere along the column will do, so aim for the nearest row of it.
+      const liftBottom = lifts.get(k);
+      const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };
+      const dx = Math.abs(to.tx - a.tx);
+      const rise = a.ty - to.ty;
       // Wings: jump, then glide down the drop (plus the jump's own height).
       const glide = wings && rise <= 0 ? Math.floor((hop - rise) * GLIDE_RATIO) : 0;
-      const ok =
-        rise > 0
-          ? rise <= maxRise && dx <= across
-          : dx <= across - rise + glide;
-      if (ok) {
+      const fits = (acr: number) => (rise > 0 ? rise <= maxRise && dx <= acr : dx <= acr - rise + glide);
+      // Cheap check first, with the most a tailwind could give: scanning for wind is the slow part.
+      const tailAcross = Math.max(across, withWind + (across - reach.across));
+      if (!fits(sideWind ? tailAcross : across)) continue;
+      const wind = sideWind ? windAlong(level, reach, a, to) : 0;
+      const across0 = wind > 0 ? tailAcross : wind < 0 ? Math.min(across, intoWind) : across;
+      if (fits(across0)) {
         seen.add(k);
         queue.push(b);
       }
@@ -217,7 +289,7 @@ export function unreachableThings(level: Level, reach: JumpReach): Unreachable[]
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
-    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "gate") continue; // gadgets, not goals
+    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
     const ok =
       s.kind === "coin" || !isStandable(level, s.tx, s.ty)
         ? grabbable(s.tx, s.ty)

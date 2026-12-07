@@ -9,9 +9,11 @@
  * origin is 0..1 within the image: (0.5, 1) = bottom-center (feet),
  * (0.5, 0.5) = center (tiles).
  */
+import { PEAKS_TERRAIN, type PeaksTerrainKey } from "./peaksTerrainArt.js";
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
+import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -169,8 +171,33 @@ const BRANCH_TEXTURES: Record<TileVariant, AssetKey> = {
   single: "branch-solo",
 };
 
-/** v1's tiles are in ASSETS; Arni 2's mechanisms load from mechanisms.mechanismAssetList (preview only). */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey {
+const ICE_TEXTURES: Record<TileVariant, PeaksArtKey> = {
+  top: PEAKS_ART.iceTop,
+  topLeft: PEAKS_ART.iceTopLeft,
+  topRight: PEAKS_ART.iceTopRight,
+  topSolo: PEAKS_ART.iceTopSolo,
+  fill: PEAKS_ART.iceFill,
+  fillAccent: PEAKS_ART.iceFill,
+  fillCrack: PEAKS_ART.iceFill,
+  single: PEAKS_ART.ice,
+};
+
+const THIN_ICE_TEXTURES = {
+  intact: PEAKS_ART.thinIce,
+  cracked: PEAKS_ART.thinIceCracked,
+  breaking: PEAKS_ART.thinIceBreaking,
+} as const;
+
+/** Thin ice as Arni stands on it: whole, cracked, then about to break. */
+export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtKey {
+  return THIN_ICE_TEXTURES[stage];
+}
+
+/**
+ * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
+ * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
+ */
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -191,6 +218,14 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
     case "snow":
     case "sand":
       return MECH_ART[kind];
+    case "ice":
+      return ICE_TEXTURES[variant];
+    case "thinIce":
+      return THIN_ICE_TEXTURES.intact;
+    case "windRight":
+    case "windLeft":
+    case "windUp":
+      return PEAKS_ART.windGust; // not drawn as a tile: the Wind system draws streaks over each zone
   }
 }
 
@@ -214,6 +249,9 @@ const SPAWN_TEXTURES = {
   crownie: "crownie",
   key: MECH_ART.key,
   switch: MECH_ART.switchOff,
+  icicle: PEAKS_ART.icicle,
+  frostling: PEAKS_ART.frostling,
+  snowpeel: PEAKS_ART.snowpeel,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
@@ -225,7 +263,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-export type Theme = "volcano" | "factory";
+/** `peaks`: World 3, Frozen Peaks (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -251,6 +290,8 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey>(key: K, theme: Theme): K | AssetKey {
-  return theme === "factory" ? (FACTORY[key as AssetKey] ?? key) : key;
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey {
+  if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
+  if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
+  return key;
 }

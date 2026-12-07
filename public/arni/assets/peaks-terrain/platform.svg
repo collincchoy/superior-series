@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="28" viewBox="0 0 128 28">
+  <!-- Floating icy stone slab with a frosted top and an ice strip (moving platform). -->
+  <path d="M6 2 H122 Q126 2 126 6 V18 Q126 22 120 24 L104 27 H24 L8 24 Q2 22 2 18 V6 Q2 2 6 2 Z" fill="#7f95b2" stroke="#2f3d55" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M4 4 Q4 3 6 3 H122 Q124 3 124 4 V8 Q116 11 108 8 Q96 11 84 8 Q72 11 60 8 Q48 11 36 8 Q24 11 16 8 Q10 10 4 8 Z" fill="#f2faff"/>
+  <path d="M8 4.5 H120" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M20 16 H108" stroke="#bfe9fb" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8"/>
+</svg>

@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- The Big Climb: icy cliff faces on both sides, ledges receding up, a far ice wall between.
+       Every edge is flat rock (or empty) and every outline meets itself at top and bottom,
+       so it tiles sideways and up/down without a seam. -->
+  <!-- far wall -->
+  <rect x="240" y="0" width="800" height="720" fill="#b9d3ef" opacity="0.35"/>
+  <g fill="#e8f6ff" opacity="0.45">
+    <path d="M430 110 H560 Q566 118 556 122 H436 Q426 118 430 110 Z"/>
+    <path d="M700 260 H850 Q856 268 846 272 H706 Q696 268 700 260 Z"/>
+    <path d="M500 500 H640 Q646 508 636 512 H506 Q496 508 500 500 Z"/>
+    <path d="M760 640 H880 Q886 648 876 652 H766 Q756 648 760 640 Z"/>
+  </g>
+  <!-- left cliff -->
+  <path d="M0 0 H250 L270 90 L235 180 L280 300 L250 420 L300 540 L262 640 L250 720 H0 Z" fill="#7f9fcf"/>
+  <path d="M0 0 H150 L170 140 L140 300 L182 460 L150 600 L150 720 H0 Z" fill="#6a8cc0"/>
+  <!-- right cliff -->
+  <path d="M1280 0 H1030 L1010 110 L1050 240 L1000 360 L1040 500 L990 610 L1030 720 H1280 Z" fill="#7f9fcf"/>
+  <path d="M1280 0 H1130 L1110 200 L1150 380 L1120 560 L1130 720 H1280 Z" fill="#6a8cc0"/>
+  <!-- cracks -->
+  <g fill="none" stroke="#56779f" stroke-width="5" stroke-linecap="round">
+    <path d="M60 60 L90 120 L70 180 M200 380 L220 440 M90 540 L120 600"/>
+    <path d="M1200 80 L1170 150 M1080 300 L1100 360 L1080 400 M1220 600 L1190 660"/>
+  </g>
+  <!-- ledges with snow caps -->
+  <g fill="#6a8cc0">
+    <path d="M240 300 H410 Q420 312 404 322 H240 Z"/>
+    <path d="M250 618 H400 Q410 630 394 640 H250 Z"/>
+    <path d="M1040 150 H870 Q860 162 876 172 H1040 Z"/>
+    <path d="M1030 470 H900 Q890 482 906 492 H1030 Z"/>
+  </g>
+  <g fill="#f4fbff">
+    <path d="M236 302 Q320 284 414 300 Q410 310 236 310 Z"/>
+    <path d="M246 620 Q320 604 404 618 Q400 628 246 628 Z"/>
+    <path d="M1044 152 Q960 134 866 150 Q870 160 1044 160 Z"/>
+    <path d="M1034 472 Q970 456 896 470 Q900 480 1034 480 Z"/>
+  </g>
+  <!-- icicles under the ledges -->
+  <g fill="#bfe9ff">
+    <path d="M300 322 l8 26 l8 -26 Z M340 322 l6 18 l6 -18 Z M380 322 l7 22 l7 -22 Z"/>
+    <path d="M300 640 l7 22 l7 -22 Z M350 640 l8 26 l8 -26 Z"/>
+    <path d="M900 172 l7 24 l7 -24 Z M950 172 l6 16 l6 -16 Z M1000 172 l8 26 l8 -26 Z"/>
+    <path d="M930 492 l7 22 l7 -22 Z M980 492 l6 18 l6 -18 Z"/>
+  </g>
+  <!-- snow specks -->
+  <g fill="#f4fbff" opacity="0.8">
+    <circle cx="40" cy="250" r="5"/><circle cx="110" cy="420" r="4"/><circle cx="200" cy="80" r="4"/>
+    <circle cx="1240" cy="300" r="5"/><circle cx="1180" cy="480" r="4"/><circle cx="1090" cy="40" r="4"/>
+  </g>
+</svg>

@@ -4,7 +4,7 @@ import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import type { Goal } from "../goal.js";
-import { LEVELS } from "../level/levels/index.js";
+import { LIVE_LEVEL_COUNT, levelsInPlay, LEVELS } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
@@ -37,7 +37,8 @@ export class VictoryScene extends Phaser.Scene {
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
     const panel = this.add.container(cx, cy);
     panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
-    const finale = data.levelIndex === LEVELS.length - 1;
+    // Beating Rex on his throne (v1's last level) is the big finale.
+    const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
     const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale });
     panel.add(
       this.add
@@ -89,7 +90,7 @@ export class VictoryScene extends Phaser.Scene {
     );
 
     // Buttons: Next Level (main), Play Again, Level Map.
-    const hasNext = data.levelIndex >= 0 && data.levelIndex < LEVELS.length - 1;
+    const hasNext = data.levelIndex >= 0 && data.levelIndex < levelsInPlay(isPreview()).length - 1;
     const buttons: { label: string; go: () => void; main?: boolean }[] = [
       ...(hasNext ? [{ label: "Next Level ▶", go: () => this.goTo(data.levelIndex + 1), main: true }] : []),
       { label: "Play Again", go: () => this.goTo(data.levelIndex), main: !hasNext },

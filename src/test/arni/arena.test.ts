@@ -1,6 +1,9 @@
 import { describe, it, expect } from "vitest";
 import { arenaGuards, findArena } from "../../lib/arni/arena.js";
-import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { LEVELS as ALL_LEVELS, LIVE_LEVEL_COUNT } from "../../lib/arni/level/levels/index.js";
+
+/** v1's ten levels (Arni 2's worlds come after them). */
+const LEVELS = ALL_LEVELS.slice(0, LIVE_LEVEL_COUNT);
 import { trophies } from "../../lib/arni/victory.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { TEST_LEVEL } from "../../lib/arni/level/levels/testLevel.js";

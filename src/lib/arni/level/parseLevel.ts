@@ -106,6 +106,7 @@ export function tileVariant(level: Level, tx: number, ty: number): TileVariant {
     }
     return edgeVariant(level, tx, ty, kind);
   }
+  if (kind === "ice") return ty > 0 && level.tiles[ty - 1][tx] === "ice" ? "fill" : edgeVariant(level, tx, ty, kind);
   if (kind === "branch") return edgeVariant(level, tx, ty, kind);
   return "single";
 }

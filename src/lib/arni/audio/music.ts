@@ -274,5 +274,5 @@ export const SONGS = {
 export type SongId = keyof typeof SONGS;
 
 export function songForLevel(theme: Theme): SongId {
-  return theme === "factory" ? "factory" : "volcano";
+  return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : "volcano";
 }

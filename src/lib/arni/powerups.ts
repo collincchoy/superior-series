@@ -15,7 +15,7 @@ export type TimedPower = Exclude<PowerUpKind, "heart">;
 export const CLASSIC_POWERS = ["fire", "pound", "sword"] as const satisfies readonly TimedPower[];
 export type ClassicPower = (typeof CLASSIC_POWERS)[number];
 /** Arni 2's movement powers (preview only), placed by the levels that need them. */
-export const NEW_POWERS = ["wings", "claws", "jetpack", "dig"] as const satisfies readonly TimedPower[];
+export const NEW_POWERS = ["wings", "claws", "jetpack", "dig", "iceBreath"] as const satisfies readonly TimedPower[];
 export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS];
 
 export type PowerSlot = "special" | "contextual" | "transform";
@@ -34,6 +34,7 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   claws: { slot: "contextual" }, // push into a wall to cling and climb; JUMP kicks off
   jetpack: { slot: "special", button: { label: "JET", color: 0x5fd0ff } },
   dig: { slot: "special", button: { label: "DIG", color: 0xc98a4a } },
+  iceBreath: { slot: "special", button: { label: "ICE", color: 0x8fe3ff } },
 };
 
 export interface PowerAsset {
@@ -50,7 +51,13 @@ export const JETPACK_KEY = "arni-jetpack";
 
 /** Art for the new powers (preview only; v1's are in the live manifest): pickup/badge icons, and Arni's gear. */
 export function powerAssetList(): PowerAsset[] {
-  const icons = NEW_POWERS.map((k) => ({ key: `powerup-${k}`, file: `powerup-${k}.svg`, width: 48, height: 48 }));
+  // Ice breath's icon is Frozen Peaks art (peaks/), drawn with the rest of World 3.
+  const icons = NEW_POWERS.map((k) => ({
+    key: `powerup-${k}`,
+    file: k === "iceBreath" ? "peaks/powerup-ice-breath.svg" : `powerup-${k}.svg`,
+    width: 48,
+    height: 48,
+  }));
   return [
     ...icons,
     { key: WINGS_KEY, file: "arni-wings.svg", width: 96, height: 64 },
@@ -70,6 +77,7 @@ export const POWER = {
   jetFuelMs: 1600,
   jetRefillPerMs: 1.5,
   digCooldownMs: 250,
+  breathCooldownMs: 450,
 } as const;
 
 export interface Powers {
@@ -79,6 +87,7 @@ export interface Powers {
   /** Jet pack thrust left (ms). */
   jetFuelMs: number;
   digCooldownMs: number;
+  breathCooldownMs: number;
 }
 
 /**
@@ -95,7 +104,7 @@ const WHOLE_LEVEL = Number.POSITIVE_INFINITY;
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
   for (const k of TIMED_POWERS) timers[k] = 0;
-  return { timers, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0 };
+  return { timers, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0, breathCooldownMs: 0 };
 }
 
 /**
@@ -129,7 +138,13 @@ export function powerTimeLeft(p: Powers, kind: TimedPower): number {
 export function tickPowers(p: Powers, dtMs: number): Powers {
   const timers = { ...p.timers };
   for (const k of TIMED_POWERS) timers[k] = Math.max(0, timers[k] - dtMs);
-  return { ...p, timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs), digCooldownMs: Math.max(0, p.digCooldownMs - dtMs) };
+  return {
+    ...p,
+    timers,
+    fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs),
+    digCooldownMs: Math.max(0, p.digCooldownMs - dtMs),
+    breathCooldownMs: Math.max(0, p.breathCooldownMs - dtMs),
+  };
 }
 
 /** Running out of hearts: the timed powers are lost, the level-long ones stay (with a full tank). */
@@ -166,6 +181,12 @@ export function burnJetFuel(p: Powers, thrusting: boolean, grounded: boolean, dt
 export function tryDig(p: Powers): { powers: Powers; dug: boolean } {
   if (!hasPower(p, "dig") || p.digCooldownMs > 0) return { powers: p, dug: false };
   return { powers: { ...p, digCooldownMs: POWER.digCooldownMs }, dug: true };
+}
+
+/** Ice breath: one puff per press, with a short wait between. */
+export function tryBreathe(p: Powers): { powers: Powers; breathed: boolean } {
+  if (!hasPower(p, "iceBreath") || p.breathCooldownMs > 0) return { powers: p, breathed: false };
+  return { powers: { ...p, breathCooldownMs: POWER.breathCooldownMs }, breathed: true };
 }
 
 /** The power the SPECIAL button does right now, or null (button hidden). */

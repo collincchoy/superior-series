@@ -4,7 +4,7 @@
  * saves don't change until Arni 2 ships. With it on, it's the separate v2
  * save, which never reads or writes the v1 key.
  */
-import { LEVEL_IDS, LEVELS, nextLevelId } from "./level/levels/index.js";
+import { LEVEL_IDS, LEVELS, LIVE_LEVEL_COUNT, levelsInPlay, nextLevelId } from "./level/levels/index.js";
 import * as v2 from "./save.js";
 import * as v1 from "./saveV1.js";
 import type { Trophies } from "./victory.js";
@@ -25,7 +25,7 @@ export interface MapEntry {
 /** Record a won level (by index into LEVELS). */
 export function saveWin(storage: v2.StorageLike, preview: boolean, levelIndex: number, result: WinResult): void {
   if (!preview) {
-    const s = v1.recordWin(v1.loadSave(storage, LEVELS.length), levelIndex, {
+    const s = v1.recordWin(v1.loadSave(storage, LIVE_LEVEL_COUNT), levelIndex, {
       eggs: result.eggsFound.filter(Boolean).length,
       coins: result.coins,
       trophies: { rex: result.trophies.goal, eggs: result.trophies.eggs, coins: result.trophies.coins },
@@ -41,8 +41,8 @@ export function saveWin(storage: v2.StorageLike, preview: boolean, levelIndex: n
 /** Per level (same order as LEVELS): open or locked, and trophies so far. */
 export function loadLevelMap(storage: v2.StorageLike, preview: boolean): MapEntry[] {
   if (!preview) {
-    const s = v1.loadSave(storage, LEVELS.length);
-    return LEVELS.map((_, i) => {
+    const s = v1.loadSave(storage, LIVE_LEVEL_COUNT);
+    return levelsInPlay(false).map((_, i) => {
       const best = s.best[i];
       if (!best) return { unlocked: v1.isUnlocked(s, i) };
       const t = best.trophies;

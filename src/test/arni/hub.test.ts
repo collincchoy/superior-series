@@ -131,6 +131,14 @@ describe("hub doors", () => {
     expect(doorState(w1, 2)).toBe("open");
   });
 
+  it("World 3's door (Frozen Peaks) opens once Rex's Throne is beaten", () => {
+    expect(WORLDS.filter((w) => w.id === 3)[0].name).toBe("Frozen Peaks");
+    const w1 = beat(emptySave("w1-1"), V1_LEVEL_IDS.slice(0, 5));
+    expect(doorState(w1, 3)).toBe("locked");
+    expect(doorState(beat(emptySave("w1-1"), V1_LEVEL_IDS), 3)).toBe("open");
+    expect(levelListFor(3).map((i) => LEVELS[i].id)).toEqual(["w3-1", "w3-2", "w3-3", "w3-4", "w3-5"]);
+  });
+
   it("worlds without levels yet are 'coming soon', even when the one before is beaten", () => {
     const all = beat(emptySave("w1-1"), V1_LEVEL_IDS);
     const lastWorld = WORLDS[WORLDS.length - 1].id;

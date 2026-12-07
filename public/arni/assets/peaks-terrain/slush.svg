@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Freezing slush pool (hazard). Surface wave meets tile edges at the same height so pools join. -->
+  <defs><linearGradient id="w" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8fd8f5"/><stop offset="0.35" stop-color="#3f8fcc"/><stop offset="1" stop-color="#1d4f86"/>
+  </linearGradient></defs>
+  <path d="M0 14 Q16 6 32 14 T64 14 V64 H0 Z" fill="url(#w)"/>
+  <path d="M0 14 Q16 6 32 14 T64 14" fill="none" stroke="#f2faff" stroke-width="3"/>
+  <g fill="#e6f7ff" stroke="#6aa6d6" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M8 22 L18 20 L22 25 L12 27 Z"/><path d="M38 30 L48 28 L50 33 L40 34 Z"/>
+  </g>
+  <g fill="#dff4ff" opacity="0.8"><circle cx="26" cy="44" r="2.5"/><circle cx="52" cy="50" r="2"/><circle cx="12" cy="54" r="1.8"/></g>
+</svg>

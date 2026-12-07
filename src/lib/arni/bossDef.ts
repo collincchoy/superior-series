@@ -9,8 +9,9 @@
  */
 import { bossConfig, bossHit, initialBoss, stepBoss, throneCleared, type BossState } from "./boss.js";
 import type { MinionKind } from "./enemyAi.js";
+import { BANANA_SPLIT } from "./bananaSplit.js";
 
-export type BossId = "rex";
+export type BossId = "rex" | "bananaSplit";
 
 export interface BossSense {
   /** Arni's position relative to the boss's feet (centre x, bottom). */
@@ -25,7 +26,23 @@ export type BossAction =
   /** Throw a projectile in an arc at a point relative to the boss. */
   | { kind: "lob"; dx: number; dy: number }
   /** Call in minions across the arena floor. */
-  | { kind: "summon"; enemy: MinionKind; count: number };
+  | { kind: "summon"; enemy: MinionKind; count: number }
+  /** Crack the thin ice under a point on the floor (relative to the boss's middle). */
+  | { kind: "crack"; dx: number };
+
+/** A piece of a boss that fights on its own (Banana Split's halves), placed relative to the boss's feet. */
+export interface BossPart {
+  dx: number;
+  /** Up is negative (a hop). */
+  dy: number;
+  width: number;
+  height: number;
+  texture: string;
+  /** Knocked out: drawn faded, can't hurt or be hit. */
+  down: boolean;
+  vulnerable: boolean;
+  harmless: boolean;
+}
 
 export interface BossStep<S> {
   state: S;
@@ -60,6 +77,9 @@ export interface BossDef<S> {
   /** Short mode name, for the voice (e.g. why a hit was shrugged off). */
   mode(s: S): string;
   texture(s: S): string;
+  /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
+  parts?(s: S): BossPart[];
+  hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
 }
 
 const REX_SIZE = bossConfig(3);
@@ -111,6 +131,8 @@ export interface BossInstance {
   facing(): 1 | -1;
   mode(): string;
   texture(): string;
+  parts(): BossPart[];
+  hitPart(i: number): "hit" | "immune" | "defeated";
 }
 
 export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { throne?: boolean }): BossInstance {
@@ -142,10 +164,23 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
     facing: () => def.facing(state),
     mode: () => def.mode(state),
     texture: () => def.texture(state),
+    parts: () => (def.parts ? def.parts(state) : []),
+    hitPart(i) {
+      if (!def.hitPart) return "immune";
+      const out = def.hitPart(state, i);
+      state = out.state;
+      return out.result;
+    },
   };
+}
+
+/** The name over the boss's health bar. */
+export function bossName(id: BossId): string {
+  return id === "bananaSplit" ? "BANANA SPLIT" : "REX";
 }
 
 /** Make the boss with this id, at a level's difficulty (1–10). */
 export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolean }) => BossInstance> = {
   rex: (difficulty, opts) => instantiate(REX, difficulty, opts),
+  bananaSplit: (difficulty, opts) => instantiate(BANANA_SPLIT, difficulty, opts),
 };

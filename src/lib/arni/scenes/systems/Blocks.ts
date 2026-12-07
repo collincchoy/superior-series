@@ -1,11 +1,12 @@
 import Phaser from "phaser";
-import { themed, tileTextureKey } from "../../assets.js";
+import { themed, thinIceTexture, tileTextureKey } from "../../assets.js";
 import { hitAmber, breakTile, bonkTile, digTarget, digTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
+import { THIN_ICE } from "../../ice.js";
 import { bumpedFromSide } from "../../mechanisms.js";
 import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
@@ -71,6 +72,7 @@ export class Blocks {
   }
 
   private createTile(kind: TileKind, tx: number, ty: number): void {
+    if (TILE_PROPS[kind].wind) return; // just air (the Wind system draws it)
     const { x, y } = tileCenter(tx, ty);
     const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), this.ctx.theme);
     const props = TILE_PROPS[kind];
@@ -134,6 +136,7 @@ export class Blocks {
     const onTop = b.bottom <= tile.body.top + 2 && b.touching.down;
     if (kind === "bounce" && onTop) this.springHit = tile;
     if (kind === "crumble" && onTop) this.startCrumble(tx, ty, tile);
+    if (kind === "thinIce" && onTop) this.startThinIce(tx, ty, tile);
     if (kind === "lockedDoor" && bumpedFromSide(bodyRect(b), bodyRect(tile.body))) this.onDoorBump?.(tx, ty);
   }
 
@@ -253,23 +256,57 @@ export class Blocks {
       this.ctx.level = withTile(this.ctx.level, tx, ty, null);
       this.refreshFaces(tx, ty);
       scene.tweens.add({ targets: sprite, y: sprite.y + 120, alpha: 0, duration: 450, ease: "Quad.in" });
-      scene.time.delayedCall(CRUMBLE_REGROW_MS, () => this.regrow(tx, ty, sprite));
+      scene.time.delayedCall(CRUMBLE_REGROW_MS, () => this.regrow(tx, ty, sprite, "crumble"));
     });
   }
 
-  private regrow(tx: number, ty: number, sprite: TileSprite): void {
+  // ── Thin ice (World 3) ─────────────────────────────────────────
+
+  /** Something heavy landed on the ice here (a boss): crack it if it's thin. */
+  crackThinIce(tx: number, ty: number): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (sprite && this.ctx.level.tiles[ty]?.[tx] === "thinIce") this.startThinIce(tx, ty, sprite);
+  }
+
+  /** Cracks under Arni, gives way a moment later and (except on a boss's lake) freezes over again. */
+  private startThinIce(tx: number, ty: number, sprite: TileSprite): void {
+    const k = key(tx, ty);
+    if (this.crumbling.has(k)) return;
+    this.crumbling.add(k);
+    const { host: scene } = this.ctx;
+    sprite.setTexture(thinIceTexture("cracked"));
+    sound(scene).play("iceCrack");
+    scene.time.delayedCall(THIN_ICE.breakingAtMs, () => {
+      sprite.setTexture(thinIceTexture("breaking"));
+      sound(scene).play("iceCrack");
+      scene.tweens.add({ targets: sprite, x: sprite.x + 2, duration: 40, yoyo: true, repeat: 3 });
+    });
+    scene.time.delayedCall(THIN_ICE.goneAtMs, () => {
+      sprite.setPosition(tileCenter(tx, ty).x, sprite.y);
+      sprite.body.enable = false;
+      this.ctx.level = withTile(this.ctx.level, tx, ty, null);
+      this.refreshFaces(tx, ty);
+      this.shatter(sprite, 0xd8f1ff);
+      sound(scene).play("iceBreak");
+      sprite.setAlpha(0);
+      if (this.ctx.thinIceRegrows) scene.time.delayedCall(THIN_ICE.regrowMs, () => this.regrow(tx, ty, sprite, "thinIce"));
+    });
+  }
+
+  private regrow(tx: number, ty: number, sprite: TileSprite, kind: "crumble" | "thinIce"): void {
     const { x, y } = tileCenter(tx, ty);
     const cell = { left: x - TILE_SIZE / 2, right: x + TILE_SIZE / 2, top: y - TILE_SIZE / 2, bottom: y + TILE_SIZE / 2 };
     const a = this.ctx.arniRect();
     const blocked = a.left < cell.right && a.right > cell.left && a.top < cell.bottom && a.bottom > cell.top;
     if (blocked) {
-      this.ctx.host.time.delayedCall(500, () => this.regrow(tx, ty, sprite));
+      this.ctx.host.time.delayedCall(500, () => this.regrow(tx, ty, sprite, kind));
       return;
     }
+    if (kind === "thinIce") sprite.setTexture(thinIceTexture("intact"));
     sprite.setPosition(x, y).setAlpha(0).setScale(0.6);
     sprite.body.enable = true;
     sprite.body.updateFromGameObject();
-    this.ctx.level = withTile(this.ctx.level, tx, ty, "crumble");
+    this.ctx.level = withTile(this.ctx.level, tx, ty, kind);
     this.refreshFaces(tx, ty);
     this.ctx.host.tweens.add({ targets: sprite, alpha: 1, scale: 1, duration: 300, ease: "Back.out" });
     this.crumbling.delete(key(tx, ty));

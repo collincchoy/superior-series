@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
-import { BOSSES, type BossId, type BossInstance } from "../../bossDef.js";
+import { BOSSES, type BossId, type BossInstance, type BossPart } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
@@ -32,6 +32,8 @@ export class Boss {
   private gate: Phaser.GameObjects.Image[] = [];
   private gateBodies: Phaser.Physics.Arcade.StaticBody[] = [];
   private hitThisSwing = false;
+  /** Views for a boss that fights in pieces (Banana Split's halves). */
+  private partViews: Phaser.GameObjects.Image[] = [];
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -41,9 +43,9 @@ export class Boss {
 
   constructor(
     private ctx: LevelContext,
-    blocks: Blocks,
+    private blocks: Blocks,
     private enemies: Enemies,
-    bossId: BossId = "rex",
+    private bossId: BossId = "rex",
     /** 1–10: how tough the boss is in this level. */
     difficulty = 3,
     /** The boss starts on a throne behind the arena's guards. */
@@ -123,6 +125,10 @@ export class Boss {
         const hy = b.top + 20;
         // act.dx is relative to the boss (Arni's position plus a little spread).
         this.enemies.lobPeel(hx, hy, b.center.x + act.dx - hx, arni.top + 20 - hy);
+      } else if (act.kind === "crack") {
+        // The lake cracks under a crash or a landing (the tile just below the arena floor).
+        const x = this.partX(b.center.x + act.dx);
+        this.blocks.crackThinIce(Math.floor(x / TILE_SIZE), a.floorTy + 1);
       } else {
         for (let i = 0; i < act.count; i++) {
           const sx = (a.leftTx + 2 + i * (a.rightTx - a.leftTx - 4)) * TILE_SIZE;
@@ -135,6 +141,9 @@ export class Boss {
 
   syncView(): void {
     if (!this.body || !this.view || this.boss.defeated()) return;
+    const parts = this.boss.parts();
+    this.view.setVisible(parts.length === 0);
+    this.syncParts(parts);
     this.view.setPosition(this.body.center.x, this.body.bottom);
     this.view.setFlipX(this.boss.facing() > 0);
     this.view.setTexture(this.boss.texture());
@@ -157,7 +166,7 @@ export class Boss {
     });
     scene.cameras.main.shake(300, 0.006);
     sound(scene).play("gateClose");
-    sound(scene).playMusic("boss");
+    sound(scene).playMusic(this.voice.music ?? "boss");
     // Lock the camera to the arena.
     const cam = scene.cameras.main;
     cam.setBounds(a.gateTx * TILE_SIZE, 0, (a.rightTx - a.gateTx + 1) * TILE_SIZE, this.ctx.level.height * TILE_SIZE);
@@ -174,6 +183,8 @@ export class Boss {
   /** Resolve Arni vs the boss this frame. Stomping it while it's not vulnerable just bounces Arni off — no damage. */
   contact(whip: Rect | null, prevBottom: number): BossContact {
     if (!this.active || !this.body) return "none";
+    const parts = this.boss.parts();
+    if (parts.length) return this.partsContact(parts, whip, prevBottom);
     const foe = this.bossRect();
     const result = resolveEnemyContact({
       arni: this.ctx.arniRect(),
@@ -201,13 +212,29 @@ export class Boss {
   /** Ground-pound shockwave. */
   poundShock(x: number, feetY: number, radius: number): void {
     if (!this.active || !this.body) return;
+    const parts = this.boss.parts();
+    if (parts.length) {
+      parts.forEach((p, i) => {
+        const r = this.partRect(p);
+        if (!p.down && Math.abs(centerX(r) - x) <= radius + p.width / 2 && Math.abs(r.bottom - feetY) <= TILE_SIZE) this.tryHit(i);
+      });
+      return;
+    }
     if (Math.abs(this.body.center.x - x) <= radius + this.boss.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
       this.tryHit();
     }
   }
 
   private fireHit(r: Rect): boolean {
-    if (!this.active || !this.body || !overlaps(r, this.bossRect())) return false;
+    if (!this.active || !this.body) return false;
+    const parts = this.boss.parts();
+    if (parts.length) {
+      const i = parts.findIndex((p) => !p.down && overlaps(r, this.partRect(p)));
+      if (i < 0) return false;
+      this.tryHit(i);
+      return true;
+    }
+    if (!overlaps(r, this.bossRect())) return false;
     this.tryHit();
     return true;
   }
@@ -218,18 +245,76 @@ export class Boss {
     return { left: r.left + 10, right: r.right - 10, top: r.top + 12, bottom: r.bottom };
   }
 
-  private tryHit(): void {
-    const wasMode = this.boss.mode();
-    const result = this.boss.hit();
+  // ── A boss in pieces ──────────────────────────────────────────
+
+  /** A part's x, kept inside the arena. */
+  private partX(x: number): number {
+    const a = this.arena!;
+    return Phaser.Math.Clamp(x, a.leftTx * TILE_SIZE + 50, (a.rightTx + 1) * TILE_SIZE - 50);
+  }
+
+  private partRect(p: BossPart): Rect {
+    const b = this.body!;
+    const x = this.partX(b.center.x + p.dx);
+    const bottom = b.bottom + p.dy;
+    return { left: x - p.width / 2 + 8, right: x + p.width / 2 - 8, top: bottom - p.height + 10, bottom };
+  }
+
+  private syncParts(parts: BossPart[]): void {
     const { host: scene } = this.ctx;
-    const v = this.view!;
+    const b = this.body!;
+    parts.forEach((p, i) => {
+      if (!this.partViews[i]) this.partViews[i] = scene.add.image(0, 0, p.texture).setOrigin(0.5, 1).setDepth(8);
+      const v = this.partViews[i];
+      v.setVisible(true).setTexture(p.texture).setPosition(this.partX(b.center.x + p.dx), b.bottom + p.dy).setAlpha(p.down ? 0.45 : 1);
+      v.setAngle(p.vulnerable ? Math.sin(scene.time.now / 60) * 6 : 0);
+    });
+    for (let i = parts.length; i < this.partViews.length; i++) this.partViews[i].setVisible(false);
+  }
+
+  private partsContact(parts: BossPart[], whip: Rect | null, prevBottom: number): BossContact {
+    const arni = this.ctx.arniRect();
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p.down) continue;
+      const foe = this.partRect(p);
+      const result = resolveEnemyContact({
+        arni,
+        arniPrevBottom: prevBottom,
+        arniVy: this.ctx.arniBody.velocity.y,
+        whip: whip && !this.hitThisSwing ? whip : null,
+        enemy: foe,
+      });
+      if (result === "whip") {
+        this.hitThisSwing = true;
+        this.tryHit(i);
+        return "none";
+      }
+      if (result === "stomp") {
+        this.tryHit(i);
+        return p.vulnerable ? "stomp" : "bounce";
+      }
+      if (result === "hurt" && !p.harmless) {
+        this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(arni)) || 1) as -1 | 1);
+        return "none";
+      }
+    }
+    return "none";
+  }
+
+  /** Hit the boss, or one of its parts. */
+  private tryHit(part?: number): void {
+    const wasMode = this.boss.mode();
+    const result = part === undefined ? this.boss.hit() : this.boss.hitPart(part);
+    const { host: scene } = this.ctx;
+    const v = part === undefined ? this.view! : this.partViews[part];
     if (result === "immune") {
       this.voice.onImmune(wasMode, this.voiceApi);
       return;
     }
     const hitsLeft = this.boss.hitsLeft();
     this.onHits?.(hitsLeft);
-    this.ctx.sparks(this.body!.center.x, this.body!.center.y, 30);
+    this.ctx.sparks(v.x, v.y - v.displayHeight / 2, 30);
     scene.cameras.main.shake(200, 0.01);
     v.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
     scene.time.delayedCall(120, () => v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
@@ -248,6 +333,8 @@ export class Boss {
     const v = this.view!;
     const b = this.body!;
     b.enable = false;
+    for (const p of this.partViews) p.setVisible(false);
+    v.setVisible(true).setPosition(b.center.x, b.bottom);
     scene.tweens.killTweensOf(v);
     v.setTexture(this.boss.defeatedTexture).setScale(1);
     this.say(this.voice.defeatLine, "#fff6e0", 1600);

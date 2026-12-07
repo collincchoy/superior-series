@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Frozen Peaks rock (grey-blue, snow-capped). Columns join seamlessly tile-to-tile, like ground-*. -->
+  <path d="M2 64 V21 L14 3 H22 V64 Z" fill="#5d7290"/>
+  <path d="M3 40 H19" stroke="#3a4a66" stroke-width="2" stroke-linecap="round"/>
+  <path d="M22 64 V0 H43 V64 Z" fill="#667c9b"/>
+  <path d="M25 28 H40" stroke="#3a4a66" stroke-width="2" stroke-linecap="round"/>
+  <path d="M43 64 V5 H50 L62 23 V64 Z" fill="#556a87"/>
+  <path d="M46 50 H61" stroke="#3a4a66" stroke-width="2" stroke-linecap="round"/>
+  <path d="M22 6 V64 M43 6 V64" stroke="#2f3d55" stroke-width="2"/>
+  <path d="M14 3 H22 V12 Q19 15 16 12 L6 24 Q3 25 2 21 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M22 0 H43 V9 Q39 13 34 9 Q29 14 25 9 Q23 11 22 9 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M24 2 H41" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M43 5 H50 L62 23 Q61 27 58 26 L48 14 Q46 16 43 14 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M32 24 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#ffffff" opacity="0.9"/>
+  <g fill="#e6f7ff" opacity="0.8"><circle cx="9" cy="54" r="1.3"/><circle cx="55" cy="32" r="1.1"/><circle cx="34" cy="46" r="1"/></g>
+</svg>

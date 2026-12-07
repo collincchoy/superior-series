@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="36" viewBox="0 0 44 36">
+  <!-- Arni's ice-breath gear: a frosty scarf round his neck (facing right, the tail trails behind on the left).
+       No skin colour, so it works on every Arni colour. Origin: the middle. -->
+  <g stroke="#1d4f7a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M14 12 L3 26 L9 27 L6 33 L18 20 Z" fill="#5fd0ff"/>
+    <path d="M12 6 Q28 2 42 8 Q42 15 40 18 Q26 13 12 17 Q9 11 12 6 Z" fill="#7fd8ff"/>
+  </g>
+  <path d="M16 8 L16 15 M24 6 L24 13 M32 6 L32 13" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M8 22 l3 -3" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- Icicle Caverns: a dark blue ice cave, icicles hanging from the roof, a faint glow deep inside. -->
+  <defs>
+    <linearGradient id="c" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0d1834"/><stop offset="0.6" stop-color="#1c3462"/><stop offset="1" stop-color="#2c5288"/>
+    </linearGradient>
+    <radialGradient id="g"><stop offset="0" stop-color="#8ff0ff" stop-opacity="0.45"/><stop offset="1" stop-color="#8ff0ff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#c)"/>
+  <ellipse cx="420" cy="420" rx="300" ry="220" fill="url(#g)"/>
+  <ellipse cx="1000" cy="300" rx="220" ry="170" fill="url(#g)"/>
+  <!-- roof -->
+  <path d="M0 0 H1280 V70 Q1180 110 1080 80 Q980 120 860 84 Q740 110 640 78 Q520 116 400 82 Q280 112 160 80 Q80 104 0 72 Z" fill="#0a1229"/>
+  <!-- hanging ice -->
+  <g fill="#7fc4ec" opacity="0.75">
+    <path d="M90 90 l18 120 l18 -120 Z M220 96 l12 70 l12 -70 Z M330 88 l20 150 l20 -150 Z"/>
+    <path d="M520 100 l14 90 l14 -90 Z M610 84 l22 170 l22 -170 Z M760 96 l12 70 l12 -70 Z"/>
+    <path d="M900 90 l18 130 l18 -130 Z M1040 86 l14 90 l14 -90 Z M1160 96 l20 140 l20 -140 Z"/>
+  </g>
+  <g fill="#e6f8ff" opacity="0.7">
+    <path d="M96 90 l6 50 l6 -50 Z M338 88 l6 60 l6 -60 Z M618 84 l6 70 l6 -70 Z M906 90 l6 50 l6 -50 Z M1168 96 l6 56 l6 -56 Z"/>
+  </g>
+  <!-- glints -->
+  <g fill="#ffffff" opacity="0.7">
+    <circle cx="380" cy="380" r="3"/><circle cx="470" cy="460" r="2"/><circle cx="1010" cy="260" r="3"/><circle cx="950" cy="350" r="2"/><circle cx="700" cy="220" r="2"/>
+  </g>
+</svg>

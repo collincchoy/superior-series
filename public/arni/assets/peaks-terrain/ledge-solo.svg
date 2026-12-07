@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A short frosted plank, nailed at both ends. -->
+  <path d="M12 4 H52 Q58 4 58 10 V16 Q58 22 52 22 H12 Q6 22 6 16 V10 Q6 4 12 4 Z" fill="#7a5a3a" stroke="#3f2a18" stroke-width="3"/>
+  <path d="M8 13 H56" stroke="#5a3f24" stroke-width="2"/>
+  <g fill="#3f2a18"><circle cx="13" cy="9" r="1.5"/><circle cx="13" cy="18" r="1.5"/><circle cx="51" cy="9" r="1.5"/><circle cx="51" cy="18" r="1.5"/></g>
+  <path d="M16 2 Q24 0 32 2 T48 2 Q58 1 60 7 Q58 11 54 8 Q46 11 40 8 Q32 11 24 8 Q16 11 10 8 Q6 11 4 7 Q6 1 16 2 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M10 3.5 H54" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <path d="M29 23 L32 34 L35 23 Z" fill="#dff4ff" stroke="#3d6fa3" stroke-width="1.5" stroke-linejoin="round"/>
+</svg>
