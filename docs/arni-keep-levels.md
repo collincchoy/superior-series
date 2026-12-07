@@ -10,7 +10,7 @@ These are drafts for review **before anything is built**; nothing here is code y
 
 ## 1. Overview
 
-Goat Keep is a mountain fortress at the top of the Frozen Peaks. It is **its own secret world** (world 6), and the whole dungeon is one long climb to the Goat King's throne. Each level does a different job:
+Goat Keep is a mountain fortress at the top of the Frozen Peaks. It is **its own secret world** (world 3-B), and the whole dungeon is one long climb to the Goat King's throne. Each level does a different job:
 
 - **The Goat Trail** (K1) comes out of the secret cave in Avalanche Pass, crosses two bramble pens of fainting goats and climbs a cliff shaft. It ends at the Keep's main door, where Cutie and the guard live.
 - **The Ram Halls** (K2) is the keys level. It has rams in long halls, a two-row crawl under the floor where a fainted goat is your only shield, a tower climb, a one-way chute into a lower hall with an egg vault, a key past a Screamer's pen, a switch and a lift.
@@ -33,10 +33,10 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 | Level (id) | Size (cols × rows) | Shape | Checkpoints | Eggs | Powers (amber) | Goats | Est. play (first clear) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| K1 The Goat Trail (`w6-1`) | 132 × 36 | sideways → up → sideways | 4 | 3 | claws `k` | all four, one at a time; Cutie + guard | 4–5 min |
-| K2 The Ram Halls (`w6-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
-| K3 The Screaming Tower (`w6-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
-| K4 The Goat King's Throne (`w6-4`) | 100 × 16 | sideways + arena | 2 | **0** | heart `h` | kid stampede; the King | 2 min + fight |
+| K1 The Goat Trail (`w3b-1`) | 132 × 36 | sideways → up → sideways | 4 | 3 | claws `k` | all four, one at a time; Cutie + guard | 4–5 min |
+| K2 The Ram Halls (`w3b-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
+| K3 The Screaming Tower (`w3b-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
+| K4 The Goat King's Throne (`w3b-4`) | 100 × 16 | sideways + arena | 2 | **0** | heart `h` | kid stampede; the King | 2 min + fight |
 | *for comparison: World 3* | 22×64 to 184×14 | | 1–3 | 3 | | | 1.5–3 min |
 
 **9 eggs in all** (3 each in K1–K3; the throne level has none).
@@ -107,7 +107,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
    - She starts bleating and hoof-waving the moment the avalanche stops ("this way!", a one-line bubble), so she's calling while Arni is still running in.
    - When he comes within about 4 tiles she hops up two hidden scaffold ledges to a cave mouth in a new rock face right of the nest. She waits on each ledge until Arni is close, and never goes back left.
    - The camera's look-ahead puts her on screen well before the nest. Even so, a kid sprinting right can still touch the nest first; that's the nature of a secret.
-3. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w6-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
+3. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w3b-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
 
 **The w3-4 change** affects columns 140–183 only; the rows are unchanged, and *w3-4.ts is not edited*:
 
@@ -133,7 +133,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 - The ledges are scaffold `=` at (173–174, 10) and (176–177, 8).
 - The cave floor is at row 6, and the mouth opens left at rows 4–5.
 - The nest is untouched; players who don't notice Cutie finish as before.
-- Wanted in `LevelDef`: `secretExit: { to: "w6-1" }`, plus Cutie's scout script. Her waypoints are the two ledges and the cave.
+- Wanted in `LevelDef`: `secretExit: { to: "w3b-1" }`, plus Cutie's scout script. Her waypoints are the two ledges and the cave.
 
 **Why not a trail level of its own?** The detour is the "found it!" moment, and the Keep's first level *is* the trail: K1 starts with outdoor mountain path before the walls. That keeps the Keep at 3 levels plus the boss.
 
@@ -163,7 +163,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 **No overhang.** A fainted back is 87 px wide (±44 from the goat's centre). Every ledge and post next to a goat starts at least a column clear of the goat's own column, so nothing is over its back.
 
-### K1: The Goat Trail (`w6-1`)
+### K1: The Goat Trail (`w3b-1`)
 
 *Out of the cave and up to the Keep's front door. Meet every goat one at a time, then bring Cutie so the guard lets you in.*
 
@@ -258,7 +258,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 **Powers:** claws (amber `k` at the shaft's foot, on the path; they last the level).
 
-### K2: The Ram Halls (`w6-2`)
+### K2: The Ram Halls (`w3b-2`)
 
 *The Keep's barracks: long halls of rams, a tower, a key past a Screamer's pen, and a lift you have to switch on.*
 
@@ -366,7 +366,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 
 **Powers:** ground pound `p` (9, 24), heart `h` (90, 24) and fire roar `f` (121, 24). All are timed helpers; none is needed.
 
-### K3: The Screaming Tower (`w6-3`)
+### K3: The Screaming Tower (`w3b-3`)
 
 *The King's own tower: a stomp stair, a stair a Screamer shoves you off, a glide between towers, and a belfry shaft whose only footholds are grazing goats.*
 
@@ -483,7 +483,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 
 **Powers:** wings `v`. They're needed for the glide; the amber is on the path, and it drifts to Arni like every power-up.
 
-### K4: The Goat King's Throne (`w6-4`)
+### K4: The Goat King's Throne (`w3b-4`)
 
 *A last run past the Keep's goats, then the King on his mountain throne. No eggs here (decided). The spots that held them in the first draft hold coins.*
 
@@ -562,28 +562,28 @@ So **the fainters he summons are the intended way up to his head.**
 - Rings push but never hurt.
 - Losing all hearts restarts at the arena checkpoint (63, 13).
 
-## 6. Goat Keep as world 6 (what the hub needs)
+## 6. Goat Keep as world 3-B (what the hub needs)
 
 The Keep is **its own secret world**, not a row on World 3's list.
 
 **`WORLDS`:**
 
-- Add `{ id: 6, name: "Goat Keep", theme: "keep" }`, marked secret.
-- Worlds 4–5 (Lagoon, Sky) aren't built yet, so the list and anything indexing it need to tolerate a gap. Alternatively, give the Keep a non-numeric key.
+- Add `{ id: KEEP_WORLD, name: "Goat Keep", label: "3-B", theme: "keep", secret: true }`, where `KEEP_WORLD = 3.5`. The id is not a whole number, so a real world 4, 5, 6… can never collide with it; players see it as "World 3-B".
+- Worlds 4–5 (Lagoon, Sky) aren't built yet, so the list and anything indexing it need to tolerate a gap.
 
 **`LEVELS`:**
 
-- Add `w6-1` … `w6-4` with **explicit ids**. `def()` derives ids from the play number, so it would call them `w4-*`.
-- They have `theme: "keep"`, with `goal: "nest"` for 1–3 and `boss: "goatKing"` for 4.
+- Add `w3b-1` … `w3b-4` with **explicit ids**. `def()` derives ids from the play number, so it would call them `w4-*`.
+- They have `world: KEEP_WORLD` and `theme: "keep"`, with `goal: "nest"` for 1–3 and `boss: "goatKing"` for 4.
 - Four levels keeps the "≤ 5 levels per world" test green.
-- `nextLevelId` should stop at `w6-4`.
-- w3-4's `secretExit` points at `w6-1`. The normal next level after w3-4 is still w3-5.
+- `nextLevelId` should stop at `w3b-4`.
+- w3-4's `secretExit` points at `w3b-1`. The normal next level after w3-4 is still w3-5.
 
 **The hub:**
 
 - A **sixth world door** that is hidden until `goatKeepFound`. It doesn't open on "previous world's boss beaten"; it simply appears, opened, once found.
 - Put it near the goat statue, which appears at the same moment, perhaps behind a little rock arch. The door uses the Keep door art.
-- Its level list is the normal `LevelSelectScene` filtered to world 6 (4 entries, one row).
+- Its level list is the normal `LevelSelectScene` filtered to world 3-B (4 entries, one row).
 - After the Goat King: the golden goat statue, goat mode, and the goat-kid buddy (already in the plan).
 
 **The save** already has `goatKeepFound`. Nothing else is stored: the door's visibility is a pure function of the save (`hub.ts`).

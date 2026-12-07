@@ -36,9 +36,9 @@ describe("the 10 levels", () => {
   });
 
   it("levels 1–5 are World 1 (Volcanic Jungle), 6–10 World 2 (Banana Factory)", () => {
-    expect(WORLDS.slice(0, 2).map((w) => w.id)).toEqual([1, 2]);
-    expect(V1.slice(0, 5).every((l) => l.world === 1)).toBe(true);
-    expect(V1.slice(5).every((l) => l.world === 2)).toBe(true);
+    expect(WORLDS.slice(0, 2).map((w) => w.id)).toEqual(["1", "2"]);
+    expect(V1.slice(0, 5).every((l) => l.world === "1")).toBe(true);
+    expect(V1.slice(5).every((l) => l.world === "2")).toBe(true);
     for (const l of V1) expect(WORLDS.find((w) => w.id === l.world)!.theme).toBe(l.theme);
   });
 
@@ -144,7 +144,7 @@ describe("the 10 levels", () => {
 });
 
 describe("World 3: Frozen Peaks (preview only)", () => {
-  const peaks = LEVELS.filter((l) => l.world === 3);
+  const peaks = LEVELS.filter((l) => l.world === "3");
 
   it("comes after the 10 v1 levels, and the live game never sees it", () => {
     expect(LEVELS.indexOf(peaks[0])).toBe(LIVE_LEVEL_COUNT);

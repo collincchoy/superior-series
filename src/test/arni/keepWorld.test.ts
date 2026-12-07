@@ -10,6 +10,7 @@ import {
   levelsInPlay,
   nextLevelId,
   nextLevelIndex,
+  worldLabel,
   type LevelDef,
 } from "../../lib/arni/level/levels/index.js";
 import { devAction, doorState, findGoatKeep, hubDoors, levelListFor, withoutDevAction } from "../../lib/arni/hub.js";
@@ -34,24 +35,26 @@ import { GOATS_TEST_LEVEL } from "../../lib/arni/level/levels/goatsTestLevel.js"
 const keep = LEVELS.filter((l) => l.world === KEEP_WORLD);
 const key = (tx: number, ty: number) => `${tx},${ty}`;
 
-describe("Goat Keep: a secret world 6", () => {
-  it("is world 6, 'Goat Keep', in the keep theme, marked secret (worlds 4–5 aren't built: the list has a gap)", () => {
-    expect(KEEP_WORLD).toBe(6);
-    expect(WORLDS.filter((w) => w.id === 6)[0]).toMatchObject({ name: "Goat Keep", theme: "keep", secret: true });
-    expect(isSecretWorld(6)).toBe(true);
-    for (const w of [1, 2, 3]) expect(isSecretWorld(w)).toBe(false);
+describe("Goat Keep: a secret world 3-B", () => {
+  it("is world 3-B, 'Goat Keep', in the keep theme, marked secret (worlds 4–5 aren't built: the list has a gap)", () => {
+    expect(KEEP_WORLD).toBe("3b");
+    expect(worldLabel(KEEP_WORLD)).toBe("3-B");
+    expect(worldLabel("3")).toBe("3");
+    expect(WORLDS.filter((w) => w.id === KEEP_WORLD)[0]).toMatchObject({ name: "Goat Keep", theme: "keep", secret: true });
+    expect(isSecretWorld(KEEP_WORLD)).toBe(true);
+    for (const w of ["1", "2", "3"] as const) expect(isSecretWorld(w)).toBe(false);
   });
 
-  it("has four levels with explicit ids w6-1 … w6-4, in the keep theme; the last is the boss", () => {
-    expect(keep.map((l) => l.id)).toEqual(["w6-1", "w6-2", "w6-3", "w6-4"]);
+  it("has four levels with explicit ids w3b-1 … w3b-4, in the keep theme; the last is the boss", () => {
+    expect(keep.map((l) => l.id)).toEqual(["w3b-1", "w3b-2", "w3b-3", "w3b-4"]);
     for (const l of keep) expect(l.theme).toBe("keep");
     expect(keep.slice(0, 3).every((l) => l.goal === "nest")).toBe(true);
     expect(keep[3].goal).toBe("boss");
-    expect(levelListFor(6).map((i) => LEVELS[i].id)).toEqual(["w6-1", "w6-2", "w6-3", "w6-4"]);
+    expect(levelListFor(KEEP_WORLD).map((i) => LEVELS[i].id)).toEqual(["w3b-1", "w3b-2", "w3b-3", "w3b-4"]);
   });
 
   it("its eggs hatch goat kids", () => {
-    expect(WORLD_AREA[6]).toBe("goat");
+    expect(WORLD_AREA[KEEP_WORLD]).toBe("goat");
   });
 
   it("comes last in LEVELS, so the levels in play stay a prefix of LEVELS", () => {
@@ -59,18 +62,18 @@ describe("Goat Keep: a secret world 6", () => {
     expect(LEVELS.slice(first).every((l) => isSecretWorld(l.world))).toBe(true);
   });
 
-  it("is out of the normal play order: w3-4 still leads to w3-5, the last normal level leads nowhere, w6-4 ends it", () => {
+  it("is out of the normal play order: w3-4 still leads to w3-5, the last normal level leads nowhere, w3b-4 ends it", () => {
     expect(nextLevelId("w3-4")).toBe("w3-5");
     expect(nextLevelId("w3-5")).toBeNull();
-    expect(nextLevelId("w6-1")).toBe("w6-2");
-    expect(nextLevelId("w6-3")).toBe("w6-4");
-    expect(nextLevelId("w6-4")).toBeNull();
+    expect(nextLevelId("w3b-1")).toBe("w3b-2");
+    expect(nextLevelId("w3b-3")).toBe("w3b-4");
+    expect(nextLevelId("w3b-4")).toBeNull();
   });
 
   it("is only in play in the preview, once the Keep has been found", () => {
     expect(levelsInPlay(false)).toEqual(LEVELS.slice(0, LIVE_LEVEL_COUNT));
     expect(levelsInPlay(false, true)).toEqual(LEVELS.slice(0, LIVE_LEVEL_COUNT));
-    expect(levelsInPlay(true).some((l) => l.world === 6)).toBe(false);
+    expect(levelsInPlay(true).some((l) => l.world === KEEP_WORLD)).toBe(false);
     expect(levelsInPlay(true, true)).toEqual(LEVELS);
   });
 
@@ -80,8 +83,8 @@ describe("Goat Keep: a secret world 6", () => {
     expect(nextLevelIndex(idx("w2-5"), false)).toBeNull(); // the live game ends at Rex's Throne
     expect(nextLevelIndex(idx("w2-5"), true)).toBe(idx("w3-1"));
     expect(nextLevelIndex(idx("w3-5"), true)).toBeNull();
-    expect(nextLevelIndex(idx("w6-1"), true)).toBe(idx("w6-2"));
-    expect(nextLevelIndex(idx("w6-4"), true)).toBeNull();
+    expect(nextLevelIndex(idx("w3b-1"), true)).toBe(idx("w3b-2"));
+    expect(nextLevelIndex(idx("w3b-4"), true)).toBeNull();
     expect(nextLevelIndex(-1, true)).toBeNull();
   });
 });
@@ -90,11 +93,11 @@ describe("eggs per level", () => {
   const fake = (over: Partial<LevelDef>): LevelDef => ({ ...levelById("w3-5")!, ...over });
 
   it("every level hides 3, except a boss level in a secret world (the Goat King's throne has none)", () => {
-    expect(eggsExpected(levelById("w6-4")!)).toBe(0);
-    expect(eggsExpected(levelById("w6-1")!)).toBe(3);
+    expect(eggsExpected(levelById("w3b-4")!)).toBe(0);
+    expect(eggsExpected(levelById("w3b-1")!)).toBe(3);
     expect(eggsExpected(levelById("w3-5")!)).toBe(3); // a normal world's boss level keeps the rule
     expect(eggsExpected(levelById("w2-5")!)).toBe(3);
-    expect(eggsExpected(fake({ world: 6, goal: "nest" }))).toBe(3);
+    expect(eggsExpected(fake({ world: KEEP_WORLD, goal: "nest" }))).toBe(3);
   });
 
   it("so the Keep holds 9 eggs once its levels are in (one per goat kid)", () => {
@@ -106,19 +109,19 @@ describe("the hub's Keep door", () => {
   const fresh = emptySave("w1-1");
 
   it("is hidden until the Keep is found, then simply open", () => {
-    expect(doorState(fresh, 6)).toBe("hidden");
-    expect(doorState({ ...fresh, goatKeepFound: true }, 6)).toBe("open");
+    expect(doorState(fresh, KEEP_WORLD)).toBe("hidden");
+    expect(doorState({ ...fresh, goatKeepFound: true }, KEEP_WORLD)).toBe("open");
   });
 
   it("is the sixth door, right of the other five", () => {
-    expect(hubDoors(parseLevel(HUB_LEVEL)).map((d) => d.world)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(hubDoors(parseLevel(HUB_LEVEL)).map((d) => d.world)).toEqual(["1", "2", "3", "4", "5", KEEP_WORLD]);
   });
 
   it("finding the Keep marks it found and opens its first level (and nothing else)", () => {
     const s = findGoatKeep(fresh);
     expect(s.goatKeepFound).toBe(true);
-    expect(s.unlocked).toContain("w6-1");
-    expect(s.unlocked).not.toContain("w6-2");
+    expect(s.unlocked).toContain("w3b-1");
+    expect(s.unlocked).not.toContain("w3b-2");
     expect(findGoatKeep(s)).toEqual(s);
     expect(fresh.goatKeepFound).toBe(false);
   });
@@ -146,8 +149,8 @@ describe("the secret exit `@`", () => {
     const level = parseLevel(def.rows);
     const exit = findSecretExit(level)!;
 
-    it("leads to w6-1", () => {
-      expect(def.secretExit).toEqual({ to: "w6-1" });
+    it("leads to w3b-1", () => {
+      expect(def.secretExit).toEqual({ to: "w3b-1" });
       expect(levelById(def.secretExit!.to)!.world).toBe(KEEP_WORLD);
     });
 

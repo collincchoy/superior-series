@@ -14,7 +14,7 @@ import {
 } from "../../lib/arni/hub.js";
 import { eggsRescued, emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
-import { LEVELS, WORLDS, eggsExpected } from "../../lib/arni/level/levels/index.js";
+import { KEEP_WORLD, LEVELS, WORLDS, eggsExpected } from "../../lib/arni/level/levels/index.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
@@ -125,30 +125,29 @@ describe("dev shortcut ?dev=beat10", () => {
 describe("hub doors", () => {
   it("World 1 is always open; each later world opens when the one before's boss is beaten", () => {
     const fresh = emptySave("w1-1");
-    expect(doorState(fresh, 1)).toBe("open");
-    expect(doorState(fresh, 2)).toBe("locked");
+    expect(doorState(fresh, "1")).toBe("open");
+    expect(doorState(fresh, "2")).toBe("locked");
     const w1 = beat(fresh, ["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"]);
-    expect(doorState(w1, 2)).toBe("open");
+    expect(doorState(w1, "2")).toBe("open");
   });
 
   it("World 3's door (Frozen Peaks) opens once Rex's Throne is beaten", () => {
-    expect(WORLDS.filter((w) => w.id === 3)[0].name).toBe("Frozen Peaks");
+    expect(WORLDS.filter((w) => w.id === "3")[0].name).toBe("Frozen Peaks");
     const w1 = beat(emptySave("w1-1"), V1_LEVEL_IDS.slice(0, 5));
-    expect(doorState(w1, 3)).toBe("locked");
-    expect(doorState(beat(emptySave("w1-1"), V1_LEVEL_IDS), 3)).toBe("open");
-    expect(levelListFor(3).map((i) => LEVELS[i].id)).toEqual(["w3-1", "w3-2", "w3-3", "w3-4", "w3-5"]);
+    expect(doorState(w1, "3")).toBe("locked");
+    expect(doorState(beat(emptySave("w1-1"), V1_LEVEL_IDS), "3")).toBe("open");
+    expect(levelListFor("3").map((i) => LEVELS[i].id)).toEqual(["w3-1", "w3-2", "w3-3", "w3-4", "w3-5"]);
   });
 
   it("worlds without levels yet are 'coming soon', even when the one before is beaten", () => {
     const all = beat(emptySave("w1-1"), V1_LEVEL_IDS);
-    const lastWorld = WORLDS[WORLDS.length - 1].id;
-    expect(doorState(all, lastWorld + 1)).toBe("soon");
-    expect(doorState(emptySave("w1-1"), lastWorld + 1)).toBe("soon");
+    expect(doorState(all, "4")).toBe("soon");
+    expect(doorState(emptySave("w1-1"), "4")).toBe("soon");
   });
 
   it("each door's level list is that world's levels, in order", () => {
-    expect(levelListFor(1).map((i) => LEVELS[i].id)).toEqual(["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"]);
-    expect(levelListFor(2).map((i) => LEVELS[i].id)).toEqual(["w2-1", "w2-2", "w2-3", "w2-4", "w2-5"]);
+    expect(levelListFor("1").map((i) => LEVELS[i].id)).toEqual(["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"]);
+    expect(levelListFor("2").map((i) => LEVELS[i].id)).toEqual(["w2-1", "w2-2", "w2-3", "w2-4", "w2-5"]);
   });
 
   it("counts every egg in the game (a secret world's only once it's found)", () => {
@@ -164,7 +163,7 @@ describe("the Nest Valley level", () => {
 
   it("has six world doors (the sixth is the secret Keep's), numbered left to right", () => {
     const doors = hubDoors(level);
-    expect(doors.map((d) => d.world)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(doors.map((d) => d.world)).toEqual(["1", "2", "3", "4", "5", KEEP_WORLD]);
     for (let i = 1; i < doors.length; i++) expect(doors[i].tx).toBeGreaterThan(doors[i - 1].tx);
   });
 

@@ -1,5 +1,5 @@
 /**
- * World 6, level 2: The Ram Halls (keep; secret; Arni 2 preview only)
+ * World 3-B, level 3: The Screaming Tower (keep; secret; Arni 2 preview only)
  *
  * PLACEHOLDER: a short room so the secret world's plumbing can be played.
  * The real level replaces it once docs/arni-keep-levels.md is approved.
@@ -8,7 +8,7 @@
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * end, at least one checkpoint, and everything reachable.
  */
-export const LEVEL_W6_2: readonly string[] = [
+export const LEVEL_W3B_3: readonly string[] = [
   "######################################################################",
   "#....................................................................#",
   "#....................................................................#",

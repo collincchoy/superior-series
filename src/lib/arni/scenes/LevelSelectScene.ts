@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS, WORLDS, levelsInPlay } from "../level/levels/index.js";
+import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { needsReskin } from "../goatArt.js";
@@ -30,7 +30,7 @@ export interface SelectStartData {
    * One world's levels, opened through its Nest Valley door (preview only).
    * Ignored until the player has moved into Nest Valley.
    */
-  world?: number;
+  world?: WorldId;
 }
 
 interface Node {
@@ -53,7 +53,7 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Indexes into LEVELS shown here, in order. */
   private shown: number[] = [];
   /** The world whose door this list was opened from (Nest Valley), or null for the whole map. */
-  private world: number | null = null;
+  private world: WorldId | null = null;
   private nodes: Node[] = [];
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
   private summary: Phaser.GameObjects.Text | null = null;
@@ -103,7 +103,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const regionStyle = { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 };
     if (this.world) {
       const w = WORLDS.filter((x) => x.id === this.world)[0];
-      this.add.text(60, this.pos(0).y - 140, `World ${this.world}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
+      this.add.text(60, this.pos(0).y - 140, `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
     } else {
       const rowY = [ROW_Y[0] - 140, ROW_Y[1] - 140];
       const regions = ["Volcanic Jungle", "Rex's Banana Factory"];

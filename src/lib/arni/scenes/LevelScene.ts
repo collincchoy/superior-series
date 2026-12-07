@@ -28,7 +28,7 @@ import {
   CLAWS_KEY,
   JETPACK_KEY,
 } from "../powerups.js";
-import { LEVELS } from "../level/levels/index.js";
+import { LEVELS, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
@@ -147,7 +147,7 @@ export interface LevelStartData {
    * Nest Valley, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: number; atNest?: boolean; atShop?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean };
 }
 
 export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase" | "goats" | "cutie";
@@ -719,12 +719,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** The world of the level being played (for the pause menu's Level Map). */
-  get world(): number | undefined {
+  get world(): WorldId | undefined {
     return this.levelIndex >= 0 ? LEVELS[this.levelIndex].world : undefined;
   }
 
   /** Through a hub door: that world's level list. */
-  private enterWorld(world: number): void {
+  private enterWorld(world: WorldId): void {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)
     updatePreviewSave(gameStorage(), finishTour);

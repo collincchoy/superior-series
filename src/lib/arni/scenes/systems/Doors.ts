@@ -1,8 +1,8 @@
 import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
-import { doorState, hubDoors, type DoorState } from "../../hub.js";
-import { WORLDS, isSecretWorld } from "../../level/levels/index.js";
+import { doorState, hubDoors, previousWorld, type DoorState } from "../../hub.js";
+import { WORLDS, isSecretWorld, worldLabel, type WorldId } from "../../level/levels/index.js";
 import { KEEP_EXTRA_ART } from "../../keepExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { SaveData } from "../../save.js";
@@ -11,7 +11,7 @@ import type { LevelContext } from "../context.js";
 const FONT = "system-ui, sans-serif";
 
 interface DoorView {
-  world: number;
+  world: WorldId;
   state: DoorState;
   rect: Rect;
   prompt: Phaser.GameObjects.Text;
@@ -27,7 +27,7 @@ export class Doors {
   private doors: DoorView[] = [];
   private wasPressed = true; // ignore a button still held from the screen before
   /** Called when Arni goes through an open door. */
-  onEnter: ((world: number) => void) | null = null;
+  onEnter: ((world: WorldId) => void) | null = null;
 
   constructor(
     private ctx: LevelContext,
@@ -72,7 +72,7 @@ export class Doors {
    * A secret world's door: the Keep's gatehouse (same size and anchor as
    * hub-door), always open, with the world's name instead of a number.
    */
-  private addSecretDoor(world: number, x: number, y: number): void {
+  private addSecretDoor(world: WorldId, x: number, y: number): void {
     const scene = this.ctx.host;
     const img = scene.add.image(x, y, KEEP_EXTRA_ART.hubDoor).setOrigin(0.5, 1).setDepth(3);
     const h = img.displayHeight;
@@ -89,9 +89,12 @@ export class Doors {
     this.doors.push({ world, state: "open", prompt, rect: { left: x - 36, right: x + 36, top: y - h, bottom: y } });
   }
 
-  private promptText(state: DoorState, world: number): string {
+  private promptText(state: DoorState, world: WorldId): string {
     if (state === "open") return "JUMP to go in!";
-    if (state === "locked") return `Beat World ${world - 1} first`;
+    if (state === "locked") {
+      const previous = previousWorld(world);
+      return `Beat World ${previous ? worldLabel(previous) : "?"} first`;
+    }
     return "Coming soon…";
   }
 

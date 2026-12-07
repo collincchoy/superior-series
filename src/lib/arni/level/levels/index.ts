@@ -2,7 +2,7 @@
  * Worlds and levels, in play order. Difficulty also sets how tough Rex is
  * (bossConfig). World 1 (levels 1–5): the volcanic jungle. World 2 (6–10):
  * Rex's Banana Factory. A level's id ("w2-3") is what saves are keyed by, so
- * it must never change once shipped. Goat Keep (world 6) is a secret world:
+ * it must never change once shipped. Goat Keep (world 3-B) is a secret world:
  * out of the normal play order, reached by Avalanche Pass's secret exit.
  */
 import { LEVEL_01 } from "./level01.js";
@@ -26,38 +26,61 @@ import { LEVEL_W3_2 } from "./w3-2.js";
 import { LEVEL_W3_3 } from "./w3-3.js";
 import { LEVEL_W3_4 } from "./w3-4.js";
 import { LEVEL_W3_5 } from "./w3-5.js";
-import { LEVEL_W6_1 } from "./w6-1.js";
-import { LEVEL_W6_2 } from "./w6-2.js";
-import { LEVEL_W6_3 } from "./w6-3.js";
-import { LEVEL_W6_4 } from "./w6-4.js";
+import { LEVEL_W3B_1 } from "./w3b-1.js";
+import { LEVEL_W3B_2 } from "./w3b-2.js";
+import { LEVEL_W3B_3 } from "./w3b-3.js";
+import { LEVEL_W3B_4 } from "./w3b-4.js";
+
+/** The numbered worlds, in play order (4 and 5 aren't built yet). */
+const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
+
+/** A world's id: a numbered world, or a bonus world such as Goat Keep ("3b", world 3-B). */
+export type WorldId = (typeof NUMBERED_WORLDS)[number] | "3b";
+
+/** The numbered world a level (by play number, 5 to a world) belongs to. */
+function numberedWorld(number: number): WorldId {
+  const world = NUMBERED_WORLDS[Math.ceil(number / 5) - 1];
+  if (!world) throw new Error(`Level ${number} is past the last numbered world`);
+  return world;
+}
 
 export interface WorldDef {
-  id: number;
+  id: WorldId;
   name: string;
+  /** How the world is numbered on screen when its id isn't its number ("3-B"). */
+  label?: string;
   theme: Theme;
   /** Found, not reached by play order: hidden (its hub door too) until found. */
   secret?: boolean;
 }
 
-/** Goat Keep, the secret goat dungeon (Arni 2 preview only). */
-export const KEEP_WORLD = 6;
+/**
+ * Goat Keep, the secret goat dungeon (Arni 2 preview only): world 3-B, a bonus
+ * world off Frozen Peaks. Not a numbered world, so a real world 6 can come later.
+ */
+export const KEEP_WORLD = "3b";
 
 /** Ids need not be consecutive: worlds 4–5 (Lagoon, Sky) aren't built yet. */
 export const WORLDS: readonly WorldDef[] = [
-  { id: 1, name: "Volcanic Jungle", theme: "volcano" },
-  { id: 2, name: "Banana Factory", theme: "factory" },
-  { id: 3, name: "Frozen Peaks", theme: "peaks" },
-  { id: KEEP_WORLD, name: "Goat Keep", theme: "keep", secret: true },
+  { id: "1", name: "Volcanic Jungle", theme: "volcano" },
+  { id: "2", name: "Banana Factory", theme: "factory" },
+  { id: "3", name: "Frozen Peaks", theme: "peaks" },
+  { id: KEEP_WORLD, name: "Goat Keep", label: "3-B", theme: "keep", secret: true },
 ];
 
-export function isSecretWorld(world: number): boolean {
+/** A world's number as shown to the player: "1", "2", "3", … or "3-B" for Goat Keep. */
+export function worldLabel(world: WorldId): string {
+  return WORLDS.find((w) => w.id === world)?.label ?? String(world);
+}
+
+export function isSecretWorld(world: WorldId): boolean {
   return WORLDS.some((w) => w.id === world && !!w.secret);
 }
 
 export interface LevelDef {
   /** Stable save key: "w<world>-<place in world>". */
   id: string;
-  world: number;
+  world: WorldId;
   /** Play order across the whole game, 1-based (shown on the level map). */
   number: number;
   name: string;
@@ -80,8 +103,8 @@ export interface LevelDef {
 }
 
 const def = (number: number, name: string, theme: Theme, rows: readonly string[]): LevelDef => ({
-  id: `w${Math.ceil(number / 5)}-${((number - 1) % 5) + 1}`,
-  world: Math.ceil(number / 5),
+  id: `w${numberedWorld(number)}-${((number - 1) % 5) + 1}`,
+  world: numberedWorld(number),
   number,
   name,
   theme,
@@ -102,13 +125,13 @@ const nestLevel = (number: number, name: string, theme: Theme, rows: readonly st
 });
 
 /**
- * A secret world's level: its id is explicit ("w6-1"), since `def` would
+ * A secret world's level: its id is explicit ("w3b-1"), since `def` would
  * derive it from the play number. Numbers follow on from the last world's.
  */
-const secretLevel = (id: string, number: number, name: string, theme: Theme, rows: readonly string[], extra: Partial<LevelDef> = {}): LevelDef => ({
+const secretLevel = (world: WorldId, id: string, number: number, name: string, theme: Theme, rows: readonly string[], extra: Partial<LevelDef> = {}): LevelDef => ({
   ...nestLevel(number, name, theme, rows),
   id,
-  world: Number(id.slice(1, id.indexOf("-"))),
+  world,
   ...extra,
 });
 
@@ -135,16 +158,16 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
     chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
     // Past the nest, up two hidden ledges: the cave to Goat Keep.
-    secretExit: { to: "w6-1" },
+    secretExit: { to: "w3b-1" },
   }),
   // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
   // Goat Keep (secret). Placeholder rooms until the levels in docs/arni-keep-levels.md are built.
-  secretLevel("w6-1", 16, "The Goat Trail", "keep", LEVEL_W6_1),
-  secretLevel("w6-2", 17, "The Ram Halls", "keep", LEVEL_W6_2),
-  secretLevel("w6-3", 18, "The Screaming Tower", "keep", LEVEL_W6_3),
+  secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
+  secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2),
+  secretLevel(KEEP_WORLD, "w3b-3", 18, "The Screaming Tower", "keep", LEVEL_W3B_3),
   // Rex stands in for the Goat King until he's built.
-  secretLevel("w6-4", 19, "The Goat King's Throne", "keep", LEVEL_W6_4, { goal: "boss", boss: "rex", difficulty: 7 }),
+  secretLevel(KEEP_WORLD, "w3b-4", 19, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "rex", difficulty: 7 }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

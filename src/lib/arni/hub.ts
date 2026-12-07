@@ -4,7 +4,7 @@
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
  * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
  */
-import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId } from "./level/levels/index.js";
+import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import { parseLevel, type Level } from "./level/parseLevel.js";
 import type { SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
@@ -98,7 +98,7 @@ export function markV1Beaten(s: SaveData): SaveData {
 export type DoorState = "open" | "locked" | "soon" | "hidden";
 
 /** Indexes into LEVELS of one world's levels, in play order. */
-export function levelListFor(world: number): number[] {
+export function levelListFor(world: WorldId): number[] {
   const out: number[] = [];
   LEVELS.forEach((l, i) => {
     if (l.world === world) out.push(i);
@@ -107,17 +107,25 @@ export function levelListFor(world: number): number[] {
 }
 
 /** The world's last level (its boss), or null if the world has no levels. */
-function bossLevelId(world: number): string | null {
+function bossLevelId(world: WorldId): string | null {
   const list = levelListFor(world);
   return list.length ? LEVELS[list[list.length - 1]].id : null;
 }
 
-export function doorState(s: SaveData, world: number): DoorState {
+/** The numbered world before this one (its boss unlocks this world's door), or null for the first. */
+export function previousWorld(world: WorldId): WorldId | null {
+  const numbered = WORLDS.filter((w) => !w.secret);
+  const i = numbered.findIndex((w) => w.id === world);
+  return i > 0 ? numbered[i - 1].id : null;
+}
+
+export function doorState(s: SaveData, world: WorldId): DoorState {
   if (!WORLDS.some((w) => w.id === world) || levelListFor(world).length === 0) return "soon";
   // A secret world's door appears, already open, once it's found (Goat Keep: its secret exit).
   if (isSecretWorld(world)) return world === KEEP_WORLD && s.goatKeepFound ? "open" : "hidden";
-  if (world === 1) return "open";
-  const before = bossLevelId(world - 1);
+  const previous = previousWorld(world);
+  if (!previous) return "open";
+  const before = bossLevelId(previous);
   return before && s.levels[before] ? "open" : "locked";
 }
 
@@ -129,17 +137,20 @@ export function findGoatKeep(s: SaveData): SaveData {
 }
 
 export interface HubDoor {
-  world: number;
+  world: WorldId;
   tx: number;
   ty: number;
 }
 
-/** The hub's doors (`D`), numbered World 1, 2, … from left to right (the sixth, rightmost, is Goat Keep's). */
+/** The world each of the hub's doors (`D`) leads to, left to right: Goat Keep's (world 3-B) is the rightmost. */
+const HUB_DOOR_WORLDS: readonly WorldId[] = ["1", "2", "3", "4", "5", KEEP_WORLD];
+
+/** The hub's doors (`D`), left to right. */
 export function hubDoors(level: Level): HubDoor[] {
   return level.spawns
     .filter((sp) => sp.kind === "door")
     .sort((a, b) => a.tx - b.tx)
-    .map((d, i) => ({ world: i + 1, tx: d.tx, ty: d.ty }));
+    .flatMap((d, i) => (i < HUB_DOOR_WORLDS.length ? [{ world: HUB_DOOR_WORLDS[i], tx: d.tx, ty: d.ty }] : []));
 }
 
 const eggCounts: Record<string, number> = {};

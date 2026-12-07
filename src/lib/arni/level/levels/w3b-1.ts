@@ -1,5 +1,5 @@
 /**
- * World 6, level 1: The Goat Trail (keep; secret; Arni 2 preview only)
+ * World 3-B, level 1: The Goat Trail (keep; secret; Arni 2 preview only)
  *
  * PLACEHOLDER: a short room (with one goat grazing on a bramble tuft) so the secret world's plumbing (hub door,
  * secret exit, theme, music) can be played. The real level replaces it once
@@ -9,7 +9,7 @@
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * end, at least one checkpoint, and everything reachable.
  */
-export const LEVEL_W6_1: readonly string[] = [
+export const LEVEL_W3B_1: readonly string[] = [
   "######################################################################",
   "#....................................................................#",
   "#....................................................................#",

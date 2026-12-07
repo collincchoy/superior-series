@@ -280,11 +280,11 @@ Written 2026-12-07 when #59 (Keep world foundations) was ready to merge. Startin
 
 > Continue Arni 2, Milestone 5 (the Goat Keep). Read CLAUDE.md, this plan, docs/arni-2-changelog.md and docs/arni-keep-levels.md (the approved level design) first.
 >
-> Already merged: goat mode, the goat enemies (Billy Ram, Screamer, fainter, kid herds), the Keep music, the Keep art (keepArt.ts, keepExtraArt.ts), Cutie and the goat guard (`u`/`M`, ?level=cutie), and the Keep world foundations (#59). #59 added world 6, the hidden secret world: the `@` cave exit in Avalanche Pass (w3-4), the hub Keep door, the keep theme, grazing fainters and the goat-step reachability rule. w6-1…w6-4 are still placeholder levels, with Rex standing in for the Goat King.
+> Already merged: goat mode, the goat enemies (Billy Ram, Screamer, fainter, kid herds), the Keep music, the Keep art (keepArt.ts, keepExtraArt.ts), Cutie and the goat guard (`u`/`M`, ?level=cutie), and the Keep world foundations (#59). #59 added world 3-B, the hidden secret world: the `@` cave exit in Avalanche Pass (w3-4), the hub Keep door, the keep theme, grazing fainters and the goat-step reachability rule. w3b-1…w3b-4 are still placeholder levels, with Rex standing in for the Goat King.
 >
 > Next, in order:
-> 1. Build K1–K3 (w6-1…w6-3) from the design doc. Every level must pass the reachability, egg and cutie lint tests.
-> 2. Build the Goat King boss for w6-4, which has no eggs, and wire his music (goatKing).
+> 1. Build K1–K3 (w3b-1…w3b-3) from the design doc. Every level must pass the reachability, egg and cutie lint tests.
+> 2. Build the Goat King boss for w3b-4, which has no eggs, and wire his music (goatKing).
 > 3. Add Cutie's scout in w3-4: she appears and leads the player to the `@` cave.
 > 4. Add the hub goat statue that toggles goat mode, using needsReskin/reloadSkins.
 > 5. Add the rewards: a goat-kid buddy, a goat-horn hat and a golden statue. Update the changelog.
