@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <!-- The Goat King dizzy after a hit (the moment to strike): swirly eyes, crown knocked askew, stars. Same frame as keep-goat-king. -->
+  <g stroke="#4a4560" stroke-width="4" stroke-linejoin="round">
+  <rect x="66" y="160" width="22" height="22" rx="8" fill="#cbc5da"/><rect x="108" y="160" width="22" height="22" rx="8" fill="#ebe8f2"/>
+  <ellipse cx="76" cy="184" rx="18" ry="7" fill="#4a4560"/><ellipse cx="120" cy="184" rx="18" ry="7" fill="#4a4560"/></g>
+  <g transform="rotate(6 100 184)"><g stroke="#4a4560" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M104 84 Q160 92 172 182 H96 Z" fill="#7b3fa0" stroke="#3a1d50"/>
+  <path d="M112 92 Q150 104 160 170" fill="none" stroke="#9c62c2" stroke-width="6"/>
+  
+  <path d="M50 104 Q36 176 82 178 H124 Q156 176 148 104 Q104 82 50 104 Z" fill="#ebe8f2"/>
+  <ellipse cx="96" cy="140" rx="30" ry="32" fill="#ffffff" stroke="none"/>
+  <path d="M50 104 Q60 92 74 92 L68 112 Q58 106 50 104 Z M148 104 Q138 92 120 92 L126 112 Q140 106 148 104 Z" fill="#7b3fa0" stroke="#3a1d50" stroke-width="3"/>
+  
+  <path d="M60 110 Q42 98 34 80" fill="none" stroke="#4a4560" stroke-width="23" stroke-linecap="round" stroke-linejoin="round"/><path d="M60 110 Q42 98 34 80" fill="none" stroke="#ebe8f2" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="34" cy="78" rx="8" ry="8" fill="#4a4560"/>
+  
+  <path d="M84 42 C96 8 148 12 148 52 C148 80 116 86 112 64 C110 50 126 48 128 58" fill="none" stroke="#4a4560" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/><path d="M84 42 C96 8 148 12 148 52 C148 80 116 86 112 64 C110 50 126 48 128 58" fill="none" stroke="#e0bf78" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M96 22 l2 5 M110 16 l1 6 M124 16 l-1 6 M138 24 l-4 3 M146 38 l-5 1 M146 56 l-5 -1" stroke="#9c7a34" stroke-width="2.4"/>
+  <ellipse cx="104" cy="70" rx="18" ry="7" transform="rotate(26 104 70)" fill="#cbc5da"/>
+  <ellipse cx="72" cy="66" rx="30" ry="27" fill="#ebe8f2"/>
+  <ellipse cx="48" cy="82" rx="20" ry="14" transform="rotate(16 48 82)" fill="#ffd8c8"/>
+  <path d="M36 94 Q36 126 54 146 Q66 124 62 96 Q50 100 36 94 Z" fill="#ffffff"/>
+  <path d="M46 104 Q48 120 54 130" fill="none" stroke="#cbc5da" stroke-width="2.5"/>
+  <path d="M70 38 C62 22 40 22 38 40" fill="none" stroke="#4a4560" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path d="M70 38 C62 22 40 22 38 40" fill="none" stroke="#e0bf78" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g transform="rotate(-22 80 30) translate(-10 4)">
+  <path d="M58 40 L54 16 L66 26 L76 8 L86 26 L98 16 L96 40 Z" fill="#ffd36a" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="56" y="34" width="42" height="8" rx="3" fill="#f2b51f" stroke="#8a5a00" stroke-width="3"/>
+  <circle cx="76" cy="24" r="3.5" fill="#ff5a6a" stroke="#8a1a28" stroke-width="1.5"/><circle cx="66" cy="38" r="2.2" fill="#4ac8ff"/><circle cx="88" cy="38" r="2.2" fill="#4ac8ff"/></g>
+  </g>
+  <circle cx="31" cy="80" r="2" fill="#4a4560"/>
+  <circle cx="58" cy="64" r="8" fill="#fff" stroke="#4a4560" stroke-width="2.4"/><path d="M58 64 m-1.2 0 a1.2 1.2 0 1 1 2.4 0 a2.6 2.6 0 1 1 -5 -0.6 a4 4 0 1 1 7.6 2" fill="none" stroke="#4a4560" stroke-width="1.8" stroke-linecap="round"/><circle cx="80" cy="62" r="8" fill="#fff" stroke="#4a4560" stroke-width="2.4"/><path d="M80 62 m-1.2 0 a1.2 1.2 0 1 1 2.4 0 a2.6 2.6 0 1 1 -5 -0.6 a4 4 0 1 1 7.6 2" fill="none" stroke="#4a4560" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M34 92 Q44 98 54 92" fill="none" stroke="#4a4560" stroke-width="2.6" stroke-linecap="round"/><path d="M40 95 q-1 8 3 8.5 q4 0 2.5 -8" fill="#ff7a8a" stroke="#4a4560" stroke-width="2"/></g>
+  <g fill="#ffd34a" stroke="#a36b00" stroke-width="1.6" stroke-linejoin="round"><path transform="translate(90 12) scale(1.54)" d="M0 -5 L1.5 -1.5 L5 -1.5 L2.2 0.8 L3.2 4.4 L0 2.2 L-3.2 4.4 L-2.2 0.8 L-5 -1.5 L-1.5 -1.5 Z"/><path transform="translate(114.2 3.1999999999999993) scale(1.54)" d="M0 -5 L1.5 -1.5 L5 -1.5 L2.2 0.8 L3.2 4.4 L0 2.2 L-3.2 4.4 L-2.2 0.8 L-5 -1.5 L-1.5 -1.5 Z"/><path transform="translate(138.4 14.2) scale(1.54)" d="M0 -5 L1.5 -1.5 L5 -1.5 L2.2 0.8 L3.2 4.4 L0 2.2 L-3.2 4.4 L-2.2 0.8 L-5 -1.5 L-1.5 -1.5 Z"/></g>
+</svg>

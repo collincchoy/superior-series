@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="72" viewBox="0 0 64 72">
+  <!-- Screamer mid-SCREAM: head thrown up, mouth wide open, shaking. Spawn keep-shockwave rings at its mouth (about x=8, y=24). -->
+  <g fill="none" stroke="#e2483d" stroke-width="2.4" stroke-linecap="round"><path d="M4 8 l4 5 M12 3 l1 6 M1 18 l6 2"/></g>
+  <g transform="translate(39 71) scale(0.8)" stroke="#5e5d5b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+  
+  <g transform="translate(17 -24) rotate(-6)">
+  <rect x="-3" y="0" width="6.4" height="22" rx="2.6" fill="#d4cfc4"/><rect x="-3.6" y="17" width="7.6" height="5.6" rx="1.8" fill="#5a4636"/></g>
+  <g transform="translate(-3 -24) rotate(8)">
+  <rect x="-3" y="0" width="6.4" height="22" rx="2.6" fill="#d4cfc4"/><rect x="-3.6" y="17" width="7.6" height="5.6" rx="1.8" fill="#5a4636"/></g>
+  <path d="M28 -42 Q36 -52 33 -44 Z" fill="#f4f1ea"/>
+  <ellipse cx="4" cy="-31" rx="26" ry="14.5" fill="#f4f1ea"/>
+  
+  <g transform="translate(27 -24) rotate(-8)">
+  <rect x="-3" y="0" width="6.4" height="22" rx="2.6" fill="#f4f1ea"/><rect x="-3.6" y="17" width="7.6" height="5.6" rx="1.8" fill="#5a4636"/></g>
+  <g transform="translate(-13 -24) rotate(10)">
+  <rect x="-3" y="0" width="6.4" height="22" rx="2.6" fill="#f4f1ea"/><rect x="-3.6" y="17" width="7.6" height="5.6" rx="1.8" fill="#5a4636"/></g>
+  <path d="M-6 -24 Q4 -18 18 -22" fill="none" stroke="#ffffff" stroke-width="4.199999999999999" stroke-opacity="0.7"/>
+  <path d="M-16 -36 L-15 -46 L-5 -48 L0 -40 Z" fill="#f4f1ea" stroke="none"/>
+  <path d="M-16 -36 L-15 -46 M-5 -48 L0 -40" fill="none"/>
+  <g transform="translate(-19 -50) rotate(22)">
+  <ellipse cx="11" cy="-1" rx="7.5" ry="3" transform="rotate(28 11 -1)" fill="#bdb6aa"/>
+  <path d="M0 -7 Q4 -17 14 -18" fill="none" stroke="#5e5d5b" stroke-width="7.6" stroke-linecap="round"/><path d="M0 -7 Q4 -17 14 -18" fill="none" stroke="#c9b59a" stroke-width="4.2" stroke-linecap="round"/><path d="M-4 -7 Q-2 -17 7 -20" fill="none" stroke="#5e5d5b" stroke-width="7" stroke-linecap="round"/><path d="M-4 -7 Q-2 -17 7 -20" fill="none" stroke="#c9b59a" stroke-width="3.6" stroke-linecap="round"/>
+  <ellipse cx="0" cy="0" rx="10.5" ry="9.5" fill="#f4f1ea"/>
+  <ellipse cx="-9" cy="6" rx="7.6" ry="5.8" transform="rotate(18 -9 6)" fill="#ffd8c8"/>
+  <circle cx="-14.4" cy="4.4" r="0.9" fill="#5e5d5b" stroke="none"/>
+  <path d="M-11 10 Q-10 19 -7 22 Q-4 16 -5 10 Z" fill="#d4cfc4"/>
+  <g stroke="none"></g>
+  <g stroke="none"><path d="M-6.5 -5.5 L0 1 M0 -5.5 L-6.5 1" stroke="#5e5d5b" stroke-width="2.4" stroke-linecap="round"/></g>
+  <path d="M-19 2 Q-12 0 -6 4 Q-4 14 -10 20 Q-18 22 -20 14 Z" fill="#7a2030" stroke="#5e5d5b" stroke-width="2" stroke-linejoin="round"/><path d="M-17 3.5 L-15 6.5 L-13 3 Z M-12 19.5 L-14 16 L-16 20 Z" fill="#fff"/><ellipse cx="-12" cy="15" rx="3.4" ry="2.2" fill="#ff7a8a"/>
+  
+  </g>
+  
+  </g>
+  <g fill="none" stroke="#5e5d5b" stroke-width="1.6" stroke-linecap="round"><path d="M60 30 l3 -2 M60 38 l3 0 M58 46 l3 2"/></g>
+</svg>

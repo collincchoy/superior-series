@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- A small heart for the guard's melt moment (float it up and fade). -->
+  <path d="M12 21 C4 15 2 11 2 7.5 C2 4.5 4.5 2.5 7.2 2.5 C9.4 2.5 11 3.8 12 5.6 C13 3.8 14.6 2.5 16.8 2.5 C19.5 2.5 22 4.5 22 7.5 C22 11 20 15 12 21 Z" fill="#ff5a8a" stroke="#a8204e" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M6 7 Q6.5 5 8.5 5" fill="none" stroke="#ffd0dc" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- High above the clouds: deep blue sky fading to a rosy horizon, with a sea of clouds below. -->
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0" stop-color="#3f4fa8"/><stop offset="0.5" stop-color="#8da2e3"/><stop offset="0.85" stop-color="#f1d3e2"/><stop offset="1" stop-color="#fbe9ef"/>
+  </linearGradient></defs>
+  <rect width="1280" height="720" fill="url(#s)"/>
+  <circle cx="250" cy="150" r="90" fill="#fff6e6" opacity="0.25"/><circle cx="250" cy="150" r="58" fill="#fff6e6"/>
+  <g fill="#ffffff" opacity="0.55"><ellipse cx="760" cy="120" rx="140" ry="10"/><ellipse cx="840" cy="140" rx="90" ry="7"/><ellipse cx="1100" cy="260" rx="120" ry="9"/><ellipse cx="420" cy="320" rx="110" ry="8"/></g>
+  <g fill="#ffffff" opacity="0.9">
+  <circle cx="60" cy="40" r="2"/><circle cx="520" cy="60" r="1.6"/><circle cx="980" cy="50" r="2"/><circle cx="1200" cy="90" r="1.6"/><circle cx="660" cy="30" r="1.4"/>
+  </g>
+  <g fill="#ffffff" opacity="0.85">
+  <ellipse cx="80" cy="690" rx="140" ry="50"/><ellipse cx="260" cy="670" rx="120" ry="56"/><ellipse cx="450" cy="700" rx="150" ry="48"/><ellipse cx="640" cy="676" rx="130" ry="54"/>
+  <ellipse cx="840" cy="700" rx="150" ry="50"/><ellipse cx="1030" cy="668" rx="130" ry="58"/><ellipse cx="1210" cy="696" rx="140" ry="50"/>
+  </g>
+  <rect x="0" y="700" width="1280" height="20" fill="#ffffff" opacity="0.9"/>
+</svg>

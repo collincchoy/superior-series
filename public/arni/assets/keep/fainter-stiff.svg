@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="64" viewBox="0 0 96 64">
+  <!-- Fainting goat, fainted stiff as a board: a platform for about 4s. Flat back: stand on y=30 from x=18 to x=80. -->
+  <g stroke="#1f1d27" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round">
+  <rect x="70" y="42" width="22" height="6.4" rx="2.6" fill="#5c596a"/><rect x="88" y="41.4" width="6.4" height="7.6" rx="1.8" fill="#1f1d27"/>
+  <rect x="70" y="51" width="22" height="6.4" rx="2.6" fill="#6b6878"/><rect x="88" y="50.4" width="6.4" height="7.6" rx="1.8" fill="#1f1d27"/>
+  <rect x="4" y="50" width="22" height="6.4" rx="2.6" fill="#5c596a"/><rect x="2" y="49.4" width="6.4" height="7.6" rx="1.8" fill="#1f1d27"/>
+  <path d="M80 31 L88 24 L88 33 Z" fill="#4a4756"/>
+  <path d="M22 30 H78 Q84 30 84 38 Q84 60 64 61 H36 Q16 60 16 38 Q16 30 22 30 Z" fill="#4a4756"/>
+  <path d="M46 36 Q58 34 64 40 Q60 52 48 50 Q42 44 46 36 Z" fill="#f2ece2" stroke="none"/>
+  <path d="M24 33.5 H76" stroke="#6b6878" stroke-width="3"/>
+  <rect x="6" y="57" width="24" height="6.4" rx="2.6" fill="#6b6878"/><rect x="2" y="56.4" width="6.4" height="7.6" rx="1.8" fill="#1f1d27"/>
+  <path d="M18 37 Q24 30 34 32" fill="none" stroke="#1f1d27" stroke-width="6"/><path d="M18 37 Q24 30 34 32" fill="none" stroke="#a99a80" stroke-width="3"/>
+  <ellipse cx="30" cy="40" rx="6" ry="2.4" transform="rotate(-10 30 40)" fill="#36343f"/>
+  <ellipse cx="20" cy="42" rx="10" ry="9" fill="#4a4756"/>
+  <ellipse cx="11" cy="46" rx="7" ry="5.4" fill="#f2ece2"/>
+  </g>
+  <path d="M15.5 37 L21 42 M21 37 L15.5 42" stroke="#f2ece2" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M7 49 Q10 51 13 49" fill="none" stroke="#1f1d27" stroke-width="1.6" stroke-linecap="round"/><path d="M9 50 q-1 5 1.5 5.5 q2.5 0 1.5 -5" fill="#ff7a8a" stroke="#1f1d27" stroke-width="1.2"/>
+  <g fill="none" stroke="#1f1d27" stroke-width="1.8" stroke-linecap="round"><path d="M40 24 l-2 -5 M50 23 l0 -6 M60 24 l2 -5"/></g>
+</svg>

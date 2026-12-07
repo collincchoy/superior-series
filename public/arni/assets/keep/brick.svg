@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A standalone dressed keep stone with a carved goat-horn spiral. -->
+  <rect x="2" y="2" width="60" height="60" rx="6" fill="#8a859e" stroke="#2e2a40" stroke-width="2.5"/>
+  <path d="M8 8 H56 L50 14 H14 Z" fill="#c3bed3"/>
+  <path d="M8 8 L14 14 V50 L8 56 Z" fill="#a8a3ba"/>
+  <path d="M56 8 V56 L50 50 V14 Z" fill="#6e6987"/>
+  <path d="M8 56 L14 50 H50 L56 56 Z" fill="#625d7b"/>
+  <rect x="14" y="14" width="36" height="36" rx="2" fill="#9a95ad"/>
+  <path d="M32 44 C20 44 18 30 26 26 C33 23 38 31 32 34 C28 36 26 31 30 30" fill="none" stroke="#625d7b" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M32 44 C20 44 18 30 26 26 C33 23 38 31 32 34 C28 36 26 31 30 30" fill="none" stroke="#c3bed3" stroke-width="1.4" stroke-linecap="round" transform="translate(-0.8 -0.8)"/>
+  <path d="M5 6 H40" stroke="#e4e0ee" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+</svg>

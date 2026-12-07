@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Scaffold plank, right end with an iron wall bracket. Left edge joins ledge-mid. -->
+  <path d="M54 20 V44 L50 40 L34 20 Z" fill="#6e6987" stroke="#2e2a40" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 26 L42 26" stroke="#9a95ad" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="51" cy="25" r="1.6" fill="#2e2a40"/>
+  <path d="M0 4 H56 Q60 4 60 8 V16 Q60 20 56 20 H0 V4 Z" fill="#b5793a"/>
+  <path d="M0 7.5 H57" stroke="#d9a062" stroke-width="2.5"/>
+  <path d="M0 4 H56 Q60 4 60 8 V16 Q60 20 56 20 H0" fill="none" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M8 12.5 q5 -2 10 0" fill="none" stroke="#8a5526" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M30 12.5 q5 -2 10 0" fill="none" stroke="#8a5526" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="48" cy="12" r="1.7" fill="#4a4560"/><circle cx="54" cy="12" r="1.7" fill="#4a4560"/>
+</svg>

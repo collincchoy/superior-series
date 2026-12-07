@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Goat Keep art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #f3f1f8; color: #271f40; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #5b5478; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #271f40; border-radius: 8px;
+    background: url(../public/arni/assets/keep/bg-walls.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/keep/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #d9d4ea; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e9e6f3 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card .pair.dark { background: #43376a; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #7a7396; font-size: 11px; }
+  .row { display: flex; gap: 18px; align-items: flex-end; background: #e3e0ee; padding: 16px; border-radius: 8px;
+    border-bottom: 10px solid #8a859e; flex-wrap: wrap; }
+  .row figure { margin: 0; text-align: center; font-size: 11px; position: relative; }
+  .strip { height: 210px; background: url(../public/arni/assets/keep/bg-walls.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/keep/bg-sky.svg) center / cover; border: 3px solid #271f40; border-radius: 8px; }
+  .seam { position: relative; height: 210px; }
+  .hatdemo { position: relative; width: 96px; height: 120px; }
+  .hatdemo img { position: absolute; }
+</style>
+</head>
+<body>
+<h1>Goat Keep art lab (secret goat dungeon)</h1>
+<p class="note">Preview only. Files in <code>public/arni/assets/keep/</code>; texture keys in <code>src/lib/arni/keepArt.ts</code>. Tiles are 64×64. All goats face left, feet on the bottom edge.</p>
+
+<h2>Sample level (1×)</h2>
+<p class="note">Brick floor and walls, scaffold ledges (one-way), a Billy Ram pawing, a Screamer on a ledge with its shockwave, a fainted goat to stand on, a fainting goat on the scaffold, a kid-goat herd, and the guard in front of the main door with Cutie following Arni.</p>
+<div class="scene" id="scene" style="width:1280px;height:576px"></div>
+
+<h2>Goats next to existing art (1×)</h2>
+<div class="row">
+  <figure><img src="../public/arni/assets/banana-bunchling.svg" width="56" height="72"><br>Bunchling</figure>
+  <figure><img src="../public/arni/assets/keep/kid.svg" width="40" height="40"><br>Kid</figure>
+  <figure><img src="../public/arni/assets/keep/kid-hop.svg" width="40" height="40"><br>Kid hop</figure>
+  <figure><img src="../public/arni/assets/keep/screamer.svg" width="64" height="72"><br>Screamer</figure>
+  <figure><img src="../public/arni/assets/keep/screamer-scream.svg" width="64" height="72"><br>Screaming</figure>
+  <figure><img src="../public/arni/assets/banana-bruiser.svg" width="72" height="80"><br>Bruiser</figure>
+  <figure><img src="../public/arni/assets/keep/billy-ram.svg" width="88" height="72"><br>Billy Ram</figure>
+  <figure><img src="../public/arni/assets/keep/billy-ram-paw.svg" width="88" height="72"><br>pawing</figure>
+  <figure><img src="../public/arni/assets/keep/billy-ram-charge.svg" width="88" height="72"><br>charging</figure>
+  <figure><img src="../public/arni/assets/keep/billy-ram-stunned.svg" width="88" height="72"><br>stunned</figure>
+  <figure><img src="../public/arni/assets/keep/fainter.svg" width="96" height="64"><br>Fainting goat</figure>
+  <figure><img src="../public/arni/assets/keep/fainter-stiff.svg" width="96" height="64"><br>stiff (platform)</figure>
+</div>
+<div class="row" style="margin-top:12px">
+  <figure><img src="../public/arni/assets/arni-idle.svg" width="96" height="96"><br>Arni</figure>
+  <figure><img src="../public/arni/assets/keep/cutie.svg" width="48" height="48"><br>Cutie</figure>
+  <figure><img src="../public/arni/assets/keep/cutie-walk.svg" width="48" height="48"><br>Cutie walk</figure>
+  <figure><img src="../public/arni/assets/babies/base-goat.svg" width="64" height="64"><br>Goat kid baby (existing)</figure>
+  <figure><img src="../public/arni/assets/keep/guard.svg" width="128" height="160"><br>Guard</figure>
+  <figure><img src="../public/arni/assets/keep/guard-melted.svg" width="128" height="160"><img src="../public/arni/assets/keep/heart.svg" width="24" height="24" style="position:absolute;left:20px;top:0"><img src="../public/arni/assets/keep/heart.svg" width="24" height="24" style="position:absolute;left:90px;top:14px"><br>Melted + hearts</figure>
+  <figure><img src="../public/arni/assets/rex.svg" width="128" height="160"><br>Rex</figure>
+  <figure><img src="../public/arni/assets/peaks/banana-split.svg" width="176" height="192"><br>Banana Split</figure>
+  <figure><img src="../public/arni/assets/keep/goat-king.svg" width="192" height="192"><br>Goat King</figure>
+  <figure><img src="../public/arni/assets/keep/goat-king-charge.svg" width="192" height="192"><br>charging</figure>
+  <figure><img src="../public/arni/assets/keep/goat-king-dizzy.svg" width="192" height="192"><br>dizzy (hurt)</figure>
+  <figure style="width:240px;height:336px"><img src="../public/arni/assets/keep/goat-throne.svg" width="240" height="320" style="position:absolute;left:0;top:0"><img src="../public/arni/assets/keep/goat-king-seated.svg" width="192" height="192" style="position:absolute;left:24px;top:30px"><br style="display:none"><span style="position:absolute;bottom:0;left:0;right:0">Seated on the throne</span></figure>
+</div>
+
+<h2>Hub statues and the goat-horn hat</h2>
+<div class="row">
+  <figure><img src="../public/arni/assets/decor/rex-statue.svg" width="128" height="196"><br>Rex statue (existing)</figure>
+  <figure><img src="../public/arni/assets/keep/goat-statue.svg" width="128" height="176"><br>Goat statue</figure>
+  <figure><img src="../public/arni/assets/keep/golden-goat.svg" width="128" height="176"><br>Golden goat</figure>
+  <figure><div class="hatdemo"><img src="../public/arni/assets/arni-idle.svg" width="96" height="96" style="left:0;top:24px"><img src="../public/arni/assets/cosmetics/hat-viking.svg" width="64" height="40" style="left:42px;top:10px"></div>Viking (existing)</figure>
+  <figure><div class="hatdemo"><img src="../public/arni/assets/arni-idle.svg" width="96" height="96" style="left:0;top:24px"><img id="hornhat" src="../public/arni/assets/keep/hat-goat-horns.svg" width="64" height="40" style="left:42px;top:10px"></div>Goat horns</figure>
+</div>
+<p class="note">The hat is drawn like <code>hat-viking</code>: 64×40, origin (0.5, 0.78) sits on Arni's head anchor (26, −79 from his feet, facing right).</p>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Backdrop (walls repeat-x at 50% over the sky; the red line marks a tile seam)</h2>
+<div class="strip seam"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+<p class="note">The real-size sky (1280×720) and walls (1280×420) are in the gallery above.</p>
+
+<h2>Brick tiling check (fill under top, 4×3, with left/right/solo columns)</h2>
+<div class="scene" id="tiles" style="width:576px;height:192px;background:#cfd3ec"></div>
+
+<script>
+  var A = "../public/arni/assets/";
+  var K = A + "keep/";
+  var list = [
+    ["brick", 64, 64], ["brick-top", 64, 64], ["brick-top-left", 64, 64], ["brick-top-right", 64, 64], ["brick-top-solo", 64, 64],
+    ["brick-fill", 64, 64], ["ledge-left", 64, 64], ["ledge-mid", 64, 64], ["ledge-right", 64, 64], ["ledge-solo", 64, 64],
+    ["door", 128, 192], ["door-open", 128, 192], ["banner", 48, 112], ["torch", 32, 64], ["torch-2", 32, 64],
+    ["billy-ram", 88, 72], ["billy-ram-paw", 88, 72], ["billy-ram-charge", 88, 72], ["billy-ram-stunned", 88, 72],
+    ["screamer", 64, 72], ["screamer-scream", 64, 72], ["shockwave", 96, 96], ["fainter", 96, 64], ["fainter-stiff", 96, 64],
+    ["kid", 40, 40], ["kid-hop", 40, 40], ["cutie", 48, 48], ["cutie-walk", 48, 48], ["guard", 128, 160], ["guard-melted", 128, 160],
+    ["heart", 24, 24], ["goat-king", 192, 192], ["goat-king-charge", 192, 192], ["goat-king-dizzy", 192, 192],
+    ["goat-king-seated", 192, 192], ["goat-throne", 240, 320], ["goat-statue", 128, 176], ["golden-goat", 128, 176],
+    ["hat-goat-horns", 64, 40], ["bg-sky", 1280, 720], ["bg-walls", 1280, 420]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var big = a[1] > 400;
+    var card = document.createElement("div");
+    card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair" + (a[0] === "shockwave" ? " dark" : "");
+    [1, 2].forEach(function (s) {
+      if (big && s === 2) return;
+      var img = document.createElement("img");
+      img.src = K + a[0] + ".svg";
+      img.width = a[1] * s; img.height = a[2] * s;
+      if (big) { img.style.maxWidth = "100%"; img.style.height = "auto"; }
+      pair.appendChild(img);
+    });
+    card.appendChild(pair);
+    card.insertAdjacentHTML("beforeend", "<b>keep-" + a[0] + "</b><small>" + a[1] + "×" + a[2] + (big ? " (1× shown)" : " · 1× and 2×") + "</small>");
+    if (big) card.style.flexBasis = "100%";
+    g.appendChild(card);
+  });
+
+  var T = 64;
+  function putIn(el, file, x, y, w, h) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    el.appendChild(img);
+    return img;
+  }
+  // Sample level: 20×9 tiles. '.' empty.
+  var s = document.getElementById("scene");
+  var put = function (f, x, y, w, h) { return putIn(s, f, x, y, w, h); };
+  var map = [
+    "FFFFFFFFFFFFFFFFFFFF",
+    "F..................F",
+    "F...............LMRF",
+    "F..........o.......F",
+    "F.....LMMR.........F",
+    "F...........S......F",
+    "F..................F",
+    "tttr....lttttr..lttt",
+    "FFFF....FFFFFF..FFFF"
+  ];
+  var tiles = { F: "brick-fill", l: "brick-top-left", t: "brick-top", r: "brick-top-right", o: "brick",
+    L: "ledge-left", M: "ledge-mid", R: "ledge-right", S: "ledge-solo" };
+  map.forEach(function (row, y) {
+    row.split("").forEach(function (ch, x) { if (tiles[ch]) put(K + tiles[ch] + ".svg", x * T, y * T); });
+  });
+  var floor = 7 * T;
+  put(K + "banner.svg", 200, 64, 48, 112);
+  put(K + "banner.svg", 1000, 64, 48, 112);
+  put(K + "torch.svg", 560, 160, 32, 64);
+  put(K + "torch-2.svg", 900, 230, 32, 64);
+  put(K + "cutie-walk.svg", 14, floor - 48, 48, 48);
+  put(A + "arni-idle.svg", 60, floor - 96, 96, 96);
+  put(K + "fainter-stiff.svg", 150, floor - 64, 96, 64);
+  put(K + "kid.svg", 560, floor - 40, 40, 40);
+  put(K + "kid-hop.svg", 610, floor - 70, 40, 40);
+  put(K + "kid.svg", 660, floor - 40, 40, 40);
+  put(K + "billy-ram-paw.svg", 790, floor - 72, 88, 72);
+  put(K + "screamer-scream.svg", 768, 5 * T + 4 - 72, 64, 72);
+  put(K + "shockwave.svg", 690, 5 * T - 90, 96, 96);
+  put(K + "fainter.svg", 400, 4 * T + 4 - 64, 96, 64);
+  put(K + "door.svg", 1110, floor - 192, 128, 192);
+  put(K + "guard.svg", 1060, floor - 160, 128, 160);
+
+  // Tiling check
+  var t = document.getElementById("tiles");
+  ["l", "t", "t", "r", ".", "s", ".", "l", "r"].forEach(function (c, x) {
+    var top = { l: "brick-top-left", t: "brick-top", r: "brick-top-right", s: "brick-top-solo" }[c];
+    if (!top) return;
+    putIn(t, K + top + ".svg", x * T, 0);
+    putIn(t, K + "brick-fill.svg", x * T, T);
+    putIn(t, K + "brick-fill.svg", x * T, 2 * T);
+  });
+</script>
+</body>
+</html>

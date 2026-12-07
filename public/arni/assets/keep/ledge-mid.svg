@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One-way wooden scaffold plank (jump up through it). Top surface at y=4; edges join ledge-left/right at fixed heights. -->
+  <path d="M0 4 H64 V20 H0 V4 Z" fill="#b5793a"/>
+  <path d="M0 7.5 H64" stroke="#d9a062" stroke-width="2.5"/>
+  <path d="M0 4 H64 M64 20 H0" fill="none" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M6 12.5 q5 -2 10 0" fill="none" stroke="#8a5526" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M40 12.5 q5 -2 10 0" fill="none" stroke="#8a5526" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="25" y="2.5" width="6" height="19" rx="2" fill="#e3cf9a" stroke="#7a5f2e" stroke-width="1.6"/>
+  <path d="M25 8 l6 -3 M25 13 l6 -3 M25 18 l6 -3" stroke="#a88a4e" stroke-width="1.4"/>
+  <path d="M26 21 q-2 6 1 10 M30 21 q2 5 0 8" fill="none" stroke="#a88a4e" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

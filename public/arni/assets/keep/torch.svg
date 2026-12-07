@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="64" viewBox="0 0 32 64">
+  <!-- Wall torch, flicker frame 1 (alternate with keep-torch-2). -->
+  <circle cx="16" cy="18" r="14" fill="#ffb347" opacity="0.25"/>
+  <path d="M16 2 C10 10 6 16 8 24 C9 29 12 31 16 31 C21 31 24 28 24 23 C24 17 19 14 20 8 C17 11 16 9 16 2 Z" fill="#ff7a2e" stroke="#b8441a" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M16 14 C13 19 12 23 13 26 C14 29 18 29 19 26 C20 23 17 20 16 14 Z" fill="#ffd36a"/>
+  <path d="M8 30 H24 L21 38 H11 Z" fill="#6e6987" stroke="#2e2a40" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M14 38 H18 V52 H14 Z" fill="#4a4560" stroke="#2e2a40" stroke-width="2"/>
+  <rect x="10" y="48" width="12" height="14" rx="2" fill="#6e6987" stroke="#2e2a40" stroke-width="2.5"/>
+  <circle cx="16" cy="55" r="1.8" fill="#2e2a40"/>
+</svg>

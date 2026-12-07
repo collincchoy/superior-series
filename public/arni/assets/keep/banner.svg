@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="112" viewBox="0 0 48 112">
+  <!-- A royal Goat Keep banner on an iron rod (hang its top edge from a wall). -->
+  <path d="M6 10 H42 V104 L24 90 L6 104 Z" fill="#7b3fa0" stroke="#3a1d50" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M11 12 V95 M37 12 V95" stroke="#ffd36a" stroke-width="2.5"/>
+  <path d="M12 14 V60" stroke="#9c62c2" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="24" cy="46" r="13" fill="#5a2a7a" stroke="#ffd36a" stroke-width="2.5"/>
+  <g transform="translate(24 44) scale(0.85)">
+  <path d="M-6 -6 C-18 -10 -20 6 -10 6 C-6 6 -6 0 -9 0" fill="none" stroke="#ffd36a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M6 -6 C18 -10 20 6 10 6 C6 6 6 0 9 0" fill="none" stroke="#ffd36a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M-7 -6 Q0 -10 7 -6 L5 8 Q0 16 -5 8 Z" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="-3" cy="0" r="1.3" fill="#8a5a00"/><circle cx="3" cy="0" r="1.3" fill="#8a5a00"/>
+  <path d="M-2 12 L0 18 L2 12 Z" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+  <rect x="1" y="4" width="46" height="7" rx="3.5" fill="#6e6987" stroke="#2e2a40" stroke-width="2.5"/>
+  <circle cx="4" cy="7.5" r="3.5" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.6"/><circle cx="44" cy="7.5" r="3.5" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.6"/>
+</svg>
