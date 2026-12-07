@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Springy snow mushroom: an icy-blue cap under a snow puff. Land on it to spring high. -->
+  <path d="M24 64 Q22 44 26 34 H38 Q42 44 40 64 Z" fill="#eef6fb" stroke="#5f7f9e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M2 34 Q2 4 32 4 Q62 4 62 34 Q48 40 32 38 Q16 40 2 34 Z" fill="#6fc3ef" stroke="#1f4f86" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M6 20 Q12 4 32 4 Q52 4 58 20 Q52 24 46 19 Q39 25 32 19 Q25 25 18 19 Q12 24 6 20 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M14 13 Q20 7 30 7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#f2faff" stroke="#1f4f86" stroke-width="1.5"><circle cx="16" cy="28" r="3"/><circle cx="34" cy="29" r="3.5"/><circle cx="50" cy="27" r="2.5"/></g>
+  <path d="M28 50 q4 3 8 0" fill="none" stroke="#5f7f9e" stroke-width="2" stroke-linecap="round"/>
+</svg>

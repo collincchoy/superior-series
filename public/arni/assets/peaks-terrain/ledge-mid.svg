@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One-way frosted plank. Top surface at y≈4; edges join at fixed heights. -->
+  <path d="M0 4 H64 V22 H0 Z" fill="#7a5a3a" stroke="#3f2a18" stroke-width="3"/>
+  <path d="M0 13 H64 M30 4 V22" stroke="#5a3f24" stroke-width="2"/>
+  <path d="M6 18 h12 M40 9 h14" stroke="#9a7650" stroke-width="2" stroke-linecap="round"/>
+  <path d="M0 2 Q8 0 16 2 T32 2 T48 2 T64 2 V8 Q58 11 52 8 Q44 11 38 8 Q30 11 24 8 Q16 11 10 8 Q4 10 0 8 Z" fill="#f2faff" stroke="#8fb8d8" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M2 3.5 H62" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <g fill="#dff4ff" stroke="#3d6fa3" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M14 23 L17 33 L20 23 Z"/><path d="M44 23 L46 30 L48 23 Z"/>
+  </g>
+</svg>

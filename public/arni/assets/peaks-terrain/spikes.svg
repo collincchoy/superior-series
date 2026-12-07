@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Ice spikes (hazard): sharp, bright and outlined dark so they stand out on snow. Base meets tile edges at the same height. -->
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#7fc4ec"/>
+  </linearGradient></defs>
+  <g fill="url(#s)" stroke="#1f4f86" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M0 59 L5 34 L12 59 Z"/>
+    <path d="M10 59 L19 22 L28 59 Z"/>
+    <path d="M26 59 L33 36 L40 59 Z"/>
+    <path d="M38 59 L47 20 L56 59 Z"/>
+    <path d="M54 59 L60 38 L64 59 Z"/>
+  </g>
+  <path d="M17 32 L15 50 M45 30 L43 50" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <rect y="58" width="64" height="6" fill="#3a4a66"/>
+</svg>
