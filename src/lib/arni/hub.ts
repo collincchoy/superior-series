@@ -6,7 +6,7 @@
  */
 import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import { parseLevel, type Level } from "./level/parseLevel.js";
-import type { SaveData } from "./save.js";
+import { setGoatMode, type SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
 
 /** All 10 v1 levels (Worlds 1–2) beaten in this save. */
@@ -60,18 +60,30 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
 /**
  * Preview-only testing shortcuts: `?dev=beat10` marks the 10 v1 levels beaten
  * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off;
- * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep.
+ * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=goatking`
+ * finds the Keep and unlocks goat mode (so the hub statue works).
  */
-export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep";
+export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking";
+
+const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking";
 
 export function devAction(search: string): DevAction | null {
-  const m = /[?&]dev=(beat10|goat|nogoat|keep|nokeep)(?:&|$)/.exec(search);
+  const m = new RegExp("[?&]dev=(" + DEV_ACTIONS + ")(?:&|$)").exec(search);
   return m ? (m[1] as DevAction) : null;
+}
+
+/** What a dev shortcut does to the preview save. */
+export function applyDevAction(s: SaveData, action: DevAction): SaveData {
+  if (action === "beat10") return markV1Beaten(s);
+  if (action === "keep") return findGoatKeep(s);
+  if (action === "nokeep") return { ...s, goatKeepFound: false };
+  if (action === "goatking") return { ...findGoatKeep(s), goatModeUnlocked: true };
+  return setGoatMode(s, action === "goat");
 }
 
 /** The query string without the `dev=` shortcut (it's applied once, then dropped from the URL). */
 export function withoutDevAction(search: string): string {
-  return search.replace(/([?&])dev=(?:beat10|goat|nogoat|keep|nokeep)(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
+  return search.replace(new RegExp("([?&])dev=(?:" + DEV_ACTIONS + ")(&|$)"), (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
 }
 
 /** Every v1 level beaten (no eggs, no coins) unless it already was; nothing else changes. */

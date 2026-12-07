@@ -3,8 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
 import { resolvePreview } from "./preview.js";
-import { devAction, findGoatKeep, markV1Beaten, withoutDevAction } from "./hub.js";
-import { setGoatMode } from "./save.js";
+import { applyDevAction, devAction, withoutDevAction } from "./hub.js";
 import { updatePreviewSave } from "./saveStore.js";
 import { IntroScene } from "./scenes/IntroScene.js";
 import { HatchScene } from "./scenes/HatchScene.js";
@@ -25,15 +24,11 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   const preview = resolvePreview(location.search, gameStorage());
   // Preview-only testing shortcuts, in the *preview* save: ?preview=on&dev=beat10
   // marks the 10 levels beaten, so "Move into Nest Valley" shows up;
-  // ?dev=goat / ?dev=nogoat switch goat mode on / off; ?dev=keep / ?dev=nokeep find or forget Goat Keep.
+  // ?dev=goat / ?dev=nogoat switch goat mode on / off; ?dev=keep / ?dev=nokeep find or forget Goat Keep;
+  // ?dev=goatking finds it and unlocks goat mode.
   const dev = preview ? devAction(location.search) : null;
   if (dev) {
-    updatePreviewSave(gameStorage(), (s) => {
-      if (dev === "beat10") return markV1Beaten(s);
-      if (dev === "keep") return findGoatKeep(s);
-      if (dev === "nokeep") return { ...s, goatKeepFound: false };
-      return setGoatMode(s, dev === "goat");
-    });
+    updatePreviewSave(gameStorage(), (s) => applyDevAction(s, dev));
     // Once only: drop it from the URL so a reload (or "Reset preview save") doesn't redo it.
     history.replaceState(null, "", location.pathname + withoutDevAction(location.search) + location.hash);
   }

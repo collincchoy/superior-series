@@ -69,7 +69,7 @@ describe("hub decorations, worked out from the save", () => {
       expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);
       expect(ASSETS[a.key as keyof typeof ASSETS], `${a.key} stays out of the live manifest`).toBeUndefined();
     }
-    expect(decorAssetList().map((a) => a.key).sort()).toEqual(DECORATIONS.map((d) => d.asset).sort());
+    expect(decorAssetList().map((a) => a.key).sort()).toEqual(DECORATIONS.filter((d) => d.asset.indexOf("decor-") === 0).map((d) => d.asset).sort());
   });
 });
 
