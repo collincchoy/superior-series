@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Playtest art lab (avalanche, wind, exit portal)</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #f3f1f8; color: #271f40; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #5b5478; }
+  .peaks { background: url(../public/arni/assets/peaks/bg-mountains.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/peaks/bg-sky.svg) center / cover; }
+  .jungle { background: url(../public/arni/assets/bg-jungle.svg) center / cover; }
+  .factory { background: url(../public/arni/assets/bg-factory.svg) center / cover; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #271f40; border-radius: 8px; }
+  .scene img, .scene div.abs { position: absolute; display: block; }
+  .flex { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #d9d4ea; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e9e6f3 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card .pair.dark { background: #43376a; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #7a7396; font-size: 11px; }
+  .lbl { font-size: 12px; text-align: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<h1>Playtest art lab: avalanche, wind, exit portal</h1>
+<p class="note">Preview only. Avalanche and wind in <code>public/arni/assets/peaks/</code> (keys in <code>src/lib/arni/peaksArt.ts</code>); portal in <code>public/arni/assets/exit/</code> (keys in <code>src/lib/arni/exitArt.ts</code>). Tiles are 64×64.</p>
+
+<h2>Avalanche: front tiled 3× tall beside its body (1×)</h2>
+<p class="note">Left: front alone, tiled in y (red dashes mark the tile seams). Middle: body tile alone (2×2). Right: the wall as the game would draw it, body fill + front, chasing Arni over the peaks.</p>
+<div class="flex">
+  <div><div style="position:relative;width:192px;height:768px;background:url(../public/arni/assets/peaks/avalanche-front.svg) repeat-y 0 0 / 192px 256px;border:1px solid #ccc">
+    <div style="position:absolute;left:0;right:0;top:256px;border-top:1px dashed #e2483d"></div>
+    <div style="position:absolute;left:0;right:0;top:512px;border-top:1px dashed #e2483d"></div></div><div class="lbl">front ×3</div></div>
+  <div><div style="width:256px;height:256px;background:url(../public/arni/assets/peaks/avalanche-body.svg) repeat 0 0 / 128px 128px;border:1px solid #ccc"></div><div class="lbl">body 2×2</div></div>
+  <div><div class="scene peaks" id="chase" style="width:640px;height:768px"></div><div class="lbl">in a scene, with chunks and puffs</div></div>
+</div>
+
+<h2>Avalanche chunks and puff (2×, on the peaks sky)</h2>
+<div class="scene peaks" style="width:640px;height:140px">
+  <img src="../public/arni/assets/peaks/avalanche-chunk-1.svg" width="80" height="80" style="left:30px;top:30px">
+  <img src="../public/arni/assets/peaks/avalanche-chunk-2.svg" width="72" height="72" style="left:150px;top:34px">
+  <img src="../public/arni/assets/peaks/avalanche-chunk-3.svg" width="64" height="64" style="left:260px;top:38px">
+  <img src="../public/arni/assets/peaks/avalanche-puff.svg" width="128" height="128" style="left:380px;top:6px">
+</div>
+
+<h2>Wind on the peaks sky and on the jungle (1×)</h2>
+<p class="note">Old <code>peaks-wind-gust</code> on the far left for comparison. Arrow shown pointing right and rotated.</p>
+<div class="flex" id="windRows"></div>
+
+<h2>Exit portal (swirl behind frame) beside Arni and the nest (1×)</h2>
+<p class="note">Frame 160×224, feet on the floor. Glow (upright) and swirl (spinning; shown at 0°, 90°, 200°) both at frame offset (16,40), centre (80,120), behind the frame. Egg glow behind eggs flying in; sparkles around.</p>
+<div class="flex" id="portals"></div>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<script>
+  var A = "../public/arni/assets/", P = A + "peaks/", E = A + "exit/";
+  function img(parent, src, x, y, w, h, extra) {
+    var i = document.createElement("img");
+    i.src = src; i.width = w; i.height = h; i.style.left = x + "px"; i.style.top = y + "px";
+    if (extra) i.style.transform = extra;
+    parent.appendChild(i); return i;
+  }
+  // chase scene: wall edge at x=200
+  var c = document.getElementById("chase");
+  var body = document.createElement("div"); body.className = "abs";
+  body.style.cssText = "left:0;top:0;width:160px;height:768px;background:url(" + P + "avalanche-body.svg) repeat 0 0 / 128px 128px";
+  c.appendChild(body);
+  var front = document.createElement("div"); front.className = "abs";
+  front.style.cssText = "left:150px;top:0;width:192px;height:768px;background:url(" + P + "avalanche-front.svg) repeat-y 0 0 / 192px 256px";
+  c.appendChild(front);
+  img(c, P + "avalanche-puff.svg", 320, 600, 64, 64);
+  img(c, P + "avalanche-puff.svg", 300, 200, 96, 96, "rotate(20deg)");
+  img(c, P + "avalanche-chunk-1.svg", 360, 520, 40, 40, "rotate(30deg)");
+  img(c, P + "avalanche-chunk-2.svg", 390, 420, 36, 36, "rotate(-25deg)");
+  img(c, P + "avalanche-chunk-3.svg", 350, 320, 32, 32, "rotate(60deg)");
+  for (var x = 0; x < 640; x += 64) img(c, A + "peaks-terrain/ground-top.svg", x, 704, 64, 64);
+  img(c, A + "arni-idle.svg", 460, 608, 96, 96);
+
+  // wind rows
+  var wr = document.getElementById("windRows");
+  ["peaks", "jungle"].forEach(function (bg) {
+    var s = document.createElement("div"); s.className = "scene " + bg; s.style.cssText = "width:620px;height:300px";
+    wr.appendChild(s);
+    img(s, P + "wind-gust.svg", 10, 20, 128, 64);
+    img(s, P + "wind-streak.svg", 160, 30, 160, 48);
+    img(s, P + "wind-streak.svg", 330, 90, 160, 48);
+    img(s, P + "wind-streak.svg", 200, 220, 160, 48);
+    img(s, P + "wind-arrow.svg", 40, 140, 48, 48);
+    img(s, P + "wind-arrow.svg", 100, 140, 48, 48, "rotate(-30deg)");
+    img(s, P + "wind-arrow.svg", 520, 200, 96, 96);
+    [[500, 30, 0], [540, 70, 30], [430, 170, 60], [140, 210, 15], [380, 250, 45], [520, 120, 10]].forEach(function (p) { img(s, P + "wind-flurry.svg", p[0], p[1], 24, 24, "rotate(" + p[2] + "deg)"); });
+    img(s, A + "arni-idle.svg", 60, 204, 96, 96);
+  });
+
+  // portals on three themes
+  var pr = document.getElementById("portals");
+  [["jungle", A + "ground-top.svg", 0], ["factory", A + "f-ground-top.svg", 90], ["peaks", A + "peaks-terrain/ground-top.svg", 200]].forEach(function (t) {
+    var s = document.createElement("div"); s.className = "scene " + t[0]; s.style.cssText = "width:448px;height:320px";
+    pr.appendChild(s);
+    var fx = 220, fy = 256 - 224;
+    img(s, A + "goal-nest.svg", 4, 256 - 104, 128, 104);
+    img(s, A + "arni-idle.svg", 124, 256 - 96, 96, 96);
+    img(s, E + "portal-glow.svg", fx + 16, fy + 40, 128, 160);
+    img(s, E + "portal-swirl.svg", fx + 16, fy + 40, 128, 160, "rotate(" + t[2] + "deg)");
+    img(s, E + "portal-frame.svg", fx, fy, 160, 224);
+    img(s, E + "egg-glow.svg", 370, 80, 64, 64);
+    img(s, A + "egg.svg", 386, 92, 32, 40);
+    img(s, E + "portal-sparkle.svg", 210, 60, 24, 24);
+    img(s, E + "portal-sparkle.svg", 390, 170, 16, 16);
+    for (var x = 0; x < 448; x += 64) { img(s, t[1], x, 256, 64, 64); }
+  });
+
+  var list = [
+    [P, "avalanche-front", 192, 256], [P, "avalanche-body", 128, 128], [P, "avalanche-chunk-1", 40, 40],
+    [P, "avalanche-chunk-2", 36, 36], [P, "avalanche-chunk-3", 32, 32], [P, "avalanche-puff", 64, 64],
+    [P, "wind-streak", 160, 48], [P, "wind-flurry", 24, 24], [P, "wind-arrow", 48, 48],
+    [E, "portal-frame", 160, 224], [E, "portal-glow", 128, 160], [E, "portal-swirl", 128, 160], [E, "portal-sparkle", 24, 24], [E, "egg-glow", 64, 64]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var card = document.createElement("div"); card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair" + (/wind|puff|glow|sparkle|swirl/.test(a[1]) ? " dark" : "");
+    [1, 2].forEach(function (s) {
+      var i = document.createElement("img"); i.src = a[0] + a[1] + ".svg"; i.width = a[2] * s; i.height = a[3] * s;
+      pair.appendChild(i);
+    });
+    card.appendChild(pair);
+    var prefix = a[0] === P ? "peaks-" : "exit-";
+    card.insertAdjacentHTML("beforeend", "<b>" + prefix + a[1] + "</b><small>" + a[2] + "×" + a[3] + " · 1× and 2×</small>");
+    g.appendChild(card);
+  });
+</script>
+</body>
+</html>

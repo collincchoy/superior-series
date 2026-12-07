@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Exit portal sparkle particle: a four-point star. -->
+  <path d="M12 1 Q13.4 10.6 23 12 Q13.4 13.4 12 23 Q10.6 13.4 1 12 Q10.6 10.6 12 1 Z" fill="#fff6c8" stroke="#e8a83a" stroke-width="1.5" stroke-linejoin="round"/>
+  <circle cx="12" cy="12" r="2.6" fill="#ffffff"/>
+</svg>

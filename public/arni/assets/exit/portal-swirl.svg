@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Exit portal swirl: glowing spiral, round so it can spin freely about its centre (64,80). Sits over exit-portal-glow, behind the frame, at (16,40). -->
+  <defs>
+    <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fff6d0" stop-opacity="1"/><stop offset="0.25" stop-color="#9ff5ff" stop-opacity="0.9"/><stop offset="0.75" stop-color="#b9a6ff" stop-opacity="0.45"/><stop offset="1" stop-color="#b9a6ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="core" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#fff3a0" stop-opacity="0.9"/><stop offset="1" stop-color="#fff3a0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <circle cx="64" cy="80" r="64" fill="url(#halo)"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.95">
+    <path d="M70 80 L72.3 81.8 L74 84.5 L74.9 88 L74.7 91.9 L73.2 96 L70.4 100 L66.4 103.4 L61.2 105.8 L55.1 107.1 L48.3 106.8 L41.4 104.8 L34.7 101 L28.7 95.4 L23.8 88.2 L20.5 79.6 L19.1 70 L19.9 59.9 L23 49.6 L28.6 39.9 L36.5 31.2" stroke="#3ef0d0" stroke-width="7"/>
+    <path d="M70 80 L72.3 81.8 L74 84.5 L74.9 88 L74.7 91.9 L73.2 96 L70.4 100 L66.4 103.4 L61.2 105.8 L55.1 107.1 L48.3 106.8 L41.4 104.8 L34.7 101 L28.7 95.4" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>
+    <path d="M61 85.2 L58.3 86.3 L55.1 86.5 L51.7 85.5 L48.3 83.3 L45.5 79.9 L43.5 75.6 L42.6 70.4 L43 64.6 L45 58.7 L48.7 53.1 L53.8 48.1 L60.5 44.2 L68.3 41.7 L77 41.1 L86.1 42.5 L95.1 46.1 L103.5 51.9 L110.8 59.7 L116.4 69.4 L120 80.6" stroke="#b48cff" stroke-width="7"/>
+    <path d="M61 85.2 L58.3 86.3 L55.1 86.5 L51.7 85.5 L48.3 83.3 L45.5 79.9 L43.5 75.6 L42.6 70.4 L43 64.6 L45 58.7 L48.7 53.1 L53.8 48.1 L60.5 44.2 L68.3 41.7" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>
+    <path d="M61 74.8 L61.4 71.9 L62.9 69.1 L65.4 66.6 L69 64.8 L73.3 64 L78.1 64.4 L83.1 66.3 L87.8 69.5 L91.9 74.2 L95 80.2 L96.7 87.2 L96.8 94.9 L95 102.9 L91.2 110.7 L85.4 117.9 L77.8 123.9 L68.6 128.3 L58.2 130.7 L46.9 130.7 L35.5 128.2" stroke="#7fd8ff" stroke-width="7"/>
+    <path d="M61 74.8 L61.4 71.9 L62.9 69.1 L65.4 66.6 L69 64.8 L73.3 64 L78.1 64.4 L83.1 66.3 L87.8 69.5 L91.9 74.2 L95 80.2 L96.7 87.2 L96.8 94.9 L95 102.9" stroke="#ffffff" stroke-width="2.5" opacity="0.8"/>
+  </g>
+  <circle cx="64" cy="80" r="22" fill="url(#core)"/>
+  <g fill="#ffffff"><circle cx="40" cy="46" r="2.2"/><circle cx="92" cy="112" r="2.6"/><circle cx="96" cy="58" r="1.8"/><circle cx="34" cy="104" r="1.8"/></g>
+</svg>

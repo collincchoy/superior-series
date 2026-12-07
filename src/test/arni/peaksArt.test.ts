@@ -4,45 +4,14 @@ import { join } from "node:path";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
-import { PEAKS_ART, peaksAssetList } from "../../lib/arni/peaksArt.js";
+import { AVALANCHE_BODY_COLOUR, PEAKS_ART, peaksAssetList } from "../../lib/arni/peaksArt.js";
+import { exitAssetList } from "../../lib/arni/exitArt.js";
+import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
+import { peaksTerrainAssetList } from "../../lib/arni/peaksTerrainArt.js";
+import { safariProblems, xmlProblem } from "./svgLint.js";
 
 const assetDir = join(__dirname, "../../../public/arni/assets");
 const list = peaksAssetList();
-
-/**
- * A tiny XML well-formedness check (the tests run in node, with no DOMParser):
- * every tag closes in order, attributes are quoted, and there's one root element.
- * Returns the problem, or null when the document is fine.
- */
-function xmlProblem(src: string): string | null {
-  const body = src
-    .replace(/<\?xml[\s\S]*?\?>/g, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .trim();
-  const stack: string[] = [];
-  let roots = 0;
-  const tag = /<(\/?)([A-Za-z][\w:.-]*)((?:\s+[\w:.-]+\s*=\s*(?:"[^"<]*"|'[^'<]*'))*)\s*(\/?)>/g;
-  let last = 0;
-  let m: RegExpExecArray | null;
-  while ((m = tag.exec(body)) !== null) {
-    const between = body.slice(last, m.index);
-    if (between.includes("<")) return `bad markup near: ${between.slice(between.indexOf("<"), between.indexOf("<") + 40)}`;
-    if (stack.length === 0 && between.trim() !== "") return "text outside the root element";
-    last = tag.lastIndex;
-    const [, closing, name, , selfClosing] = m;
-    if (closing) {
-      const open = stack.pop();
-      if (open !== name) return `</${name}> closes <${open ?? "nothing"}>`;
-      continue;
-    }
-    if (stack.length === 0) roots++;
-    if (!selfClosing) stack.push(name);
-  }
-  if (body.slice(last).trim() !== "") return "trailing content after the root element";
-  if (stack.length) return `unclosed <${stack[stack.length - 1]}>`;
-  if (roots !== 1) return `expected one root element, found ${roots}`;
-  return null;
-}
 
 describe("xmlProblem (the test's own helper)", () => {
   it("accepts well-formed SVG and rejects broken markup", () => {
@@ -65,6 +34,9 @@ describe("Frozen Peaks art", () => {
       ...Object.keys(ASSETS),
       ...mechanismAssetList().map((a) => a.key),
       ...powerAssetList().map((a) => a.key),
+      ...peaksExtraAssetList().map((a) => a.key),
+      ...peaksTerrainAssetList().map((a) => a.key),
+      ...exitAssetList().map((a) => a.key),
     ]);
     for (const a of list) {
       expect(a.key.startsWith("peaks-"), a.key).toBe(true);
@@ -101,6 +73,42 @@ describe("Frozen Peaks art", () => {
     expect(icon && [icon.width, icon.height]).toEqual([48, 48]);
   });
 
+  it("sizes the avalanche and wind art for the playtest fixes", () => {
+    const size = (key: string) => {
+      const a = list.find((x) => x.key === key);
+      return a ? [a.width, a.height] : null;
+    };
+    expect(size("peaks-avalanche-front")).toEqual([192, 256]);
+    expect(size("peaks-avalanche-body")).toEqual([128, 128]);
+    for (const key of ["peaks-avalanche-chunk-1", "peaks-avalanche-chunk-2", "peaks-avalanche-chunk-3"]) {
+      const s = size(key);
+      expect(s, key).not.toBeNull();
+      for (const d of s ?? []) {
+        expect(d, key).toBeGreaterThanOrEqual(32);
+        expect(d, key).toBeLessThanOrEqual(48);
+      }
+    }
+    expect(size("peaks-avalanche-puff")).toEqual([64, 64]);
+    expect(size("peaks-wind-streak")).toEqual([160, 48]);
+    expect(size("peaks-wind-flurry")).toEqual([24, 24]);
+    expect(size("peaks-wind-arrow")).toEqual([48, 48]);
+  });
+
+  it("paints the avalanche front's left edge and the body tile in the same body colour", () => {
+    expect(AVALANCHE_BODY_COLOUR).toMatch(/^#[0-9a-f]{6}$/);
+    const read = (key: string) => {
+      const a = list.find((x) => x.key === key);
+      return a ? readFileSync(join(assetDir, a.file), "utf8") : "";
+    };
+    // Both start with a full-bleed rect (body) or a left-edge rect (front) in the body colour.
+    expect(read(PEAKS_ART.avalancheBody)).toMatch(
+      new RegExp(`<rect width="128" height="128" fill="${AVALANCHE_BODY_COLOUR}"`),
+    );
+    expect(read(PEAKS_ART.avalancheFront)).toMatch(
+      new RegExp(`<rect x="0" y="0" width="\\d+" height="256" fill="${AVALANCHE_BODY_COLOUR}"`),
+    );
+  });
+
   describe.each(list)("$file", (a) => {
     const src = existsSync(join(assetDir, a.file)) ? readFileSync(join(assetDir, a.file), "utf8") : "";
 
@@ -118,12 +126,7 @@ describe("Frozen Peaks art", () => {
     });
 
     it("avoids features Safari 12 can't draw", () => {
-      expect(src).not.toMatch(/var\(--|mix-blend-mode|<foreignObject|<feTurbulence|<feDisplacementMap|paint-order|vector-effect/);
-      // filters, if any, are only gaussian blur
-      const prims = src.match(/<fe[A-Za-z]+/g) ?? [];
-      for (const p of prims) expect(p).toBe("<feGaussianBlur");
-      // href without xlink: is SVG2-only
-      expect(src).not.toMatch(/<use[^>]*\shref=/);
+      expect(safariProblems(src)).toEqual([]);
     });
   });
 });

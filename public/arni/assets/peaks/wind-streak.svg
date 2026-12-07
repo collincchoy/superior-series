@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="48" viewBox="0 0 160 48">
+  <!-- Bold wind gust streak, blowing right, curling at the head. White core, soft blue edge. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 30 Q48 20 92 26 Q124 30 134 18 Q140 8 130 7 Q121 7 124 16" stroke="#4f8fcf" stroke-width="14" opacity="0.35"/><path d="M8 30 Q48 20 92 26 Q124 30 134 18 Q140 8 130 7 Q121 7 124 16" stroke="#a6d1f3" stroke-width="10.5"/><path d="M8 30 Q48 20 92 26 Q124 30 134 18 Q140 8 130 7 Q121 7 124 16" stroke="#ffffff" stroke-width="7"/>
+    <path d="M34 41 Q70 36 104 40 Q128 42 146 34" stroke="#4f8fcf" stroke-width="11.5" opacity="0.35"/><path d="M34 41 Q70 36 104 40 Q128 42 146 34" stroke="#a6d1f3" stroke-width="8"/><path d="M34 41 Q70 36 104 40 Q128 42 146 34" stroke="#ffffff" stroke-width="4.5"/>
+    <path d="M26 14 Q50 9 76 12" stroke="#4f8fcf" stroke-width="10.5" opacity="0.35"/><path d="M26 14 Q50 9 76 12" stroke="#a6d1f3" stroke-width="7"/><path d="M26 14 Q50 9 76 12" stroke="#ffffff" stroke-width="3.5"/>
+  </g>
+  <g fill="#ffffff" stroke="#7fb5e3" stroke-width="1.2"><circle cx="150" cy="24" r="2.6"/><circle cx="118" cy="44" r="1.8"/><circle cx="88" cy="10" r="2"/></g>
+</svg>

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="224" viewBox="0 0 160 224">
+  <!-- Exit portal frame: a stone gate arch with a golden keystone. Feet on the bottom edge; the middle is open. Draw it above exit-portal-glow and exit-portal-swirl. -->
+  <!-- Opening: x 28–132, arch top y 40, sill y 200. Glow and swirl sit behind at (16,40); swirl centre (80,120). -->
+  <g>
+    <rect x="4" y="92" width="24" height="27" rx="3" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5"/><rect x="4" y="119" width="24" height="27" rx="3" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5"/><rect x="4" y="146" width="24" height="27" rx="3" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5"/><rect x="4" y="173" width="24" height="27" rx="3" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5"/>
+    <rect x="132" y="92" width="24" height="27" rx="3" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5"/><rect x="132" y="119" width="24" height="27" rx="3" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5"/><rect x="132" y="146" width="24" height="27" rx="3" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5"/><rect x="132" y="173" width="24" height="27" rx="3" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5"/>
+    <g transform="translate(0 0)"><path d="M28 92 L4 92 A76 76 0 0 1 11.5 59 L33.1 69.4 A52 52 0 0 0 28 92 Z" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M33.1 69.4 L11.5 59 A76 76 0 0 1 32.6 32.6 L47.6 51.3 A52 52 0 0 0 33.1 69.4 Z" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M47.6 51.3 L32.6 32.6 A76 76 0 0 1 63.1 17.9 L68.4 41.3 A52 52 0 0 0 47.6 51.3 Z" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M68.4 41.3 L60.9 8.2 A86 86 0 0 1 99.1 8.2 L91.6 41.3 A52 52 0 0 0 68.4 41.3 Z" fill="#ffd36a" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M91.6 41.3 L96.9 17.9 A76 76 0 0 1 127.4 32.6 L112.4 51.3 A52 52 0 0 0 91.6 41.3 Z" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M112.4 51.3 L127.4 32.6 A76 76 0 0 1 148.5 59 L126.9 69.4 A52 52 0 0 0 112.4 51.3 Z" fill="#b3a9c2" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/><path d="M126.9 69.4 L148.5 59 A76 76 0 0 1 156 92 L132 92 A52 52 0 0 0 126.9 69.4 Z" fill="#a59bb6" stroke="#3a3150" stroke-width="3.5" stroke-linejoin="round"/></g>
+  </g>
+  <!-- top-lit edges -->
+  <g fill="none" stroke="#d6cfe1" stroke-width="3" stroke-linecap="round">
+    <path d="M8 96 H24 M8 123 H24 M8 150 H24 M8 177 H24 M136 96 H152 M136 123 H152 M136 150 H152 M136 177 H152"/>
+  </g>
+  <!-- keystone egg emblem -->
+  <ellipse cx="80" cy="18" rx="7" ry="9" fill="#fff8e0" stroke="#a8742a" stroke-width="2.5"/>
+  <path d="M76 18 L79 15 L82 19 L85 16" fill="none" stroke="#e8a83a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- glowing runes on the pillars -->
+  <g fill="none" stroke="#3ef0d0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 130 L16 126 L20 130 L16 134 Z"/><path d="M140 130 L144 126 L148 130 L144 134 Z"/>
+    <path d="M13 160 Q16 155 19 160"/><path d="M141 160 Q144 155 147 160"/>
+  </g>
+  <!-- base step, feet on the bottom edge -->
+  <rect x="2" y="200" width="156" height="22" rx="3" fill="#8f85a3" stroke="#3a3150" stroke-width="3.5"/>
+  <path d="M8 205 H152" stroke="#b3a9c2" stroke-width="3" stroke-linecap="round"/>
+  <!-- a little moss/snow-free crack detail -->
+  <path d="M38 208 l4 7 M110 210 l-3 7" stroke="#5f5577" stroke-width="2" stroke-linecap="round"/>
+</svg>

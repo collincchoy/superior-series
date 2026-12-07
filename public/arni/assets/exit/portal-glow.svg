@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Exit portal glow: fills the arch opening exactly. Keep it upright (pulse alpha or scale only); sits behind the frame at (16,40). -->
+  <defs><radialGradient id="g" cx="64" cy="84" r="96" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff6d0"/><stop offset="0.25" stop-color="#9ff5ff"/><stop offset="0.6" stop-color="#7a5cff"/><stop offset="1" stop-color="#3b2397"/></radialGradient></defs>
+  <path d="M10 160 V52 A54 54 0 0 1 118 52 V160 Z" fill="url(#g)"/>
+  <path d="M16 160 V54 A48 48 0 0 1 112 54 V160" fill="none" stroke="#2a1a70" stroke-width="8" opacity="0.35"/>
+  <g fill="#ffffff" opacity="0.8"><circle cx="30" cy="70" r="1.6"/><circle cx="100" cy="140" r="1.8"/><circle cx="96" cy="36" r="1.4"/><circle cx="26" cy="132" r="1.4"/></g>
+</svg>
