@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Claws power-up: a paw with three big hooked claws, for climbing walls. -->
+  <circle cx="24" cy="24" r="22" fill="#e3d6ff" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M12 30 C12 23 17 20 24 20 C31 20 36 23 36 30 C36 36 31 39 24 39 C17 39 12 36 12 30 Z" fill="#7ee04a" stroke="#1f5c14" stroke-width="2.5"/>
+  <path d="M15 22 C13 16 14 11 18 8 C18 13 19 17 20 21 Z" fill="#fff6e0" stroke="#5b4630" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M22 20 C21 13 23 8 27 5 C26 11 27 15 27 20 Z" fill="#fff6e0" stroke="#5b4630" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M29 21 C30 15 32 11 36 9 C34 14 34 18 33 22 Z" fill="#fff6e0" stroke="#5b4630" stroke-width="2" stroke-linejoin="round"/>
+  <ellipse cx="24" cy="31" rx="6" ry="4.5" fill="#c9f59a"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

@@ -5,6 +5,7 @@ import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.
 import { findArena } from "../../lib/arni/arena.js";
 import { findNest, levelGoal } from "../../lib/arni/goal.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
+import { enoughKeys } from "../../lib/arni/mechanisms.js";
 
 describe("the 10 levels", () => {
   it("there are exactly 10, numbered 1..10 with difficulty 1..10", () => {
@@ -70,6 +71,10 @@ describe("the 10 levels", () => {
 
       it("everything can be reached", () => {
         expect(unreachableThings(level, jumpReach())).toEqual([]);
+      });
+
+      it("has a key for every locked door", () => {
+        expect(enoughKeys(level)).toBe(true);
       });
 
       it("has at least one checkpoint", () => {

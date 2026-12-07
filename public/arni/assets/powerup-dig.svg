@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Dig claws power-up: a little shovel over a heap of snow and sand. -->
+  <circle cx="24" cy="24" r="22" fill="#ffe7c2" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M7 38 C10 31 16 29 22 31 C27 27 35 28 41 36 C35 41 14 42 7 38 Z" fill="#e8c38a" stroke="#8a5a2b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M10 36 C13 33 17 32 21 33" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M33 8 L24 24" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M30 6 L36 10" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
+  <path d="M24 21 L18 22 C15 25 15 30 18 32 C21 32 25 30 27 26 L27 23 Z" fill="#c4ccd8" stroke="#3b4252" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

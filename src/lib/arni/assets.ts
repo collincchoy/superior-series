@@ -11,6 +11,7 @@
  */
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
+import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -168,7 +169,8 @@ const BRANCH_TEXTURES: Record<TileVariant, AssetKey> = {
   single: "branch-solo",
 };
 
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey {
+/** v1's tiles are in ASSETS; Arni 2's mechanisms load from mechanisms.mechanismAssetList (preview only). */
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -183,10 +185,16 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey {
     case "bounce":
     case "crumble":
       return kind;
+    case "lockedDoor":
+    case "switchGate":
+    case "switchGateOpen":
+    case "snow":
+    case "sand":
+      return MECH_ART[kind];
   }
 }
 
-const SPAWN_TEXTURES: Record<SpawnKind, AssetKey> = {
+const SPAWN_TEXTURES = {
   coin: "coin",
   egg: "egg",
   checkpoint: "checkpoint",
@@ -204,13 +212,16 @@ const SPAWN_TEXTURES: Record<SpawnKind, AssetKey> = {
   spotter: "banana-spotter",
   mush: "banana-mush",
   crownie: "crownie",
-};
+  key: MECH_ART.key,
+  switch: MECH_ART.switchOff,
+} as const satisfies Record<SpawnKind, string>;
 
-export function spawnTextureKey(kind: SpawnKind): AssetKey {
+export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
   return SPAWN_TEXTURES[kind];
 }
 
-export function powerUpTextureKey(kind: PowerUpKind): AssetKey {
+/** v1's are in ASSETS; Arni 2's movement powers load from powerups.powerAssetList (preview only). */
+export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}` {
   return `powerup-${kind}`;
 }
 
@@ -240,6 +251,6 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed(key: AssetKey, theme: Theme): AssetKey {
-  return theme === "factory" ? (FACTORY[key] ?? key) : key;
+export function themed<K extends AssetKey | MechArtKey>(key: K, theme: Theme): K | AssetKey {
+  return theme === "factory" ? (FACTORY[key as AssetKey] ?? key) : key;
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Wings power-up: a pair of feathery wings in a sky bubble. -->
+  <circle cx="24" cy="24" r="22" fill="#c8ecff" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M23 26 C17 14 9 12 5 15 C8 17 7 20 9 22 C7 23 7 26 10 28 C9 30 11 33 15 32 C18 32 21 30 23 26 Z" fill="#ffffff" stroke="#3a6ea5" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M25 26 C31 14 39 12 43 15 C40 17 41 20 39 22 C41 23 41 26 38 28 C39 30 37 33 33 32 C30 32 27 30 25 26 Z" fill="#ffffff" stroke="#3a6ea5" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M10 22 C14 22 18 23 21 25 M11 28 C15 27 18 27 21 26 M38 22 C34 22 30 23 27 25 M37 28 C33 27 30 27 27 26" fill="none" stroke="#7fb8e6" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="24" cy="27" r="3" fill="#ffd36a" stroke="#a36a0c" stroke-width="1.5"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

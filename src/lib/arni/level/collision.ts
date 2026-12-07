@@ -58,3 +58,57 @@ export function rectHitsSolid(
   }
   return false;
 }
+
+/** How far past Arni's side the claws reach for a wall. */
+const CLAW_REACH = 3;
+
+/**
+ * Is there a wall Arni's claws can hold right beside his upper body
+ * (`side` -1 = left, 1 = right)? Only real tiles count: hazards can't be
+ * climbed, and neither can the level's invisible side edges. Checking only
+ * the upper half means the wall "ends" once his head and shoulders clear it.
+ */
+export function climbableWall(level: Level, left: number, top: number, right: number, bottom: number, side: -1 | 1): boolean {
+  const x0 = side < 0 ? left - CLAW_REACH : right;
+  const x1 = side < 0 ? left : right + CLAW_REACH;
+  const y0 = top + 4;
+  const y1 = top + (bottom - top) / 2;
+  const tx0 = Math.floor(x0 / TILE_SIZE);
+  const tx1 = Math.ceil(x1 / TILE_SIZE) - 1;
+  const ty0 = Math.floor(y0 / TILE_SIZE);
+  const ty1 = Math.ceil(y1 / TILE_SIZE) - 1;
+  for (let ty = Math.max(0, ty0); ty <= Math.min(level.height - 1, ty1); ty++) {
+    for (let tx = Math.max(0, tx0); tx <= Math.min(level.width - 1, tx1); tx++) {
+      const kind = level.tiles[ty][tx];
+      if (kind !== null && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard) return true;
+    }
+  }
+  return false;
+}
+
+export interface Faces {
+  up: boolean;
+  down: boolean;
+  left: boolean;
+  right: boolean;
+}
+
+/** A plain solid block (not a hazard, a one-way branch or an open gate): it covers its neighbour's face. */
+function covers(level: Level, tx: number, ty: number): boolean {
+  const kind = level.tiles[ty]?.[tx];
+  return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard;
+}
+
+/**
+ * Which sides of a tile can be bumped into: the ones not pressed against
+ * another solid block. Turning the hidden ones off stops Arni snagging on
+ * the seams of a wall while he slides up or down it (Arni 2 preview).
+ */
+export function exposedFaces(level: Level, tx: number, ty: number): Faces {
+  return {
+    up: !covers(level, tx, ty - 1),
+    down: !covers(level, tx, ty + 1),
+    left: !covers(level, tx - 1, ty),
+    right: !covers(level, tx + 1, ty),
+  };
+}

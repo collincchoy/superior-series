@@ -11,7 +11,21 @@ import {
   TIMED_POWERS,
   specialPower,
   specialPowerFromTimers,
+  specialButtonFace,
+  CLASSIC_POWERS,
+  NEW_POWERS,
+  powerAssetList,
+  burnJetFuel,
+  canThrust,
+  tryDig,
+  loseTimedPowers,
+  lastsWholeLevel,
+  badgeFraction,
 } from "../../lib/arni/powerups.js";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { ASSETS } from "../../lib/arni/assets.js";
+import { POWER_UP_KINDS } from "../../lib/arni/level/legend.js";
 
 describe("the SPECIAL slot", () => {
   it("every timed power says how it's used", () => {
@@ -46,16 +60,70 @@ describe("the SPECIAL slot", () => {
   });
 
   it("works from the HUD's copy of the timers too", () => {
-    expect(specialPowerFromTimers({ fire: 100, pound: 0, sword: 0 })).toBe("fire");
-    expect(specialPowerFromTimers({ fire: 0, pound: 100, sword: 0 })).toBeNull();
+    const none = initialPowers().timers;
+    expect(specialPowerFromTimers({ ...none, fire: 100 })).toBe("fire");
+    expect(specialPowerFromTimers({ ...none, pound: 100 })).toBeNull();
     expect(specialPowerFromTimers(undefined)).toBeNull();
+  });
+
+  it("holds only one power: a new SPECIAL power replaces the old one", () => {
+    let p = grantPower(initialPowers(), "fire");
+    p = grantPower(p, "jetpack");
+    expect(hasPower(p, "fire")).toBe(false);
+    expect(specialPower(p)).toBe("jetpack");
+    p = grantPower(p, "dig");
+    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(specialPower(p)).toBe("dig");
+  });
+
+  it("contextual powers stack with each other and with the SPECIAL power", () => {
+    let p = grantPower(initialPowers(), "fire");
+    for (const k of ["pound", "sword", "wings", "claws"] as const) p = grantPower(p, k);
+    for (const k of ["fire", "pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
+    p = grantPower(p, "jetpack");
+    for (const k of ["pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
+  });
+
+  it("the button shows the current power's icon, short label and colour", () => {
+    expect(specialButtonFace(undefined)).toBeNull();
+    expect(specialButtonFace(initialPowers().timers)).toBeNull();
+    const face = specialButtonFace(grantPower(initialPowers(), "jetpack").timers);
+    expect(face).toEqual({ power: "jetpack", icon: "powerup-jetpack", label: POWER_INFO.jetpack.button!.label, color: POWER_INFO.jetpack.button!.color });
+    expect(specialButtonFace(grantPower(initialPowers(), "fire").timers)!.label).toBe("FIRE");
+  });
+});
+
+describe("Arni 2 movement powers", () => {
+  it("wings and claws ride the buttons Arni has; jet pack and dig use SPECIAL", () => {
+    expect(POWER_INFO.wings.slot).toBe("contextual");
+    expect(POWER_INFO.claws.slot).toBe("contextual");
+    expect(POWER_INFO.jetpack.slot).toBe("special");
+    expect(POWER_INFO.dig.slot).toBe("special");
+  });
+
+  it("v1's three powers stay the classics; the new ones are separate", () => {
+    expect([...CLASSIC_POWERS]).toEqual(["fire", "pound", "sword"]);
+    expect([...TIMED_POWERS].sort()).toEqual([...CLASSIC_POWERS, ...NEW_POWERS].sort());
+    for (const k of TIMED_POWERS) expect(POWER_UP_KINDS as readonly string[]).toContain(k);
+  });
+
+  it("every power has a pickup icon: v1's in the live manifest, the new ones only in the preview list", () => {
+    for (const k of CLASSIC_POWERS) expect(ASSETS[`powerup-${k}`], k).toBeDefined();
+    const list = powerAssetList();
+    for (const k of NEW_POWERS) expect(list.map((a) => a.key), k).toContain(`powerup-${k}`);
+    // Arni's gear for the powers that show on him
+    for (const k of ["arni-wings", "arni-claws", "arni-jetpack"]) expect(list.map((a) => a.key)).toContain(k);
+    for (const a of list) {
+      expect(a.key in ASSETS, a.key).toBe(false);
+      expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);
+    }
   });
 });
 
 describe("timed power-ups", () => {
   it("start with nothing", () => {
     const p = initialPowers();
-    for (const k of ["fire", "pound", "sword"] as const) expect(hasPower(p, k)).toBe(false);
+    for (const k of TIMED_POWERS) expect(hasPower(p, k)).toBe(false);
   });
 
   it("granting one lasts for its duration, then wears off", () => {
@@ -106,3 +174,101 @@ describe("fire roar", () => {
     expect(grantPower(initialPowers(), "fire").timers.fire).toBe(POWER.durationMs);
   });
 });
+
+describe("jet pack fuel", () => {
+  it("starts full, burns while thrusting, refills on the ground", () => {
+    let p = grantPower(initialPowers(), "jetpack");
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs);
+    p = burnJetFuel(p, true, false, 500);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs - 500);
+    p = burnJetFuel(p, false, false, 500);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs - 500); // no refill in the air
+    p = burnJetFuel(p, false, true, 10000);
+    expect(p.jetFuelMs).toBe(POWER.jetFuelMs);
+  });
+
+  it("can only thrust with the jet pack and fuel left", () => {
+    expect(canThrust(initialPowers())).toBe(false);
+    const p = grantPower(initialPowers(), "jetpack");
+    expect(canThrust(p)).toBe(true);
+    expect(canThrust(burnJetFuel(p, true, false, POWER.jetFuelMs))).toBe(false);
+  });
+
+  it("refills more slowly than it burns, so flights are hops, not hovering forever", () => {
+    expect(POWER.jetRefillPerMs).toBeLessThanOrEqual(2);
+    expect(POWER.jetRefillPerMs).toBeGreaterThan(0);
+  });
+});
+
+describe("dig claws", () => {
+  it("dig, then a short wait before the next", () => {
+    expect(tryDig(initialPowers()).dug).toBe(false);
+    const first = tryDig(grantPower(initialPowers(), "dig"));
+    expect(first.dug).toBe(true);
+    expect(tryDig(first.powers).dug).toBe(false);
+    expect(tryDig(tickPowers(first.powers, POWER.digCooldownMs)).dug).toBe(true);
+  });
+});
+
+describe("movement powers last the whole level", () => {
+  const TEN_MINUTES = 10 * 60 * 1000;
+
+  it("wings, claws, jet pack and dig never wear off; v1's three still do", () => {
+    for (const k of NEW_POWERS) {
+      expect(lastsWholeLevel(k), k).toBe(true);
+      expect(hasPower(tickPowers(grantPower(initialPowers(), k), TEN_MINUTES), k), k).toBe(true);
+    }
+    for (const k of CLASSIC_POWERS) {
+      expect(lastsWholeLevel(k), k).toBe(false);
+      expect(hasPower(tickPowers(grantPower(initialPowers(), k), POWER.durationMs), k), k).toBe(false);
+    }
+  });
+
+  it("a longer-powers perk or upgrade doesn't put a timer on them", () => {
+    const p = tickPowers(grantPower(initialPowers(), "claws", 5000), TEN_MINUTES);
+    expect(hasPower(p, "claws")).toBe(true);
+  });
+
+  it("running out of hearts loses the timed powers but keeps the level's own", () => {
+    let p = grantPower(initialPowers(), "wings");
+    p = grantPower(p, "jetpack");
+    p = grantPower(p, "sword");
+    p = { ...p, jetFuelMs: 0 };
+    const after = loseTimedPowers(p);
+    expect(hasPower(after, "wings")).toBe(true);
+    expect(hasPower(after, "jetpack")).toBe(true);
+    expect(hasPower(after, "sword")).toBe(false);
+    expect(after.jetFuelMs).toBe(POWER.jetFuelMs); // back on the ground with a full tank
+  });
+
+  it("a timed SPECIAL (a fire roar from lucky amber) sits on top of a level-long one, then hands it back", () => {
+    let p = grantPower(initialPowers(), "jetpack");
+    p = grantPower(p, "fire");
+    expect(specialPower(p)).toBe("fire");
+    expect(hasPower(p, "jetpack")).toBe(true);
+    p = tickPowers(p, POWER.durationMs);
+    expect(specialPower(p)).toBe("jetpack");
+  });
+
+  it("while a fire roar is on top, SPECIAL roars and doesn't also fire the jet pack", () => {
+    const p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
+    expect(canThrust(p)).toBe(false);
+    expect(canThrust(tickPowers(p, POWER.durationMs))).toBe(true);
+  });
+
+  it("a new level-long SPECIAL still replaces the old one (and any fire roar)", () => {
+    let p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
+    p = grantPower(p, "dig");
+    expect(specialPower(p)).toBe("dig");
+    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(hasPower(p, "fire")).toBe(false);
+  });
+
+  it("the HUD badge's ring is full for a level-long power and drains for a timed one", () => {
+    expect(badgeFraction(grantPower(initialPowers(), "claws").timers.claws)).toBe(1);
+    expect(badgeFraction(POWER.durationMs / 2)).toBeCloseTo(0.5);
+    expect(badgeFraction(POWER.durationMs * 2)).toBe(1);
+    expect(badgeFraction(0)).toBe(0);
+  });
+});
+

@@ -7,6 +7,7 @@
  *   a  spent amber      ^  thorns (hurt)        ~  lava (like a pit)
  *   U  bounce mushroom  %  crumbly rock
  *   Power-up amber:     h  extra heart   f  fire roar   p  ground pound   w  sword
+ *   Arni 2 (preview):   v  wings         k  claws
  *   P  player start  o  coin  E  hidden egg  C  checkpoint
  *   K  Rex the Banana (boss)   |  arena gate (rises behind Arni when the fight starts)
  *   H  sliding slab (2 wide, moves right & back)   V  rising slab (moves up & back)

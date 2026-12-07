@@ -59,6 +59,26 @@ export const TUNING = {
   /** Radius (px) around the landing spot that hits minions. */
   poundRadius: 150,
 
+  // Wings (power-up): hold JUMP while falling
+  glideFallSpeed: 150,
+  /** How fast a fall slows to gliding speed. */
+  glideBrake: 6000,
+
+  // Claws (power-up): cling to walls
+  climbSpeed: 230,
+  wallSlideSpeed: 280,
+  wallKickX: 420,
+  wallKickY: 760,
+  /** After a wall kick, steering is ignored this long so Arni leaves the wall. */
+  wallKickLockMs: 170,
+  /** Climbing over the top of a wall hops Arni up onto the ledge. */
+  ledgePop: 560,
+
+  // Jet pack (power-up): hold SPECIAL for thrust
+  jetAccel: 3800,
+  /** Top climbing speed under thrust. */
+  jetMaxRise: 520,
+
   // Bounce mushroom
   springVelocity: 1250, // ≈ 6 tiles
   springVelocityHigh: 1420,

@@ -1,7 +1,8 @@
 import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
-import { POWER, POWER_INFO, TIMED_POWERS, specialPowerFromTimers, type TimedPower } from "../powerups.js";
+import { TIMED_POWERS, badgeFraction, specialButtonFace, type TimedPower } from "../powerups.js";
+import { isPreview } from "../preview.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -19,6 +20,8 @@ export const HUD_KEYS = {
   bossMaxHits: "bossMaxHits",
   /** Buttons currently pressed on the touch controls (shared object, written by the HUD each frame). */
   touchInput: "touchInput",
+  /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
+  keys: "keys",
 } as const;
 
 /** Game-wide events the HUD emits. */
@@ -51,6 +54,8 @@ export class HudScene extends Phaser.Scene {
   private eggCount: Phaser.GameObjects.Text | null = null;
   private coinText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Image;
+  private keyIcon: Phaser.GameObjects.Image | null = null;
+  private keyText: Phaser.GameObjects.Text | null = null;
 
   constructor() {
     super("hud");
@@ -73,6 +78,9 @@ export class HudScene extends Phaser.Scene {
     this.coinText = this.add.text(64, 74, "× 0", TEXT_STYLE).setOrigin(0);
     this.renderCoins();
     this.renderEggs();
+    this.keyIcon = null;
+    this.keyText = null;
+    this.renderKeys();
 
     const pause = this.add
       .image(VIEW_WIDTH - 20, 20, "pause-button")
@@ -89,6 +97,26 @@ export class HudScene extends Phaser.Scene {
     on(HUD_KEYS.hearts, this.onHearts);
     on(HUD_KEYS.coins, this.onCoins);
     on(HUD_KEYS.eggs, this.onEggs);
+    on(HUD_KEYS.keys, this.onKeys);
+  }
+
+  /** Arni 2: "🔑 × 1" beside the coins, only in levels with keys. */
+  private renderKeys(): void {
+    const n = this.get(HUD_KEYS.keys, -1);
+    if (n < 0) {
+      this.keyIcon?.setVisible(false);
+      this.keyText?.setVisible(false);
+      return;
+    }
+    if (!this.keyIcon) this.keyIcon = this.add.image(200, 76, "mech-key").setOrigin(0).setScale(0.8);
+    if (!this.keyText) this.keyText = this.add.text(240, 74, "", TEXT_STYLE).setOrigin(0);
+    this.keyIcon.setVisible(true);
+    this.keyText.setVisible(true).setText(`× ${n}`);
+  }
+
+  private onKeys(_p: unknown, value: number, previous: number): void {
+    this.renderKeys();
+    if (this.keyIcon && value > previous) this.tweens.add({ targets: this.keyIcon, scale: { from: 1.4, to: 0.8 }, duration: 300, ease: "Back.out" });
   }
 
   private get(k: string, fallback: number): number {
@@ -113,7 +141,7 @@ export class HudScene extends Phaser.Scene {
 
   // ── Touch controls ────────────────────────────────────────────
 
-  private touchButtons: { def: TouchButton; ring: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text }[] = [];
+  private touchButtons: { def: TouchButton; ring: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image | null }[] = [];
 
   private createTouchControls(): void {
     // Up to 4 fingers at once (e.g. run + jump + whip).
@@ -131,7 +159,13 @@ export class HudScene extends Phaser.Scene {
         })
         .setOrigin(0.5)
         .setDepth(51);
-      this.touchButtons.push({ def, ring, label });
+      // Arni 2 preview: SPECIAL shows the power's icon, with its short name underneath.
+      let icon: Phaser.GameObjects.Image | null = null;
+      if (def.id === "special" && isPreview()) {
+        icon = this.add.image(def.x, def.y - 10, "powerup-fire").setDepth(51);
+        label.setFontSize(18).setY(def.y + 33);
+      }
+      this.touchButtons.push({ def, ring, label, icon });
     }
     this.setTouchVisible(isTouchMode(this.registry));
     // A real touch anywhere switches the controls on (e.g. a laptop with a touchscreen).
@@ -147,6 +181,7 @@ export class HudScene extends Phaser.Scene {
     for (const b of this.touchButtons) {
       b.ring.setVisible(on);
       b.label.setVisible(on);
+      b.icon?.setVisible(on);
     }
   }
 
@@ -155,18 +190,22 @@ export class HudScene extends Phaser.Scene {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
-    const special = specialPowerFromTimers(timers);
-    const button = special ? POWER_INFO[special].button : undefined;
+    const face = specialButtonFace(timers);
     const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
-    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!special }));
+    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!face }));
     for (const b of this.touchButtons) {
       const isSpecial = b.def.id === "special";
-      b.ring.setVisible(!isSpecial || !!special);
-      b.label.setVisible(!isSpecial || !!special);
-      if (isSpecial && button && b.label.text !== button.label) b.label.setText(button.label);
+      b.ring.setVisible(!isSpecial || !!face);
+      b.label.setVisible(!isSpecial || !!face);
+      b.icon?.setVisible(!!face);
+      if (isSpecial && face) {
+        if (b.label.text !== face.label) b.label.setText(face.label);
+        if (b.icon && b.icon.texture.key !== face.icon) b.icon.setTexture(face.icon);
+      }
       const pressed = shared[b.def.id];
-      b.ring.setFillStyle(isSpecial ? (button?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
+      b.ring.setFillStyle(isSpecial ? (face?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
       b.ring.setScale(pressed ? 0.92 : 1);
+      b.icon?.setScale(pressed ? 0.92 : 1);
     }
   }
 
@@ -232,7 +271,7 @@ export class HudScene extends Phaser.Scene {
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
         .beginPath()
-        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + (2 * Math.PI * left) / POWER.durationMs)
+        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left))
         .strokePath();
     }
   }

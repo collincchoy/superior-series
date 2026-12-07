@@ -36,7 +36,7 @@ export interface LevelContext {
 export const centerX = (r: Rect): number => (r.left + r.right) / 2;
 export const centerY = (r: Rect): number => (r.top + r.bottom) / 2;
 
-export function bodyRect(b: Phaser.Physics.Arcade.Body): Rect {
+export function bodyRect(b: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody): Rect {
   return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };
 }
 

@@ -1,5 +1,6 @@
 /**
- * Timed power-ups from amber blocks: fire roar, ground pound, sword.
+ * Timed power-ups from amber blocks: v1's fire roar, ground pound and sword,
+ * and Arni 2's movement powers (wings, claws, jet pack, dig; preview only).
  * (The extra heart is instant — see health.heal.)
  *
  * Arni's base moves never change; a power either adds a move to the buttons
@@ -10,7 +11,12 @@
 import type { PowerUpKind } from "./level/legend.js";
 
 export type TimedPower = Exclude<PowerUpKind, "heart">;
-export const TIMED_POWERS: readonly TimedPower[] = ["fire", "pound", "sword"];
+/** v1's powers: the only ones the live game, the Power Pack and Lucky Amber hand out. */
+export const CLASSIC_POWERS = ["fire", "pound", "sword"] as const satisfies readonly TimedPower[];
+export type ClassicPower = (typeof CLASSIC_POWERS)[number];
+/** Arni 2's movement powers (preview only), placed by the levels that need them. */
+export const NEW_POWERS = ["wings", "claws", "jetpack", "dig"] as const satisfies readonly TimedPower[];
+export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS];
 
 export type PowerSlot = "special" | "contextual" | "transform";
 
@@ -24,7 +30,34 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   fire: { slot: "special", button: { label: "FIRE", color: 0xff7a2e } },
   pound: { slot: "contextual" },
   sword: { slot: "contextual" },
+  wings: { slot: "contextual" }, // hold JUMP while falling to glide
+  claws: { slot: "contextual" }, // push into a wall to cling and climb; JUMP kicks off
+  jetpack: { slot: "special", button: { label: "JET", color: 0x5fd0ff } },
+  dig: { slot: "special", button: { label: "DIG", color: 0xc98a4a } },
 };
+
+export interface PowerAsset {
+  key: string;
+  file: string;
+  width: number;
+  height: number;
+}
+
+/** Arni's power gear, drawn as layers at a fixed spot on him (so it fits every colour). */
+export const WINGS_KEY = "arni-wings";
+export const CLAWS_KEY = "arni-claws";
+export const JETPACK_KEY = "arni-jetpack";
+
+/** Art for the new powers (preview only; v1's are in the live manifest): pickup/badge icons, and Arni's gear. */
+export function powerAssetList(): PowerAsset[] {
+  const icons = NEW_POWERS.map((k) => ({ key: `powerup-${k}`, file: `powerup-${k}.svg`, width: 48, height: 48 }));
+  return [
+    ...icons,
+    { key: WINGS_KEY, file: "arni-wings.svg", width: 96, height: 64 },
+    { key: CLAWS_KEY, file: "arni-claws.svg", width: 36, height: 60 },
+    { key: JETPACK_KEY, file: "arni-jetpack.svg", width: 40, height: 58 },
+  ];
+}
 
 export const POWER = {
   durationMs: 20000,
@@ -33,22 +66,56 @@ export const POWER = {
   fireLifeMs: 900,
   swordReachMult: 1.9,
   swordDamage: 2,
+  /** Jet pack: a full tank of thrust, refilled on the ground (fuel ms per ms). */
+  jetFuelMs: 1600,
+  jetRefillPerMs: 1.5,
+  digCooldownMs: 250,
 } as const;
 
 export interface Powers {
   /** Time left on each power (0 = not active). */
   timers: Record<TimedPower, number>;
   fireCooldownMs: number;
+  /** Jet pack thrust left (ms). */
+  jetFuelMs: number;
+  digCooldownMs: number;
 }
+
+/**
+ * Arni 2's movement powers last until the end of the level (levels need them
+ * to get through, and their amber only gives once). v1's three stay timed.
+ */
+export function lastsWholeLevel(kind: TimedPower): boolean {
+  return (NEW_POWERS as readonly TimedPower[]).indexOf(kind) >= 0;
+}
+
+/** A level-long power's "time left": never runs out, and every `> 0` check still works. */
+const WHOLE_LEVEL = Number.POSITIVE_INFINITY;
 
 export function initialPowers(): Powers {
-  return { timers: { fire: 0, pound: 0, sword: 0 }, fireCooldownMs: 0 };
+  const timers = {} as Record<TimedPower, number>;
+  for (const k of TIMED_POWERS) timers[k] = 0;
+  return { timers, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0 };
 }
 
-/** `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration). */
+/**
+ * `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration);
+ * ignored for the level-long movement powers.
+ * Arni holds one SPECIAL power and one transform at a time: a new one
+ * replaces the old. Contextual powers stack. The exception: a timed SPECIAL
+ * (a fire roar) sits on top of a level-long one, which comes back when it
+ * wears off, so a lucky-amber fire roar never takes away the jet pack a
+ * level needs.
+ */
 export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = POWER.durationMs): Powers {
   if (kind === "heart") return p;
-  return { ...p, timers: { ...p.timers, [kind]: durationMs } };
+  const slot = POWER_INFO[kind].slot;
+  const long = lastsWholeLevel(kind);
+  const timers = { ...p.timers };
+  if (slot !== "contextual")
+    for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || !lastsWholeLevel(k))) timers[k] = 0;
+  timers[kind] = long ? WHOLE_LEVEL : durationMs;
+  return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
 export function hasPower(p: Powers, kind: TimedPower): boolean {
@@ -62,13 +129,43 @@ export function powerTimeLeft(p: Powers, kind: TimedPower): number {
 export function tickPowers(p: Powers, dtMs: number): Powers {
   const timers = { ...p.timers };
   for (const k of TIMED_POWERS) timers[k] = Math.max(0, timers[k] - dtMs);
-  return { timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs) };
+  return { ...p, timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs), digCooldownMs: Math.max(0, p.digCooldownMs - dtMs) };
+}
+
+/** Running out of hearts: the timed powers are lost, the level-long ones stay (with a full tank). */
+export function loseTimedPowers(p: Powers): Powers {
+  const timers = { ...p.timers };
+  for (const k of TIMED_POWERS) if (!lastsWholeLevel(k)) timers[k] = 0;
+  return { ...initialPowers(), timers };
+}
+
+/** How full a power's HUD badge ring is (0..1): full for a level-long power. */
+export function badgeFraction(timeLeft: number): number {
+  return Math.max(0, Math.min(1, timeLeft / POWER.durationMs));
 }
 
 /** Try to shoot a fireball. */
 export function tryFire(p: Powers): { powers: Powers; fired: boolean } {
   if (!hasPower(p, "fire") || p.fireCooldownMs > 0) return { powers: p, fired: false };
   return { powers: { ...p, fireCooldownMs: POWER.fireCooldownMs }, fired: true };
+}
+
+/** Jet pack: is there thrust to give (it's what SPECIAL does right now, and the tank isn't empty)? */
+export function canThrust(p: Powers): boolean {
+  return specialPower(p) === "jetpack" && p.jetFuelMs > 0;
+}
+
+/** Thrusting burns fuel; standing on the ground refills it. */
+export function burnJetFuel(p: Powers, thrusting: boolean, grounded: boolean, dtMs: number): Powers {
+  if (thrusting) return { ...p, jetFuelMs: Math.max(0, p.jetFuelMs - dtMs) };
+  if (grounded) return { ...p, jetFuelMs: Math.min(POWER.jetFuelMs, p.jetFuelMs + dtMs * POWER.jetRefillPerMs) };
+  return p;
+}
+
+/** Dig claws: one dig per press, with a short wait between. */
+export function tryDig(p: Powers): { powers: Powers; dug: boolean } {
+  if (!hasPower(p, "dig") || p.digCooldownMs > 0) return { powers: p, dug: false };
+  return { powers: { ...p, digCooldownMs: POWER.digCooldownMs }, dug: true };
 }
 
 /** The power the SPECIAL button does right now, or null (button hidden). */
@@ -79,6 +176,27 @@ export function specialPower(p: Powers): TimedPower | null {
 /** Same as specialPower, from just the timers (what the HUD sees). */
 export function specialPowerFromTimers(timers: Record<TimedPower, number> | undefined): TimedPower | null {
   if (!timers) return null;
-  for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === "special" && timers[k] > 0) return k;
-  return null;
+  // A timed one on top (a fire roar) goes first; the level-long one comes back after.
+  let long: TimedPower | null = null;
+  for (const k of TIMED_POWERS) {
+    if (POWER_INFO[k].slot !== "special" || timers[k] <= 0) continue;
+    if (!lastsWholeLevel(k)) return k;
+    long = long ?? k;
+  }
+  return long;
+}
+
+export interface SpecialButtonFace {
+  power: TimedPower;
+  /** Texture key of the power's icon. */
+  icon: string;
+  label: string;
+  color: number;
+}
+
+/** What the touch SPECIAL button shows right now, or null (hidden). */
+export function specialButtonFace(timers: Record<TimedPower, number> | undefined): SpecialButtonFace | null {
+  const power = specialPowerFromTimers(timers);
+  const button = power ? POWER_INFO[power].button : undefined;
+  return power && button ? { power, icon: `powerup-${power}`, label: button.label, color: button.color } : null;
 }

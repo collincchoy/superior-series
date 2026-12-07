@@ -7,7 +7,7 @@
  */
 import type { AmberReward } from "./blocks.js";
 import { ARNI_COLORS, HATS, TRAILS, hatKey, trailKey } from "./cosmetics.js";
-import { TIMED_POWERS, type TimedPower } from "./powerups.js";
+import { CLASSIC_POWERS, type ClassicPower } from "./powerups.js";
 import type { Equipped, SaveData } from "./save.js";
 
 export type ShopKind = "hat" | "color" | "trail" | "upgrade";
@@ -70,7 +70,7 @@ export function buy(s: SaveData, id: string): BuyResult {
   if (owns(s, id)) return { ok: false, save: s, reason: "owned" };
   if (s.wallet < item.price) return { ok: false, save: s, reason: "coins" };
   const bought: SaveData = { ...s, wallet: s.wallet - item.price, purchases: s.purchases.concat([id]) };
-  if (id === "up-start-power") return { ok: true, save: equip(bought, "power", TIMED_POWERS[0]) };
+  if (id === "up-start-power") return { ok: true, save: equip(bought, "power", CLASSIC_POWERS[0]) };
   return { ok: true, save: item.kind === "upgrade" ? bought : equip(bought, item.kind, id) };
 }
 
@@ -84,7 +84,7 @@ export type Slot = keyof Equipped;
 export function equip(s: SaveData, slot: Slot, id: string | null): SaveData {
   if (id === null) return { ...s, equipped: { ...s.equipped, [slot]: null } };
   if (slot === "power") {
-    if (!owns(s, "up-start-power") || !isTimedPower(id)) return s;
+    if (!owns(s, "up-start-power") || !isClassicPower(id)) return s;
     return { ...s, equipped: { ...s.equipped, power: id } };
   }
   const item = itemById(id);
@@ -92,8 +92,9 @@ export function equip(s: SaveData, slot: Slot, id: string | null): SaveData {
   return { ...s, equipped: { ...s.equipped, [slot]: id } };
 }
 
-function isTimedPower(id: string): id is TimedPower {
-  return (TIMED_POWERS as readonly string[]).indexOf(id) >= 0;
+/** The Power Pack and Lucky Amber only hand out v1's powers; the movement powers belong to their levels. */
+function isClassicPower(id: string): id is ClassicPower {
+  return (CLASSIC_POWERS as readonly string[]).indexOf(id) >= 0;
 }
 
 /** The item worn in a cosmetic slot. */
@@ -123,7 +124,7 @@ export function cleanShop(purchases: readonly string[], eq: Partial<Record<Slot,
       hat: wear("hat"),
       color: wear("color"),
       trail: wear("trail"),
-      power: owned.indexOf("up-start-power") >= 0 && typeof power === "string" && isTimedPower(power) ? power : null,
+      power: owned.indexOf("up-start-power") >= 0 && typeof power === "string" && isClassicPower(power) ? power : null,
     },
   };
 }
@@ -135,7 +136,7 @@ export interface Upgrades {
   longerPowers: boolean;
   lucky: boolean;
   /** The power-up to start levels with, if the Power Pack is owned and one is picked. */
-  startPower: TimedPower | null;
+  startPower: ClassicPower | null;
 }
 
 export const NO_UPGRADES: Upgrades = { extraHeart: false, longerPowers: false, lucky: false, startPower: null };
@@ -157,6 +158,6 @@ export const LUCKY_CHANCE = 0.15;
 /** A coin amber may turn into a power-up when Lucky Amber is owned. `rand` is 0..1. */
 export function luckyReward(reward: AmberReward, lucky: boolean, rand: number): AmberReward {
   if (!lucky || "powerUp" in reward || rand >= LUCKY_CHANCE) return reward;
-  const i = Math.min(TIMED_POWERS.length - 1, Math.floor((rand / LUCKY_CHANCE) * TIMED_POWERS.length));
-  return { powerUp: TIMED_POWERS[i] };
+  const i = Math.min(CLASSIC_POWERS.length - 1, Math.floor((rand / LUCKY_CHANCE) * CLASSIC_POWERS.length));
+  return { powerUp: CLASSIC_POWERS[i] };
 }

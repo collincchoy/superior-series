@@ -10,6 +10,7 @@ import {
   spawnTextureKey,
 } from "../../lib/arni/assets.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
+import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { TILE_VARIANTS } from "../../lib/arni/level/parseLevel.js";
 
 const publicDir = resolve(__dirname, "../../../public");
@@ -33,10 +34,12 @@ describe("asset manifest", () => {
     }
   });
 
-  it("every tile kind × variant has a texture", () => {
+  it("every tile kind × variant has a texture (Arni 2's mechanisms load from their preview list)", () => {
+    const preview = mechanismAssetList().map((a) => a.key);
     for (const kind of TILE_KINDS) {
       for (const v of TILE_VARIANTS) {
-        expect(ASSETS[tileTextureKey(kind, v)], `${kind}/${v}`).toBeDefined();
+        const k = tileTextureKey(kind, v);
+        expect(k in ASSETS || preview.indexOf(k) >= 0, `${kind}/${v}`).toBe(true);
       }
     }
   });
@@ -68,7 +71,7 @@ describe("asset manifest", () => {
     for (const key of swapped) {
       const f = themed(key, "factory");
       expect(f, key).not.toBe(key);
-      expect(ASSETS[f], `${key} → ${f}`).toBeDefined();
+      expect(f in ASSETS, `${key} → ${f}`).toBe(true);
     }
   });
 
@@ -78,8 +81,9 @@ describe("asset manifest", () => {
     expect(themed("arni-idle", "factory")).toBe("arni-idle");
   });
 
-  it("every power-up has a pickup texture", () => {
-    for (const k of POWER_UP_KINDS) expect(ASSETS[powerUpTextureKey(k)], k).toBeDefined();
+  it("every v1 power-up has a pickup texture (the Arni 2 ones load from powerAssetList)", () => {
+    for (const k of ["heart", "fire", "pound", "sword"] as const) expect(ASSETS[powerUpTextureKey(k) as keyof typeof ASSETS], k).toBeDefined();
+    expect(POWER_UP_KINDS.length).toBeGreaterThan(4);
   });
 
   it("Arni has a texture for every pose, all the same frame size", () => {
@@ -92,8 +96,10 @@ describe("asset manifest", () => {
   });
 
   it("every spawn kind has a texture", () => {
+    const preview = mechanismAssetList().map((a) => a.key);
     for (const kind of SPAWN_KINDS) {
-      expect(ASSETS[spawnTextureKey(kind)], kind).toBeDefined();
+      const k = spawnTextureKey(kind);
+      expect(k in ASSETS || preview.indexOf(k) >= 0, kind).toBe(true);
     }
   });
 

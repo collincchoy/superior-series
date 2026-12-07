@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Nothing here is built yet.
+It builds on the v1 design in `arni-design.md`. Milestones 1–2 are built (behind the preview flag); Milestone 3 is in progress.
 
 ## Why
 
@@ -22,7 +22,7 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 | Difficulty | **A little harder overall**, plus optional hard content (secrets, goat dungeon, hard mode) |
 | Level types | **Vertical** climbs and falls, **exploration with keys**, **swim and fly** |
 | Bosses | **A new boss for each world**; Rex only at the finale |
-| New moves | **Timed power-ups only**, so Arni's base moves stay the same |
+| New moves | **Power-ups only** (movement powers last the level), so Arni's base moves stay the same |
 | Buttons | **One SPECIAL slot**: FIRE becomes SPECIAL, which does whatever the current power does. Still hidden when no power uses it. |
 | New worlds | **Frozen Peaks, Lagoon, Sky**: 3 worlds × 5 levels, plus the secret Goat Keep (no other bonus levels) |
 | Story | **Rescue**: Rex stole the dino eggs; each egg is a baby to rescue |
@@ -103,7 +103,7 @@ Each world mixes level shapes, so no two levels in a row play alike:
 - **New minions:** *Bananacopter* (a flying patroller with a propeller), *Balloon Bunch* (minions floating on balloons; pop a balloon and they drop).
 - **Final boss: Sky Rex.** He uses moves from all three earlier bosses in new combinations, has more phases, and the Golden Egg is the prize.
 
-## Power-ups (all timed, from amber)
+## Power-ups (from amber)
 
 The rule: **base moves never change.** Power-ups either add a contextual move with no new button, or use the single **SPECIAL** button (today's FIRE button, renamed, with an icon that matches the power).
 
@@ -122,7 +122,8 @@ The rule: **base moves never change.** Power-ups either add a contextual move wi
 | **Mega Arni** | transform | huge, invincible, smashes blocks and minions; about 10s | Sky, sometimes as a reward |
 
 Rules:
-- **Only one SPECIAL power at a time.** Picking up a new one replaces the old. Contextual powers can stack, as they do in v1.
+- **Movement powers (wings, claws, jet pack, dig claws) last until the end of the level** (decided 2026-12-06), and survive running out of hearts. Levels need them to get through and their amber only gives once, so a timer could strand you. v1's three powers stay timed (and are still lost with your last heart).
+- **Only one SPECIAL power at a time.** Picking up a new one replaces the old. Contextual powers can stack, as they do in v1. A timed SPECIAL (a fire roar) sits on top of a level-long one, which comes back when it wears off.
 - Transform powers end any other transform.
 - Every power-up still drifts toward Arni so it's never stranded. Levels place them where they're needed, so **no level requires a power you could have missed** (a test checks this).
 - Each new power needs: a pose and sprite for Arni, a HUD badge, a recipe in `sfx.ts`, a short "how to use it" hint the first time you pick it up, and its letter in the level legend.
@@ -249,7 +250,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | # | Milestone | Delivers |
 | --- | --- | --- |
 | 1 ✅ | **Foundations** | Save v2 (separate from the live save, preview only), the preview flag, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
-| 2 | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
+| 2 ✅ | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 | **Movement powers and mechanics** | Wings, claws, jet pack, dig; vertical camera and parallax; keys, doors and switches; ice, wind, clouds, icicles; reachability with abilities |
 | 4 | **World 3: Frozen Peaks** | 5 levels, ice breath, 2 minions, Banana Split, music. *First real playtest of the new level shapes.* |
 | 5 | **Goat Keep and goat mode** | Secret exit, 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats |

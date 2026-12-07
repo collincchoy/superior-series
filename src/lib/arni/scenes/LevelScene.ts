@@ -6,7 +6,7 @@ import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth,
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
 import { fitBodyX } from "../level/bodyFit.js";
-import { rectHitsSolid } from "../level/collision.js";
+import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
   grantPower,
@@ -15,12 +15,25 @@ import {
   POWER,
   tickPowers,
   tryFire,
+  tryDig,
+  loseTimedPowers,
+  burnJetFuel,
+  canThrust,
+  specialPower,
   type Powers,
   type TimedPower,
+  WINGS_KEY,
+  CLAWS_KEY,
+  JETPACK_KEY,
 } from "../powerups.js";
 import { LEVELS } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
+import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
+import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
+import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
+import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
+import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
 import { finishTour, tourStep } from "../tour.js";
@@ -69,6 +82,7 @@ import { levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
+import { Mechanisms } from "./systems/Mechanisms.js";
 
 const LOOKAHEAD_X = 110;
 const CHARGE_TINT = 0xfff27a;
@@ -81,6 +95,10 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   fire: "Fire Roar!\nPress K to roar",
   pound: "Ground Pound!\nPress ↓ in the air",
   sword: "Sword!\nX swings it",
+  wings: "Wings!\nHold JUMP to glide",
+  claws: "Claws!\nPush into a wall to climb",
+  jetpack: "Jet Pack!\nHold K to fly",
+  dig: "Dig Claws!\nPress K to dig",
 };
 
 interface CheckpointEntity {
@@ -110,8 +128,15 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest";
-const DEV_LEVELS: Record<DevLevel, readonly string[]> = { test: TEST_LEVEL, nest: NEST_TEST_LEVEL };
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special";
+const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
+  test: TEST_LEVEL,
+  nest: NEST_TEST_LEVEL,
+  powers: POWERS_TEST_LEVEL,
+  tall: TALL_TEST_LEVEL,
+  keys: KEYS_TEST_LEVEL,
+  special: SPECIAL_TEST_LEVEL,
+};
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -143,15 +168,25 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private health: Health = initialHealth();
   private powers: Powers = initialPowers();
   /** Shared with the HUD (read every frame), so it's mutated in place. */
-  private hudPowers: Record<TimedPower, number> = { fire: 0, pound: 0, sword: 0 };
+  private hudPowers: Record<TimedPower, number> = initialPowers().timers;
   private specialHeld = false;
   private touchInput: PlayerInput = emptyInput();
   private swordView!: Phaser.GameObjects.Image;
+  /** Arni 2 preview: wings behind Arni while the wings power is on. */
+  private wingsView: Phaser.GameObjects.Image | null = null;
+  /** Claws gripping the wall while Arni clings, and the jet pack on his back. */
+  private clawsView: Phaser.GameObjects.Image | null = null;
+  private jetpackView: Phaser.GameObjects.Image | null = null;
+  private clawDustAt = 0;
+  /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
+  private fuelGauge: Phaser.GameObjects.Graphics | null = null;
+  private jetFlameAt = 0;
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
   private blocks!: Blocks;
   private pickups!: Pickups;
+  private mechanisms!: Mechanisms;
   private platforms!: Platforms;
   private enemies!: Enemies;
   private boss!: Boss;
@@ -164,6 +199,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private lastSetVy = 0;
   private keys = new Map<string, Phaser.Input.Keyboard.Key>();
   private lookahead = 0;
+  /** Vertical follow offset; only moves in tall levels. */
+  private lookY: number = CAMERA.baseOffsetY;
+  private tall = false;
 
   constructor() {
     super("level");
@@ -291,6 +329,23 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
   }
 
+  /** SPECIAL does whatever the current SPECIAL power does (the jet pack's thrust is in updateArni). */
+  private useSpecial(input: PlayerInput): void {
+    const power = specialPower(this.powers);
+    if (power === "fire") this.tryFireRoar(input);
+    else if (power === "dig") this.tryDigClaws(input);
+  }
+
+  private tryDigClaws(input: PlayerInput): void {
+    if (!input.special || this.specialHeld) return;
+    const { powers, dug } = tryDig(this.powers);
+    if (!dug) return;
+    if (this.blocks.dig(this.arniRect(), this.player.facing, input.down)) {
+      this.powers = powers;
+      this.squashView(1.15, 0.88, 70);
+    }
+  }
+
   private tryFireRoar(input: PlayerInput): void {
     if (!input.special || this.specialHeld) return;
     const { powers, fired } = tryFire(this.powers);
@@ -324,7 +379,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.health = startHealth(this.perks.perk, this.upgrades);
     this.powers = initialPowers();
     if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades));
-    this.hudPowers = { fire: 0, pound: 0, sword: 0 };
+    this.hudPowers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
     this.score = initialScore(this.level);
@@ -334,6 +389,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // and old Key objects die with the previous run's keyboard plugin.
     this.keys = new Map();
     this.lookahead = 0;
+    this.lookY = CAMERA.baseOffsetY;
+    this.tall = isTallLevel(this.level.height);
     this.hurtFlashUntil = 0;
     this.won = false;
     this.startedAt = this.time.now;
@@ -347,8 +404,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.createParticles();
     this.blocks = new Blocks(this);
     this.pickups = new Pickups(this);
+    this.mechanisms = new Mechanisms(this, this.blocks);
+    this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.enemies = new Enemies(this, this.blocks);
+    this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
     this.boss.onHits = (n) => {
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
@@ -445,7 +505,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   update(): void {
-    this.bg.tilePositionX = this.cameras.main.scrollX * 0.3;
+    const cam = this.cameras.main;
+    const far = farLayer(cam.scrollX, cam.scrollY, this.level.height * TILE_SIZE, this.tall);
+    this.bg.tilePositionX = far.tileX;
+    this.bg.y = far.y;
     // Lockstep with physics: on frames without a physics step, contact flags
     // are stale (they cancelled jumps and re-triggered the mushroom). See frameTiming.ts.
     const dt = logicDeltaMs(this.physics.world.stepsLastFrame, this.physics.world.fps);
@@ -469,10 +532,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.decorations) this.decorations.update(input.jump || input.up);
 
     if (!this.dying) {
-      this.tryFireRoar(input);
+      this.useSpecial(input);
       const sword = hasPower(this.powers, "sword");
       const whip = isWhipping(this.player) ? whipHitbox(this.arniRect(), sword ? POWER.swordReachMult : 1) : null;
       if (whip) this.blocks.whip(whip);
+      this.mechanisms.update(whip);
       const enemyHit = this.enemies.contact(whip, this.lastBottom, sword ? POWER.swordDamage : 1);
       const bossHit = this.boss.contact(whip, this.lastBottom);
       if (enemyHit === "stomp" || bossHit !== "none") {
@@ -622,6 +686,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const a = ASSETS["arni-idle"];
     this.view = this.add.image(start.x, start.y, "arni-idle").setOrigin(a.originX, a.originY).setDepth(10);
     this.swordView = this.add.image(start.x, start.y, "sword").setOrigin(0, 0.5).setDepth(11).setVisible(false);
+    this.wingsView = isPreview() ? this.add.image(start.x, start.y, WINGS_KEY).setDepth(9).setVisible(false) : null;
+    this.fuelGauge = isPreview() ? this.add.graphics().setDepth(12) : null;
+    this.clawsView = isPreview() ? this.add.image(start.x, start.y, CLAWS_KEY).setDepth(11).setVisible(false) : null;
+    this.jetpackView = isPreview() ? this.add.image(start.x, start.y, JETPACK_KEY).setDepth(9).setVisible(false) : null;
     this.lastBottom = this.body.bottom;
   }
 
@@ -705,12 +773,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canStand: this.canStand(),
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
+        thrust: input.special && canThrust(this.powers),
+        canGlide: hasPower(this.powers, "wings"),
+        canClimb: hasPower(this.powers, "claws"),
+        wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
+        wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1),
         vx: b.velocity.x,
         vy: b.velocity.y,
       },
       dtMs,
     );
     this.player = state;
+    this.powers = burnJetFuel(this.powers, state.jetting, state.grounded, dtMs);
 
     if (this.blocks.springHit) {
       this.player = applySpring(this.player, input.jump || input.up);
@@ -831,8 +905,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private die(): void {
     sound(this).play("death");
     this.dying = true;
-    // Running out of hearts loses any power-ups (falling in a pit doesn't).
-    this.powers = initialPowers();
+    // Running out of hearts loses the timed power-ups (falling in a pit doesn't).
+    // Arni 2's movement powers last the whole level: levels need them to get through.
+    this.powers = loseTimedPowers(this.powers);
     this.body.setVelocity(0, -500);
     this.player = { ...this.player, vy: -500, vx: 0 };
     this.tweens.add({ targets: this.view, angle: 720, alpha: 0, scale: 0.4, duration: RESPAWN_DELAY_MS * 0.8 });
@@ -906,6 +981,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           sound(this).play(hasPower(this.powers, "sword") ? "sword" : "whip");
           this.enemies.newSwing();
           this.boss.newSwing();
+          this.mechanisms.newSwing();
           this.whipSwoosh();
           break;
         case "poundStart":
@@ -914,6 +990,26 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         case "poundLand":
           sound(this).play("pound");
           this.poundImpact();
+          break;
+        case "glideStart":
+          sound(this).play("glide");
+          break;
+        case "cling":
+          sound(this).play("cling");
+          this.squashView(0.9, 1.1, 60);
+          this.dust(this.body.center.x + this.player.facing * 24, this.body.center.y, 4);
+          break;
+        case "wallKick":
+          sound(this).play("wallKick");
+          this.squashView(0.82, 1.2);
+          this.dust(this.body.center.x - this.player.facing * 24, this.body.center.y, 6);
+          break;
+        case "ledgePop":
+          sound(this).play("jump");
+          break;
+        case "jetStart":
+          sound(this).play("jet");
+          this.dust(this.body.center.x, this.body.bottom, 4);
           break;
         default:
           break;
@@ -972,6 +1068,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const v = this.view;
     v.setPosition(this.body.center.x, this.body.bottom);
     this.swordView.setVisible(false);
+    this.syncWings();
+    this.syncJetPack();
     const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
     if (this.dying) {
       this.outfit?.sync(v, pose, p.facing, false, true);
@@ -995,7 +1093,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           .setRotation(rad);
       }
     } else {
-      const lean = p.pose === "slide" ? 10 * p.facing : (p.vx / TUNING.runSpeed) * 4;
+      // Clinging: lean into the wall, with a little bob while climbing.
+      const lean = p.clinging !== 0 ? p.clinging * 8 + (p.vy !== 0 ? Math.sin(this.time.now / 60) * 2 : 0) : p.pose === "slide" ? 10 * p.facing : (p.vx / TUNING.runSpeed) * 4;
       v.setAngle(lean);
     }
 
@@ -1011,10 +1110,70 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
   }
 
+  /** Jet pack: flames under Arni while he flies, and the fuel gauge over his head until it's full again. */
+  private syncJetPack(): void {
+    const g = this.fuelGauge;
+    if (!g) return;
+    g.clear();
+    const p = this.player;
+    const now = this.time.now;
+    const pack = this.jetpackView;
+    const wearing = hasPower(this.powers, "jetpack") && !this.dying;
+    if (pack) {
+      pack.setVisible(wearing);
+      if (wearing) {
+        const shake = p.jetting ? Math.sin(now / 25) * 1.5 : 0;
+        pack.setPosition(this.body.center.x - p.facing * 20 + shake, this.body.top + 42).setFlipX(p.facing < 0);
+      }
+    }
+    if (p.jetting && now >= this.jetFlameAt) {
+      this.jetFlameAt = now + 45;
+      this.sparks(this.body.center.x - p.facing * 10, this.body.bottom, 1);
+    }
+    const on = hasPower(this.powers, "jetpack") && !this.dying;
+    const fuel = this.powers.jetFuelMs / POWER.jetFuelMs;
+    if (!on || fuel >= 1) return;
+    const w = 56;
+    const x = this.body.center.x - w / 2;
+    const y = this.body.top - 22;
+    g.fillStyle(0x271f40, 0.7).fillRoundedRect(x - 3, y - 3, w + 6, 14, 6);
+    g.fillStyle(fuel > 0.25 ? 0x5fd0ff : 0xff6a4a, 1).fillRoundedRect(x, y, Math.max(2, w * fuel), 8, 4);
+  }
+
+  /** Wings fold on Arni's back, and spread and flap while he glides; claws scratch up dust as he climbs. */
+  private syncWings(): void {
+    const p = this.player;
+    const now = this.time.now;
+    if (p.clinging !== 0 && p.vy !== 0 && now >= this.clawDustAt) {
+      this.clawDustAt = now + 110;
+      this.dust(this.body.center.x + p.clinging * 24, this.body.center.y, 1);
+    }
+    const claws = this.clawsView;
+    if (claws) {
+      const gripping = p.clinging !== 0 && !this.dying;
+      claws.setVisible(gripping);
+      if (gripping) {
+        const bob = p.vy !== 0 ? Math.sin(now / 60) * 3 : 0;
+        // At belly height, digging into the wall (his head pokes out over the wall above them).
+        claws.setPosition(this.body.center.x + p.clinging * 34, this.body.top + 54 + bob).setFlipX(p.clinging < 0);
+      }
+    }
+    const w = this.wingsView;
+    if (!w) return;
+    const on = hasPower(this.powers, "wings") && !this.dying;
+    w.setVisible(on);
+    if (!on) return;
+    w.setPosition(this.body.center.x - p.facing * 8, this.body.top + 30).setFlipX(p.facing < 0);
+    if (p.gliding) w.setScale(1.05, 0.8 + 0.25 * Math.sin(now / 55));
+    else w.setScale(0.55, 0.5);
+  }
+
   private updateCamera(): void {
     const p = this.player;
     const target = Math.abs(p.vx) > 40 ? p.facing * LOOKAHEAD_X : this.lookahead;
     this.lookahead += (target - this.lookahead) * 0.04;
-    this.cameras.main.setFollowOffset(-this.lookahead, 40);
+    // Tall levels also look up while climbing and down while falling fast (camera.ts).
+    this.lookY += (followOffsetY(p, this.tall) - this.lookY) * 0.04;
+    this.cameras.main.setFollowOffset(-this.lookahead, this.lookY);
   }
 }

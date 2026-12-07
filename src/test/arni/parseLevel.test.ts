@@ -7,6 +7,8 @@ import {
 } from "../../lib/arni/level/parseLevel.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { TEST_LEVEL } from "../../lib/arni/level/levels/testLevel.js";
+import { POWERS_TEST_LEVEL } from "../../lib/arni/level/levels/powersTestLevel.js";
+import { AMBER_CHARS, EMPTY_CHARS, PLAYER_START_CHAR, SPAWN_CHARS, TILE_CHARS } from "../../lib/arni/level/legend.js";
 
 describe("parseLevel", () => {
   const rows = [
@@ -56,6 +58,24 @@ describe("parseLevel", () => {
     const level = parseLevel(["hfpwA", "P....", "#####"]);
     expect(level.tiles[0]).toEqual(["amber", "amber", "amber", "amber", "amber"]);
     expect(level.amberContents).toEqual({ "0,0": "heart", "1,0": "fire", "2,0": "pound", "3,0": "sword" });
+  });
+
+  it("Arni 2's wings (v) and claws (k) come in amber too", () => {
+    const level = parseLevel(["vk", "P.", "##"]);
+    expect(level.amberContents).toEqual({ "0,0": "wings", "1,0": "claws" });
+  });
+
+  it("every legend letter means exactly one thing", () => {
+    const all = [...Object.keys(TILE_CHARS), ...Object.keys(SPAWN_CHARS), ...Object.keys(AMBER_CHARS), ...EMPTY_CHARS, PLAYER_START_CHAR];
+    expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("the powers sandbox has wings and claws to try, and ends at a goal nest", () => {
+    const level = parseLevel(POWERS_TEST_LEVEL);
+    const kinds = Object.keys(level.amberContents).map((k) => level.amberContents[k]);
+    expect(kinds).toContain("wings");
+    expect(kinds).toContain("claws");
+    expect(level.spawns.some((s) => s.kind === "nest")).toBe(true);
   });
 
   it("parses every banana minion variant", () => {

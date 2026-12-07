@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Packed snow: solid, but dig claws clear it. Soft lumpy top, blue shadows. -->
+  <rect x="0" y="6" width="64" height="58" fill="#e8f4ff" stroke="#7fa6c9" stroke-width="2.5"/>
+  <path d="M0 10 C8 2 16 2 22 8 C28 2 38 2 44 8 C50 2 58 3 64 9 V16 H0 Z" fill="#ffffff" stroke="#7fa6c9" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M10 30 q6 -4 12 0 M36 44 q6 -4 12 0 M18 54 q5 -3 10 0" fill="none" stroke="#b5d3ef" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="48" cy="26" r="2.5" fill="#b5d3ef"/><circle cx="12" cy="44" r="2" fill="#b5d3ef"/>
+</svg>

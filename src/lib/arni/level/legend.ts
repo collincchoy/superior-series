@@ -14,6 +14,12 @@ export const TILE_KINDS = [
   "lava", // lava pool — hurts
   "bounce", // bouncy lava-mushroom — springs Arni high
   "crumble", // crumbly rock — falls shortly after being stood on, then regrows
+  // Arni 2 (preview-only levels)
+  "lockedDoor", // a locked door: walk into it with a key to open it (stacked tiles open together)
+  "switchGate", // a gate a switch opens and shuts
+  "switchGateOpen", // the same gate, open (not there for collisions)
+  "snow", // packed snow — solid; dig claws clear it
+  "sand", // packed sand — solid; dig claws clear it
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -28,9 +34,11 @@ export interface TileProps {
   hazard: boolean;
   /** The tail whip smashes it. */
   breakable: boolean;
+  /** Dig claws clear it. */
+  diggable: boolean;
 }
 
-const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false };
+const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false };
 
 export const TILE_PROPS: Record<TileKind, TileProps> = {
   ground: solid,
@@ -43,6 +51,11 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   lava: { ...solid, standable: false, hazard: true },
   bounce: solid,
   crumble: solid,
+  lockedDoor: solid,
+  switchGate: solid,
+  switchGateOpen: { solid: false, oneWay: false, standable: false, hazard: false, breakable: false, diggable: false },
+  snow: { ...solid, diggable: true },
+  sand: { ...solid, diggable: true },
 };
 
 export const SPAWN_KINDS = [
@@ -68,10 +81,14 @@ export const SPAWN_KINDS = [
   "spotter", // brown — lobs peels
   "mush", // rotten — goo trail, splits
   "crownie", // flying crown — hovers and shoots fireballs (later levels)
+  // Arni 2 (preview-only levels)
+  "key", // opens one locked door
+  "switch", // whip it to open (or shut) every switch gate in the level
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
-export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword"] as const;
+// wings, claws, jetpack, dig: Arni 2's movement powers (preview only)
+export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig"] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 /** Amber blocks that hold a power-up instead of coins (plain `A` holds coins). */
@@ -80,6 +97,11 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   f: "fire", // fire roar
   p: "pound", // ground pound
   w: "sword", // sword ("weapon")
+  // Arni 2 (preview-only levels)
+  v: "wings", // wings (the shape of a pair)
+  k: "claws", // claws ("klaws": c is the crownie)
+  t: "jetpack", // jet pack ("thrust")
+  d: "dig", // dig claws
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);
@@ -96,6 +118,10 @@ export const TILE_CHARS: Record<string, TileKind> = {
   "~": "lava",
   U: "bounce",
   "%": "crumble",
+  L: "lockedDoor",
+  G: "switchGate",
+  "*": "snow",
+  ":": "sand",
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {
@@ -116,4 +142,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   s: "spotter",
   m: "mush",
   c: "crownie",
+  q: "key", // looks like one
+  S: "switch",
 };

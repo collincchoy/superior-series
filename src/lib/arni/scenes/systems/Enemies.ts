@@ -117,6 +117,13 @@ export class Enemies {
     return this.minions.filter((m) => !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
   }
 
+  /** Where the walking minions are (gates wait for them to pass before shutting). */
+  walkerRects(): Rect[] {
+    return this.minions
+      .filter((m) => !m.gone && m.kind !== "crownie" && m.body.enable)
+      .map((m) => bodyRect(m.body));
+  }
+
   private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean): Minion {
     const { host: scene } = this.ctx;
     const tex = textureFor(kind);

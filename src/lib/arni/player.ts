@@ -36,6 +36,14 @@ export interface PlayerState {
   /** Slamming down in a ground pound. */
   pounding: boolean;
   downHeld: boolean;
+  /** Wings: falling slowly with JUMP held. */
+  gliding: boolean;
+  /** Claws: holding the wall on this side (-1 left, 1 right), or 0. */
+  clinging: Facing | 0;
+  /** Just kicked off a wall: steering is ignored until this runs out. */
+  kickLockMs: number;
+  /** Flying on the jet pack's thrust. */
+  jetting: boolean;
 }
 
 export interface PlayerEnv {
@@ -46,6 +54,15 @@ export interface PlayerEnv {
   slippery?: boolean;
   /** Has the ground-pound power-up. */
   canPound?: boolean;
+  /** Has wings: hold JUMP while falling to glide. */
+  canGlide?: boolean;
+  /** Has claws: push into a wall to cling and climb. */
+  canClimb?: boolean;
+  /** A climbable wall right beside Arni on that side. */
+  wallLeft?: boolean;
+  wallRight?: boolean;
+  /** Jet pack thrust this frame (SPECIAL held, with fuel). */
+  thrust?: boolean;
   vx: number;
   vy: number;
 }
@@ -61,7 +78,14 @@ export type PlayerEvent =
   | "slideEnd"
   | "whip"
   | "poundStart"
-  | "poundLand";
+  | "poundLand"
+  | "glideStart"
+  | "glideEnd"
+  | "cling"
+  | "wallKick"
+  | "ledgePop"
+  | "jetStart"
+  | "jetEnd";
 
 export interface StepResult {
   state: PlayerState;
@@ -98,6 +122,10 @@ export function initialPlayer(): PlayerState {
     stunMs: 0,
     pounding: false,
     downHeld: false,
+    gliding: false,
+    clinging: 0,
+    kickLockMs: 0,
+    jetting: false,
   };
 }
 
@@ -118,6 +146,10 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1): PlayerState {
     slideMs: 0,
     chargeMs: 0,
     pounding: false,
+    gliding: false,
+    clinging: 0,
+    kickLockMs: 0,
+    jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
 }
@@ -129,6 +161,7 @@ export function applySpring(s: PlayerState, jumpHeld: boolean): PlayerState {
     vy: -(jumpHeld ? T.springVelocityHigh : T.springVelocity),
     grounded: false,
     rising: false, // springs can't be cut short — the fun is the big launch
+    clinging: 0,
     coyoteMs: 0,
     jumpBufferMs: 0,
     chargeMs: 0,
@@ -142,6 +175,7 @@ export function applyBounce(s: PlayerState, jumpHeld: boolean): PlayerState {
     vy: -(jumpHeld ? T.stompBounceHigh : T.stompBounce),
     grounded: false,
     rising: jumpHeld,
+    clinging: 0,
     coyoteMs: 0,
     jumpBufferMs: 0,
   };
@@ -168,6 +202,8 @@ export function stepPlayer(
     events.push("land");
     s.rising = false;
   }
+  if (s.grounded || !env.canClimb) s.clinging = 0;
+  s.kickLockMs = Math.max(0, s.kickLockMs - dtMs);
   s.coyoteMs = s.grounded ? T.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
 
   // Knockback stun: no steering, jumping or attacking
@@ -197,13 +233,15 @@ export function stepPlayer(
   if (prev.pounding && s.grounded) {
     s.pounding = false;
     events.push("poundLand");
-  } else if (!s.pounding && !s.grounded && downPressed && env.canPound && !stunned) {
+  } else if (!s.pounding && !s.grounded && downPressed && env.canPound && !stunned && s.clinging === 0) {
     s.pounding = true;
     s.rising = false;
     s.chargeMs = 0;
     events.push("poundStart");
   }
   if (s.pounding) {
+    if (prev.gliding) events.push("glideEnd");
+    s.gliding = false;
     s.vx = 0;
     s.vy = T.poundSpeed;
     s.jumpBufferMs = 0;
@@ -211,6 +249,57 @@ export function stepPlayer(
   }
 
   const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  if (stunned) s.clinging = 0;
+  const jet = !!env.thrust && !stunned;
+  if (jet) s.clinging = 0; // thrust pulls Arni off a wall
+
+  // Claws (power-up): cling to a wall, climb, slide down, or kick off.
+  const wallOn = (side: Facing): boolean => (side < 0 ? !!env.wallLeft : !!env.wallRight);
+  if (s.clinging !== 0) {
+    const side = s.clinging;
+    if (jumpPressed) {
+      s.clinging = 0;
+      s.facing = -side as Facing;
+      s.vx = -side * T.wallKickX;
+      s.vy = -T.wallKickY;
+      s.rising = true;
+      s.kickLockMs = T.wallKickLockMs;
+      s.jumpBufferMs = 0;
+      s.coyoteMs = 0;
+      events.push("wallKick");
+      return { state: s, events };
+    }
+    if (dir === -side) {
+      s.clinging = 0; // pushing away lets go
+    } else if (!wallOn(side)) {
+      s.clinging = 0;
+      if (dir === side && prev.vy < 0) {
+        // Climbed over the top: hop up onto the ledge.
+        s.vx = side * T.crawlSpeed;
+        s.vy = -T.ledgePop;
+        events.push("ledgePop");
+        return { state: s, events };
+      }
+    } else {
+      s.facing = side;
+      s.vx = 0;
+      s.vy = input.down ? T.wallSlideSpeed : dir === side ? -T.climbSpeed : 0;
+      s.jumpBufferMs = 0;
+      return { state: s, events };
+    }
+  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet) {
+    s.clinging = dir as Facing;
+    s.facing = dir as Facing;
+    s.vx = 0;
+    s.vy = 0;
+    s.rising = false;
+    s.jumpBufferMs = 0;
+    if (s.gliding) events.push("glideEnd");
+    s.gliding = false;
+    events.push("cling");
+    return { state: s, events };
+  }
+
   if (dir !== 0 && s.pose !== "slide") s.facing = dir as Facing;
 
   // Pose transitions
@@ -250,6 +339,8 @@ export function stepPlayer(
     s.vx = approach(s.vx, 0, T.slideFriction * dt);
   } else if (stunned) {
     s.vx = approach(s.vx, 0, T.airDecel * dt);
+  } else if (s.kickLockMs > 0) {
+    // Kicked off a wall: keep flying away from it for a moment.
   } else {
     const max = s.pose === "crouch" ? T.crawlSpeed : T.runSpeed;
     const target = dir * max;
@@ -283,6 +374,20 @@ export function stepPlayer(
     jumped = true;
   }
 
+  // Jet pack: thrust instead of gravity, climbing up to a top speed.
+  if (jet) {
+    if (!prev.jetting) events.push("jetStart");
+    s.jetting = true;
+    s.grounded = false;
+    s.rising = false;
+    s.vy = Math.max(-T.jetMaxRise, s.vy - T.jetAccel * dt);
+    if (s.gliding) events.push("glideEnd");
+    s.gliding = false;
+    return { state: s, events };
+  }
+  if (prev.jetting) events.push("jetEnd");
+  s.jetting = false;
+
   // Variable jump height
   if (s.rising && !jumped) {
     if (s.vy >= 0) {
@@ -302,6 +407,16 @@ export function stepPlayer(
       s.vy = Math.min(T.maxFallSpeed, s.vy + g * dt);
     }
   }
+
+  // Wings (power-up): holding JUMP on the way down glides.
+  const glide = !!env.canGlide && !s.grounded && jumpNow && s.vy > 0 && !s.rising && !stunned;
+  if (glide) {
+    s.vy = s.vy > T.glideFallSpeed ? approach(s.vy, T.glideFallSpeed, T.glideBrake * dt) : s.vy;
+    if (!prev.gliding) events.push("glideStart");
+  } else if (prev.gliding) {
+    events.push("glideEnd");
+  }
+  s.gliding = glide;
 
   return { state: s, events };
 }
