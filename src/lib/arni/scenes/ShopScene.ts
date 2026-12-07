@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { goatSkinLoaded } from "./BootScene.js";
 import { tileTextureKey } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { trailKey, TRAILS } from "../cosmetics.js";
@@ -107,7 +108,7 @@ export class ShopScene extends Phaser.Scene {
     });
 
     const items = this.items();
-    const look = lookOf(this.save);
+    const look = lookOf(this.save, goatSkinLoaded(this));
     items.forEach((item, i) => {
       const x = CX + (i - (items.length - 1) / 2) * CELL_W;
       const frame = this.add.rectangle(x, CARD_Y, CELL_W - 16, 230, 0xfff8ea).setStrokeStyle(5, 0xd9a066);
@@ -127,7 +128,7 @@ export class ShopScene extends Phaser.Scene {
         box.add(this.add.image(x - tagText.width / 2 - 6, CARD_Y + 96, "coin").setScale(0.6));
       }
     });
-    if (this.save.goatModeOn && TABS[this.tab].kind === "color") {
+    if (goatSkinLoaded(this) && TABS[this.tab].kind === "color") {
       const note = "Goat Arni keeps his own goat colours: these show when goat mode is off.";
       box.add(this.add.text(CX, CARD_Y - 140, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#7a3510" }).setOrigin(0.5));
     }
@@ -139,7 +140,7 @@ export class ShopScene extends Phaser.Scene {
     const id = cosmeticId(item);
     if (item.kind === "hat") return dressedArni(this, x, y, { ...look, hat: id }, 1);
     // Goat mode: goat Arni has his own colours, so the cards show each colour on the dino.
-    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, 1, this.save.goatModeOn);
+    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, 1, goatSkinLoaded(this));
     if (item.kind === "trail") {
       const t = TRAILS.filter((tr) => tr.id === id)[0];
       const c = this.add.container(x, y - 50);
