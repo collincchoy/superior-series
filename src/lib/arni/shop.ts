@@ -7,6 +7,7 @@
  */
 import type { AmberReward } from "./blocks.js";
 import { ARNI_COLORS, HATS, TRAILS, hatKey, trailKey } from "./cosmetics.js";
+import { goatKingBeaten } from "./goatRewards.js";
 import { CLASSIC_POWERS, type ClassicPower } from "./powerups.js";
 import type { Equipped, SaveData } from "./save.js";
 
@@ -22,6 +23,8 @@ export interface ShopItem {
   blurb: string;
   /** Texture keys that show it (none for upgrades). */
   art: readonly string[];
+  /** Only on sale once this is true of the save (the goat-horn hat: after the Goat King). */
+  needs?: (s: SaveData) => boolean;
 }
 
 const UPGRADES: readonly ShopItem[] = [
@@ -32,7 +35,17 @@ const UPGRADES: readonly ShopItem[] = [
 ];
 
 export const SHOP_ITEMS: readonly ShopItem[] = [
-  ...HATS.map((h, i): ShopItem => ({ id: `hat-${h.id}`, kind: "hat", name: h.name, price: 20 + i * 10, blurb: "A hat for Arni.", art: [hatKey(h.id)] })),
+  ...HATS.map(
+    (h, i): ShopItem => ({
+      id: `hat-${h.id}`,
+      kind: "hat",
+      name: h.name,
+      price: 20 + i * 10,
+      blurb: h.id === "goat-horns" ? "Big golden curly horns, for beating the Goat King." : "A hat for Arni.",
+      art: [hatKey(h.id)],
+      ...(h.id === "goat-horns" ? { needs: goatKingBeaten } : {}),
+    }),
+  ),
   ...ARNI_COLORS.map((c, i): ShopItem => ({
     id: `color-${c.id}`,
     kind: "color",
@@ -44,6 +57,11 @@ export const SHOP_ITEMS: readonly ShopItem[] = [
   ...TRAILS.map((t, i): ShopItem => ({ id: `trail-${t.id}`, kind: "trail", name: t.name, price: 40 + i * 10, blurb: "Leave a trail as you run.", art: [trailKey(t.id)] })),
   ...UPGRADES,
 ];
+
+/** What the shop has on its shelves for this save: everything, once its requirement (if any) is met. */
+export function shopStock(s: SaveData): ShopItem[] {
+  return SHOP_ITEMS.filter((i) => !i.needs || i.needs(s));
+}
 
 export function itemById(id: string): ShopItem | undefined {
   return SHOP_ITEMS.filter((i) => i.id === id)[0];
@@ -58,7 +76,7 @@ export function canAfford(s: SaveData, id: string): boolean {
   return !!item && s.wallet >= item.price;
 }
 
-export type BuyResult = { ok: true; save: SaveData } | { ok: false; save: SaveData; reason: "unknown" | "owned" | "coins" };
+export type BuyResult = { ok: true; save: SaveData } | { ok: false; save: SaveData; reason: "unknown" | "owned" | "coins" | "locked" };
 
 /**
  * Buy an item: coins come out of the wallet, and it works straight away: a
@@ -68,6 +86,7 @@ export function buy(s: SaveData, id: string): BuyResult {
   const item = itemById(id);
   if (!item) return { ok: false, save: s, reason: "unknown" };
   if (owns(s, id)) return { ok: false, save: s, reason: "owned" };
+  if (item.needs && !item.needs(s)) return { ok: false, save: s, reason: "locked" };
   if (s.wallet < item.price) return { ok: false, save: s, reason: "coins" };
   const bought: SaveData = { ...s, wallet: s.wallet - item.price, purchases: s.purchases.concat([id]) };
   if (id === "up-start-power") return { ok: true, save: equip(bought, "power", CLASSIC_POWERS[0]) };

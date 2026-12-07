@@ -5,6 +5,7 @@
  * and reskins (goatArt.needsReskin / BootScene.reloadSkins).
  * Design: docs/arni-2-plan.md, "Hub decorations" and "Goat mode".
  */
+import { goatModeAvailable } from "./goatRewards.js";
 import { setGoatMode, type SaveData } from "./save.js";
 
 export const GOAT_STATUE_HINT = "Beat the Goat King to wake me!";
@@ -15,7 +16,7 @@ export type StatuePress =
   | { kind: "hint"; text: string };
 
 export function pressGoatStatue(s: SaveData): StatuePress {
-  if (!s.goatModeUnlocked) return { kind: "hint", text: GOAT_STATUE_HINT };
+  if (!goatModeAvailable(s)) return { kind: "hint", text: GOAT_STATUE_HINT };
   const on = !s.goatModeOn;
   return { kind: "toggled", on, save: setGoatMode(s, on) };
 }

@@ -11,6 +11,7 @@
 import { BABIES, type BabyArea } from "./babies.js";
 import { songForLevel, type SongId } from "./audio/music.js";
 import type { BossId } from "./bossDef.js";
+import { goatKingBeaten } from "./goatRewards.js";
 import { KEEP_ART } from "./keepArt.js";
 import { LEVELS } from "./level/levels/index.js";
 import { areaProgress, hatchedBabies } from "./nest.js";
@@ -32,6 +33,8 @@ export interface Decoration {
   hang?: boolean;
   /** Lies flat on the ground and can be walked over (the conveyor). */
   floor?: boolean;
+  /** The art it changes into once `when` is true (the goat statue goes golden). */
+  upgrade?: { asset: string; when(s: SaveData): boolean };
   /** What unlocks it, for the docs and a future "what's next" sign. */
   hint: string;
   unlocked(s: SaveData): boolean;
@@ -54,13 +57,18 @@ export const DECORATIONS: readonly Decoration[] = [
   { id: "fountain", asset: "decor-fountain", x: 50.5 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
   { id: "jukebox", asset: "decor-jukebox", x: 59.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
   { id: "treehouse", asset: "decor-treehouse", x: 69 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
-  { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 77.5 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep", unlocked: (s) => s.goatKeepFound },
+  { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 77.5 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
   { id: "goldenArni", asset: "decor-golden-arni", x: 73.5 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 
 /** The decorations this save has unlocked. */
 export function hubDecorations(s: SaveData): DecorId[] {
   return DECORATIONS.filter((d) => d.unlocked(s)).map((d) => d.id);
+}
+
+/** The texture a decoration is drawn with for this save. */
+export function decorAsset(d: Decoration, s: SaveData): string {
+  return d.upgrade && d.upgrade.when(s) ? d.upgrade.asset : d.asset;
 }
 
 export interface DecorAsset {
