@@ -1,8 +1,8 @@
 /**
- * Art for goat mode (Arni 2 Milestone 5; preview only, not loaded by any scene
- * yet). Goat mode is a pure skin swap: `goatified(key)` (next to `themed()` in
- * assets.ts, not written yet) will look a texture up in GOAT_SKINS and draw the
- * goat instead. Each goat has the same canvas size and the same feet/origin
+ * Art for goat mode (Arni 2 Milestone 5; preview only). Goat mode is a pure
+ * skin swap: `goatified(key)` (next to `themed()` in assets.ts) looks a
+ * texture up in GOAT_SKINS, and BootScene loads the goat's file under the
+ * original key (assets.goatSkinned), so every scene draws the goat as is. Each goat has the same canvas size and the same feet/origin
  * placement as the sprite it replaces, so hitboxes and anchors don't change.
  *
  * Hand-drawn files live in public/arni/assets/goat/. The baby goats
@@ -124,3 +124,8 @@ export const GOAT_SKINS: Record<string, string> = (() => {
   for (const b of BABIES) if (babyNeedsGoat(b)) m[`baby-${b.id}`] = goatBabyKey(b.id);
   return m;
 })();
+
+/** Goat Arni's outfit: he keeps the hat; his colours are his own and he has no trail. */
+export function goatLook<L extends { color: string | null; hat: string | null; trail: string | null }>(look: L): L {
+  return { ...look, color: null, trail: null };
+}

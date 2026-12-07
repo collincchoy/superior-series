@@ -57,16 +57,20 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
 
 // ── Dev shortcut ────────────────────────────────────────────────────
 
-export type DevAction = "beat10";
+/**
+ * Preview-only testing shortcuts: `?dev=beat10` marks the 10 v1 levels beaten
+ * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off.
+ */
+export type DevAction = "beat10" | "goat" | "nogoat";
 
-/** `?dev=beat10` (preview only): mark the 10 v1 levels beaten in the preview save. */
 export function devAction(search: string): DevAction | null {
-  return /[?&]dev=beat10(?:&|$)/.test(search) ? "beat10" : null;
+  const m = /[?&]dev=(beat10|goat|nogoat)(?:&|$)/.exec(search);
+  return m ? (m[1] as DevAction) : null;
 }
 
-/** The query string without `dev=beat10` (it's applied once, then dropped from the URL). */
+/** The query string without the `dev=` shortcut (it's applied once, then dropped from the URL). */
 export function withoutDevAction(search: string): string {
-  return search.replace(/([?&])dev=beat10(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
+  return search.replace(/([?&])dev=(?:beat10|goat|nogoat)(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
 }
 
 /** Every v1 level beaten (no eggs, no coins) unless it already was; nothing else changes. */

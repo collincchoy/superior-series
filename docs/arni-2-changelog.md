@@ -72,8 +72,9 @@ Status: `planned` → `building` → `done`
 - `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
 - `planned` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `planned` Battle the Goat King.
-- `planned` Goat mode: turn everything into a goat. Everything.
-- `planned` Goat Arni still wears your hat.
+- `building` Goat mode: turn everything into a goat. Everything.
+- `building` Goat Arni still wears your hat.
+- `building` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 
 ## Replay
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).

@@ -1,5 +1,6 @@
 import Phaser from "phaser";
 import { HATS, TRAILS, TRAIL_FX, arniTexture, hatAnchor, hatKey, trailAnchor, trailKey, type Hat, type Trail } from "../../cosmetics.js";
+import { goatLook } from "../../goatArt.js";
 import type { SaveData } from "../../save.js";
 import { cosmeticId, equippedItem } from "../../shop.js";
 
@@ -9,9 +10,10 @@ export interface Look {
   trail: string | null;
 }
 
-/** What Arni is wearing (the cosmetics' own ids). */
+/** What Arni is wearing (the cosmetics' own ids). Goat Arni keeps just the hat. */
 export function lookOf(s: SaveData): Look {
-  return { color: cosmeticId(equippedItem(s, "color")), hat: cosmeticId(equippedItem(s, "hat")), trail: cosmeticId(equippedItem(s, "trail")) };
+  const look = { color: cosmeticId(equippedItem(s, "color")), hat: cosmeticId(equippedItem(s, "hat")), trail: cosmeticId(equippedItem(s, "trail")) };
+  return s.goatModeOn ? goatLook(look) : look;
 }
 
 const hatById = (id: string | null): Hat | null => HATS.filter((h) => h.id === id)[0] ?? null;
