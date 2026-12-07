@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { EXIT_ART } from "../../lib/arni/exitArt.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { findNest, levelGoal } from "../../lib/arni/goal.js";
 import { NEST_TEST_LEVEL } from "../../lib/arni/level/levels/nestTestLevel.js";
@@ -76,10 +77,10 @@ describe("victory text", () => {
     expect(victoryText({ goal: "nest", finale: true }).blurb).not.toMatch(/next level/i);
   });
 
-  it("nest levels celebrate reaching the nest", () => {
+  it("levels without a boss end at the gate that takes the eggs home", () => {
     const t = victoryText({ goal: "nest", finale: false });
-    expect(t.title).toBe("Nest reached!");
-    expect(t.goalTrophy).toBe("Reach the Nest");
-    expect(t.goalIcon).toBe("goal-nest");
+    expect(t.title).toBe("Eggs home!");
+    expect(t.goalTrophy).toBe("Reach the Gate");
+    expect(t.goalIcon).toBe(EXIT_ART.portalFrame);
   });
 });

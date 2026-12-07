@@ -1,5 +1,6 @@
 import type { BossId } from "./bossDef.js";
 import type { LevelDef } from "./level/levels/index.js";
+import { EXIT_ART } from "./exitArt.js";
 import { PEAKS_ART } from "./peaksArt.js";
 import type { MapEntry } from "./saveStore.js";
 import { victoryText } from "./victory.js";
@@ -24,7 +25,7 @@ export function levelBadges(def: LevelDef, entry: MapEntry): LevelBadges | null 
   const t = entry.trophies;
   if (!t) return null;
   const eggs = entry.eggs ?? [];
-  const goalIcon = def.goal === "boss" ? BOSS_ICONS[def.boss ?? "rex"] : "goal-nest";
+  const goalIcon = def.goal === "boss" ? BOSS_ICONS[def.boss ?? "rex"] : EXIT_ART.portalFrame;
   const goalLabel = def.goal === "boss" ? `Beat ${def.boss === "bananaSplit" ? "Banana Split" : "Rex"}` : victoryText({ goal: "nest", finale: false }).goalTrophy;
   const badges = [
     { icon: goalIcon, label: goalLabel, got: t.goal },
