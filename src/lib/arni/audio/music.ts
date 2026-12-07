@@ -98,6 +98,16 @@ export function songEvents(song: Song, t0: number, t1: number): NoteEvent[] {
 
 const DRUMS_BOUNCY = "k . h . s . h . k . h . s . h h";
 
+/** A stomping bar of bass: root on the beats with a pickup, fifth on 2 and 4. */
+function stomp(root: string, fifth: string): string {
+  return `${root} . . ${root} ${fifth} . ${root} . ${root} . . ${root} ${fifth} . ${root} .`;
+}
+
+/** A galloping bar of bass (da-da-DUM, like a ram charge), landing on the octave the second time. */
+function gallop(low: string, high: string): string {
+  return `${low} . ${low} ${low} ${low} - - . ${low} . ${low} ${low} ${high} - - .`;
+}
+
 export const SONGS = {
   /** Bouncy and sunny — the volcanic jungle (levels 1–5). */
   volcano: {
@@ -265,6 +275,99 @@ export const SONGS = {
         pattern: [
           ...Array(7).fill("k . h k s . h . k . h k s . h h"),
           "k . s . k . s . s s s s s s s s",
+        ].join(" | "),
+      },
+    ],
+  },
+
+  /**
+   * Sturdy and a little cheeky — the secret Goat Keep. E dorian, 120 bpm, 8 bars.
+   * A (bars 1–4): Em · A · Em · D. The motif is a yodel climb, E4 B4 E5, and
+   * the dorian C# over A gives it a sunny alpine lift.
+   * B (bars 5–8): G · A · Em D · B, bigger leaps up to B5, then a walk down
+   * to F#5 that falls back to E4 when it loops. The bass stomps (r . . r).
+   */
+  goatKeep: {
+    bpm: 120,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "E4 . . E4 B4 . E5 - D5 . B4 . G4 . A4 .",
+          "A4 - . . C#5 . E5 . A5 - - . G5 . E5 .",
+          "E5 . . E5 G5 . E5 . B4 . . B4 D5 . B4 .",
+          "D5 - - . F#5 . A5 . F#5 . D5 . B4 - - .",
+          "G5 . . D5 G5 . B5 - A5 . G5 . D5 . B4 .",
+          "A5 - . E5 A5 . C#5 . E5 - . . A4 - . .",
+          "B4 . E5 . G5 . B5 . A5 . F#5 . D5 . A4 .",
+          "B4 - - . F#4 . A4 . B4 - D5 . F#5 - - .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          stomp("E2", "B2"),
+          stomp("A2", "E3"),
+          stomp("E2", "B2"),
+          stomp("D2", "A2"),
+          stomp("G2", "D3"),
+          stomp("A2", "E3"),
+          "E2 . . E2 B2 . E2 . D2 . . D2 A2 . D2 .",
+          stomp("B2", "F#2"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [
+          ...Array(3).fill("k . h . s . h . k . k . s . h ."),
+          "k . h . s . h . k . k . s . s .",
+          ...Array(3).fill("k . h . s . h . k . k . s . h ."),
+          "k . h . s . h . k . k . s . s s",
+        ].join(" | "),
+      },
+    ],
+  },
+
+  /**
+   * Heavy and dramatic — the Goat King's throne room. E minor, 160 bpm, 8 bars.
+   * Opens on the Keep's yodel climb (E4 B4 E5), sped up over a galloping bass
+   * (a ram charge). Em · Em · C · D, then octave "scream" leaps (E5 E4 E5 E4),
+   * C · Am B, and a B major run (D#5) that charges back to the top.
+   */
+  goatKing: {
+    bpm: 160,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "E4 . B4 . E5 . . E5 D5 . B4 . E5 . G5 .",
+          "G5 - F#5 - E5 . B4 - - . E5 - - . G4 .",
+          "C5 . G4 . C5 . E5 - G5 - - . E5 . C5 .",
+          "D5 - A4 . D5 . F#5 . A5 - - - F#5 - - .",
+          "E5 . E4 . E5 . E4 . G5 - - . G4 . B4 .",
+          "C5 . C4 . C5 . C4 . E5 - - . G4 . C5 .",
+          "A4 . C5 . E5 . A5 . B5 - - . A5 . F#5 .",
+          "D#5 . F#5 . B5 - - . A5 . G5 . F#5 - - .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          gallop("E2", "E3"),
+          gallop("E2", "E3"),
+          gallop("C2", "C3"),
+          gallop("D2", "D3"),
+          gallop("E2", "E3"),
+          gallop("C2", "C3"),
+          "A1 . A1 A1 A2 - - . B1 . B1 B1 B2 - - .",
+          gallop("B1", "B2"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [
+          ...Array(7).fill("k . h k s . h . k . h k s . h h"),
+          "k . s . k . s . k s k s s s s s",
         ].join(" | "),
       },
     ],
