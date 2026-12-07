@@ -1,31 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <!-- Goat Arni: Arni in goat mode, a cream billy kid in his own fixed colours. Facing right; hooves touch the bottom edge. Head top at (74,17) and eye at (76,27), exactly Arni's hat anchors. -->
-  <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d5b8"/></linearGradient></defs>
-  <g stroke="#5a4030" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M26 54 Q14 48 17 37 Q22 46 30 50 Z" fill="url(#fur)"/>
-    <rect x="27" y="68" width="8" height="22" rx="3" fill="#e6d5b8"/>
-    <rect x="57" y="68" width="8" height="22" rx="3" fill="#e6d5b8"/>
-    <rect x="35" y="70" width="8" height="20" rx="3" fill="url(#fur)"/>
-    <rect x="65" y="70" width="8" height="20" rx="3" fill="url(#fur)"/>
-    <path d="M26.5 88 h9 v7 h-9 Z M56.5 88 h9 v7 h-9 Z M34.5 88 h9 v7 h-9 Z M64.5 88 h9 v7 h-9 Z" fill="#5a4636"/>
-    <ellipse cx="48" cy="60" rx="26" ry="16" fill="url(#fur)"/>
-    <ellipse cx="40" cy="53" rx="11" ry="5" fill="#d9b48a" stroke="none"/>
-    <ellipse cx="54" cy="69" rx="13" ry="4.5" fill="#fffdf6" stroke="none"/>
-    <path d="M58 54 Q59 40 66 32 L80 37 Q72 44 71 57 Z" fill="url(#fur)"/>
-    <path d="M59 50 Q60 40 66 33" fill="none"/>
-    <ellipse cx="61" cy="28" rx="8" ry="3.6" transform="rotate(28 61 28)" fill="#e6d5b8"/>
-    <path d="M65 23 Q59 9 48 9 Q57 13 60 25 Z" fill="#c99a5b"/>
-    <path d="M71 20 Q69 6 58 3 Q65 9 66 22 Z" fill="#c99a5b"/>
-    <ellipse cx="75" cy="29.5" rx="13" ry="12.5" fill="url(#fur)"/>
-    <ellipse cx="85" cy="37" rx="9" ry="7.5" fill="#ffd8c8"/>
-    <path d="M80 44 Q81 53 85 51 Q87 48 87 44" fill="#fffaf0"/>
+  <!-- Goat Arni: a round little billy kid in a green scarf, facing right. Hooves touch the bottom edge. Head top at (74,17); eyes around (76,27), Arni's hat anchors. -->
+  <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe4d4"/></linearGradient></defs>
+  <g stroke="#6b4a3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M27 60 Q17 56 19 45 Q22 40 25 46 Q27 52 33 55 Z" fill="url(#fur)"/>
+    <path d="M36 72 h9 v16 q0 2 -2 2 h-5 q-2 0 -2 -2 Z" fill="#e6d9c6"/>
+    <path d="M60 72 h9 v16 q0 2 -2 2 h-5 q-2 0 -2 -2 Z" fill="#e6d9c6"/>
+    <path d="M35.5 88 h10 v5 q0 3 -3 3 h-4 q-3 0 -3 -3 Z M59.5 88 h10 v5 q0 3 -3 3 h-4 q-3 0 -3 -3 Z" fill="#6b4a3a"/>
+    <ellipse cx="46" cy="66" rx="22" ry="15" fill="url(#fur)"/>
+    <path d="M27 73 h10 v15 q0 2 -2 2 h-6 q-2 0 -2 -2 Z" fill="url(#fur)"/>
+    <path d="M51 73 h10 v15 q0 2 -2 2 h-6 q-2 0 -2 -2 Z" fill="url(#fur)"/>
+    <path d="M26.5 88 h11 v5 q0 3 -3 3 h-5 q-3 0 -3 -3 Z M50.5 88 h11 v5 q0 3 -3 3 h-5 q-3 0 -3 -3 Z" fill="#6b4a3a"/>
+    <ellipse cx="46" cy="76" rx="12" ry="3.5" fill="#ffffff" stroke="none"/>
+    <path d="M61 21 Q59 11 51 7 Q60 5 65 12 Q68 16 68 20 Z" fill="#e8c07a"/>
+    <path d="M72 18 Q71 8 64 2 Q74 2 77 9 Q79 14 78 19 Z" fill="#e8c07a"/>
+    <ellipse cx="50" cy="33" rx="9" ry="4.5" transform="rotate(18 50 33)" fill="url(#fur)"/>
+    <ellipse cx="51" cy="33" rx="5" ry="2" transform="rotate(18 51 33)" fill="#ffb8c8" stroke="none"/>
+    <path d="M55 52 Q66 60 80 52 L80 57 Q66 66 55 57 Z" fill="#46b83a"/>
+    <ellipse cx="72" cy="35" rx="19" ry="18" fill="url(#fur)"/>
+    <ellipse cx="87.5" cy="23.5" rx="6.5" ry="3.3" transform="rotate(-32 87.5 23.5)" fill="url(#fur)"/>
+    <path d="M80 49 Q80 57 84 58 Q87 54 87 49 Z" fill="url(#fur)"/>
+    <ellipse cx="84" cy="43" rx="9.5" ry="7.5" fill="#fff1ea"/>
+    <path d="M58 58 l-5 9 l8 -2 Z" fill="#46b83a"/>
   </g>
-  <path d="M60 30 l3 -1.5 M62 34 l3 -1" stroke="#5a4030" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
-  <ellipse cx="76" cy="27" rx="6.5" ry="7" fill="#fff" stroke="#5a4030" stroke-width="2.5"/>
-  <rect x="73.8" y="26.1" width="7.2" height="3.0" rx="1.4" fill="#1b1b1b"/>
-  <circle cx="79.6" cy="25.4" r="1.3" fill="#fff"/>
-  <path d="M73 20.5 q3.5 -2 7 0" fill="none" stroke="#5a4030" stroke-width="2" stroke-linecap="round"/>
-  <ellipse cx="89" cy="34" rx="1.3" ry="1" fill="#5a4030"/><ellipse cx="91.5" cy="35.5" rx="1" ry="0.8" fill="#5a4030"/>
-  <path d="M81 41 Q86 44 91 40" fill="none" stroke="#5a4030" stroke-width="2.2" stroke-linecap="round"/>
-  <ellipse cx="69" cy="36" rx="3.6" ry="2.3" fill="#ff7aa8" opacity="0.7"/>
+  <path d="M66 19 q2 -4 5 -2 q1 -4 5 -2 q3 -1 4 2" fill="#fff" stroke="#6b4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="66" cy="29" rx="5.2" ry="6.4" fill="#fff" stroke="#6b4a3a" stroke-width="2.2"/>
+  <circle cx="67.2" cy="30" r="3.4" fill="#1b1b1b"/><circle cx="68.4" cy="28.2" r="1.2" fill="#fff"/>
+  <ellipse cx="78" cy="28" rx="6" ry="7.2" fill="#fff" stroke="#6b4a3a" stroke-width="2.2"/>
+  <circle cx="79.4" cy="29" r="3.9" fill="#1b1b1b"/><circle cx="80.8" cy="27" r="1.4" fill="#fff"/><circle cx="78.2" cy="30.8" r="0.6" fill="#fff"/>
+  <ellipse cx="88.5" cy="40" rx="1.3" ry="1" fill="#6b4a3a"/><ellipse cx="91.5" cy="41" rx="1.1" ry="0.9" fill="#6b4a3a"/>
+  <path d="M80 46 Q85 50 90 46" fill="none" stroke="#6b4a3a" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="63" cy="40" rx="3.6" ry="2.2" fill="#ff7aa8" opacity="0.55"/>
+  <ellipse cx="76" cy="38.5" rx="3.2" ry="2" fill="#ff7aa8" opacity="0.55"/>
 </svg>
