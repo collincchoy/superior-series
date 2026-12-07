@@ -27,18 +27,19 @@ Status: `planned` → `building` → `done`
 - `planned` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
 - `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
-- `building` New kinds of levels: climb up, fall down, explore with keys and locked doors, and swim. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
-- `building` Keys open locked doors, and switches open gates (whip a switch to flip it).
+- `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
+- `planned` Swimming levels (World 4).
+- `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
 - `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
 - `planned` New banana minions in every world.
 
 ## Power-ups
 - `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
-- `building` Wings: hold jump to glide.
-- `building` Claws: grab a wall, climb it, slide down, and jump to kick off.
-- `building` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
-- `building` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
-- `building` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
+- `done` Wings: hold jump to glide.
+- `done` Claws: grab a wall, climb it, slide down, and jump to kick off.
+- `done` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
+- `done` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
+- `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `planned` Ice breath: freeze minions into blocks you can stand on.
 - `planned` Swim fins: zoom around underwater.
 - `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.
