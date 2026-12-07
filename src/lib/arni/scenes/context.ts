@@ -23,6 +23,8 @@ export interface LevelContext {
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): void;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. */
   shoveArni(dir: -1 | 1): void;
+  /** Set Arni down here (feet at `bottom`, centred on `cx`), not as a landing. */
+  moveArni(cx: number, bottom: number): void;
   addCoins(n: number, at: { x: number; y: number }): void;
   /** `index`: which of the level's eggs (spawn order), so each is a specific baby. */
   collectEgg(at: { x: number; y: number }, index: number): void;

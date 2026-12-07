@@ -12,6 +12,8 @@ import {
   goatArmored,
   goatTexture,
   blockedByObstacle,
+  faintPlacement,
+  lineOfSight,
   breathFreezes,
   kidHerds,
   newRings,
@@ -449,4 +451,37 @@ describe("review fixes and Keep puzzle rules", () => {
     expect(stepAi(charging, sense({ wallAhead: true }), 16).state.mode).toBe("stunned");
   });
 
+
+  it("line of sight (rings and ground pounds) stops at solid tiles", () => {
+    const l = W(["#.........", "#.........", "#....#....", "#P...#....", "##########"]);
+    expect(lineOfSight(l, 2 * T, 3.5 * T, 4.5 * T, 3.5 * T)).toBe(true);
+    expect(lineOfSight(l, 2 * T, 3.5 * T, 7.5 * T, 3.5 * T)).toBe(false);
+  });
+
+  it("when a goat faints under Arni he's popped onto its back if there's headroom", () => {
+    const l = W(["#..........", "#..........", "#..........", "#P.........", "###########"]);
+    const goat = faintedRect(5 * T, 4 * T);
+    const arni = { left: 5 * T - 20, right: 5 * T + 20, top: 4 * T - 78, bottom: 4 * T };
+    expect(faintPlacement(l, arni, goat)).toEqual({ kind: "move", cx: 5 * T, bottom: goat.top });
+    // Not touching the goat: leave him be.
+    expect(faintPlacement(l, { ...arni, left: 8 * T, right: 8 * T + 40 }, goat)).toEqual({ kind: "none" });
+  });
+
+  it("in a low corridor he's nudged out to the nearer free side instead of into the ceiling", () => {
+    const l = W(["###########", "#..........", "#P.........", "###########"]);
+    const goat = faintedRect(5 * T, 3 * T);
+    const arni = { left: 5 * T + 10, right: 5 * T + 50, top: 3 * T - 78, bottom: 3 * T };
+    const out = faintPlacement(l, arni, goat);
+    expect(out.kind).toBe("move");
+    if (out.kind !== "move") return;
+    expect(out.bottom).toBe(3 * T);
+    expect(out.cx - 20).toBeGreaterThanOrEqual(goat.right); // to the right: nearer
+  });
+
+  it("with no room either side, the platform waits until he steps off", () => {
+    const l = W(["####", "#..#", "#P.#", "####"]);
+    const goat = faintedRect(2 * T, 3 * T);
+    const arni = { left: 2 * T - 20, right: 2 * T + 20, top: 3 * T - 78, bottom: 3 * T };
+    expect(faintPlacement(l, arni, goat)).toEqual({ kind: "wait" });
+  });
 });

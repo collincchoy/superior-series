@@ -964,6 +964,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!braced) this.squashView(1.2, 0.85);
   }
 
+  moveArni(cx: number, bottom: number): void {
+    const b = this.body;
+    b.reset(cx - b.width / 2, bottom - b.height);
+    this.player = { ...this.player, vy: 0 };
+    this.lastBottom = bottom;
+  }
+
   /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */
   private trackSafeGround(): void {
     if (this.perks.catchLeft <= 0 || !this.player.grounded) return;

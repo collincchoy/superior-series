@@ -38,6 +38,8 @@ import {
   contactKnock,
   FAINTED,
   faintedRect,
+  faintPlacement,
+  lineOfSight,
   fainterWaking,
   goatArmored,
   goatTexture,
@@ -86,6 +88,7 @@ interface Minion {
 }
 
 interface Fainted {
+  rect: Rect;
   zone: Phaser.GameObjects.Zone;
   collider: Phaser.Physics.Arcade.Collider;
 }
@@ -646,7 +649,8 @@ export class Enemies {
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active || m.fainted) continue;
       if (m.kind === "fainter") {
-        if (poundStartles(m.body.center.x - x, m.body.bottom - feetY)) this.startle(m);
+        const seen = lineOfSight(this.ctx.level, x, feetY - TILE_SIZE / 2, m.body.center.x, m.body.center.y);
+        if (seen && poundStartles(m.body.center.x - x, m.body.bottom - feetY)) this.startle(m);
         continue;
       }
       const near = Math.abs(m.body.center.x - x) <= radius && Math.abs(m.body.bottom - feetY) <= TILE_SIZE;
@@ -823,13 +827,13 @@ export class Enemies {
     const zone = scene.add.zone((r.left + r.right) / 2, (r.top + r.bottom) / 2, r.right - r.left, r.bottom - r.top);
     scene.physics.add.existing(zone, true);
     const collider = scene.physics.add.collider(arniBody, zone);
-    m.fainted = { zone, collider };
+    m.fainted = { rect: r, zone, collider };
     m.view.setScale(FAINTED.artScaleX, FAINTED.artScaleY);
-    // Arni standing where it falls (say, he landed on it) ends up on its back.
-    const a = this.ctx.arniRect();
-    if (overlaps(a, r) && a.bottom - r.top <= r.bottom - r.top) {
-      arniBody.reset(arniBody.x, r.top - arniBody.height);
-    }
+    // Arni standing where it falls (say, he landed on it) ends up on its back, or beside it
+    // if there's no headroom; with no room at all, the platform waits until he steps off.
+    const place = faintPlacement(this.ctx.level, this.ctx.arniRect(), r);
+    if (place.kind === "move") this.ctx.moveArni(place.cx, place.bottom);
+    else if (place.kind === "wait") collider.active = false;
     sound(scene).play("land");
     this.ctx.dust(m.body.center.x, m.body.bottom, 6);
     scene.tweens.add({ targets: m.view, angle: { from: m.ai.facing * 25, to: 0 }, duration: 160, ease: "Quad.in" });
@@ -837,6 +841,8 @@ export class Enemies {
 
   /** About to get up, it twitches. */
   private updateFainted(m: Minion): void {
+    const f = m.fainted;
+    if (f && !f.collider.active && !overlaps(this.ctx.arniRect(), f.rect)) f.collider.active = true;
     if (fainterWaking(m.ai.timerMs)) m.view.setAngle(Math.sin(m.ai.timerMs / 40) * 4);
   }
 

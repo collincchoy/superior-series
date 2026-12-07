@@ -8,7 +8,7 @@ import type { Rect } from "./combat.js";
 import { TILE_SIZE as T } from "./constants.js";
 import { AI, type AiMode, type MinionKind } from "./enemyAi.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
-import { isSolidTile } from "./level/collision.js";
+import { isSolidTile, rectHitsSolid } from "./level/collision.js";
 import type { Level, Spawn } from "./level/parseLevel.js";
 
 export const GOAT_KINDS = ["billyRam", "screamer", "fainter", "kid"] as const;
@@ -106,14 +106,19 @@ export function ringPush(r: Ring, arni: Rect): -1 | 0 | 1 {
   return cx >= r.x ? 1 : -1;
 }
 
-/** Walls block rings: can the ring's centre see (x, y) through open tiles? */
-export function ringReaches(level: Level, r: Ring, x: number, y: number): boolean {
-  const steps = Math.ceil(Math.hypot(x - r.x, y - r.y) / (T / 4));
+/** Is the straight line from (x0, y0) to (x1, y1) clear of solid tiles? Walls separate goats. */
+export function lineOfSight(level: Level, x0: number, y0: number, x1: number, y1: number): boolean {
+  const steps = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (T / 4));
   for (let i = 0; i <= steps; i++) {
     const t = steps === 0 ? 0 : i / steps;
-    if (isSolidTile(level, Math.floor((r.x + (x - r.x) * t) / T), Math.floor((r.y + (y - r.y) * t) / T))) return false;
+    if (isSolidTile(level, Math.floor((x0 + (x1 - x0) * t) / T), Math.floor((y0 + (y1 - y0) * t) / T))) return false;
   }
   return true;
+}
+
+/** Walls block rings: can the ring's centre see (x, y) through open tiles? */
+export function ringReaches(level: Level, r: Ring, x: number, y: number): boolean {
+  return lineOfSight(level, r.x, r.y, x, y);
 }
 
 // ── Fainting goat ──────────────────────────────────────────────────
@@ -146,6 +151,28 @@ export const FAINTED = {
   backWidthPx: 62 * 1.4,
   chargeFraction: 0.85,
 } as const;
+
+export type FaintPlacement = { kind: "none" } | { kind: "move"; cx: number; bottom: number } | { kind: "wait" };
+
+/**
+ * A goat topples where Arni stands: where does he go? Onto its back if there's headroom,
+ * else out to the nearer side that's free of terrain, else nowhere yet (the platform
+ * waits until he's stepped off it). He never ends up inside terrain.
+ */
+export function faintPlacement(level: Level, arni: Rect, goat: Rect): FaintPlacement {
+  const overlap = arni.left < goat.right && arni.right > goat.left && arni.top < goat.bottom && arni.bottom > goat.top;
+  if (!overlap) return { kind: "none" };
+  const w = arni.right - arni.left;
+  const h = arni.bottom - arni.top;
+  const cx = (arni.left + arni.right) / 2;
+  const free = (x: number, bottom: number) => !rectHitsSolid(level, x - w / 2, bottom - h, x + w / 2, bottom - 1);
+  if (free(cx, goat.top)) return { kind: "move", cx, bottom: goat.top };
+  const left = goat.left - w / 2 - 1;
+  const right = goat.right + w / 2 + 1;
+  const sides = Math.abs(cx - left) <= Math.abs(cx - right) ? [left, right] : [right, left];
+  for (const x of sides) if (free(x, arni.bottom)) return { kind: "move", cx: x, bottom: arni.bottom };
+  return { kind: "wait" };
+}
 
 /** The platform a fainted goat makes, where its feet were. */
 export function faintedRect(centerX: number, feetY: number): Rect {
