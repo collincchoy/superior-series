@@ -20,7 +20,7 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 - 6 species, one per area, and each species is a buddy with a fixed perk: Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (bonus heart).
 - 84 eggs: 15 in the Volcanic Jungle (levels 1–5) and 15 in the Banana Factory (levels 6–10), which together are the 30 v1 eggs, then 15 each in Frozen Peaks, Lagoon and Sky, and 9 in Goat Keep.
-- Eggs never gate progress. A species unlocks as a buddy after you hatch 3 of its babies.
+- Eggs never gate progress. Any hatched baby can be a buddy (decided 2026-12-06; it used to take 3 of a species).
 
 ## The collection design
 
@@ -104,7 +104,7 @@ Plus a small coin prize (say 50, tuned in Milestone 9). Optional: a free species
 
 - In the nest or the book you pick **one baby** (not just a species) to be your buddy. The perk comes from its species; the look, the chirp and the quirk are its own. Picking Patch gives you a pirate plesiosaur who makes power-ups last longer.
 - The buddy follows Arni at game size (64×64, below Arni's 96). When Arni stands still for a couple of seconds the buddy plays its quirk, and it chirps in its own voice when its perk fires (a coin pulled in, an egg spotted, a hit blocked, a fall caught).
-- A species unlocks as a buddy after 3 of its babies hatch (from the plan), so any of those 3 can be the first buddy.
+- Any hatched baby can be the buddy, so the first baby to hatch can be the first buddy (decided 2026-12-06; this used to wait for 3 of a species).
 - In goat mode, every baby and buddy becomes a goat kid (`goatified()`), but each one keeps its worn item. The art is built from parts, so a goat-kid version of each baby is just "goat base + the same palette and wear". The generator can make those later.
 
 ### Rocco's roar beam (his buddy ability)

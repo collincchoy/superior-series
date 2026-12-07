@@ -1,9 +1,12 @@
 import { describe, it, expect } from "vitest";
+import { ASSETS } from "../../lib/arni/assets.js";
 import {
-  BUDDY_UNLOCK,
   bookPages,
   buddyPerk,
+  BUDDY_REST_GAP,
+  BUDDY_SIZE,
   canBeBuddy,
+  claimFirstBuddy,
   currentBuddy,
   guardHit,
   isSafeGround,
@@ -14,7 +17,6 @@ import {
   startHealth,
   startPerks,
   tryCatch,
-  unlockedSpecies,
 } from "../../lib/arni/buddy.js";
 import { babiesIn, babyById } from "../../lib/arni/babies.js";
 import { hatchNext, nestCrowd } from "../../lib/arni/nest.js";
@@ -23,7 +25,7 @@ import { initialHealth, hasBonusHeart, isInvulnerable } from "../../lib/arni/hea
 import { POWER } from "../../lib/arni/powerups.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 
-const ALL = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false } };
+const ALL = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: false } };
 
 /** A save with `n` jungle babies hatched (eggs from w1-1.., in order). */
 function withJungle(n: number): SaveData {
@@ -34,20 +36,22 @@ function withJungle(n: number): SaveData {
 const hatchedIds = (s: SaveData) => Object.keys(s.hatched).map((k) => s.hatched[k]);
 
 describe("picking a buddy", () => {
-  it(`a species unlocks once ${BUDDY_UNLOCK} of its babies have hatched`, () => {
-    expect(unlockedSpecies(withJungle(2))).toEqual([]);
-    expect(unlockedSpecies(withJungle(3))).toEqual(["raptor"]);
+  it("any hatched baby can be the buddy, even the very first", () => {
+    const one = withJungle(1);
+    const id = hatchedIds(one)[0];
+    expect(canBeBuddy(one, id)).toBe(true);
+    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(one).indexOf(b.id) < 0)[0].id;
+    expect(canBeBuddy(one, notHatched)).toBe(false);
+    expect(canBeBuddy(one, "no-such-baby")).toBe(false);
   });
 
-  it("only a hatched baby of an unlocked species can be the buddy", () => {
+  it("the first baby ever hatched becomes the buddy; later ones don't replace it", () => {
+    const one = withJungle(1);
+    const first = hatchedIds(one)[0];
+    const s = claimFirstBuddy(one, first);
+    expect(s.buddy).toBe(first);
     const two = withJungle(2);
-    expect(canBeBuddy(two, hatchedIds(two)[0])).toBe(false);
-    const three = withJungle(3);
-    const id = hatchedIds(three)[0];
-    expect(canBeBuddy(three, id)).toBe(true);
-    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(three).indexOf(b.id) < 0)[0].id;
-    expect(canBeBuddy(three, notHatched)).toBe(false);
-    expect(canBeBuddy(three, "no-such-baby")).toBe(false);
+    expect(claimFirstBuddy({ ...two, buddy: first }, hatchedIds(two)[1]).buddy).toBe(first);
   });
 
   it("sets and clears the buddy, refusing one that isn't allowed", () => {
@@ -57,7 +61,8 @@ describe("picking a buddy", () => {
     expect(withBuddy.buddy).toBe(id);
     expect(currentBuddy(withBuddy)!.id).toBe(id);
     expect(setBuddy(withBuddy, null).buddy).toBeNull();
-    expect(setBuddy(withJungle(2), hatchedIds(withJungle(2))[0]).buddy).toBeNull();
+    const notHatched = babiesIn("jungle").filter((b) => hatchedIds(s).indexOf(b.id) < 0)[0].id;
+    expect(setBuddy(s, notHatched).buddy).toBeNull();
   });
 
   it("the buddy follows Arni, so it isn't one of the babies around the nest", () => {
@@ -150,5 +155,15 @@ describe("the Nest Book", () => {
     expect(pages[0].slots.filter((x) => x.hatched)).toHaveLength(4);
     expect(pages[0].counter).toBe("Raptors 4/15");
     expect(pages[1].counter).toBe("Bolt-babies 0/15");
+  });
+});
+
+describe("where the buddy rests", () => {
+  it("clears Arni's sprite (tail included) instead of hiding behind it", () => {
+    const arniHalf = ASSETS["arni-idle"].width / 2;
+    const babyHalf = BUDDY_SIZE / 2;
+    expect(BUDDY_REST_GAP).toBeGreaterThanOrEqual(arniHalf + babyHalf);
+    // …but stays close enough to read as following him.
+    expect(BUDDY_REST_GAP).toBeLessThanOrEqual(arniHalf + babyHalf + 24);
   });
 });

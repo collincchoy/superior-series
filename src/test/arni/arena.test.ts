@@ -64,8 +64,19 @@ describe("arenaGuards", () => {
 });
 
 describe("trophies", () => {
+  const none = { total: 0, left: 0 };
   it("awards Beat Rex always, plus All Eggs and Coin Collector when earned", () => {
-    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3, eggsFound: [true, false, false] }, 40)).toEqual({ goal: true, eggs: false, coins: false });
-    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3, eggsFound: [true, true, true] }, 40)).toEqual({ goal: true, eggs: true, coins: true });
+    expect(trophies({ coins: 10, eggs: 1, eggsTotal: 3, eggsFound: [true, false, false] }, 40, none)).toMatchObject({ goal: true, eggs: false, coins: false });
+    expect(trophies({ coins: 40, eggs: 3, eggsTotal: 3, eggsFound: [true, true, true] }, 40, none)).toMatchObject({ goal: true, eggs: true, coins: true });
+  });
+
+  it("awards the foes trophy only when every minion is beaten", () => {
+    const score = { coins: 0, eggs: 0, eggsTotal: 3, eggsFound: [false, false, false] };
+    expect(trophies(score, 40, { total: 6, left: 0 }).foes).toBe(true);
+    expect(trophies(score, 40, { total: 6, left: 1 }).foes).toBe(false);
+  });
+
+  it("gives no foes trophy in a level without minions", () => {
+    expect(trophies({ coins: 0, eggs: 0, eggsTotal: 0, eggsFound: [] }, 40, none).foes).toBe(false);
   });
 });

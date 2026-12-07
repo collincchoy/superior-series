@@ -19,8 +19,32 @@ export function canMoveIn(s: SaveData): boolean {
   return v1Beaten(s) && !s.movedIn;
 }
 
+/** Most eggs Arni keeps when moving in: one per v1 level. */
+export const MOVE_IN_EGGS_MAX = 10;
+
+/**
+ * Move into Nest Valley. Rex ran off with the clutch, but Arni held onto a
+ * few: each v1 level where all its eggs were found keeps one (its first), up
+ * to MOVE_IN_EGGS_MAX. Every other v1 egg goes back into its level to be found
+ * again, so the All Eggs trophy resets too. A one-time conversion: a handful
+ * of eggs to hatch on arrival instead of all 30 at once.
+ */
 export function moveIn(s: SaveData): SaveData {
-  return { ...s, movedIn: true };
+  const levels = { ...s.levels };
+  let kept = 0;
+  for (const id of V1_LEVEL_IDS) {
+    const rec = levels[id];
+    if (!rec) continue;
+    const full = rec.eggs.length > 0 && rec.eggs.every(Boolean);
+    const keep = full && kept < MOVE_IN_EGGS_MAX;
+    if (keep) kept++;
+    levels[id] = {
+      ...rec,
+      eggs: rec.eggs.map((_, i) => keep && i === 0),
+      trophies: { ...rec.trophies, eggs: false },
+    };
+  }
+  return { ...s, levels, movedIn: true };
 }
 
 export type StartScreen = "select" | "intro" | "hub";
@@ -53,7 +77,7 @@ export function markV1Beaten(s: SaveData): SaveData {
     if (id && unlocked.indexOf(id) < 0) unlocked.push(id);
   };
   for (const id of V1_LEVEL_IDS) {
-    if (!levels[id]) levels[id] = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
+    if (!levels[id]) levels[id] = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } };
     unlock(id);
     unlock(nextLevelId(id));
   }

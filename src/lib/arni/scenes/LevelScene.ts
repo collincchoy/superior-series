@@ -5,6 +5,7 @@ import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
+import { fitBodyX } from "../level/bodyFit.js";
 import { rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
@@ -22,8 +23,10 @@ import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
+import { finishTour, tourStep } from "../tour.js";
+import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
-import { loadPreviewSave, saveWin } from "../saveStore.js";
+import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { gameStorage } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -373,6 +376,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.decorations = new Decorations(this, save, showsAllDecor(location.search));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
+      const step = tourStep(save);
+      if (step) new TourGuide(this, step);
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
@@ -493,7 +498,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private win(): void {
     if (this.won || !this.goal) return;
     this.won = true;
-    const earned = trophies(this.score, COIN_TROPHY);
+    const earned = trophies(this.score, COIN_TROPHY, this.enemies.foeCount);
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
@@ -501,6 +506,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       score: { ...this.score },
       timeMs: this.time.now - this.startedAt,
       trophies: earned,
+      foes: this.enemies.foeCount,
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,
@@ -525,6 +531,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private enterWorld(world: number): void {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)
+    updatePreviewSave(gameStorage(), finishTour);
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(220, 27, 20, 51);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
@@ -729,8 +736,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private resizeBody(pose: Pose): void {
     const b = this.body;
     const { width, height } = bodyFor(pose);
-    const cx = b.center.x;
     const bottom = b.bottom;
+    // A wider pose (crouch) slides clear of walls instead of sinking into them.
+    const cx = fitBodyX(this.level, b.center.x, bottom, width, height) ?? b.center.x;
     b.setSize(width, height, false);
     b.reset(cx - width / 2, bottom - height);
   }

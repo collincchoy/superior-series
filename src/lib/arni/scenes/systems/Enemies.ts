@@ -1,3 +1,4 @@
+import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
 import { ASSETS, spawnTextureKey, type AssetKey } from "../../assets.js";
 import {
@@ -102,6 +103,11 @@ export class Enemies {
     }
   }
 
+  /** Every minion this level has had (Mush splits included) and how many are still standing. */
+  get foeCount(): FoeCount {
+    return { total: this.minions.length, left: this.minions.filter((m) => !m.gone && !m.enemy.defeated).length };
+  }
+
   get aliveCount(): number {
     return this.minions.filter((m) => !m.gone).length;
   }
@@ -166,6 +172,9 @@ export class Enemies {
           wallAhead:
             wallAhead(level, b.center.x, b.bottom, b.height, facing, halfW) ||
             (facing < 0 ? b.blocked.left : b.blocked.right),
+          wallBehind:
+            wallAhead(level, b.center.x, b.bottom, b.height, -facing as Facing, halfW) ||
+            (facing < 0 ? b.blocked.right : b.blocked.left),
           groundAhead: groundAhead(level, b.center.x, b.bottom, facing, halfW),
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,

@@ -27,10 +27,10 @@ class FakeStorage {
 
 const IDS = ["w1-1", "w1-2", "w1-3"] as const;
 
-const win = (eggs: boolean[], coins: number): LevelResult => ({
+const win = (eggs: boolean[], coins: number, foes = false): LevelResult => ({
   eggs,
   coins,
-  trophies: { goal: true, eggs: eggs.every(Boolean), coins: coins >= 40 },
+  trophies: { goal: true, eggs: eggs.every(Boolean), coins: coins >= 40, foes },
 });
 
 describe("save data", () => {
@@ -65,7 +65,16 @@ describe("save data", () => {
     let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, true], 10), "w1-2");
     s = recordWin(s, "w1-1", win([false, false, false], 50), "w1-2");
     expect(s.levels["w1-1"].coins).toBe(50);
-    expect(s.levels["w1-1"].trophies).toEqual({ goal: true, eggs: true, coins: true });
+    expect(s.levels["w1-1"].trophies).toEqual({ goal: true, eggs: true, coins: true, foes: false });
+  });
+
+  it("keeps the foes trophy once earned, and reads it back", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([false, false, false], 0, true), "w1-2");
+    s = recordWin(s, "w1-1", win([false, false, false], 0, false), "w1-2");
+    expect(s.levels["w1-1"].trophies.foes).toBe(true);
+    const mem = new FakeStorage();
+    storeSave(mem, s);
+    expect(loadSave(mem, ["w1-1", "w1-2"]).levels["w1-1"].trophies.foes).toBe(true);
   });
 
   it("banks every win's coins in the wallet, replays included", () => {

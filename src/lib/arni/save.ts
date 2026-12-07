@@ -64,6 +64,8 @@ export interface SaveData {
   /** Hard mode's best results, kept apart from the normal run. */
   hard: Record<string, LevelRecord>;
   introSeen: boolean;
+  /** Nest Valley's first-visit tour is over (tour.ts). */
+  tourDone: boolean;
   /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
@@ -92,6 +94,7 @@ export function emptySave(firstLevelId: string): SaveData {
     goatModeOn: false,
     hard: {},
     introSeen: false,
+    tourDone: false,
     movedIn: false,
     hatched: {},
   };
@@ -124,6 +127,7 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRec
       goal: prev.trophies.goal || next.trophies.goal,
       eggs: prev.trophies.eggs || next.trophies.eggs,
       coins: prev.trophies.coins || next.trophies.coins,
+      foes: prev.trophies.foes || next.trophies.foes,
     },
   };
 }
@@ -156,7 +160,7 @@ const bool = (v: unknown): boolean => v === true;
 
 function cleanTrophies(v: unknown): Trophies {
   const t = isObj(v) ? v : {};
-  return { goal: bool(t.goal), eggs: bool(t.eggs), coins: bool(t.coins) };
+  return { goal: bool(t.goal), eggs: bool(t.eggs), coins: bool(t.coins), foes: bool(t.foes) };
 }
 
 function cleanRecords(v: unknown, known: readonly string[]): Record<string, LevelRecord> {
@@ -219,6 +223,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
+    tourDone: bool(raw.tourDone),
     movedIn: bool(raw.movedIn),
     hatched,
     // The buddy must be a hatched baby (buddy.ts decides who may become one).

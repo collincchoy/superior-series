@@ -17,7 +17,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { CHIRPS } from "../../lib/arni/audio/sfx.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 
-const winWith = (eggs: boolean[]) => ({ eggs, coins: 0, trophies: { goal: true, eggs: eggs.every(Boolean), coins: false } });
+const winWith = (eggs: boolean[]) => ({ eggs, coins: 0, trophies: { goal: true, eggs: eggs.every(Boolean), coins: false, foes: false } });
 const ALL = [true, true, true];
 
 function rescueAll(s: SaveData, ids: readonly string[]): SaveData {
@@ -70,7 +70,7 @@ describe("hatching", () => {
     babiesIn("jungle").forEach((b, i) => (hatched[`w1-1#${i}`] = b.id));
     s = { ...s, hatched };
     // w1-1's eggs 0–2 are "hatched" above; pretend one more jungle egg is waiting first.
-    s = { ...s, levels: { ...s.levels, "w1-2": { eggs: [true], coins: 0, trophies: { goal: true, eggs: true, coins: false } } } };
+    s = { ...s, levels: { ...s.levels, "w1-2": { eggs: [true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: false } } } };
     expect(waitingEggs(s)[0]).toBe("w1-2#0");
     const out = hatchNext(s, 0.5)!;
     expect(out.eggKey).toBe("w2-1#0");

@@ -8,7 +8,8 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `planned` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `done` A new intro shows Rex's getaway when you move into Nest Valley.
+- `done` A new intro shows Rex's getaway when you move into Nest Valley, then a quick tour: take your eggs to the nest, hatch your first baby (it becomes your buddy right away), and head through the World 1 door.
+- `done` Rex got away with the eggs, but Arni held onto a few: you move in with one egg for every Worlds 1–2 level where you found all three. The rest are back out there to find again.
 - `planned` A new ending once you beat Rex for good.
 
 ## Nest Valley (hub)
@@ -43,7 +44,7 @@ Status: `planned` → `building` → `done`
 
 ## Buddies & rewards
 - `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
-- `done` Pick a baby dino buddy to follow you (hatch 3 of a kind first). Each kind has its own special perk:
+- `done` Pick any baby dino you've hatched as your buddy to follow you. Each kind has its own special perk:
   - Raptor pulls in coins.
   - Bolt-baby sniffs out eggs.
   - Woolly blocks a hit.
@@ -72,4 +73,5 @@ Status: `planned` → `building` → `done`
 - `planned` Goat Arni still wears your hat.
 
 ## Replay
+- `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
