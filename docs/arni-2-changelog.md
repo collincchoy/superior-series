@@ -21,7 +21,7 @@ Status: `planned` → `building` → `done`
 - `done` Hatched babies wander and hop around the nest.
 - `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
-- `planned` More decorations as the new worlds arrive: statues of the other bosses, the goat statues, the other sets' toys, and a night sky after hard mode.
+- `planned` More decorations as the new worlds arrive: statues of the other bosses, the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
@@ -68,13 +68,15 @@ Status: `planned` → `building` → `done`
 - `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
 ## Goats 🐐
-- `building` A secret goat dungeon is hidden somewhere in Frozen Peaks…
-- `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
-- `building` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
-- `planned` Battle the Goat King.
-- `building` Goat mode: turn everything into a goat. Everything.
-- `building` Goat Arni still wears your hat.
-- `building` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
+- `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… follow Cutie up the hidden ledges past the end of Avalanche Pass to find it.
+- `done` Goat Keep, a secret world 3-B with its own door in Nest Valley: The Goat Trail, The Ram Halls, The Screaming Tower and the Goat King's Throne.
+- `done` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats. Startle a fainting goat and stand on it: it's a step for 4 seconds. Stomp one and you bounce.
+- `done` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
+- `done` Battle the Goat King: he charges, screams and calls in goat herds, and the goats he summons are your way up to his crown.
+- `done` Beat the Goat King to unlock goat mode, goat-horn hats in the shop and a golden goat statue in Nest Valley.
+- `done` Goat mode: turn everything into a goat. Everything. Switch it on and off at the goat statue in Nest Valley.
+- `done` Goat Arni still wears your hat.
+- `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 
 ## Replay
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
