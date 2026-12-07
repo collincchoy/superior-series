@@ -262,6 +262,12 @@ export class Blocks {
 
   // ── Thin ice (World 3) ─────────────────────────────────────────
 
+  /** Something heavy landed on the ice here (a boss): crack it if it's thin. */
+  crackThinIce(tx: number, ty: number): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (sprite && this.ctx.level.tiles[ty]?.[tx] === "thinIce") this.startThinIce(tx, ty, sprite);
+  }
+
   /** Cracks under Arni, gives way a moment later and (except on a boss's lake) freezes over again. */
   private startThinIce(tx: number, ty: number, sprite: TileSprite): void {
     const k = key(tx, ty);

@@ -1,5 +1,6 @@
 import type { SoundId } from "../../audio/sfx.js";
 import type { BossId } from "../../bossDef.js";
+import type { SongId } from "../../audio/music.js";
 
 /** What a boss's voice can do to the scene. */
 export interface VoiceApi {
@@ -24,6 +25,8 @@ export interface BossVoice {
   hitSound: SoundId;
   defeatSound: SoundId;
   defeatLine: string;
+  /** The fight's tune (default: Rex's boss tune). */
+  music?: SongId;
 }
 
 /** What Rex shouts from the throne while the guards fight. */
@@ -90,6 +93,35 @@ function rexVoice(): BossVoice {
   };
 }
 
+/** Banana Split: a giant frozen banana, cheerful and very cold. */
+function bananaSplitVoice(): BossVoice {
+  return {
+    hitSound: "rexHit",
+    defeatSound: "rexDefeat",
+    defeatLine: "Brain freeze!",
+    music: "bananaSplit",
+    onImmune(mode, v) {
+      if (mode === "slide") v.say("Too slippery!", "#bfeaff", 700);
+      else if (mode === "split") v.say("Hit the wobbly half!", "#bfeaff", 900);
+    },
+    onHit(hitsLeft, v) {
+      if (hitsLeft > 0) v.say(hitsLeft % 3 === 2 ? "SPLIT!" : "Brrr!", "#ff4f7b", 1000);
+    },
+    onEvents(events, v) {
+      for (const e of events) {
+        if (e === "slide") v.say("Wheee! Out of my way!", "#bfeaff", 1100);
+        else if (e === "crash") {
+          v.play("rexSlam");
+          v.shake(260, 0.012);
+          v.dust(60, 20, 14);
+          v.wobble();
+        } else if (e === "land") v.shake(90, 0.004);
+      }
+    },
+  };
+}
+
 export const BOSS_VOICES: Record<BossId, () => BossVoice> = {
   rex: rexVoice,
+  bananaSplit: bananaSplitVoice,
 };

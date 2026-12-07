@@ -18,6 +18,7 @@ export const HUD_KEYS = {
   bossHits: "bossHits",
   /** How many hits Rex takes in this level (bar segments). */
   bossMaxHits: "bossMaxHits",
+  bossName: "bossName",
   /** Buttons currently pressed on the touch controls (shared object, written by the HUD each frame). */
   touchInput: "touchInput",
   /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
@@ -226,7 +227,7 @@ export class HudScene extends Phaser.Scene {
     }
     if (!this.bossBar) {
       const cx = VIEW_WIDTH / 2;
-      const label = this.add.text(0, 0, "REX", { ...TEXT_STYLE, fontSize: "28px", color: "#ffd36a" }).setOrigin(1, 0.5);
+      const label = this.add.text(0, 0, (this.registry.get(HUD_KEYS.bossName) as string | undefined) ?? "REX", { ...TEXT_STYLE, fontSize: "28px", color: "#ffd36a" }).setOrigin(1, 0.5);
       const max = (this.registry.get(HUD_KEYS.bossMaxHits) as number | undefined) ?? 3;
       this.bossPips = Array.from({ length: max }, (_, i) => i).map((i) =>
         this.add.rectangle(16 + i * 62, 0, 56, 22, 0xffe14d).setOrigin(0, 0.5).setStrokeStyle(4, 0x271f40),

@@ -24,6 +24,7 @@ import { LEVEL_W3_1 } from "./w3-1.js";
 import { LEVEL_W3_2 } from "./w3-2.js";
 import { LEVEL_W3_3 } from "./w3-3.js";
 import { LEVEL_W3_4 } from "./w3-4.js";
+import { LEVEL_W3_5 } from "./w3-5.js";
 
 export interface WorldDef {
   id: number;
@@ -104,6 +105,8 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
     chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
   }),
+  // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
+  { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

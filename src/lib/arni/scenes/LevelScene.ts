@@ -40,6 +40,7 @@ import { ICE_BREATH_TEST_LEVEL } from "../level/levels/iceBreathTestLevel.js";
 import { FROST_TEST_LEVEL } from "../level/levels/frostTestLevel.js";
 import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
 import { Chase } from "./systems/Chase.js";
+import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
@@ -455,6 +456,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
     this.boss.onHits = (n) => {
+      this.registry.set(HUD_KEYS.bossName, bossName(def?.boss ?? "rex"));
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
       this.registry.set(HUD_KEYS.bossHits, n);
     };
