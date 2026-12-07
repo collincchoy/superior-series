@@ -109,6 +109,8 @@ export const SPAWN_KINDS = [
   "screamer", // its scream's shockwave rings shove Arni (no damage)
   "fainter", // fainting goat: startle it and it's a platform for a few seconds
   "kid", // kid goat: tiny, hops in herds
+  "cutie", // Cutie the baby goat: follows Arni once he reaches her (cutie.ts)
+  "mainDoor", // the Keep's 2×3 main door, marked at its bottom-left tile; its guard stands just left of it
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -182,4 +184,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   Y: "screamer", // yell
   Z: "fainter", // zonked
   j: "kid", // jumpy
+  u: "cutie", // a little goat face
+  M: "mainDoor", // the Main door
 };
