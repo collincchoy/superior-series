@@ -3,7 +3,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { TILE_CHARS, TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { exposedFaces, isSolidTile } from "../../lib/arni/level/collision.js";
 import { jumpReach, reachableCells, unreachableThings } from "../../lib/arni/level/reachability.js";
-import { gustStrength, gustWarning, WIND, windAt, windZones } from "../../lib/arni/wind.js";
+import { gustStarted, gustStrength, gustWarning, streakAlpha, streakCount, WIND, windAt, windZones } from "../../lib/arni/wind.js";
 import { stepPlayer, initialPlayer, type PlayerEnv } from "../../lib/arni/player.js";
 import { emptyInput } from "../../lib/arni/input.js";
 import { TUNING } from "../../lib/arni/tuning.js";
@@ -164,5 +164,39 @@ describe("reachability with wind (tested against a steady push)", () => {
     expect(unreachableThings(l, reach)).toEqual([]);
     expect(windZones(l).map((z) => z.dir).sort()).toEqual(expect.arrayContaining(["left", "right", "up"]));
     for (const z of windZones(l)) if (z.dir === "up") expect((z.bottom - z.top) / T).toBeLessThanOrEqual(WIND.maxUpdraftTiles);
+  });
+});
+
+describe("seeing the wind", () => {
+  const cycle = WIND.onMs + WIND.offMs;
+
+  it("a gust is bold: streaks nearly solid at full strength", () => {
+    expect(streakAlpha(WIND.onMs / 2)).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it("in the lull the zone still shows, faintly", () => {
+    const lull = streakAlpha(WIND.onMs + 200);
+    expect(lull).toBeGreaterThanOrEqual(0.2);
+    expect(lull).toBeLessThan(0.4);
+  });
+
+  it("the warning before a gust flashes clearly brighter than the lull", () => {
+    let peak = 0;
+    for (let ms = cycle - WIND.warnMs; ms < cycle; ms += 10) peak = Math.max(peak, streakAlpha(ms));
+    expect(peak).toBeGreaterThanOrEqual(0.55);
+  });
+
+  it("plenty of streaks: a small updraft has several, a big zone more, within a limit", () => {
+    const zone = (wTiles: number, hTiles: number) => ({ dir: "up" as const, left: 0, top: 0, right: wTiles * T, bottom: hTiles * T });
+    expect(streakCount(zone(1, 6))).toBeGreaterThanOrEqual(4);
+    expect(streakCount(zone(6, 6))).toBeGreaterThan(streakCount(zone(1, 6)));
+    expect(streakCount(zone(40, 10))).toBeLessThanOrEqual(16);
+  });
+
+  it("each gust starts once (for its whoosh), not every frame", () => {
+    let starts = 0;
+    for (let ms = 16; ms < cycle * 3 + 16; ms += 16) if (gustStarted(ms - 16, ms)) starts++;
+    expect(starts).toBe(3);
+    expect(gustStarted(100, 116)).toBe(false);
   });
 });
