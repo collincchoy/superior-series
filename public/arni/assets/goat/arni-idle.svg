@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <!-- Goat Arni: Arni in goat mode, a cream billy kid in his own fixed colours. Facing right; hooves touch the bottom edge. Head top at (74,17) and eye at (76,27), exactly Arni's hat anchors. -->
+  <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#e6d5b8"/></linearGradient></defs>
+  <g stroke="#5a4030" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M26 54 Q14 48 17 37 Q22 46 30 50 Z" fill="url(#fur)"/>
+    <rect x="27" y="68" width="8" height="22" rx="3" fill="#e6d5b8"/>
+    <rect x="57" y="68" width="8" height="22" rx="3" fill="#e6d5b8"/>
+    <rect x="35" y="70" width="8" height="20" rx="3" fill="url(#fur)"/>
+    <rect x="65" y="70" width="8" height="20" rx="3" fill="url(#fur)"/>
+    <path d="M26.5 88 h9 v7 h-9 Z M56.5 88 h9 v7 h-9 Z M34.5 88 h9 v7 h-9 Z M64.5 88 h9 v7 h-9 Z" fill="#5a4636"/>
+    <ellipse cx="48" cy="60" rx="26" ry="16" fill="url(#fur)"/>
+    <ellipse cx="40" cy="53" rx="11" ry="5" fill="#d9b48a" stroke="none"/>
+    <ellipse cx="54" cy="69" rx="13" ry="4.5" fill="#fffdf6" stroke="none"/>
+    <path d="M58 54 Q59 40 66 32 L80 37 Q72 44 71 57 Z" fill="url(#fur)"/>
+    <path d="M59 50 Q60 40 66 33" fill="none"/>
+    <ellipse cx="61" cy="28" rx="8" ry="3.6" transform="rotate(28 61 28)" fill="#e6d5b8"/>
+    <path d="M65 23 Q59 9 48 9 Q57 13 60 25 Z" fill="#c99a5b"/>
+    <path d="M71 20 Q69 6 58 3 Q65 9 66 22 Z" fill="#c99a5b"/>
+    <ellipse cx="75" cy="29.5" rx="13" ry="12.5" fill="url(#fur)"/>
+    <ellipse cx="85" cy="37" rx="9" ry="7.5" fill="#ffd8c8"/>
+    <path d="M80 44 Q81 53 85 51 Q87 48 87 44" fill="#fffaf0"/>
+  </g>
+  <path d="M60 30 l3 -1.5 M62 34 l3 -1" stroke="#5a4030" stroke-width="1.5" stroke-linecap="round" opacity="0.5"/>
+  <ellipse cx="76" cy="27" rx="6.5" ry="7" fill="#fff" stroke="#5a4030" stroke-width="2.5"/>
+  <rect x="73.8" y="26.1" width="7.2" height="3.0" rx="1.4" fill="#1b1b1b"/>
+  <circle cx="79.6" cy="25.4" r="1.3" fill="#fff"/>
+  <path d="M73 20.5 q3.5 -2 7 0" fill="none" stroke="#5a4030" stroke-width="2" stroke-linecap="round"/>
+  <ellipse cx="89" cy="34" rx="1.3" ry="1" fill="#5a4030"/><ellipse cx="91.5" cy="35.5" rx="1" ry="0.8" fill="#5a4030"/>
+  <path d="M81 41 Q86 44 91 40" fill="none" stroke="#5a4030" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="69" cy="36" rx="3.6" ry="2.3" fill="#ff7aa8" opacity="0.7"/>
+</svg>

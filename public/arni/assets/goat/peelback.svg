@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72" viewBox="0 0 56 72">
+  <!-- Goat Peelback: a ripe yellow goat, a cocky charger with a slicked-back quiff. Faces left; hooves at the bottom edge. -->
+  <g stroke="#b88a00" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 46 Q53 41 51 33 Q47 40 41 42 Z" fill="#ffe14d"/>
+    <rect x="21" y="53" width="6" height="13" rx="2.5" fill="#f0c932"/>
+    <rect x="39" y="53" width="6" height="13" rx="2.5" fill="#f0c932"/>
+    <rect x="14" y="54" width="6" height="12" rx="2.5" fill="#ffe14d"/>
+    <rect x="32" y="54" width="6" height="12" rx="2.5" fill="#ffe14d"/>
+    <path d="M13.5 64 h7 v7 h-7 Z M20.5 64 h7 v7 h-7 Z M31.5 64 h7 v7 h-7 Z M38.5 64 h7 v7 h-7 Z" fill="#8a5a2b" stroke="#4d2f12" stroke-width="2.5"/>
+    <ellipse cx="30" cy="49" rx="17" ry="11" fill="#ffe14d"/>
+    <path d="M22 53 Q30 58 40 54" fill="none" stroke="#fff3a0" stroke-width="3"/>
+    <ellipse cx="7" cy="27" rx="6.5" ry="3" transform="rotate(25 7 27)" fill="#f0c932"/>
+    <ellipse cx="38" cy="25" rx="6.5" ry="3" transform="rotate(-25 38 25)" fill="#f0c932"/>
+    <path d="M17 19 Q15 8 24 4 Q20 11 22 18 Z M27 17 Q28 6 37 5 Q32 11 32 18 Z" fill="#6b4a2b" stroke="#3d2814" stroke-width="2.5"/>
+    <ellipse cx="23" cy="29" rx="14" ry="12.5" fill="#ffe14d"/>
+    <ellipse cx="17" cy="37" rx="9" ry="6" fill="#fff8d6"/>
+    <path d="M12 22 Q16 10 30 12 Q44 13 50 8 Q46 18 34 20 Q24 18 18 24 Z" fill="#ffe14d"/><path d="M18 19 Q26 14 36 16" fill="none" stroke="#fff3a0" stroke-width="2.5"/>
+  </g>
+  <ellipse cx="13" cy="35" rx="1.1" ry="0.9" fill="#5c4500"/><ellipse cx="19" cy="34.6" rx="1.1" ry="0.9" fill="#5c4500"/>
+  <ellipse cx="17" cy="29" rx="4.5" ry="5" fill="#fff" stroke="#5c4500" stroke-width="2"/>
+  <ellipse cx="28" cy="29" rx="4.5" ry="5" fill="#fff" stroke="#5c4500" stroke-width="2"/>
+  <rect x="13.6" y="29.0" width="4.8" height="2.0" rx="1.0" fill="#1b1b1b"/><rect x="24.6" y="29.0" width="4.8" height="2.0" rx="1.0" fill="#1b1b1b"/>
+  <path d="M12 24 l8 1 M25 23 q4 -3 8 0" fill="none" stroke="#5c4500" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M12 40 q6 3 11 -2" fill="none" stroke="#5c4500" stroke-width="2.3" stroke-linecap="round"/>
+</svg>

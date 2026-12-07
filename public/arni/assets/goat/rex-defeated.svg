@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Goat Rex, defeated: shorn (the goat version of peeled), sitting pink and pouty in a pile of his own fleece, crown tumbling off. Same frame as goat/rex.svg. -->
+  <g stroke="#7a5200" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 156 Q8 132 26 130 Q30 116 46 122 Q56 110 70 120 Q84 110 94 124 Q112 120 114 136 Q126 142 120 156 Z" fill="#ffe14d"/>
+    <path d="M24 140 q6 -6 12 0 M56 130 q6 -6 12 0 M88 136 q6 -6 12 0" fill="none" stroke="#fff3a0" stroke-width="4"/>
+    <path d="M40 154 h18 v4 h-18 Z M72 154 h18 v4 h-18 Z" fill="#6b4320" stroke="#3d2814"/>
+    <path d="M44 154 Q40 118 50 98 Q66 84 80 98 Q90 118 86 154 Z" fill="#ffd9c8"/>
+    <ellipse cx="38" cy="82" rx="9" ry="4" transform="rotate(35 38 82)" fill="#ffd9c8"/>
+    <ellipse cx="92" cy="82" rx="9" ry="4" transform="rotate(-35 92 82)" fill="#ffd9c8"/>
+    <path d="M56 70 Q46 56 36 64 Q34 72 42 72 M74 70 Q84 56 94 64 Q96 72 88 72" fill="none" stroke="#8a6a4a" stroke-width="6"/>
+    <ellipse cx="65" cy="84" rx="20" ry="19" fill="#ffd9c8"/>
+    <ellipse cx="60" cy="96" rx="12" ry="8" fill="#fff0e6"/>
+    <path d="M54 68 Q60 62 66 68 Q70 62 76 68" fill="#ffe14d"/>
+  </g>
+  <g transform="rotate(35 92 28)"><path d="M76 30 L80 12 L88 24 L96 8 L102 24 L112 12 L112 32 Q94 38 76 30 Z" fill="#ffd36a" stroke="#a36b00" stroke-width="3" stroke-linejoin="round"/></g>
+  <g stroke="#4d3600" stroke-width="3" stroke-linecap="round"><path d="M50 78 l7 6 M57 78 l-7 6 M68 78 l7 6 M75 78 l-7 6"/></g>
+  <path d="M54 102 Q60 96 68 102" fill="none" stroke="#4d3600" stroke-width="3" stroke-linecap="round"/>
+  <path d="M56 106 Q58 114 61 110 Q63 114 65 106" fill="#6b4423" stroke="#3d2814" stroke-width="2"/>
+  <g fill="#ff9aa8" opacity="0.7"><ellipse cx="48" cy="90" rx="4" ry="2.5"/><ellipse cx="80" cy="90" rx="4" ry="2.5"/></g>
+</svg>

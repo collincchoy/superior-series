@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="72" viewBox="0 0 56 72">
+  <!-- Goat Snowpeel: a sleepy Spotter goat in a pile of snow and a scarf, a snowball balanced on a raised hoof to lob. Faces left; hooves at the bottom edge. -->
+  <g stroke="#7a5214" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M44 46 Q53 41 51 33 Q47 40 41 42 Z" fill="#e8bc5c"/>
+    <rect x="21" y="53" width="6" height="13" rx="2.5" fill="#d2a444"/>
+    <rect x="39" y="53" width="6" height="13" rx="2.5" fill="#d2a444"/>
+    <rect x="14" y="54" width="6" height="12" rx="2.5" fill="#e8bc5c"/>
+    <rect x="32" y="54" width="6" height="12" rx="2.5" fill="#e8bc5c"/>
+    <path d="M13.5 64 h7 v7 h-7 Z M20.5 64 h7 v7 h-7 Z M31.5 64 h7 v7 h-7 Z M38.5 64 h7 v7 h-7 Z" fill="#4d2f12" stroke="#2b1a08" stroke-width="2.5"/>
+    <ellipse cx="30" cy="49" rx="17" ry="11" fill="#e8bc5c"/>
+    <path d="M22 53 Q30 58 40 54" fill="none" stroke="#f3d38c" stroke-width="3"/>
+    <ellipse cx="7" cy="27" rx="6.5" ry="3" transform="rotate(25 7 27)" fill="#d2a444"/>
+    <ellipse cx="38" cy="25" rx="6.5" ry="3" transform="rotate(-25 38 25)" fill="#d2a444"/>
+    <path d="M17 19 Q15 8 24 4 Q20 11 22 18 Z M27 17 Q28 6 37 5 Q32 11 32 18 Z" fill="#3d2814" stroke="#2b1a08" stroke-width="2.5"/>
+    <ellipse cx="23" cy="29" rx="14" ry="12.5" fill="#e8bc5c"/>
+    <ellipse cx="17" cy="37" rx="9" ry="6" fill="#f5d79a"/>
+    <path d="M12 21 Q14 11 23 11 Q32 11 33 19 Q35 22 31 23 Q26 25 22 22 Q17 25 13 24 Q10 23 12 21 Z" fill="#ffffff" stroke="#7fa6c9" stroke-width="2"/>
+  </g>
+  <ellipse cx="13" cy="35" rx="1.1" ry="0.9" fill="#3d2814"/><ellipse cx="19" cy="34.6" rx="1.1" ry="0.9" fill="#3d2814"/>
+  <g fill="#6b4423"><circle cx="36" cy="44" r="3"/><circle cx="42" cy="52" r="2"/><circle cx="23" cy="56" r="1.6"/></g>
+  <path d="M12 28 a5 5 0 0 0 10 0 Z" fill="#fff" stroke="#3d2814" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 28 a5 5 0 0 0 10 0 Z" fill="#fff" stroke="#3d2814" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="14.8" y="29.1" width="4.4" height="1.8" rx="0.9" fill="#1b1b1b"/><rect x="26.8" y="29.1" width="4.4" height="1.8" rx="0.9" fill="#1b1b1b"/>
+  <ellipse cx="17" cy="41" rx="2.8" ry="2" fill="#7a2a1a" stroke="#3d2814" stroke-width="1.8"/>
+  <path d="M14 43 Q24 48 34 41 L35 47 Q24 54 15 49 Z" fill="#e2483d" stroke="#7a1f19" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 46.5 v4.5 M27 46.5 v4.5" stroke="#ffffff" stroke-width="2"/>
+  <path d="M30 46 L36 57 L31 58 L26 48 Z" fill="#e2483d" stroke="#7a1f19" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M38 44 Q46 34 46 26" fill="none" stroke="#7a5214" stroke-width="7" stroke-linecap="round"/>
+  <path d="M38 44 Q46 34 46 26" fill="none" stroke="#e8bc5c" stroke-width="3" stroke-linecap="round"/>
+  <rect x="42.5" y="22" width="7" height="5" rx="1.5" fill="#4d2f12" stroke="#2b1a08" stroke-width="2"/>
+  <circle cx="46" cy="15" r="6.5" fill="#ffffff" stroke="#7fa6c9" stroke-width="2"/>
+  <path d="M50 15 A5 5 0 0 1 44 20" fill="none" stroke="#cfe4f7" stroke-width="2.5" stroke-linecap="round"/>
+</svg>
