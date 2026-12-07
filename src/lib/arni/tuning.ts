@@ -83,6 +83,12 @@ export const TUNING = {
   springVelocity: 1250, // ≈ 6 tiles
   springVelocityHigh: 1420,
 
+  // Wind (World 3 and Sky): a side gust shifts the speed Arni runs at; an updraft lifts him
+  windSpeed: 220,
+  windLift: 3600,
+  /** Top rising speed in an updraft. */
+  windMaxRise: 480,
+
   // Goo (left by Mush): slippery footing
   gooAccelMult: 0.2,
   gooDecelMult: 0.05,

@@ -63,6 +63,8 @@ export interface PlayerEnv {
   wallRight?: boolean;
   /** Jet pack thrust this frame (SPECIAL held, with fuel). */
   thrust?: boolean;
+  /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
+  wind?: { x: number; y: number };
   vx: number;
   vy: number;
 }
@@ -343,7 +345,7 @@ export function stepPlayer(
     // Kicked off a wall: keep flying away from it for a moment.
   } else {
     const max = s.pose === "crouch" ? T.crawlSpeed : T.runSpeed;
-    const target = dir * max;
+    const target = dir * max + (env.wind ? env.wind.x * T.windSpeed : 0);
     let accel = s.grounded
       ? dir !== 0 ? T.groundAccel : T.groundDecel
       : dir !== 0 ? T.airAccel : T.airDecel;
@@ -406,6 +408,13 @@ export function stepPlayer(
       const g = s.vy > 0 ? T.gravity * T.fallGravityMult : T.gravity;
       s.vy = Math.min(T.maxFallSpeed, s.vy + g * dt);
     }
+  }
+
+  // Updraft: lifts Arni (off the ground, too) up to a top speed.
+  if (env.wind && env.wind.y < 0) {
+    const from = s.grounded ? 0 : s.vy; // no "stick to the ground" pull against the lift
+    s.vy = Math.max(-T.windMaxRise, from + env.wind.y * T.windLift * dt);
+    if (s.vy < 0) s.grounded = false;
   }
 
   // Wings (power-up): holding JUMP on the way down glides.

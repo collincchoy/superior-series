@@ -72,6 +72,7 @@ export class Blocks {
   }
 
   private createTile(kind: TileKind, tx: number, ty: number): void {
+    if (TILE_PROPS[kind].wind) return; // just air (the Wind system draws it)
     const { x, y } = tileCenter(tx, ty);
     const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), this.ctx.theme);
     const props = TILE_PROPS[kind];

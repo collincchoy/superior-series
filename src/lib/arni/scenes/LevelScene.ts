@@ -34,6 +34,7 @@ import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
 import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
 import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
 import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
+import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
@@ -85,6 +86,7 @@ import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
 import { Icicles } from "./systems/Icicles.js";
+import { Wind } from "./systems/Wind.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
 
 const LOOKAHEAD_X = 110;
@@ -131,7 +133,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -140,6 +142,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   keys: KEYS_TEST_LEVEL,
   special: SPECIAL_TEST_LEVEL,
   ice: ICE_TEST_LEVEL,
+  wind: WIND_TEST_LEVEL,
 };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
@@ -194,6 +197,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private platforms!: Platforms;
   private enemies!: Enemies;
   private icicles!: Icicles;
+  private wind!: Wind;
   private boss!: Boss;
   private nest!: Nest;
   private won = false;
@@ -413,6 +417,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.icicles = new Icicles(this);
+    this.wind = new Wind(this);
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -528,6 +533,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     const input = this.dying ? emptyInput() : this.readInput();
     this.platforms.update(dt);
+    this.wind.update(dt);
     this.updateArni(input, dt);
     this.enemies.update(dt);
     this.icicles.update(dt);
@@ -783,6 +789,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         grounded,
         canStand: this.canStand(),
         slippery: grounded && (this.enemies.onGoo(this.arniRect()) || onSlipperyGround(this.level, this.arniRect())),
+        wind: this.wind.pushAt(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),

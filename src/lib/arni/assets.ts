@@ -221,6 +221,10 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return ICE_TEXTURES[variant];
     case "thinIce":
       return THIN_ICE_TEXTURES.intact;
+    case "windRight":
+    case "windLeft":
+    case "windUp":
+      return PEAKS_ART.windGust; // not drawn as a tile: the Wind system draws streaks over each zone
   }
 }
 

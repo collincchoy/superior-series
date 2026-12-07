@@ -22,8 +22,14 @@ export const TILE_KINDS = [
   "sand", // packed sand — solid; dig claws clear it
   "ice", // ice — slippery underfoot
   "thinIce", // thin ice — cracks when stood on, then breaks (and grows back, except on a boss's lake)
+  "windRight", // a gusty patch of air blowing right
+  "windLeft", // …blowing left
+  "windUp", // …blowing up (an updraft)
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
+
+/** Which way a wind tile blows. */
+export type WindDir = "left" | "right" | "up";
 
 export interface TileProps {
   /** Blocks movement from every side. */
@@ -40,9 +46,11 @@ export interface TileProps {
   diggable: boolean;
   /** Slippery underfoot: slow to get going, slow to stop. */
   slippery: boolean;
+  /** Wind blowing through this (empty) cell, in gusts. */
+  wind: WindDir | null;
 }
 
-const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false };
+const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false, wind: null };
 
 export const TILE_PROPS: Record<TileKind, TileProps> = {
   ground: solid,
@@ -62,6 +70,9 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   sand: { ...solid, diggable: true },
   ice: { ...solid, slippery: true },
   thinIce: solid,
+  windRight: { ...solid, solid: false, standable: false, wind: "right" },
+  windLeft: { ...solid, solid: false, standable: false, wind: "left" },
+  windUp: { ...solid, solid: false, standable: false, wind: "up" },
 };
 
 export const SPAWN_KINDS = [
@@ -131,6 +142,9 @@ export const TILE_CHARS: Record<string, TileKind> = {
   ":": "sand",
   I: "ice",
   "-": "thinIce",
+  ">": "windRight", // points the way it blows
+  "<": "windLeft",
+  "'": "windUp", // a puff rising
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {
