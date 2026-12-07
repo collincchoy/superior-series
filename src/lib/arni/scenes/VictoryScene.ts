@@ -4,7 +4,7 @@ import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import type { Goal } from "../goal.js";
-import { LIVE_LEVEL_COUNT, levelsInPlay, LEVELS } from "../level/levels/index.js";
+import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
@@ -18,6 +18,10 @@ export interface VictoryData {
   levelIndex: number;
   devLevel: DevLevel;
   goal: Goal;
+  /** Out through the level's secret exit (`@`) … */
+  secret?: boolean;
+  /** … which leads on to this level (Goat Keep's first). */
+  secretTo?: string;
 }
 
 const FONT = "system-ui, sans-serif";
@@ -39,10 +43,10 @@ export class VictoryScene extends Phaser.Scene {
     panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
-    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale });
+    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale, secret: data.secret });
     panel.add(
       this.add
-        .text(0, -210, title, { fontFamily: FONT, fontSize: finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
+        .text(0, -210, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
     panel.add(this.add.image(-150, -110, "arni-idle").setScale(1.2));
@@ -90,9 +94,12 @@ export class VictoryScene extends Phaser.Scene {
     );
 
     // Buttons: Next Level (main), Play Again, Level Map.
-    const hasNext = data.levelIndex >= 0 && data.levelIndex < levelsInPlay(isPreview()).length - 1;
+    // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
+    const secretNext = data.secretTo ? LEVEL_IDS.indexOf(data.secretTo) : -1;
+    const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview());
+    const hasNext = next !== null;
     const buttons: { label: string; go: () => void; main?: boolean }[] = [
-      ...(hasNext ? [{ label: "Next Level ▶", go: () => this.goTo(data.levelIndex + 1), main: true }] : []),
+      ...(next !== null ? [{ label: secretNext >= 0 ? "Follow it ▶" : "Next Level ▶", go: () => this.goTo(next), main: true }] : []),
       { label: "Play Again", go: () => this.goTo(data.levelIndex), main: !hasNext },
       { label: "Level Map", go: () => this.toMap(data.levelIndex) },
     ];

@@ -11,6 +11,7 @@ Astro 6.1 static site deployed to GitHub Pages (`https://collincchoy.github.io/s
 - **Package manager**: pnpm
 - **Testing**: Vitest — `pnpm test` (run before committing)
 - **Lint**: Oxlint on TS/JS + `.svelte` `<script>`; ESLint on `src/**/*.svelte` for `no-undef` in templates (catches missing component imports). Run `pnpm lint` before committing — CI uses it in the Astro build step.
+- **String-literal unions for ids and keys**: prefer a union such as `WorldId` (`"1" | "2" | "3" | "3b" | …`) over bare `string`/`number`, so typos and unknown ids fail typecheck. Don't do arithmetic on ids (a bonus world like Goat Keep is world `3b`, not 6).
 - **No `any`**: oxlint `typescript/no-explicit-any` is an error. Use `unknown`, generics, or a typed wrapper instead, and don't suppress it with disable comments. There are no warn-only overrides left; don't add any.
 - **Multiplayer**: PeerJS (WebRTC P2P, host-authoritative)
 - **Board rendering**: SVG via `BoardCanvas.svelte` + `svgHelpers.ts`

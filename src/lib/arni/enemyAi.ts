@@ -114,6 +114,8 @@ export interface AiSense {
   arniDy: number;
   /** Standing on ice (Frostling slides). */
   onIce?: boolean;
+  /** Standing on brambles (a fainting goat grazes there: goats.ts grazesOn). */
+  grazing?: boolean;
 }
 
 export type AiEvent =
@@ -426,7 +428,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
           s.timerMs = A.getUpGraceMs;
           out.events.push("getup");
         }
-      } else {
+      } else if (!sense.grazing) {
         patrol(A.walkSpeed, true);
       }
       break;

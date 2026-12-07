@@ -37,8 +37,8 @@ describe("eggs come home to the nest", () => {
 
   it("the v1 worlds hold exactly one egg per baby of their area", () => {
     for (const [world, area] of [
-      [1, "jungle"],
-      [2, "factory"],
+      ["1", "jungle"],
+      ["2", "factory"],
     ] as const) {
       const eggs = LEVELS.filter((l) => l.world === world).reduce((n, l) => n + parseLevel(l.rows).spawns.filter((s) => s.kind === "egg").length, 0);
       expect(eggs, area).toBe(AREA_EGG_COUNT[area]);

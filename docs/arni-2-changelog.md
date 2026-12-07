@@ -68,7 +68,7 @@ Status: `planned` → `building` → `done`
 - `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
 ## Goats 🐐
-- `planned` A secret goat dungeon is hidden somewhere in Frozen Peaks…
+- `building` A secret goat dungeon is hidden somewhere in Frozen Peaks…
 - `building` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats.
 - `building` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `planned` Battle the Goat King.

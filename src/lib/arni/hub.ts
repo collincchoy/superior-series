@@ -4,7 +4,7 @@
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
  * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
  */
-import { LEVELS, WORLDS, nextLevelId } from "./level/levels/index.js";
+import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import { parseLevel, type Level } from "./level/parseLevel.js";
 import type { SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
@@ -59,18 +59,19 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
 
 /**
  * Preview-only testing shortcuts: `?dev=beat10` marks the 10 v1 levels beaten
- * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off.
+ * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off;
+ * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep.
  */
-export type DevAction = "beat10" | "goat" | "nogoat";
+export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep";
 
 export function devAction(search: string): DevAction | null {
-  const m = /[?&]dev=(beat10|goat|nogoat)(?:&|$)/.exec(search);
+  const m = /[?&]dev=(beat10|goat|nogoat|keep|nokeep)(?:&|$)/.exec(search);
   return m ? (m[1] as DevAction) : null;
 }
 
 /** The query string without the `dev=` shortcut (it's applied once, then dropped from the URL). */
 export function withoutDevAction(search: string): string {
-  return search.replace(/([?&])dev=(?:beat10|goat|nogoat)(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
+  return search.replace(/([?&])dev=(?:beat10|goat|nogoat|keep|nokeep)(&|$)/, (_m, pre: string, post: string) => (post ? pre : "")).replace(/^\?$/, "");
 }
 
 /** Every v1 level beaten (no eggs, no coins) unless it already was; nothing else changes. */
@@ -90,11 +91,14 @@ export function markV1Beaten(s: SaveData): SaveData {
 
 // ── Doors ───────────────────────────────────────────────────────────
 
-/** `open`: walk in. `locked`: beat the world before first. `soon`: no levels yet. */
-export type DoorState = "open" | "locked" | "soon";
+/**
+ * `open`: walk in. `locked`: beat the world before first. `soon`: no levels yet.
+ * `hidden`: a secret world not found yet (no door at all).
+ */
+export type DoorState = "open" | "locked" | "soon" | "hidden";
 
 /** Indexes into LEVELS of one world's levels, in play order. */
-export function levelListFor(world: number): number[] {
+export function levelListFor(world: WorldId): number[] {
   const out: number[] = [];
   LEVELS.forEach((l, i) => {
     if (l.world === world) out.push(i);
@@ -103,39 +107,64 @@ export function levelListFor(world: number): number[] {
 }
 
 /** The world's last level (its boss), or null if the world has no levels. */
-function bossLevelId(world: number): string | null {
+function bossLevelId(world: WorldId): string | null {
   const list = levelListFor(world);
   return list.length ? LEVELS[list[list.length - 1]].id : null;
 }
 
-export function doorState(s: SaveData, world: number): DoorState {
+/** The numbered world before this one (its boss unlocks this world's door), or null for the first. */
+export function previousWorld(world: WorldId): WorldId | null {
+  const numbered = WORLDS.filter((w) => !w.secret);
+  const i = numbered.findIndex((w) => w.id === world);
+  return i > 0 ? numbered[i - 1].id : null;
+}
+
+export function doorState(s: SaveData, world: WorldId): DoorState {
   if (!WORLDS.some((w) => w.id === world) || levelListFor(world).length === 0) return "soon";
-  if (world === 1) return "open";
-  const before = bossLevelId(world - 1);
+  // A secret world's door appears, already open, once it's found (Goat Keep: its secret exit).
+  if (isSecretWorld(world)) return world === KEEP_WORLD && s.goatKeepFound ? "open" : "hidden";
+  const previous = previousWorld(world);
+  if (!previous) return "open";
+  const before = bossLevelId(previous);
   return before && s.levels[before] ? "open" : "locked";
 }
 
+/** Found Goat Keep (Avalanche Pass's secret exit): its hub door appears and its first level opens. */
+export function findGoatKeep(s: SaveData): SaveData {
+  const first = LEVELS[levelListFor(KEEP_WORLD)[0]].id;
+  if (s.goatKeepFound && s.unlocked.indexOf(first) >= 0) return s;
+  return { ...s, goatKeepFound: true, unlocked: s.unlocked.indexOf(first) >= 0 ? s.unlocked : s.unlocked.concat([first]) };
+}
+
 export interface HubDoor {
-  world: number;
+  world: WorldId;
   tx: number;
   ty: number;
 }
 
-/** The hub's doors (`D`), numbered World 1, 2, … from left to right. */
+/** The world each of the hub's doors (`D`) leads to, left to right: Goat Keep's (world 3-B) is the rightmost. */
+const HUB_DOOR_WORLDS: readonly WorldId[] = ["1", "2", "3", "4", "5", KEEP_WORLD];
+
+/** The hub's doors (`D`), left to right. */
 export function hubDoors(level: Level): HubDoor[] {
   return level.spawns
     .filter((sp) => sp.kind === "door")
     .sort((a, b) => a.tx - b.tx)
-    .map((d, i) => ({ world: i + 1, tx: d.tx, ty: d.ty }));
+    .flatMap((d, i) => (i < HUB_DOOR_WORLDS.length ? [{ world: HUB_DOOR_WORLDS[i], tx: d.tx, ty: d.ty }] : []));
 }
 
-let eggCount: number | null = null;
+const eggCounts: Record<string, number> = {};
 
-/** Eggs in the whole game (every level's `E`s), for the hub's babies counter. */
-export function totalEggs(): number {
-  if (eggCount === null) {
-    eggCount = 0;
-    for (const l of LEVELS) eggCount += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+/**
+ * Eggs in the whole game (every level's `E`s), for the hub's babies counter.
+ * A secret world's (Goat Keep's) count only once it's found: no spoilers.
+ */
+export function totalEggs(keepFound: boolean): number {
+  const k = String(keepFound);
+  if (eggCounts[k] === undefined) {
+    let n = 0;
+    for (const l of LEVELS) if (keepFound || !isSecretWorld(l.world)) n += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+    eggCounts[k] = n;
   }
-  return eggCount;
+  return eggCounts[k];
 }

@@ -15,7 +15,7 @@ const sizeOf = (key: string) =>
 
 describe("World 3: Frozen Peaks", () => {
   it("is a world in the Peaks theme", () => {
-    expect(WORLDS.filter((w) => w.id === 3)[0]).toMatchObject({ name: "Frozen Peaks", theme: "peaks" });
+    expect(WORLDS.filter((w) => w.id === "3")[0]).toMatchObject({ name: "Frozen Peaks", theme: "peaks" });
   });
 
   it("plays the Peaks tune", () => {

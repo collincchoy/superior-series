@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS, WORLDS, levelsInPlay } from "../level/levels/index.js";
+import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { needsReskin } from "../goatArt.js";
@@ -8,6 +8,7 @@ import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from 
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
 import { PEAKS_ART } from "../peaksArt.js";
+import { KEEP_ART } from "../keepArt.js";
 import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
 import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
@@ -29,7 +30,7 @@ export interface SelectStartData {
    * One world's levels, opened through its Nest Valley door (preview only).
    * Ignored until the player has moved into Nest Valley.
    */
-  world?: number;
+  world?: WorldId;
 }
 
 interface Node {
@@ -52,7 +53,7 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Indexes into LEVELS shown here, in order. */
   private shown: number[] = [];
   /** The world whose door this list was opened from (Nest Valley), or null for the whole map. */
-  private world: number | null = null;
+  private world: WorldId | null = null;
   private nodes: Node[] = [];
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
   private summary: Phaser.GameObjects.Text | null = null;
@@ -72,9 +73,12 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
     this.world = movedIn && data.world ? data.world : null;
-    this.shown = this.world ? levelListFor(this.world) : levelsInPlay(preview).map((_, i) => i);
+    const keepFound = preview && loadPreviewSave(gameStorage()).goatKeepFound;
+    this.shown = this.world ? levelListFor(this.world) : levelsInPlay(preview, keepFound).map((_, i) => i);
     this.map = loadLevelMap(gameStorage(), preview);
     this.nodes = [];
+    // Phaser reuses this scene object: the last visit's text was destroyed with it.
+    this.summary = null;
     // Start on the furthest unlocked level.
     this.selected = 0;
     this.shown.forEach((i, slot) => {
@@ -86,6 +90,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (theme === "volcano") this.add.image(0, VIEW_HEIGHT, "bg-jungle").setOrigin(0, 1);
     else if (theme === "factory") this.add.image(0, VIEW_HEIGHT, "bg-factory").setOrigin(0, 1);
     else if (theme === "peaks") this.add.image(0, VIEW_HEIGHT, PEAKS_ART.bgMountains).setOrigin(0, 1);
+    else if (theme === "keep") this.add.image(0, VIEW_HEIGHT, KEEP_ART.bgWalls).setOrigin(0, 1);
     else this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.25).setOrigin(0);
 
@@ -98,7 +103,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const regionStyle = { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 };
     if (this.world) {
       const w = WORLDS.filter((x) => x.id === this.world)[0];
-      this.add.text(60, this.pos(0).y - 140, `World ${this.world}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
+      this.add.text(60, this.pos(0).y - 140, `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
     } else {
       const rowY = [ROW_Y[0] - 140, ROW_Y[1] - 140];
       const regions = ["Volcanic Jungle", "Rex's Banana Factory"];
@@ -168,7 +173,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const def = LEVELS[i];
     const name = def.name;
     const open = this.open(i);
-    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : 0xd06a3c;
+    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : 0xd06a3c;
     const circle = this.add
       .circle(x, y, NODE_R, open ? colour : 0x3a2f66)
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);

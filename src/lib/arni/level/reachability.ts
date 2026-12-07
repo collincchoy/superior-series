@@ -12,7 +12,7 @@ import { bodyFor } from "../player.js";
 import { TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
 import { isEnemyKind } from "../combat.js";
-import { FAINTED } from "../goats.js";
+import { FAINTED, GOAT_CLIMB_PX, GOAT_HEADROOM_PX, grazesOn } from "../goats.js";
 import { TILE_PROPS, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
@@ -154,6 +154,37 @@ function windAlong(level: Level, reach: JumpReach, a: { tx: number; ty: number }
   return along;
 }
 
+// ── Fainting goats (Goat Keep) ─────────────────────────────────────
+//
+// Startled, a fainter topples into a low step (goats.ts FAINTED) where it
+// stands (approximated at its spawn): on a floor, or grazing on brambles.
+// It's only a step if Arni can get onto it (the rise to its cell plus the
+// goat's own height, within his jump) and fit on its back under the ceiling.
+
+/** Room over the goat's floor for Arni on its fainted back. */
+function goatHeadroom(level: Level, tx: number, ty: number): boolean {
+  const rows = Math.ceil(GOAT_HEADROOM_PX / TILE_SIZE);
+  for (let y = ty; y > ty - rows && y >= 0; y--) {
+    const kind = level.tiles[y][tx];
+    if (kind !== null && TILE_PROPS[kind].solid) return false;
+  }
+  return true;
+}
+
+/** Cells ("tx,ty") of fainting goats that make a usable step. */
+function goatStepCells(level: Level): Set<string> {
+  const out = new Set<string>();
+  for (const sp of level.spawns) {
+    if (sp.kind !== "fainter") continue;
+    const floor = level.tiles[sp.ty + 1]?.[sp.tx];
+    const stands = (floor != null && TILE_PROPS[floor].standable) || grazesOn(floor);
+    if (stands && goatHeadroom(level, sp.tx, sp.ty)) out.add(key(sp.tx, sp.ty));
+  }
+  return out;
+}
+
+const heightPx = (v: number) => (v * v) / (2 * T.gravity);
+
 /** Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers). */
 export function reachableCells(level: Level, reach: JumpReach, abilities: ReadonlySet<string> = new Set()): Set<string> {
   const wings = abilities.has("wings");
@@ -179,12 +210,22 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
       const k = key(sp.tx, sp.ty - 1);
       if (!spotMap.has(k) && isAir(level.tiles[sp.ty - 1][sp.tx])) spotMap.set(k, { tx: sp.tx, ty: sp.ty - 1 });
     }
-  // A fainting goat: startled, it topples into a low step (goats.ts FAINTED) where it stands
-  // (approximated at its spawn). Standing on it, a charged jump goes that much higher.
-  const goatSteps = new Set(level.spawns.filter((sp) => sp.kind === "fainter").map((sp) => key(sp.tx, sp.ty)));
+  // A fainting goat that makes a step: standing on its back, a charged jump goes that much higher.
+  // Arni only gets there by climbing onto the goat (see the climb check below).
+  const goatSteps = goatStepCells(level);
+  for (const k of goatSteps) {
+    const [tx, ty] = k.split(",").map(Number);
+    spotMap.set(k, { tx, ty });
+  }
   // Not counting on a perfect full charge: FAINTED.chargeFraction of one.
   const goatV = T.jumpVelocity + FAINTED.chargeFraction * (T.chargedJumpVelocity - T.jumpVelocity);
-  const goatRise = Math.floor((goatV * goatV) / (2 * T.gravity) / TILE_SIZE + FAINTED.stepPx / TILE_SIZE);
+  const goatPx = heightPx(goatV) + FAINTED.stepPx;
+  const goatRise = Math.floor(goatPx / TILE_SIZE);
+  // How high Arni's feet can get, in px, for the climb onto a goat.
+  const chargedPx = heightPx(T.chargedJumpVelocity);
+  const kickPx = heightPx(T.wallKickY);
+  const jumpPx = heightPx(T.jumpVelocity);
+  const springPx = heightPx(T.springVelocity);
   // Updraft tops: Arni rides up to them and leaves from there like a jump (he can't stand there).
   const lifts = new Map<string, number>();
   for (const u of updrafts(level)) {
@@ -216,6 +257,9 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
     let maxRise = onWall ? KICK_RISE : inLift ? reach.rise : onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
     if (fuel) maxRise = Math.max(maxRise, JET_RISE);
     if (goatSteps.has(aKey)) maxRise = Math.max(maxRise, goatRise);
+    let risePx = onWall ? kickPx : inLift ? jumpPx : onSpring(a) ? Math.max(springPx, chargedPx) : chargedPx;
+    if (fuel) risePx = Math.max(risePx, JET_RISE * TILE_SIZE);
+    if (goatSteps.has(aKey)) risePx = Math.max(risePx, goatPx);
     const across = reach.across + (fuel ? JET_RISE : 0);
     const hop = onWall ? Math.min(reach.rise, KICK_RISE) : reach.rise;
     for (const b of spots) {
@@ -226,6 +270,8 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
       const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };
       const dx = Math.abs(to.tx - a.tx);
       const rise = a.ty - to.ty;
+      // Onto a goat: up to its cell and then over the goat itself.
+      if (goatSteps.has(k) && rise * TILE_SIZE + GOAT_CLIMB_PX > risePx) continue;
       // Wings: jump, then glide down the drop (plus the jump's own height).
       const glide = wings && rise <= 0 ? Math.floor((hop - rise) * GLIDE_RATIO) : 0;
       const fits = (acr: number) => (rise > 0 ? rise <= maxRise && dx <= acr : dx <= acr - rise + glide);

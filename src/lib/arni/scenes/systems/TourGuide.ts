@@ -45,7 +45,7 @@ function nestTop(ctx: LevelContext): { x: number; y: number } | null {
 
 /** Above the World 1 door's prompt. */
 function doorTop(ctx: LevelContext): { x: number; y: number } | null {
-  const door = hubDoors(ctx.level).filter((d) => d.world === 1)[0];
+  const door = hubDoors(ctx.level).filter((d) => d.world === "1")[0];
   if (!door) return null;
   const { x, y } = spawnPoint(door.tx, door.ty);
   return { x, y: y - ASSETS["hub-door"].height - 100 };

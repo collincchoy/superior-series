@@ -13,6 +13,7 @@ import { exitAssetList } from "../exitArt.js";
 import { peaksExtraAssetList } from "../peaksExtraArt.js";
 import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
 import { keepAssetList } from "../keepArt.js";
+import { keepExtraAssetList } from "../keepExtraArt.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
@@ -68,6 +69,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of peaksExtraAssetList()) svg(a);
       for (const a of peaksTerrainAssetList()) svg(a);
       for (const a of keepAssetList()) svg(a);
+      for (const a of keepExtraAssetList()) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.
       if (this.goat) for (const a of plainArniAssetList()) svg(a);
     }
@@ -100,7 +102,8 @@ export class BootScene extends Phaser.Scene {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }
-      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview()).length - 1);
+      // Dev shortcut: Goat Keep's levels too, found or not.
+      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview(), true).length - 1);
       this.scene.start("level", { levelIndex } satisfies LevelStartData);
       return;
     }
