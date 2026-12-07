@@ -3,6 +3,7 @@ import type { Baby } from "../../babies.js";
 import { BUDDY_REST_GAP, BUDDY_SIZE } from "../../buddy.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
+import { followStep, followTarget, Trail } from "../../follow.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
@@ -15,13 +16,6 @@ const BEHIND = BUDDY_REST_GAP;
 const IDLE_QUIRK_MS = 2200;
 const RADAR_RANGE = 640;
 
-interface Sample {
-  t: number;
-  x: number;
-  y: number;
-  facing: 1 | -1;
-}
-
 /**
  * The buddy baby that follows Arni (Arni 2 preview). It can't be hurt and
  * doesn't collide with anything: it trails Arni's path, hops, chirps when its
@@ -30,7 +24,7 @@ interface Sample {
  */
 export class Buddy {
   private img: Phaser.GameObjects.Image;
-  private trail: Sample[] = [];
+  private trail = new Trail(LAG_MS);
   private stillMs = 0;
   private lastX = 0;
   private lastY = 0;
@@ -55,15 +49,11 @@ export class Buddy {
   /** Arni's feet position and facing, every frame. `eggs`: uncollected eggs (radar). */
   update(now: number, dtMs: number, arni: { x: number; y: number; facing: 1 | -1 }, eggs: readonly { x: number; y: number; id: string }[]): void {
     this.trail.push({ t: now, x: arni.x, y: arni.y, facing: arni.facing });
-    while (this.trail.length > 2 && this.trail[1].t <= now - LAG_MS) this.trail.shift();
-    const s = this.trail[0];
-    const tx = s.x - s.facing * BEHIND;
-    const ty = s.y;
     const img = this.img;
-    const k = Math.min(1, dtMs / 90);
-    const dx = tx - img.x;
-    img.x += dx * k;
-    img.y += (ty - img.y) * k;
+    const target = followTarget(this.trail.head()!, BEHIND);
+    const dx = target.x - img.x;
+    const next = followStep(img, target, dtMs);
+    img.setPosition(next.x, next.y);
     if (Math.abs(dx) > 2) img.setFlipX(dx < 0);
 
     const moved = Math.abs(arni.x - this.lastX) + Math.abs(arni.y - this.lastY) > 1;
