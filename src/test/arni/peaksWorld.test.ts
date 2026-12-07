@@ -6,6 +6,8 @@ import { WORLDS, levelById } from "../../lib/arni/level/levels/index.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
 import { ASSETS } from "../../lib/arni/assets.js";
+import { TUNING } from "../../lib/arni/tuning.js";
+import { TILE_SIZE } from "../../lib/arni/constants.js";
 
 const sizeOf = (key: string) =>
   [...peaksAssetList(), ...peaksExtraAssetList()].filter((a) => a.key === key)[0] ??
@@ -60,5 +62,24 @@ describe("backdrops", () => {
 
   it("The Big Climb uses the cliff backdrop", () => {
     expect(levelById("w3-2")?.backdrop).toBe("climb");
+  });
+});
+
+describe("The Big Climb with tiring claws", () => {
+  it("rocks jut from both side walls, so no stretch of wall is much taller than one climb", () => {
+    // Except a shaft (another wall within 3 tiles, to zig-zag up) or an updraft (the wind lifts him anyway).
+    const rows = levelById("w3-2")!.rows;
+    const climbTiles = Math.floor((TUNING.climbSpeed * TUNING.climbTireMs) / 1000 / TILE_SIZE);
+    const w = rows[0].length;
+    for (const [col, inward] of [[2, 1], [w - 3, -1]]) {
+      let run = 0;
+      let longest = 0;
+      for (const row of rows) {
+        const shaft = [1, 2, 3].some((d) => row[col + inward * d] === "#");
+        run = row[col] === "#" || row[col] === "'" || shaft ? 0 : run + 1;
+        longest = Math.max(longest, run);
+      }
+      expect(longest, `column ${col}`).toBeLessThanOrEqual(climbTiles + 4);
+    }
   });
 });
