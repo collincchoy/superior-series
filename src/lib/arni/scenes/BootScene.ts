@@ -18,7 +18,7 @@ import type { LevelStartData } from "./LevelScene.js";
 
 /** Loads every asset in the manifest, then starts the level. */
 /** Dev sandboxes for Arni 2 mechanics (?level=…): they need the preview flag for their art. */
-const PREVIEW_SANDBOXES = ["powers", "tall", "keys", "special", "ice", "wind", "breath"];
+const PREVIEW_SANDBOXES = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost"];
 
 export class BootScene extends Phaser.Scene {
   constructor(private readonly baseUrl: string) {
@@ -61,13 +61,13 @@ export class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers / tall / keys / special / ice / wind / breath into a sandbox level.
+    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers / tall / keys / special / ice / wind / breath / frost into a sandbox level.
     const param = import.meta.env.DEV ? new URLSearchParams(location.search).get("level") : null;
     if (param && PREVIEW_SANDBOXES.indexOf(param) >= 0 && !isPreview()) {
       // Its art only loads with the preview on; start normally rather than show missing textures.
       console.warn(`?level=${param} is an Arni 2 sandbox: add ?preview=on`);
     } else if (param) {
-      if (param === "test" || param === "nest" || param === "powers" || param === "tall" || param === "keys" || param === "special" || param === "ice" || param === "wind" || param === "breath") {
+      if (param === "test" || param === "nest" || param === "powers" || param === "tall" || param === "keys" || param === "special" || param === "ice" || param === "wind" || param === "breath" || param === "frost") {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }

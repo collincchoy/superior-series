@@ -102,6 +102,8 @@ export const SPAWN_KINDS = [
   "key", // opens one locked door
   "switch", // whip it to open (or shut) every switch gate in the level
   "icicle", // hangs from the block above; falls when Arni walks under it, then grows back
+  "frostling", // a frozen bunchling: slides across ice and can't stop
+  "snowpeel", // lobs snowballs that grow as they roll
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -169,4 +171,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   q: "key", // looks like one
   S: "switch",
   "!": "icicle", // a spike with a drip
+  F: "frostling", // f is the fire amber
+  W: "snowpeel", // sno-W
 };

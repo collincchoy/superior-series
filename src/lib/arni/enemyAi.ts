@@ -5,7 +5,17 @@
  */
 import { TILE_SIZE as T } from "./constants.js";
 
-export type MinionKind = "bunchling" | "peelback" | "bruiser" | "spotter" | "mush" | "miniMush" | "crownie";
+export type MinionKind =
+  | "bunchling"
+  | "peelback"
+  | "bruiser"
+  | "spotter"
+  | "mush"
+  | "miniMush"
+  | "crownie"
+  // World 3 (Arni 2 preview only)
+  | "frostling" // a frozen bunchling: slides across ice and can't stop
+  | "snowpeel"; // a spotter that lobs snowballs
 export type Facing = 1 | -1;
 export type AiMode =
   | "walk"
@@ -32,6 +42,10 @@ export const AI = {
   },
   bruiser: { speed: 50, angryPauseMs: 500, angrySpeed: 120, rageMs: 2500 },
   spotter: { wakeTiles: 8, wakeDyTiles: 6, firstThrowMs: 600, throwEveryMs: 1800, sleepAfterMs: 2500 },
+  /** Snowballs roll and grow, so they come less often than peels. */
+  snowpeel: { wakeTiles: 8, wakeDyTiles: 6, firstThrowMs: 700, throwEveryMs: 2600, sleepAfterMs: 2500 },
+  /** Ice speeds it up to a slide it can't stop; off the ice it slows back to a careful walk. */
+  frostling: { walkSpeed: 60, slideSpeed: 320, slideAccel: 420, offIceDecel: 500 },
   mush: { speed: 45, gooSpacing: 40 },
   miniMush: { speed: 85 },
   crownie: {
@@ -57,6 +71,8 @@ export interface AiState {
   throwMs: number;
   /** Mush: distance crawled since the last goo blob. */
   gooDist: number;
+  /** Frostling: its own sliding speed (it carries momentum). */
+  vx: number;
 }
 
 export interface AiSense {
@@ -68,6 +84,8 @@ export interface AiSense {
   /** Arni's position relative to this minion (px). dy < 0 means Arni is above. */
   arniDx: number;
   arniDy: number;
+  /** Standing on ice (Frostling slides). */
+  onIce?: boolean;
 }
 
 export type AiEvent = "turn" | "panic" | "spotted" | "charge" | "dizzy" | "wake" | "sleep" | "throw" | "aim" | "fire";
@@ -86,10 +104,10 @@ export interface AiOutput {
 const EPS = 1e-6;
 
 export function initialAi(kind: MinionKind, facing: Facing = -1): AiState {
-  const mode: AiMode = kind === "spotter" ? "sleep" : "walk";
+  const mode: AiMode = kind === "spotter" || kind === "snowpeel" ? "sleep" : "walk";
   const timerMs = kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : 0;
   const throwMs = kind === "crownie" ? AI.crownie.firstShotMs : 0;
-  return { kind, facing, mode, timerMs, throwMs, gooDist: 0 };
+  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0 };
 }
 
 /** React to being hit but not defeated. */
@@ -193,8 +211,9 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
       break;
     }
 
-    case "spotter": {
-      const A = AI.spotter;
+    case "spotter":
+    case "snowpeel": {
+      const A = s.kind === "snowpeel" ? AI.snowpeel : AI.spotter;
       const near = Math.abs(sense.arniDx) <= A.wakeTiles * T && Math.abs(sense.arniDy) <= A.wakeDyTiles * T;
       if (s.mode === "sleep") {
         if (near) {
@@ -238,6 +257,29 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
     case "miniMush":
       patrol(AI.miniMush.speed, true);
       break;
+
+    case "frostling": {
+      const A = AI.frostling;
+      const dt = dtMs / 1000;
+      const toward = (target: number, rate: number) =>
+        (s.vx = s.vx < target ? Math.min(target, s.vx + rate * dt) : Math.max(target, s.vx - rate * dt));
+      if (sense.grounded && sense.onIce) {
+        // Can't stop: ignores ledges, and only a wall turns it round (with a bounce).
+        if (sense.wallAhead && !sense.wallBehind) {
+          turn();
+          s.vx = s.facing * Math.abs(s.vx) * 0.5;
+        }
+        toward(s.facing * A.slideSpeed, A.slideAccel);
+      } else {
+        if (sense.grounded && !(sense.wallAhead && sense.wallBehind) && (sense.wallAhead || !sense.groundAhead)) {
+          turn();
+          s.vx = s.facing * Math.min(Math.abs(s.vx), A.walkSpeed);
+        }
+        toward(s.facing * A.walkSpeed, A.offIceDecel);
+      }
+      out.vx = s.vx;
+      break;
+    }
 
     case "crownie": {
       // Flies: hovers back and forth, and when Arni is near, glows then fires.

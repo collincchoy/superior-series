@@ -37,6 +37,7 @@ import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
 import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
 import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
 import { ICE_BREATH_TEST_LEVEL } from "../level/levels/iceBreathTestLevel.js";
+import { FROST_TEST_LEVEL } from "../level/levels/frostTestLevel.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
@@ -137,7 +138,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -148,6 +149,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   ice: ICE_TEST_LEVEL,
   wind: WIND_TEST_LEVEL,
   breath: ICE_BREATH_TEST_LEVEL,
+  frost: FROST_TEST_LEVEL,
 };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {

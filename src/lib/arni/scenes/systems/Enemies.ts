@@ -26,7 +26,9 @@ import {
 import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js";
 import { POWER } from "../../powerups.js";
 import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
-import { PEAKS_ART } from "../../peaksArt.js";
+import { PEAKS_ART, peaksAssetList } from "../../peaksArt.js";
+import { newSnowball, snowballLandingDx, snowballRect, stepSnowball, type Snowball } from "../../snowball.js";
+import { onSlipperyGround } from "../../ice.js";
 import { PEAKS_EXTRA_ART } from "../../peaksExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
@@ -57,6 +59,12 @@ interface Frozen {
   ms: number;
   block: Phaser.Physics.Arcade.Image;
   collider: Phaser.Physics.Arcade.Collider;
+}
+
+interface RollingSnowball {
+  ball: Snowball;
+  img: Phaser.GameObjects.Image;
+  body: Phaser.Physics.Arcade.Body;
 }
 
 interface Breath {
@@ -96,8 +104,15 @@ interface Goo {
 
 export type ContactOutcome = "stomp" | "none";
 
-function textureFor(kind: MinionKind): AssetKey {
-  return kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
+/** A minion's texture and its full size (World 3's come from the preview-only Peaks list). */
+function artFor(kind: MinionKind): { key: string; width: number; height: number } {
+  if (kind === "frostling" || kind === "snowpeel") {
+    const key = spawnTextureKey(kind);
+    const a = peaksAssetList().filter((p) => p.key === key)[0];
+    return { key, width: a.width, height: a.height };
+  }
+  const key: AssetKey = kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
+  return { key, width: ASSETS[key].width, height: ASSETS[key].height };
 }
 
 /** Rex's banana minions, their thrown peels, and their goo. */
@@ -108,6 +123,7 @@ export class Enemies {
   private fireballs: Fireball[] = [];
   private magic: MagicShot[] = [];
   private breaths: Breath[] = [];
+  private snowballs: RollingSnowball[] = [];
   /** Minions already hit by the current tail swing. */
   private swingHits = new Set<Minion>();
 
@@ -145,8 +161,8 @@ export class Enemies {
 
   private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean): Minion {
     const { host: scene } = this.ctx;
-    const tex = textureFor(kind);
-    const a = ASSETS[tex];
+    const a = artFor(kind);
+    const tex = a.key;
     const w = a.width * 0.72;
     const h = a.height * 0.86;
     const body = scene.physics.add.body(x - w / 2, feetY - h, w, h);
@@ -208,12 +224,14 @@ export class Enemies {
           groundAhead: groundAhead(level, b.center.x, b.bottom, facing, halfW),
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,
+          onIce: m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRect(b)),
         },
         dtMs,
       );
       m.ai = out.state;
       b.setVelocityX(out.vx);
-      if (out.throwAt) this.throwPeel(m, out.throwAt);
+      if (out.throwAt && m.kind === "snowpeel") this.throwSnowball(m, out.throwAt);
+      else if (out.throwAt) this.throwPeel(m, out.throwAt);
       if (out.fireAt) this.shootMagic(m, arni);
       if (out.dropGoo) this.dropGoo(b.center.x, b.bottom);
       this.playEvents(m, out.events);
@@ -222,6 +240,7 @@ export class Enemies {
     }
 
     this.updatePeels(dtMs, arni);
+    this.updateSnowballs(dtMs, arni);
     this.updateFireballs(dtMs);
     this.updateBreaths(dtMs);
     this.updateMagic(dtMs, arni);
@@ -321,7 +340,10 @@ export class Enemies {
         this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1);
       }
     }
-    if (whip) this.whipPeels(whip);
+    if (whip) {
+      this.whipPeels(whip);
+      for (const s of this.snowballs) if (overlaps(whip, this.snowballHurtRect(s))) this.burstSnowball(s);
+    }
     return outcome;
   }
 
@@ -594,6 +616,63 @@ export class Enemies {
     this.ctx.host.tweens.killTweensOf(p.img);
     p.img.destroy();
     this.ctx.host.physics.world.remove(p.body);
+  }
+
+  // ── Snowpeel's snowballs ───────────────────────────────────────
+
+  private throwSnowball(m: Minion, at: { dx: number; dy: number }): void {
+    const { host: scene } = this.ctx;
+    const x = m.body.center.x;
+    const y = m.body.top + 10;
+    const body = scene.physics.add.body(x - 10, y - 10, 20, 20);
+    body.setGravityY(PEEL_GRAVITY).setMaxVelocityY(1000);
+    this.blocks.addWalkerColliders(body);
+    const { vx, vy } = lobVelocity(snowballLandingDx(at.dx), at.dy + (m.body.bottom - y) - 10, PEEL_FLIGHT_MS, PEEL_GRAVITY);
+    body.setVelocity(vx, vy);
+    const img = scene.add.image(x, y, PEAKS_ART.snowball).setDepth(9);
+    this.snowballs.push({ ball: newSnowball(at.dx < 0 ? -1 : 1), img, body });
+    sound(scene).play("peelThrow");
+    scene.tweens.add({ targets: m.view, scaleY: 1.2, duration: 90, yoyo: true });
+  }
+
+  private snowballHurtRect(s: RollingSnowball): Rect {
+    return snowballRect(s.ball, s.body.center.x, s.body.bottom);
+  }
+
+  private updateSnowballs(dtMs: number, arni: Rect): void {
+    for (const s of this.snowballs) {
+      const b = s.body;
+      s.ball = stepSnowball(s.ball, dtMs, {
+        grounded: b.blocked.down,
+        wallAhead: s.ball.rolling && (s.ball.dir < 0 ? b.blocked.left : b.blocked.right),
+      });
+      if (s.ball.burst) {
+        this.burstSnowball(s);
+        continue;
+      }
+      if (s.ball.rolling) b.setVelocityX(s.ball.vx);
+      const r = s.ball.radius;
+      s.img.setPosition(b.center.x, b.bottom - r).setScale(r / 16);
+      s.img.rotation += (s.ball.rolling ? s.ball.vx / r : s.ball.dir * 8) * (dtMs / 1000);
+      if (overlaps(this.snowballHurtRect(s), arni)) {
+        this.ctx.hurtArni((-s.ball.dir || 1) as -1 | 1);
+        this.burstSnowball(s);
+      } else if (b.top > this.ctx.level.height * TILE_SIZE + 200) {
+        s.ball = { ...s.ball, burst: true };
+        this.burstSnowball(s);
+      }
+    }
+    this.snowballs = this.snowballs.filter((s) => !s.ball.burst);
+  }
+
+  private burstSnowball(s: RollingSnowball): void {
+    if (!s.body.enable) return;
+    s.ball = { ...s.ball, burst: true };
+    s.body.enable = false;
+    this.ctx.dust(s.body.center.x, s.body.bottom - s.ball.radius, 6 + Math.round(s.ball.radius / 5));
+    sound(this.ctx.host).play("snowballBurst");
+    s.img.destroy();
+    this.ctx.host.physics.world.remove(s.body);
   }
 
   // ── Goo ────────────────────────────────────────────────────────
