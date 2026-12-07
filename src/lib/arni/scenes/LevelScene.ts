@@ -101,6 +101,7 @@ import { Icicles } from "./systems/Icicles.js";
 import { Wind } from "./systems/Wind.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
 import { Cutie } from "./systems/Cutie.js";
+import { CutieScout } from "./systems/CutieScout.js";
 import { KeepDoor } from "./systems/KeepDoor.js";
 import { findCutie, mainDoor } from "../cutie.js";
 import { CUTIE_TEST_LEVEL } from "../level/levels/cutieTestLevel.js";
@@ -234,6 +235,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private exiting = false;
   /** Goat Keep (Arni 2 preview): Cutie, the main door's guard, and the melt moment holding the level still. */
   private cutie: Cutie | null = null;
+  /** Cutie the scout (Avalanche Pass): shows Arni the way to the secret trail. */
+  private cutieScout: CutieScout | null = null;
   private keepDoor: KeepDoor | null = null;
   private melting = false;
   private won = false;
@@ -521,6 +524,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.createCheckpoints();
     const cutieAt = isPreview() ? findCutie(this.level) : null;
     this.cutie = cutieAt ? new Cutie(this, cutieAt) : null;
+    const scoutCave = isPreview() && def?.cutieScout ? findSecretExit(this.level) : null;
+    this.cutieScout = scoutCave && def?.cutieScout ? new CutieScout(this, def.cutieScout, scoutCave) : null;
     const doorAt = isPreview() ? mainDoor(this.level) : null;
     this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
     this.melting = false;
@@ -639,6 +644,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.checkCheckpoints();
       this.cutie?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
       this.keepDoor?.update(this.time.now, this.cutie, this.player.grounded);
+      this.cutieScout?.update(dt, this.body.center.x, this.chase ? this.chase.stopped : true);
     }
     this.specialHeld = input.special;
 

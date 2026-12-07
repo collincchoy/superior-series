@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { caughtByChase, chaseCameraLeft, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
 import type { Rect } from "../../combat.js";
-import { VIEW_HEIGHT } from "../../constants.js";
+import { TILE_SIZE, VIEW_HEIGHT } from "../../constants.js";
 import { PEAKS_ART } from "../../peaksArt.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -74,6 +74,11 @@ export class Chase {
 
   get front(): number {
     return this.state.front;
+  }
+
+  /** The avalanche has reached its stop column and stays there. */
+  get stopped(): boolean {
+    return this.state.front >= this.def.stopCol * TILE_SIZE;
   }
 
   /** The leftmost the camera may scroll. */
