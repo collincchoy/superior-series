@@ -18,6 +18,9 @@ import {
   burnJetFuel,
   canThrust,
   tryDig,
+  loseTimedPowers,
+  lastsWholeLevel,
+  badgeFraction,
 } from "../../lib/arni/powerups.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -206,3 +209,60 @@ describe("dig claws", () => {
     expect(tryDig(tickPowers(first.powers, POWER.digCooldownMs)).dug).toBe(true);
   });
 });
+
+describe("movement powers last the whole level", () => {
+  const TEN_MINUTES = 10 * 60 * 1000;
+
+  it("wings, claws, jet pack and dig never wear off; v1's three still do", () => {
+    for (const k of NEW_POWERS) {
+      expect(lastsWholeLevel(k), k).toBe(true);
+      expect(hasPower(tickPowers(grantPower(initialPowers(), k), TEN_MINUTES), k), k).toBe(true);
+    }
+    for (const k of CLASSIC_POWERS) {
+      expect(lastsWholeLevel(k), k).toBe(false);
+      expect(hasPower(tickPowers(grantPower(initialPowers(), k), POWER.durationMs), k), k).toBe(false);
+    }
+  });
+
+  it("a longer-powers perk or upgrade doesn't put a timer on them", () => {
+    const p = tickPowers(grantPower(initialPowers(), "claws", 5000), TEN_MINUTES);
+    expect(hasPower(p, "claws")).toBe(true);
+  });
+
+  it("running out of hearts loses the timed powers but keeps the level's own", () => {
+    let p = grantPower(initialPowers(), "wings");
+    p = grantPower(p, "jetpack");
+    p = grantPower(p, "sword");
+    p = { ...p, jetFuelMs: 0 };
+    const after = loseTimedPowers(p);
+    expect(hasPower(after, "wings")).toBe(true);
+    expect(hasPower(after, "jetpack")).toBe(true);
+    expect(hasPower(after, "sword")).toBe(false);
+    expect(after.jetFuelMs).toBe(POWER.jetFuelMs); // back on the ground with a full tank
+  });
+
+  it("a timed SPECIAL (a fire roar from lucky amber) sits on top of a level-long one, then hands it back", () => {
+    let p = grantPower(initialPowers(), "jetpack");
+    p = grantPower(p, "fire");
+    expect(specialPower(p)).toBe("fire");
+    expect(hasPower(p, "jetpack")).toBe(true);
+    p = tickPowers(p, POWER.durationMs);
+    expect(specialPower(p)).toBe("jetpack");
+  });
+
+  it("a new level-long SPECIAL still replaces the old one (and any fire roar)", () => {
+    let p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
+    p = grantPower(p, "dig");
+    expect(specialPower(p)).toBe("dig");
+    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(hasPower(p, "fire")).toBe(false);
+  });
+
+  it("the HUD badge's ring is full for a level-long power and drains for a timed one", () => {
+    expect(badgeFraction(grantPower(initialPowers(), "claws").timers.claws)).toBe(1);
+    expect(badgeFraction(POWER.durationMs / 2)).toBeCloseTo(0.5);
+    expect(badgeFraction(POWER.durationMs * 2)).toBe(1);
+    expect(badgeFraction(0)).toBe(0);
+  });
+});
+

@@ -81,6 +81,17 @@ export interface Powers {
   digCooldownMs: number;
 }
 
+/**
+ * Arni 2's movement powers last until the end of the level (levels need them
+ * to get through, and their amber only gives once). v1's three stay timed.
+ */
+export function lastsWholeLevel(kind: TimedPower): boolean {
+  return (NEW_POWERS as readonly TimedPower[]).indexOf(kind) >= 0;
+}
+
+/** A level-long power's "time left": never runs out, and every `> 0` check still works. */
+const WHOLE_LEVEL = Number.POSITIVE_INFINITY;
+
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
   for (const k of TIMED_POWERS) timers[k] = 0;
@@ -88,16 +99,22 @@ export function initialPowers(): Powers {
 }
 
 /**
- * `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration).
+ * `durationMs`: longer with the plesiosaur buddy (buddy.ts powerDuration);
+ * ignored for the level-long movement powers.
  * Arni holds one SPECIAL power and one transform at a time: a new one
- * replaces the old. Contextual powers stack.
+ * replaces the old. Contextual powers stack. The exception: a timed SPECIAL
+ * (a fire roar) sits on top of a level-long one, which comes back when it
+ * wears off, so a lucky-amber fire roar never takes away the jet pack a
+ * level needs.
  */
 export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = POWER.durationMs): Powers {
   if (kind === "heart") return p;
   const slot = POWER_INFO[kind].slot;
+  const long = lastsWholeLevel(kind);
   const timers = { ...p.timers };
-  if (slot !== "contextual") for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot) timers[k] = 0;
-  timers[kind] = durationMs;
+  if (slot !== "contextual")
+    for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || !lastsWholeLevel(k))) timers[k] = 0;
+  timers[kind] = long ? WHOLE_LEVEL : durationMs;
   return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
@@ -113,6 +130,18 @@ export function tickPowers(p: Powers, dtMs: number): Powers {
   const timers = { ...p.timers };
   for (const k of TIMED_POWERS) timers[k] = Math.max(0, timers[k] - dtMs);
   return { ...p, timers, fireCooldownMs: Math.max(0, p.fireCooldownMs - dtMs), digCooldownMs: Math.max(0, p.digCooldownMs - dtMs) };
+}
+
+/** Running out of hearts: the timed powers are lost, the level-long ones stay (with a full tank). */
+export function loseTimedPowers(p: Powers): Powers {
+  const timers = { ...p.timers };
+  for (const k of TIMED_POWERS) if (!lastsWholeLevel(k)) timers[k] = 0;
+  return { ...initialPowers(), timers };
+}
+
+/** How full a power's HUD badge ring is (0..1): full for a level-long power. */
+export function badgeFraction(timeLeft: number): number {
+  return Math.max(0, Math.min(1, timeLeft / POWER.durationMs));
 }
 
 /** Try to shoot a fireball. */
@@ -147,8 +176,14 @@ export function specialPower(p: Powers): TimedPower | null {
 /** Same as specialPower, from just the timers (what the HUD sees). */
 export function specialPowerFromTimers(timers: Record<TimedPower, number> | undefined): TimedPower | null {
   if (!timers) return null;
-  for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === "special" && timers[k] > 0) return k;
-  return null;
+  // A timed one on top (a fire roar) goes first; the level-long one comes back after.
+  let long: TimedPower | null = null;
+  for (const k of TIMED_POWERS) {
+    if (POWER_INFO[k].slot !== "special" || timers[k] <= 0) continue;
+    if (!lastsWholeLevel(k)) return k;
+    long = long ?? k;
+  }
+  return long;
 }
 
 export interface SpecialButtonFace {

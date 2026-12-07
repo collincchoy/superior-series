@@ -16,6 +16,7 @@ import {
   tickPowers,
   tryFire,
   tryDig,
+  loseTimedPowers,
   burnJetFuel,
   canThrust,
   specialPower,
@@ -904,8 +905,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private die(): void {
     sound(this).play("death");
     this.dying = true;
-    // Running out of hearts loses any power-ups (falling in a pit doesn't).
-    this.powers = initialPowers();
+    // Running out of hearts loses the timed power-ups (falling in a pit doesn't).
+    // Arni 2's movement powers last the whole level: levels need them to get through.
+    this.powers = loseTimedPowers(this.powers);
     this.body.setVelocity(0, -500);
     this.player = { ...this.player, vy: -500, vx: 0 };
     this.tweens.add({ targets: this.view, angle: 720, alpha: 0, scale: 0.4, duration: RESPAWN_DELAY_MS * 0.8 });

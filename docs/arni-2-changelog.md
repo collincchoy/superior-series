@@ -38,6 +38,7 @@ Status: `planned` → `building` → `done`
 - `building` Claws: grab a wall, climb it, slide down, and jump to kick off.
 - `building` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
 - `building` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
+- `building` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `planned` Ice breath: freeze minions into blocks you can stand on.
 - `planned` Swim fins: zoom around underwater.
 - `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.

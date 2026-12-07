@@ -75,8 +75,8 @@ function isStandable(level: Level, tx: number, ty: number): boolean {
 
 // ── Arni 2 movement powers ─────────────────────────────────────────
 //
-// The simple version from the plan: an amber Arni can reach unlocks its
-// power for the whole level (timers are ignored), and the powers change the
+// An amber Arni can reach unlocks its power for the whole level (they last
+// until the end of it: powerups.lastsWholeLevel), and the powers change the
 // jump rules below. Dig claws aren't modelled: the model already ignores walls.
 
 /** A movement power that changes where Arni can go. */

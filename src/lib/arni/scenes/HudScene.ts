@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
-import { POWER, TIMED_POWERS, specialButtonFace, type TimedPower } from "../powerups.js";
+import { TIMED_POWERS, badgeFraction, specialButtonFace, type TimedPower } from "../powerups.js";
 import { isPreview } from "../preview.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
@@ -271,7 +271,7 @@ export class HudScene extends Phaser.Scene {
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
         .beginPath()
-        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + (2 * Math.PI * left) / POWER.durationMs)
+        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left))
         .strokePath();
     }
   }
