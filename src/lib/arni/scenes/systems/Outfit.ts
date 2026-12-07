@@ -10,10 +10,14 @@ export interface Look {
   trail: string | null;
 }
 
-/** What Arni is wearing (the cosmetics' own ids). Goat Arni keeps just the hat. */
-export function lookOf(s: SaveData): Look {
+/**
+ * What Arni is wearing (the cosmetics' own ids). Goat Arni keeps just the hat.
+ * `goatSkin` is the skin this tab has loaded (goatSkinLoaded), not the save's
+ * setting: another tab may have changed the save since this one booted.
+ */
+export function lookOf(s: SaveData, goatSkin: boolean): Look {
   const look = { color: cosmeticId(equippedItem(s, "color")), hat: cosmeticId(equippedItem(s, "hat")), trail: cosmeticId(equippedItem(s, "trail")) };
-  return s.goatModeOn ? goatLook(look) : look;
+  return goatSkin ? goatLook(look) : look;
 }
 
 const hatById = (id: string | null): Hat | null => HATS.filter((h) => h.id === id)[0] ?? null;

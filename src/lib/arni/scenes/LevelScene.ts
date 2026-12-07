@@ -1,4 +1,5 @@
 import Phaser from "phaser";
+import { goatSkinLoaded } from "./BootScene.js";
 import { ASSETS, type Theme } from "../assets.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
@@ -476,7 +477,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.babyNest = null;
     this.shopStall = null;
     this.decorations = null;
-    this.outfit = preview ? new Outfit(this, lookOf(preview)) : null;
+    this.outfit = preview ? new Outfit(this, lookOf(preview, goatSkinLoaded(this))) : null;
     if (this.hub) {
       const save = loadPreviewSave(gameStorage());
       this.doors = new Doors(this, save);
