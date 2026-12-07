@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { ASSETS, ASSET_DIR, ASSET_KEYS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS, WORLDS } from "../level/levels/index.js";
+import { WORLDS, levelsInPlay } from "../level/levels/index.js";
 import { babyAssetList } from "../babyAssets.js";
 import { cosmeticAssetList } from "../cosmetics.js";
 import { decorAssetList } from "../decorations.js";
@@ -9,6 +9,7 @@ import { powerAssetList } from "../powerups.js";
 import { mechanismAssetList } from "../mechanisms.js";
 import { peaksAssetList } from "../peaksArt.js";
 import { peaksExtraAssetList } from "../peaksExtraArt.js";
+import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
@@ -44,6 +45,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of mechanismAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of peaksAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
       for (const a of peaksExtraAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
+      for (const a of peaksTerrainAssetList()) this.load.svg(a.key, a.file, { width: a.width, height: a.height });
     }
 
     const bar = this.add.rectangle(VIEW_WIDTH / 2 - 200, VIEW_HEIGHT / 2, 0, 24, 0xffc93c).setOrigin(0, 0.5);
@@ -71,7 +73,7 @@ export class BootScene extends Phaser.Scene {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }
-      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, LEVELS.length - 1);
+      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview()).length - 1);
       this.scene.start("level", { levelIndex } satisfies LevelStartData);
       return;
     }

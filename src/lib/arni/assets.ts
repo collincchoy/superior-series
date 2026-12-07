@@ -9,6 +9,7 @@
  * origin is 0..1 within the image: (0.5, 1) = bottom-center (feet),
  * (0.5, 0.5) = center (tiles).
  */
+import { PEAKS_TERRAIN, type PeaksTerrainKey } from "./peaksTerrainArt.js";
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
@@ -262,7 +263,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-export type Theme = "volcano" | "factory";
+/** `peaks`: World 3, Frozen Peaks (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -288,6 +290,8 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey {
-  return theme === "factory" ? (FACTORY[key as AssetKey] ?? key) : key;
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey {
+  if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
+  if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
+  return key;
 }

@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { ASSETS, themed, type Theme } from "../assets.js";
+import { ASSETS, type Theme } from "../assets.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
@@ -43,6 +43,7 @@ import { Chase } from "./systems/Chase.js";
 import type { ChaseDef } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrows } from "../ice.js";
+import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
@@ -711,10 +712,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   // ── World building ────────────────────────────────────────────────
 
   private createBackground(): void {
-    this.add.image(0, 0, themed("bg-sky", this.theme)).setOrigin(0).setScrollFactor(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
-    const farKey = themed("bg-jungle", this.theme);
+    const back = backdropFor(this.theme, this.levelIndex >= 0 ? LEVELS[this.levelIndex].backdrop : undefined);
+    this.add.image(0, 0, back.sky).setOrigin(0).setScrollFactor(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
     this.bg = this.add
-      .tileSprite(0, VIEW_HEIGHT, VIEW_WIDTH, ASSETS[farKey].height, farKey)
+      .tileSprite(0, VIEW_HEIGHT, VIEW_WIDTH, back.farHeight, back.far)
       .setOrigin(0, 1)
       .setScrollFactor(0);
   }

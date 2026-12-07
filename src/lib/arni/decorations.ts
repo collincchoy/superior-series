@@ -9,7 +9,7 @@
  * set rewards, and the night sky after hard mode.
  */
 import { BABIES, type BabyArea } from "./babies.js";
-import { type SongId } from "./audio/music.js";
+import { songForLevel, type SongId } from "./audio/music.js";
 import { LEVELS } from "./level/levels/index.js";
 import { areaProgress, hatchedBabies } from "./nest.js";
 import type { SaveData } from "./save.js";
@@ -79,7 +79,7 @@ export function heardSongs(s: SaveData): SongId[] {
   const out: SongId[] = [];
   for (const def of LEVELS) {
     if (!beat(s, def.id)) continue;
-    const song: SongId = def.theme === "factory" ? "factory" : "volcano";
+    const song: SongId = songForLevel(def.theme);
     if (out.indexOf(song) < 0) out.push(song);
   }
   if (out.length) out.push("boss");

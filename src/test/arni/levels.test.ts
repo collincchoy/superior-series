@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS, LEVEL_IDS, WORLDS, levelById, nextLevelId } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, LEVEL_IDS, LIVE_LEVEL_COUNT, WORLDS, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
+import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
+import { icicleHangs } from "../../lib/arni/icicles.js";
+import { WIND, windZones } from "../../lib/arni/wind.js";
+import { chaseProblems } from "../../lib/arni/chase.js";
+import { isTallLevel } from "../../lib/arni/camera.js";
+import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -7,10 +13,14 @@ import { findNest, levelGoal } from "../../lib/arni/goal.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { enoughKeys } from "../../lib/arni/mechanisms.js";
 
+/** v1's ten levels: all the live game knows (Arni 2's worlds come after them). */
+const V1 = LEVELS.slice(0, LIVE_LEVEL_COUNT);
+
 describe("the 10 levels", () => {
   it("there are exactly 10, numbered 1..10 with difficulty 1..10", () => {
-    expect(LEVELS).toHaveLength(10);
-    LEVELS.forEach((l, i) => {
+    expect(V1).toHaveLength(10);
+    expect(V1.map((l) => l.id)).toEqual(V1_LEVEL_IDS);
+    V1.forEach((l, i) => {
       expect(l.number).toBe(i + 1);
       expect(l.difficulty).toBe(i + 1);
     });
@@ -26,30 +36,32 @@ describe("the 10 levels", () => {
   });
 
   it("levels 1–5 are World 1 (Volcanic Jungle), 6–10 World 2 (Banana Factory)", () => {
-    expect(WORLDS.map((w) => w.id)).toEqual([1, 2]);
-    expect(LEVELS.slice(0, 5).every((l) => l.world === 1)).toBe(true);
-    expect(LEVELS.slice(5).every((l) => l.world === 2)).toBe(true);
-    for (const l of LEVELS) expect(WORLDS.find((w) => w.id === l.world)!.theme).toBe(l.theme);
+    expect(WORLDS.slice(0, 2).map((w) => w.id)).toEqual([1, 2]);
+    expect(V1.slice(0, 5).every((l) => l.world === 1)).toBe(true);
+    expect(V1.slice(5).every((l) => l.world === 2)).toBe(true);
+    for (const l of V1) expect(WORLDS.find((w) => w.id === l.world)!.theme).toBe(l.theme);
   });
 
   it("finds levels by id and knows what comes next", () => {
     expect(levelById("w1-3")?.name).toBe("Thorny Trail");
     expect(levelById("nope")).toBeUndefined();
     expect(nextLevelId("w1-5")).toBe("w2-1");
-    expect(nextLevelId("w2-5")).toBeNull();
+    // In the preview save, beating Rex's Throne opens World 3's first level (its door decides when you can go).
+    expect(nextLevelId("w2-5")).toBe("w3-1");
+    expect(nextLevelId(LEVEL_IDS[LEVEL_IDS.length - 1])).toBeNull();
   });
 
   it("levels 1–5 are in the volcano, 6–10 in Rex's banana factory", () => {
-    expect(LEVELS.slice(0, 5).every((l) => l.theme === "volcano")).toBe(true);
-    expect(LEVELS.slice(5).every((l) => l.theme === "factory")).toBe(true);
+    expect(V1.slice(0, 5).every((l) => l.theme === "volcano")).toBe(true);
+    expect(V1.slice(5).every((l) => l.theme === "factory")).toBe(true);
   });
 
   for (const def of LEVELS) {
     describe(`Level ${def.number}: ${def.name}`, () => {
       const level = parseLevel(def.rows);
 
-      it("parses", () => {
-        expect(level.width).toBeGreaterThan(60);
+      it("parses (long, or tall for a climb)", () => {
+        expect(level.width > 60 || isTallLevel(level.height)).toBe(true);
       });
 
       it("has exactly 3 hidden eggs", () => {
@@ -64,7 +76,10 @@ describe("the 10 levels", () => {
           expect(arena!.rightTx - arena!.leftTx).toBeGreaterThanOrEqual(14);
           expect(def.boss).toBeDefined();
         } else {
-          expect(findNest(level)!.tx).toBeGreaterThan(level.width - 10);
+          // At the far end: the right of a long level, the top of a climb.
+          const nest = findNest(level)!;
+          if (isTallLevel(level.height)) expect(nest.ty).toBeLessThan(8);
+          else expect(nest.tx).toBeGreaterThan(level.width - 10);
           expect(def.boss).toBeUndefined();
         }
       });
@@ -80,11 +95,23 @@ describe("the 10 levels", () => {
       it("has at least one checkpoint", () => {
         expect(level.spawns.some((s) => s.kind === "checkpoint")).toBe(true);
       });
+
+      it("every icicle hangs from something; no updraft is taller than one gust can carry Arni", () => {
+        for (const s of level.spawns) if (s.kind === "icicle") expect(icicleHangs(level, s.tx, s.ty), `${s.tx},${s.ty}`).toBe(true);
+        for (const z of windZones(level)) if (z.dir === "up") expect((z.bottom - z.top) / TILE_SIZE).toBeLessThanOrEqual(WIND.maxUpdraftTiles);
+      });
+
+      if (def.chase) {
+        const chase = def.chase;
+        it("is a fair chase", () => {
+          expect(chaseProblems(level, chase)).toEqual([]);
+        });
+      }
     });
   }
 
   it("difficulty ramps: later levels have more minions and are longer", () => {
-    const stats = LEVELS.map((d) => {
+    const stats = V1.map((d) => {
       const l = parseLevel(d.rows);
       return { width: l.width, minions: l.spawns.filter((s) => isEnemyKind(s.kind)).length };
     });
@@ -97,7 +124,7 @@ describe("the 10 levels", () => {
   });
 
   it("flying crowns only appear in later levels, and get more common", () => {
-    const crowns = LEVELS.map((d) => parseLevel(d.rows).spawns.filter((s) => s.kind === "crownie").length);
+    const crowns = V1.map((d) => parseLevel(d.rows).spawns.filter((s) => s.kind === "crownie").length);
     expect(crowns.slice(0, 6).every((n) => n === 0)).toBe(true);
     expect(crowns.slice(6).every((n) => n > 0)).toBe(true);
     for (let i = 7; i < 10; i++) expect(crowns[i]).toBeGreaterThanOrEqual(crowns[i - 1]);
@@ -112,6 +139,41 @@ describe("the 10 levels", () => {
   });
 
   it("each level has a distinct name", () => {
-    expect(new Set(LEVELS.map((l) => l.name)).size).toBe(10);
+    expect(new Set(LEVELS.map((l) => l.name)).size).toBe(LEVELS.length);
+  });
+});
+
+describe("World 3: Frozen Peaks (preview only)", () => {
+  const peaks = LEVELS.filter((l) => l.world === 3);
+
+  it("comes after the 10 v1 levels, and the live game never sees it", () => {
+    expect(LEVELS.indexOf(peaks[0])).toBe(LIVE_LEVEL_COUNT);
+    expect(levelsInPlay(false)).toEqual(V1);
+    expect(levelsInPlay(true)).toEqual(LEVELS);
+  });
+
+  it("its levels are w3-1, w3-2, … in the Peaks theme, ending at goal nests until the boss", () => {
+    peaks.forEach((l, i) => {
+      expect(l.id).toBe(`w3-${i + 1}`);
+      expect(l.theme).toBe("peaks");
+      if (i < 4) expect(l.goal).toBe("nest");
+    });
+  });
+
+  it("Snowy Foothills teaches the world: ice, thin ice, icicles, wind and a Frostling", () => {
+    const l = parseLevel(levelById("w3-1")!.rows);
+    const tiles = new Set(l.tiles.reduce<string[]>((a, r) => a.concat(r.filter((k): k is NonNullable<typeof k> => !!k)), []));
+    for (const k of ["ice", "thinIce"]) expect(tiles.has(k), k).toBe(true);
+    expect(windZones(l).length).toBeGreaterThan(0);
+    const kinds = l.spawns.map((s) => s.kind);
+    expect(kinds).toContain("icicle");
+    expect(kinds).toContain("frostling");
+  });
+
+  it("The Big Climb is a vertical level, with claws to help", () => {
+    const l = parseLevel(levelById("w3-2")!.rows);
+    expect(isTallLevel(l.height)).toBe(true);
+    expect(l.height).toBeGreaterThan(l.width);
+    expect(Object.keys(l.amberContents).map((k) => l.amberContents[k])).toContain("claws");
   });
 });
