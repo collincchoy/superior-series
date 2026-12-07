@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DECORATIONS, decorAssetList, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
+import { BOSS_SONGS, DECORATIONS, decorAssetList, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
 import { GOLD, STONE, goldenArniSvg, mapColors, rexStatueSvg } from "../../lib/arni/statues.js";
 import { BABIES, babiesIn } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
@@ -9,6 +9,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { hubDoors } from "../../lib/arni/hub.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { ASSETS } from "../../lib/arni/assets.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -136,6 +137,15 @@ describe("the jukebox", () => {
     expect(heardSongs(s)).toEqual(["peaks", "boss"]);
     s = win(s, "w3-5");
     expect(heardSongs(s)).toEqual(["peaks", "boss", "bananaSplit"]);
+  });
+
+  it("every boss has its own tune (Rex's is the boss tune), heard once its level is beaten", () => {
+    expect(BOSS_SONGS.rex).toBe("boss");
+    expect(BOSS_SONGS.bananaSplit).toBe("bananaSplit");
+    for (const def of LEVELS) {
+      if (def.goal !== "boss") continue;
+      expect(heardSongs(win(emptySave("w1-1"), def.id)), def.id).toContain(BOSS_SONGS[def.boss!]);
+    }
   });
 
   it("each press plays the next one, round and round", () => {
