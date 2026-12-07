@@ -93,6 +93,12 @@ export const TUNING = {
   gooAccelMult: 0.2,
   gooDecelMult: 0.05,
 
+  // Ice (World 3): slipperier than goo. Slow to get going, very slow to stop,
+  // a long skid to turn, and a running slide a bit faster than a run.
+  iceAccelMult: 0.15,
+  iceDecelMult: 0.025,
+  iceSpeedMult: 1.25,
+
   // Getting hurt
   maxHearts: 3,
   invulnMs: 1200,

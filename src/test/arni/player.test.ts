@@ -32,6 +32,7 @@ class Sim {
   floor = true;
   canStand = true;
   slippery = false;
+  icy = false;
   canPound = false;
   events: PlayerEvent[] = [];
   maxHeight = 0;
@@ -49,6 +50,7 @@ class Sim {
         grounded,
         canStand: this.canStand,
         slippery: this.slippery,
+        icy: this.icy,
         canPound: this.canPound,
         vx: this.state.vx,
         vy,
@@ -379,6 +381,50 @@ describe("goo (slippery ground)", () => {
     goo.step(input({ right: true }), 120).step(input(), 10);
     expect(dry.state.vx).toBe(0);
     expect(goo.state.vx).toBeGreaterThan(T.runSpeed * 0.6);
+  });
+});
+
+describe("ice (World 3)", () => {
+  const onIce = () => {
+    const s = new Sim();
+    s.icy = true;
+    return s;
+  };
+  const stopFrames = (sim: Sim): number => {
+    let n = 0;
+    while (sim.state.vx > 1 && n < 2000) {
+      sim.step(input());
+      n++;
+    }
+    return n;
+  };
+
+  it("is slipperier than goo: let go and Arni glides on much further", () => {
+    const goo = new Sim();
+    goo.slippery = true;
+    goo.step(input({ right: true }), 120);
+    const ice = onIce().step(input({ right: true }), 120);
+    expect(stopFrames(ice)).toBeGreaterThan(stopFrames(goo) * 2);
+  });
+
+  it("still sliding a whole second after letting go", () => {
+    const ice = onIce().step(input({ right: true }), 120).step(input(), 60);
+    expect(ice.state.vx).toBeGreaterThan(T.runSpeed * 0.7);
+  });
+
+  it("turning around takes a long skid", () => {
+    const goo = new Sim();
+    goo.slippery = true;
+    goo.step(input({ right: true }), 120).step(input({ left: true }), 20);
+    const ice = onIce().step(input({ right: true }), 120).step(input({ left: true }), 20);
+    expect(ice.state.vx).toBeGreaterThan(goo.state.vx);
+    expect(ice.state.vx).toBeGreaterThan(0);
+  });
+
+  it("a running start on ice builds up to a faster slide than a run, but not wildly faster", () => {
+    const ice = onIce().step(input({ right: true }), 400);
+    expect(ice.state.vx).toBeGreaterThan(T.runSpeed * 1.1);
+    expect(ice.state.vx).toBeLessThanOrEqual(T.runSpeed * T.iceSpeedMult + 1e-6);
   });
 });
 

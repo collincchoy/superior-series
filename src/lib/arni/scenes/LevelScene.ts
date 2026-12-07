@@ -825,7 +825,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       {
         grounded,
         canStand: this.canStand(),
-        slippery: grounded && (this.enemies.onGoo(this.arniRect()) || onSlipperyGround(this.level, this.arniRect())),
+        slippery: grounded && this.enemies.onGoo(this.arniRect()),
+        icy: grounded && onSlipperyGround(this.level, this.arniRect()),
         wind: this.wind.pushAt(this.arniRect()),
         canPound: hasPower(this.powers, "pound"),
         thrust: input.special && canThrust(this.powers),

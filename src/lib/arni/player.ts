@@ -52,6 +52,8 @@ export interface PlayerEnv {
   canStand: boolean;
   /** Standing in goo: sluggish to start, slow to stop. */
   slippery?: boolean;
+  /** Standing on ice: slipperier still (see TUNING.ice*). Wins over goo. */
+  icy?: boolean;
   /** Has the ground-pound power-up. */
   canPound?: boolean;
   /** Has wings: hold JUMP while falling to glide. */
@@ -345,12 +347,14 @@ export function stepPlayer(
     // Kicked off a wall: keep flying away from it for a moment.
   } else {
     const max = s.pose === "crouch" ? T.crawlSpeed : T.runSpeed;
-    const target = dir * max + (env.wind ? env.wind.x * T.windSpeed : 0);
+    const icy = s.grounded && !!env.icy;
+    const target = dir * max * (icy ? T.iceSpeedMult : 1) + (env.wind ? env.wind.x * T.windSpeed : 0);
     let accel = s.grounded
       ? dir !== 0 ? T.groundAccel : T.groundDecel
       : dir !== 0 ? T.airAccel : T.airDecel;
     if (dir !== 0 && s.vx !== 0 && Math.sign(s.vx) !== dir) accel *= T.turnMult;
-    if (s.grounded && env.slippery) accel *= dir !== 0 ? T.gooAccelMult : T.gooDecelMult;
+    if (icy) accel *= dir !== 0 ? T.iceAccelMult : T.iceDecelMult;
+    else if (s.grounded && env.slippery) accel *= dir !== 0 ? T.gooAccelMult : T.gooDecelMult;
     s.vx = approach(s.vx, target, accel * dt);
   }
 
