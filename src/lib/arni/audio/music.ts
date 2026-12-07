@@ -377,5 +377,6 @@ export const SONGS = {
 export type SongId = keyof typeof SONGS;
 
 export function songForLevel(theme: Theme): SongId {
-  return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : "volcano";
+  // Goat Keep's levels; the Goat King's own theme ("goatKing") waits for the boss.
+  return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }

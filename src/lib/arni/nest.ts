@@ -11,7 +11,7 @@ import { LEVEL_IDS, levelById } from "./level/levels/index.js";
 import type { SaveData } from "./save.js";
 
 /** Which area's babies each world's eggs hold. */
-export const WORLD_AREA: Record<number, BabyArea> = { 1: "jungle", 2: "factory", 3: "peaks", 4: "lagoon", 5: "sky" };
+export const WORLD_AREA: Record<number, BabyArea> = { 1: "jungle", 2: "factory", 3: "peaks", 4: "lagoon", 5: "sky", 6: "goat" };
 
 /** An egg's save key: "w1-2#0" (level id, then the egg's index in that level). */
 export function eggKey(levelId: string, index: number): string {

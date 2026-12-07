@@ -15,7 +15,7 @@ import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
-import { KEEP_ART } from "./keepArt.js";
+import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -240,6 +240,8 @@ const SPAWN_TEXTURES = {
   rex: "rex",
   gate: "gate",
   nest: "goal-nest",
+  // TODO(art): keep-cave-mouth (keepExtraArt.ts) replaces this stand-in once it lands.
+  secretExit: KEEP_ART.doorOpen,
   door: "hub-door",
   babyNest: "hub-nest",
   shop: "hub-shop",
@@ -269,8 +271,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-/** `peaks`: World 3, Frozen Peaks (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks";
+/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks" | "keep";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -295,10 +297,30 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
   "bg-jungle": "bg-factory",
 };
 
+/**
+ * Goat Keep: brick for ground, wooden scaffold for one-way ledges (keepArt.ts,
+ * same size and anchor). Everything else keeps its own art; `^` stays the
+ * bramble `thorns` until the Keep's own lands (TODO(art): keep-bramble and its variants).
+ */
+const KEEP: Partial<Record<AssetKey, KeepArtKey>> = {
+  "ground-top": KEEP_ART.brickTop,
+  "ground-top-left": KEEP_ART.brickTopLeft,
+  "ground-top-right": KEEP_ART.brickTopRight,
+  "ground-top-solo": KEEP_ART.brickTopSolo,
+  "ground-fill": KEEP_ART.brickFill,
+  "ground-crystal": KEEP_ART.brickFill,
+  "ground-crack": KEEP_ART.brickFill,
+  "branch-mid": KEEP_ART.ledgeMid,
+  "branch-left": KEEP_ART.ledgeLeft,
+  "branch-right": KEEP_ART.ledgeRight,
+  "branch-solo": KEEP_ART.ledgeSolo,
+};
+
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
+  if (theme === "keep") return KEEP[key as AssetKey] ?? key;
   return key;
 }
 

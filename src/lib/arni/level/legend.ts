@@ -87,6 +87,7 @@ export const SPAWN_KINDS = [
   "gate", // arena entrance: a stone gate rises here when the fight starts
   // Non-boss levels end here instead
   "nest", // goal nest: touch it to finish the level
+  "secretExit", // a hidden cave mouth: finishes the level another way, on to its LevelDef.secretExit
   // Nest Valley (the hub)
   "door", // a world door; numbered left to right (World 1, 2, …)
   "babyNest", // where rescued eggs hatch and the babies play
@@ -164,6 +165,7 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   K: "rex",
   "|": "gate",
   N: "nest",
+  "@": "secretExit", // a hole in the rock
   D: "door",
   n: "babyNest",
   $: "shop",

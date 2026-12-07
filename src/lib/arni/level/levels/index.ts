@@ -2,7 +2,8 @@
  * Worlds and levels, in play order. Difficulty also sets how tough Rex is
  * (bossConfig). World 1 (levels 1–5): the volcanic jungle. World 2 (6–10):
  * Rex's Banana Factory. A level's id ("w2-3") is what saves are keyed by, so
- * it must never change once shipped.
+ * it must never change once shipped. Goat Keep (world 6) is a secret world:
+ * out of the normal play order, reached by Avalanche Pass's secret exit.
  */
 import { LEVEL_01 } from "./level01.js";
 import { LEVEL_02 } from "./level02.js";
@@ -25,18 +26,33 @@ import { LEVEL_W3_2 } from "./w3-2.js";
 import { LEVEL_W3_3 } from "./w3-3.js";
 import { LEVEL_W3_4 } from "./w3-4.js";
 import { LEVEL_W3_5 } from "./w3-5.js";
+import { LEVEL_W6_1 } from "./w6-1.js";
+import { LEVEL_W6_2 } from "./w6-2.js";
+import { LEVEL_W6_3 } from "./w6-3.js";
+import { LEVEL_W6_4 } from "./w6-4.js";
 
 export interface WorldDef {
   id: number;
   name: string;
   theme: Theme;
+  /** Found, not reached by play order: hidden (its hub door too) until found. */
+  secret?: boolean;
 }
 
+/** Goat Keep, the secret goat dungeon (Arni 2 preview only). */
+export const KEEP_WORLD = 6;
+
+/** Ids need not be consecutive: worlds 4–5 (Lagoon, Sky) aren't built yet. */
 export const WORLDS: readonly WorldDef[] = [
   { id: 1, name: "Volcanic Jungle", theme: "volcano" },
   { id: 2, name: "Banana Factory", theme: "factory" },
   { id: 3, name: "Frozen Peaks", theme: "peaks" },
+  { id: KEEP_WORLD, name: "Goat Keep", theme: "keep", secret: true },
 ];
+
+export function isSecretWorld(world: number): boolean {
+  return WORLDS.some((w) => w.id === world && !!w.secret);
+}
 
 export interface LevelDef {
   /** Stable save key: "w<world>-<place in world>". */
@@ -58,6 +74,8 @@ export interface LevelDef {
   backdrop?: BackdropId;
   /** A scrolling chase (Avalanche Pass, Sky's airship): see chase.ts. */
   chase?: ChaseDef;
+  /** A second way out (`@`, a cave mouth): beats the level, and leads on to this level instead. */
+  secretExit?: { to: string };
   rows: readonly string[];
 }
 
@@ -84,8 +102,20 @@ const nestLevel = (number: number, name: string, theme: Theme, rows: readonly st
 });
 
 /**
+ * A secret world's level: its id is explicit ("w6-1"), since `def` would
+ * derive it from the play number. Numbers follow on from the last world's.
+ */
+const secretLevel = (id: string, number: number, name: string, theme: Theme, rows: readonly string[], extra: Partial<LevelDef> = {}): LevelDef => ({
+  ...nestLevel(number, name, theme, rows),
+  id,
+  world: Number(id.slice(1, id.indexOf("-"))),
+  ...extra,
+});
+
+/**
  * In play order. The first LIVE_LEVEL_COUNT are v1's; the rest are Arni 2's
  * (preview only): everything the live game shows goes through levelsInPlay.
+ * Secret worlds come last, so the levels in play are always a prefix.
  */
 export const LEVELS: readonly LevelDef[] = [
   def(1, "Sunny Start", "volcano", LEVEL_01),
@@ -104,17 +134,34 @@ export const LEVELS: readonly LevelDef[] = [
   // The snow is a little over half Arni's run speed (340): keep moving and it never catches up.
   nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
     chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
+    // Past the nest, up two hidden ledges: the cave to Goat Keep.
+    secretExit: { to: "w6-1" },
   }),
   // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
+  // Goat Keep (secret). Placeholder rooms until the levels in docs/arni-keep-levels.md are built.
+  secretLevel("w6-1", 16, "The Goat Trail", "keep", LEVEL_W6_1),
+  secretLevel("w6-2", 17, "The Ram Halls", "keep", LEVEL_W6_2),
+  secretLevel("w6-3", 18, "The Screaming Tower", "keep", LEVEL_W6_3),
+  // Rex stands in for the Goat King until he's built.
+  secretLevel("w6-4", 19, "The Goat King's Throne", "keep", LEVEL_W6_4, { goal: "boss", boss: "rex", difficulty: 7 }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */
 export const LIVE_LEVEL_COUNT = 10;
 
-/** The levels the game can show and play: v1's ten, or all of them in the Arni 2 preview. */
-export function levelsInPlay(preview: boolean): readonly LevelDef[] {
-  return preview ? LEVELS : LEVELS.slice(0, LIVE_LEVEL_COUNT);
+/**
+ * The levels the game can show and play: v1's ten, or all of them in the
+ * Arni 2 preview (Goat Keep's only once it's been found).
+ */
+export function levelsInPlay(preview: boolean, keepFound = false): readonly LevelDef[] {
+  if (!preview) return LEVELS.slice(0, LIVE_LEVEL_COUNT);
+  return keepFound ? LEVELS : LEVELS.filter((l) => !isSecretWorld(l.world));
+}
+
+/** Eggs hidden in a level: 3, but none on a secret world's boss level (the Goat King's throne). */
+export function eggsExpected(def: LevelDef): number {
+  return def.goal === "boss" && isSecretWorld(def.world) ? 0 : 3;
 }
 
 export const LEVEL_IDS: readonly string[] = LEVELS.map((l) => l.id);
@@ -124,8 +171,22 @@ export function levelById(id: string): LevelDef | undefined {
   return undefined;
 }
 
-/** The level after this one in play order, or null after the last. */
+/**
+ * The level after this one in play order, or null after the last. Play never
+ * walks into a secret world (only its secret exit leads there), nor out of one.
+ */
 export function nextLevelId(id: string): string | null {
   const i = LEVEL_IDS.indexOf(id);
-  return i >= 0 && i < LEVEL_IDS.length - 1 ? LEVEL_IDS[i + 1] : null;
+  if (i < 0 || i >= LEVELS.length - 1) return null;
+  const here = LEVELS[i], next = LEVELS[i + 1];
+  if (isSecretWorld(next.world) && next.world !== here.world) return null;
+  return next.id;
+}
+
+/** Next Level from this index into LEVELS: the next level in play order, if the game shows it; else null. */
+export function nextLevelIndex(index: number, preview: boolean): number | null {
+  if (index < 0 || index >= LEVELS.length) return null;
+  const id = nextLevelId(LEVELS[index].id);
+  const j = id ? LEVEL_IDS.indexOf(id) : -1;
+  return j >= 0 && (preview || j < LIVE_LEVEL_COUNT) ? j : null;
 }

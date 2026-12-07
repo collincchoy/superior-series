@@ -14,7 +14,7 @@ import {
 } from "../../lib/arni/hub.js";
 import { eggsRescued, emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
-import { LEVELS, WORLDS } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, WORLDS, eggsExpected } from "../../lib/arni/level/levels/index.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
@@ -152,16 +152,16 @@ describe("hub doors", () => {
   });
 
   it("counts every egg in the game", () => {
-    expect(totalEggs()).toBe(LEVELS.length * 3);
+    expect(totalEggs()).toBe(LEVELS.reduce((n, l) => n + eggsExpected(l), 0));
   });
 });
 
 describe("the Nest Valley level", () => {
   const level = parseLevel(HUB_LEVEL);
 
-  it("has five world doors, numbered left to right", () => {
+  it("has six world doors (the sixth is the secret Keep's), numbered left to right", () => {
     const doors = hubDoors(level);
-    expect(doors.map((d) => d.world)).toEqual([1, 2, 3, 4, 5]);
+    expect(doors.map((d) => d.world)).toEqual([1, 2, 3, 4, 5, 6]);
     for (let i = 1; i < doors.length; i++) expect(doors[i].tx).toBeGreaterThan(doors[i - 1].tx);
   });
 

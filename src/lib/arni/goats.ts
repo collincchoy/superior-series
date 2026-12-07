@@ -10,6 +10,8 @@ import { AI, type AiMode, type MinionKind } from "./enemyAi.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
 import { isSolidTile, rectHitsSolid } from "./level/collision.js";
 import type { Level, Spawn } from "./level/parseLevel.js";
+import type { TileKind } from "./level/legend.js";
+import { TUNING } from "./tuning.js";
 
 export const GOAT_KINDS = ["billyRam", "screamer", "fainter", "kid"] as const;
 export type GoatKind = (typeof GOAT_KINDS)[number];
@@ -122,6 +124,28 @@ export function ringReaches(level: Level, r: Ring, x: number, y: number): boolea
 }
 
 // ── Fainting goat ──────────────────────────────────────────────────
+
+/**
+ * Grazing: a fainting goat whose floor is brambles (`^`, the thorns tile)
+ * stands there eating, facing the way it spawned, until startled; it never
+ * wanders off. Bramble pens and tufts keep their goats exactly where the map puts them.
+ */
+export function grazesOn(floor: TileKind | null | undefined): boolean {
+  return floor === "thorns";
+}
+
+/** The tile under the middle of these feet (bottom edge at feetY). */
+export function floorUnder(level: Level, centerX: number, feetY: number): TileKind | null {
+  return level.tiles[Math.floor((feetY + 1) / T)]?.[Math.floor(centerX / T)] ?? null;
+}
+
+/**
+ * Getting onto a goat (reachability): a standing fainter's top is about this
+ * high (its body: 64 × 0.86), less the stomp tolerance, above its floor.
+ */
+export const GOAT_CLIMB_PX = Math.round(64 * 0.86) - TUNING.stompTolerance;
+/** Room Arni needs over a goat's floor to stand on its fainted back: the step plus his own height. */
+export const GOAT_HEADROOM_PX = 56 + 78;
 
 /** Arni landing this close, on (about) the goat's own floor, startles it. */
 export function startledByLanding(dx: number, dy: number): boolean {

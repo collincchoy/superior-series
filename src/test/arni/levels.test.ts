@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS, LEVEL_IDS, LIVE_LEVEL_COUNT, WORLDS, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, LEVEL_IDS, LIVE_LEVEL_COUNT, WORLDS, eggsExpected, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
 import { icicleHangs } from "../../lib/arni/icicles.js";
 import { WIND, windZones } from "../../lib/arni/wind.js";
@@ -64,8 +64,8 @@ describe("the 10 levels", () => {
         expect(level.width > 60 || isTallLevel(level.height)).toBe(true);
       });
 
-      it("has exactly 3 hidden eggs", () => {
-        expect(level.spawns.filter((s) => s.kind === "egg")).toHaveLength(3);
+      it(`has exactly ${eggsExpected(def)} hidden eggs (3; none on a secret world's boss level)`, () => {
+        expect(level.spawns.filter((s) => s.kind === "egg")).toHaveLength(eggsExpected(def));
       });
 
       it(`ends ${def.goal === "boss" ? "with a boss arena" : "at the goal nest"}`, () => {
@@ -149,7 +149,7 @@ describe("World 3: Frozen Peaks (preview only)", () => {
   it("comes after the 10 v1 levels, and the live game never sees it", () => {
     expect(LEVELS.indexOf(peaks[0])).toBe(LIVE_LEVEL_COUNT);
     expect(levelsInPlay(false)).toEqual(V1);
-    expect(levelsInPlay(true)).toEqual(LEVELS);
+    expect(levelsInPlay(true, true)).toEqual(LEVELS);
   });
 
   it("its levels are w3-1, w3-2, … in the Peaks theme, ending at goal nests until the boss", () => {
