@@ -10,6 +10,7 @@ import { TILE_SIZE } from "../constants.js";
 import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
 import { TUNING as T } from "../tuning.js";
+import { NEW_POWERS, POWER } from "../powerups.js";
 import { TILE_PROPS } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
@@ -72,13 +73,49 @@ function isStandable(level: Level, tx: number, ty: number): boolean {
   return below !== null && TILE_PROPS[below].standable;
 }
 
-/** Standable cells Arni can get to from the player start, as "tx,ty" keys. */
-export function reachableCells(level: Level, reach: JumpReach): Set<string> {
+// ── Arni 2 movement powers ─────────────────────────────────────────
+//
+// The simple version from the plan: an amber Arni can reach unlocks its
+// power for the whole level (timers are ignored), and the powers change the
+// jump rules below. Dig claws aren't modelled: the model already ignores walls.
+
+/** A movement power that changes where Arni can go. */
+export type Ability = (typeof NEW_POWERS)[number];
+
+/** Tiles gained sideways per tile of drop while gliding. */
+const GLIDE_RATIO = T.runSpeed / T.glideFallSpeed;
+/** Tiles one tank of jet fuel lifts Arni (a bit under the ideal, for the speed-up at the start). */
+const JET_RISE = Math.floor((POWER.jetFuelMs / 1000) * T.jetMaxRise * 0.8 / TILE_SIZE);
+
+/** A real block the claws can hold: solid, not a hazard. */
+function climbable(level: Level, tx: number, ty: number): boolean {
+  if (tx < 0 || tx >= level.width) return false;
+  const kind = level.tiles[ty]?.[tx];
+  return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard;
+}
+
+/** Claws: open cells right beside a climbable wall, where Arni can hang. */
+function hangCells(level: Level): { tx: number; ty: number }[] {
+  const out: { tx: number; ty: number }[] = [];
+  for (let ty = 0; ty < level.height; ty++)
+    for (let tx = 0; tx < level.width; tx++) {
+      const kind = level.tiles[ty][tx];
+      if (kind !== null && TILE_PROPS[kind].solid) continue;
+      if (climbable(level, tx - 1, ty) || climbable(level, tx + 1, ty)) out.push({ tx, ty });
+    }
+  return out;
+}
+
+/** Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers). */
+export function reachableCells(level: Level, reach: JumpReach, abilities: ReadonlySet<string> = new Set()): Set<string> {
+  const wings = abilities.has("wings");
+  const jet = abilities.has("jetpack");
   const spotMap = new Map<string, { tx: number; ty: number }>();
   for (let ty = 0; ty < level.height; ty++)
     for (let tx = 0; tx < level.width; tx++)
       if (isStandable(level, tx, ty)) spotMap.set(key(tx, ty), { tx, ty });
   for (const c of platformCells(level)) spotMap.set(key(c.tx, c.ty), c);
+  if (abilities.has("claws")) for (const c of hangCells(level)) spotMap.set(key(c.tx, c.ty), c);
   const spots = [...spotMap.values()];
 
   const onSpring = (c: { tx: number; ty: number }) => level.tiles[c.ty + 1]?.[c.tx] === "bounce";
@@ -88,16 +125,20 @@ export function reachableCells(level: Level, reach: JumpReach): Set<string> {
   const queue = [start];
   while (queue.length) {
     const a = queue.shift()!;
-    const maxRise = onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
+    let maxRise = onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
+    if (jet) maxRise = Math.max(maxRise, JET_RISE);
+    const across = reach.across + (jet ? JET_RISE : 0);
     for (const b of spots) {
       const k = key(b.tx, b.ty);
       if (seen.has(k)) continue;
       const dx = Math.abs(b.tx - a.tx);
       const rise = a.ty - b.ty;
+      // Wings: jump, then glide down the drop (plus the jump's own height).
+      const glide = wings && rise <= 0 ? Math.floor((reach.rise - rise) * GLIDE_RATIO) : 0;
       const ok =
         rise > 0
-          ? rise <= maxRise && dx <= reach.across
-          : dx <= reach.across - rise;
+          ? rise <= maxRise && dx <= across
+          : dx <= across - rise + glide;
       if (ok) {
         seen.add(k);
         queue.push(b);
@@ -113,20 +154,51 @@ export interface Unreachable {
   ty: number;
 }
 
-/** Everything placed in the level that Arni can't get to. Empty = all good. */
-export function unreachableThings(level: Level, reach: JumpReach): Unreachable[] {
-  const cells = reachableCells(level, reach);
-  const reachable = [...cells].map((k) => {
+function cellList(cells: Set<string>): { tx: number; ty: number }[] {
+  return [...cells].map((k) => {
     const [tx, ty] = k.split(",").map(Number);
     return { tx, ty };
   });
+}
+
+/** Can a block at (tx, ty) be bonked from below from one of these cells? */
+function bonkableFrom(reachable: { tx: number; ty: number }[], reach: JumpReach, tx: number, ty: number): boolean {
+  return reachable.some((r) => r.tx === tx && r.ty - ty >= 1 && r.ty - ty <= reach.bonkRise);
+}
+
+/**
+ * The movement powers Arni can pick up in this level: start with none,
+ * add the power of every amber he can reach, and repeat until nothing new
+ * turns up (a power can open the way to the next amber).
+ */
+export function abilitiesInReach(level: Level, reach: JumpReach): Set<Ability> {
+  const movement = NEW_POWERS as readonly string[];
+  const have = new Set<Ability>();
+  for (;;) {
+    const reachable = cellList(reachableCells(level, reach, have));
+    let added = false;
+    for (const at of Object.keys(level.amberContents)) {
+      const power = level.amberContents[at];
+      if (movement.indexOf(power) < 0 || have.has(power as Ability)) continue;
+      const [tx, ty] = at.split(",").map(Number);
+      if (!bonkableFrom(reachable, reach, tx, ty)) continue;
+      have.add(power as Ability);
+      added = true;
+    }
+    if (!added) return have;
+  }
+}
+
+/** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
+export function unreachableThings(level: Level, reach: JumpReach): Unreachable[] {
+  const cells = reachableCells(level, reach, abilitiesInReach(level, reach));
+  const reachable = cellList(cells);
 
   const grabbable = (tx: number, ty: number) =>
     reachable.some(
       (r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= reach.grabRise,
     );
-  const bonkable = (tx: number, ty: number) =>
-    reachable.some((r) => r.tx === tx && r.ty - ty >= 1 && r.ty - ty <= reach.bonkRise);
+  const bonkable = (tx: number, ty: number) => bonkableFrom(reachable, reach, tx, ty);
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {

@@ -108,6 +108,8 @@ describe("Arni 2 movement powers", () => {
     for (const k of CLASSIC_POWERS) expect(ASSETS[`powerup-${k}`], k).toBeDefined();
     const list = powerAssetList();
     for (const k of NEW_POWERS) expect(list.map((a) => a.key), k).toContain(`powerup-${k}`);
+    // Arni's gear for the powers that show on him
+    for (const k of ["arni-wings", "arni-claws", "arni-jetpack"]) expect(list.map((a) => a.key)).toContain(k);
     for (const a of list) {
       expect(a.key in ASSETS, a.key).toBe(false);
       expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);

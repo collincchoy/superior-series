@@ -43,13 +43,20 @@ export interface PowerAsset {
   height: number;
 }
 
-/** Arni's wings, drawn behind him while the wings power is on. */
+/** Arni's power gear, drawn as layers at a fixed spot on him (so it fits every colour). */
 export const WINGS_KEY = "arni-wings";
+export const CLAWS_KEY = "arni-claws";
+export const JETPACK_KEY = "arni-jetpack";
 
-/** Art for the new powers (preview only; v1's are in the live manifest): pickup/badge icons, and Arni's wings. */
+/** Art for the new powers (preview only; v1's are in the live manifest): pickup/badge icons, and Arni's gear. */
 export function powerAssetList(): PowerAsset[] {
   const icons = NEW_POWERS.map((k) => ({ key: `powerup-${k}`, file: `powerup-${k}.svg`, width: 48, height: 48 }));
-  return [...icons, { key: WINGS_KEY, file: "arni-wings.svg", width: 96, height: 64 }];
+  return [
+    ...icons,
+    { key: WINGS_KEY, file: "arni-wings.svg", width: 96, height: 64 },
+    { key: CLAWS_KEY, file: "arni-claws.svg", width: 36, height: 60 },
+    { key: JETPACK_KEY, file: "arni-jetpack.svg", width: 40, height: 58 },
+  ];
 }
 
 export const POWER = {

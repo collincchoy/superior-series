@@ -1,12 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import {
+  abilitiesInReach,
   jumpReach,
   reachableCells,
   unreachableThings,
   type JumpReach,
 } from "../../lib/arni/level/reachability.js";
 import { TEST_LEVEL } from "../../lib/arni/level/levels/testLevel.js";
+import { POWERS_TEST_LEVEL } from "../../lib/arni/level/levels/powersTestLevel.js";
+import { TALL_TEST_LEVEL } from "../../lib/arni/level/levels/tallTestLevel.js";
+import { SPECIAL_TEST_LEVEL } from "../../lib/arni/level/levels/specialTestLevel.js";
 
 const REACH: JumpReach = { rise: 2, chargedRise: 4, across: 4, grabRise: 3, bonkRise: 4, springRise: 6 };
 const key = (tx: number, ty: number) => `${tx},${ty}`;
@@ -147,5 +151,81 @@ describe("TEST_LEVEL", () => {
   it("every coin, egg, enemy, checkpoint and amber block can be reached", () => {
     const level = parseLevel(TEST_LEVEL);
     expect(unreachableThings(level, jumpReach())).toEqual([]);
+  });
+});
+
+describe("reachability with powers (Arni 2)", () => {
+  // A 9-tall wall at columns 4–5 with an egg on top.
+  const wall = ["....E.", "....##", "....##", "....##", "....##", "....##", "....##", "....##", "....##", "P...##", "######"];
+  // A ledge high on the left, a wide lava pit, and a landing on the right.
+  const pit = [
+    "P.................",
+    "##................",
+    "##................",
+    "##................",
+    "##................",
+    "##................",
+    "##................",
+    "##..............#.",
+    "##~~~~~~~~~~~~~~##",
+  ];
+  const top = key(4, 0);
+
+  it("powers no amber gives aren't used", () => {
+    expect(abilitiesInReach(parseLevel(wall), REACH).size).toBe(0);
+  });
+
+  it("claws: the cells beside a climbable wall become places to be, so walls can be scaled", () => {
+    const level = parseLevel(wall);
+    expect(reachableCells(level, REACH).has(top)).toBe(false);
+    expect(reachableCells(level, REACH, new Set(["claws"])).has(top)).toBe(true);
+  });
+
+  it("claws don't climb hazards", () => {
+    const thorns = parseLevel(["....E.", "....#^", "....^^", "....^^", "....^^", "....^^", "....^^", "....^^", "P...^^", "######"]);
+    expect(reachableCells(thorns, REACH, new Set(["claws"])).has(top)).toBe(false);
+  });
+
+  it("wings: a glide carries Arni much further on the way down", () => {
+    const level = parseLevel(pit);
+    expect(reachableCells(level, REACH).has(key(16, 6))).toBe(false);
+    expect(reachableCells(level, REACH, new Set(["wings"])).has(key(16, 6))).toBe(true);
+  });
+
+  it("jet pack: rises far higher than any jump", () => {
+    const level = parseLevel(wall);
+    expect(reachableCells(level, REACH, new Set(["jetpack"])).has(top)).toBe(true);
+  });
+
+  it("dig claws don't change the (wall-blind) model", () => {
+    const level = parseLevel(wall);
+    expect(reachableCells(level, REACH, new Set(["dig"]))).toEqual(reachableCells(level, REACH));
+  });
+
+  it("an amber's power counts once Arni can reach that amber, and opens up more", () => {
+    // Claws amber (k) right above the start; the egg is on top of the wall.
+    const level = parseLevel(["....E.", "....##", "....##", "....##", "....##", "....##", ".k..##", "....##", "....##", "P...##", "######"]);
+    expect([...abilitiesInReach(level, REACH)]).toEqual(["claws"]);
+    expect(unreachableThings(level, REACH)).toEqual([]);
+  });
+
+  it("an amber Arni can't reach gives nothing", () => {
+    const level = parseLevel(["....E.", "....##", "....##", "....##", "....##", "....##", "....##", "....##", "....##", "P...##", "######", "k....."]);
+    expect(abilitiesInReach(level, REACH).size).toBe(0);
+    expect(unreachableThings(level, REACH).map((u) => u.what)).toContain("egg");
+  });
+
+  it("v1's three powers don't change where Arni can go", () => {
+    const level = parseLevel(["....E.", "....##", "....##", "....##", "....##", "....##", ".f..##", "....##", "....##", "P...##", "######"]);
+    expect(abilitiesInReach(level, REACH).size).toBe(0);
+  });
+
+  it("the Arni 2 sandboxes are fully reachable with their own powers, and not without", () => {
+    for (const rows of [POWERS_TEST_LEVEL, TALL_TEST_LEVEL, SPECIAL_TEST_LEVEL]) {
+      const level = parseLevel(rows);
+      const nest = level.spawns.filter((s) => s.kind === "nest")[0];
+      expect(unreachableThings(level, jumpReach())).toEqual([]);
+      expect(reachableCells(level, jumpReach()).has(key(nest.tx, nest.ty))).toBe(false);
+    }
   });
 });

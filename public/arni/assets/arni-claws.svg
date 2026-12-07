@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="60" viewBox="0 0 36 60">
+  <!-- Arni's climbing claws, gripping a wall on the right (flipped for a wall on the left).
+       No skin colour, so it works on every Arni colour. Origin: the middle. -->
+  <g fill="#fff6e0" stroke="#3b2a14" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M6 6 C16 4 26 6 32 12 C26 12 20 11 14 12 Z"/>
+    <path d="M6 13 C16 12 26 15 32 21 C26 20 20 19 14 19 Z"/>
+    <path d="M6 38 C16 36 26 38 32 44 C26 44 20 43 14 44 Z"/>
+    <path d="M6 45 C16 44 26 47 32 53 C26 52 20 51 14 51 Z"/>
+  </g>
+  <path d="M33 26 l2 6 M33 33 l2 6" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+</svg>

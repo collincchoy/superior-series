@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="58" viewBox="0 0 40 58">
+  <!-- Arni's jet pack, worn on his back (facing right, so the pack sits behind him on the left).
+       Origin: the middle. -->
+  <g stroke="#1d4f7a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M7 48 L10 56 L13 48 Z M21 48 L24 56 L27 48 Z" fill="#5b5f6e"/>
+    <rect x="3" y="6" width="15" height="42" rx="7.5" fill="#5fd0ff"/>
+    <rect x="17" y="6" width="15" height="42" rx="7.5" fill="#5fd0ff"/>
+    <rect x="1" y="22" width="33" height="8" rx="3" fill="#ffd36a"/>
+    <path d="M32 14 H38 M32 38 H38" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M7 11 V19 M21 11 V19" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

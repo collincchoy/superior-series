@@ -22,6 +22,8 @@ import {
   type Powers,
   type TimedPower,
   WINGS_KEY,
+  CLAWS_KEY,
+  JETPACK_KEY,
 } from "../powerups.js";
 import { LEVELS } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
@@ -171,6 +173,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private swordView!: Phaser.GameObjects.Image;
   /** Arni 2 preview: wings behind Arni while the wings power is on. */
   private wingsView: Phaser.GameObjects.Image | null = null;
+  /** Claws gripping the wall while Arni clings, and the jet pack on his back. */
+  private clawsView: Phaser.GameObjects.Image | null = null;
+  private jetpackView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
   /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
   private fuelGauge: Phaser.GameObjects.Graphics | null = null;
@@ -682,6 +687,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.swordView = this.add.image(start.x, start.y, "sword").setOrigin(0, 0.5).setDepth(11).setVisible(false);
     this.wingsView = isPreview() ? this.add.image(start.x, start.y, WINGS_KEY).setDepth(9).setVisible(false) : null;
     this.fuelGauge = isPreview() ? this.add.graphics().setDepth(12) : null;
+    this.clawsView = isPreview() ? this.add.image(start.x, start.y, CLAWS_KEY).setDepth(11).setVisible(false) : null;
+    this.jetpackView = isPreview() ? this.add.image(start.x, start.y, JETPACK_KEY).setDepth(9).setVisible(false) : null;
     this.lastBottom = this.body.bottom;
   }
 
@@ -1084,7 +1091,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           .setRotation(rad);
       }
     } else {
-      const lean = p.pose === "slide" ? 10 * p.facing : (p.vx / TUNING.runSpeed) * 4;
+      // Clinging: lean into the wall, with a little bob while climbing.
+      const lean = p.clinging !== 0 ? p.clinging * 8 + (p.vy !== 0 ? Math.sin(this.time.now / 60) * 2 : 0) : p.pose === "slide" ? 10 * p.facing : (p.vx / TUNING.runSpeed) * 4;
       v.setAngle(lean);
     }
 
@@ -1107,6 +1115,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     g.clear();
     const p = this.player;
     const now = this.time.now;
+    const pack = this.jetpackView;
+    const wearing = hasPower(this.powers, "jetpack") && !this.dying;
+    if (pack) {
+      pack.setVisible(wearing);
+      if (wearing) {
+        const shake = p.jetting ? Math.sin(now / 25) * 1.5 : 0;
+        pack.setPosition(this.body.center.x - p.facing * 20 + shake, this.body.top + 42).setFlipX(p.facing < 0);
+      }
+    }
     if (p.jetting && now >= this.jetFlameAt) {
       this.jetFlameAt = now + 45;
       this.sparks(this.body.center.x - p.facing * 10, this.body.bottom, 1);
@@ -1128,6 +1145,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (p.clinging !== 0 && p.vy !== 0 && now >= this.clawDustAt) {
       this.clawDustAt = now + 110;
       this.dust(this.body.center.x + p.clinging * 24, this.body.center.y, 1);
+    }
+    const claws = this.clawsView;
+    if (claws) {
+      const gripping = p.clinging !== 0 && !this.dying;
+      claws.setVisible(gripping);
+      if (gripping) {
+        const bob = p.vy !== 0 ? Math.sin(now / 60) * 3 : 0;
+        // At belly height, digging into the wall (his head pokes out over the wall above them).
+        claws.setPosition(this.body.center.x + p.clinging * 34, this.body.top + 54 + bob).setFlipX(p.clinging < 0);
+      }
     }
     const w = this.wingsView;
     if (!w) return;
