@@ -1,10 +1,11 @@
 import type Phaser from "phaser";
-import { ASSETS } from "../../assets.js";
+import { ASSETS, spawnTextureKey } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
+import { TILE_SIZE } from "../../constants.js";
 import { EXIT, eggsHome, portalRect } from "../../exit.js";
 import { EXIT_ART, EXIT_SWIRL_OFFSET, exitAssetList } from "../../exitArt.js";
 import { findNest } from "../../goal.js";
-import { spawnPoint } from "../../level/parseLevel.js";
+import { spawnPoint, type TilePos } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
@@ -16,6 +17,7 @@ const FRAME = exitAssetList().filter((a) => a.key === EXIT_ART.portalFrame)[0];
  * level (nothing can hurt Arni), each egg found this level flies into the
  * gate and is counted, Arni steps through, and then the level is won.
  * Without the gate's art (it's preview art) the old goal nest stands in.
+ * A secret exit (`@`, `cave`) works the same way through a cave mouth.
  */
 export class ExitGate {
   private rect: Rect | null = null;
@@ -26,11 +28,18 @@ export class ExitGate {
   /** Called once the eggs are home and Arni is through: win. */
   onReached: (() => void) | null = null;
 
-  constructor(private ctx: LevelContext) {
-    const at = findNest(ctx.level);
+  constructor(
+    private ctx: LevelContext,
+    at: TilePos | null = findNest(ctx.level),
+    cave = false,
+  ) {
     if (!at) return;
     const scene = ctx.host;
     const { x, y } = spawnPoint(at.tx, at.ty);
+    if (cave) {
+      this.drawCave(x, y);
+      return;
+    }
     if (!scene.textures.exists(EXIT_ART.portalFrame)) {
       const a = ASSETS["goal-nest"];
       scene.add.image(x, y, "goal-nest").setOrigin(a.originX, a.originY).setDepth(4);
@@ -60,6 +69,21 @@ export class ExitGate {
       .setDepth(4.1);
     this.rect = portalRect(x, y);
     this.centre = { x: cx, y: cy };
+  }
+
+  /**
+   * The cave mouth, 2 tiles tall, feet on the cave floor. Placeholder art: the
+   * Keep's open door (TODO(art): keep-cave-mouth from keepExtraArt.ts).
+   */
+  private drawCave(x: number, y: number): void {
+    const scene = this.ctx.host;
+    const img = scene.add.image(x, y, spawnTextureKey("secretExit")).setOrigin(0.5, 1).setDepth(4);
+    img.setScale((2 * TILE_SIZE) / img.height);
+    const w = img.displayWidth;
+    const h = img.displayHeight;
+    scene.tweens.add({ targets: img, alpha: 0.8, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.rect = { left: x - w / 2 + 12, right: x + w / 2 - 12, top: y - h, bottom: y };
+    this.centre = { x, y: y - h / 2 };
   }
 
   update(): void {

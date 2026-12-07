@@ -43,6 +43,8 @@ import {
   fainterWaking,
   goatArmored,
   goatTexture,
+  grazesOn,
+  floorUnder,
   isGoat,
   blockedByObstacle,
   breathFreezes,
@@ -304,6 +306,7 @@ export class Enemies {
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,
           onIce: m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRect(b)),
+          grazing: m.kind === "fainter" && b.blocked.down && grazesOn(floorUnder(level, b.center.x, b.bottom)),
         },
         dtMs,
       );

@@ -49,7 +49,7 @@ import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { hubDoors, totalEggs } from "../hub.js";
+import { findGoatKeep, hubDoors, totalEggs } from "../hub.js";
 import { finishTour, tourStep } from "../tour.js";
 import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
@@ -93,7 +93,7 @@ import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
-import { levelGoal, type Goal } from "../goal.js";
+import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
@@ -223,6 +223,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private chase: Chase | null = null;
   private boss!: Boss;
   private nest!: ExitGate;
+  /** A secret exit (`@`, Avalanche Pass's cave to Goat Keep), if the level has one. */
+  private secretExit: ExitGate | null = null;
   /** Going through the exit gate: the level is frozen while the eggs fly home. */
   private exiting = false;
   private won = false;
@@ -476,6 +478,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.nest = new ExitGate(this);
     this.nest.onEnter = () => this.freezeForExit();
     this.nest.onReached = () => this.win();
+    const secretAt = def?.secretExit || (this.levelIndex < 0 && !this.hub) ? findSecretExit(this.level) : null;
+    this.secretExit = secretAt ? new ExitGate(this, secretAt, true) : null;
+    if (this.secretExit) {
+      this.secretExit.onEnter = () => this.freezeForExit();
+      this.secretExit.onReached = () => this.win(true);
+    }
     this.doors = null;
     this.babyNest = null;
     this.shopStall = null;
@@ -588,6 +596,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.chase?.update(dt, this.arniRect())) this.caughtByChase();
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
+    if (!this.dying) this.secretExit?.update();
     if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
     if (!this.dying && this.babyNest) this.babyNest.update(input.jump || input.up);
     if (!this.dying && this.shopStall) this.shopStall.update(input.jump || input.up);
@@ -620,14 +629,20 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   // ── Pause menu hooks ──────────────────────────────────────────────
 
-  /** Rex is beaten: freeze the level and show the victory screen. */
-  private win(): void {
+  /**
+   * Rex is beaten (or the nest reached): freeze the level and show the victory
+   * screen. `secret`: out through the secret exit instead, which counts as
+   * beating the level, then leads on to its LevelDef.secretExit (Goat Keep).
+   */
+  private win(secret = false): void {
     if (this.won || !this.goal) return;
     this.won = true;
     const earned = trophies(this.score, COIN_TROPHY, this.enemies.foeCount);
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
+    const to = secret && this.levelIndex >= 0 ? LEVELS[this.levelIndex].secretExit?.to : undefined;
+    if (to && isPreview()) updatePreviewSave(gameStorage(), findGoatKeep);
     const data: VictoryData = {
       score: { ...this.score },
       timeMs: this.time.now - this.startedAt,
@@ -636,6 +651,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,
+      secret,
+      secretTo: to,
     };
     this.scene.pause();
     sound(this).stopMusic();

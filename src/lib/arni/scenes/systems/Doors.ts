@@ -2,7 +2,8 @@ import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { doorState, hubDoors, type DoorState } from "../../hub.js";
-import { WORLDS } from "../../level/levels/index.js";
+import { WORLDS, isSecretWorld } from "../../level/levels/index.js";
+import { KEEP_ART } from "../../keepArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { SaveData } from "../../save.js";
 import type { LevelContext } from "../context.js";
@@ -19,7 +20,8 @@ interface DoorView {
 /**
  * Nest Valley's world doors. Stand in front of one and press JUMP (or ↑)
  * to open that world's level list. Locked doors say what opens them;
- * worlds without levels yet are boarded up ("coming soon").
+ * worlds without levels yet are boarded up ("coming soon"). A secret
+ * world's door (Goat Keep) isn't there at all until it's found, then stands open.
  */
 export class Doors {
   private doors: DoorView[] = [];
@@ -36,6 +38,11 @@ export class Doors {
     for (const d of hubDoors(ctx.level)) {
       const { x, y } = spawnPoint(d.tx, d.ty);
       const state = doorState(save, d.world);
+      if (state === "hidden") continue;
+      if (isSecretWorld(d.world)) {
+        this.addSecretDoor(d.world, x, y);
+        continue;
+      }
       const img = scene.add.image(x, y, "hub-door").setOrigin(a.originX, a.originY).setDepth(3);
       const signY = y - a.height + 65;
       scene.add
@@ -59,6 +66,27 @@ export class Doors {
         .setVisible(false);
       this.doors.push({ world: d.world, state, prompt, rect: { left: x - 36, right: x + 36, top: y - a.height, bottom: y } });
     }
+  }
+
+  /**
+   * A secret world's door: the Keep's open door, no number. Placeholder art
+   * (TODO(art): keep-hub-door from keepExtraArt.ts replaces KEEP_ART.doorOpen).
+   */
+  private addSecretDoor(world: number, x: number, y: number): void {
+    const scene = this.ctx.host;
+    const img = scene.add.image(x, y, KEEP_ART.doorOpen).setOrigin(0.5, 1).setDepth(3);
+    const h = img.displayHeight;
+    const w = WORLDS.filter((v) => v.id === world)[0];
+    scene.add
+      .text(x, y - h - 22, w ? w.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+      .setOrigin(0.5)
+      .setDepth(4);
+    const prompt = scene.add
+      .text(x, y - h - 58, this.promptText("open", world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
+      .setOrigin(0.5)
+      .setDepth(30)
+      .setVisible(false);
+    this.doors.push({ world, state: "open", prompt, rect: { left: x - 36, right: x + 36, top: y - h, bottom: y } });
   }
 
   private promptText(state: DoorState, world: number): string {

@@ -100,7 +100,8 @@ export class BootScene extends Phaser.Scene {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }
-      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview()).length - 1);
+      // Dev shortcut: Goat Keep's levels too, found or not.
+      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview(), true).length - 1);
       this.scene.start("level", { levelIndex } satisfies LevelStartData);
       return;
     }
