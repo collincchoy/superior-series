@@ -8,9 +8,11 @@ import {
   themed,
   tileTextureKey,
   spawnTextureKey,
+  thinIceTexture,
 } from "../../lib/arni/assets.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
+import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { TILE_VARIANTS } from "../../lib/arni/level/parseLevel.js";
 
 const publicDir = resolve(__dirname, "../../../public");
@@ -34,14 +36,22 @@ describe("asset manifest", () => {
     }
   });
 
-  it("every tile kind × variant has a texture (Arni 2's mechanisms load from their preview list)", () => {
-    const preview = mechanismAssetList().map((a) => a.key);
+  it("every tile kind × variant has a texture (Arni 2's tiles load from their preview lists)", () => {
+    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList()].map((a) => a.key);
     for (const kind of TILE_KINDS) {
       for (const v of TILE_VARIANTS) {
         const k = tileTextureKey(kind, v);
         expect(k in ASSETS || preview.indexOf(k) >= 0, `${kind}/${v}`).toBe(true);
       }
     }
+  });
+
+  it("thin ice shows its cracks as it gives way (Frozen Peaks art)", () => {
+    const peaks: string[] = peaksAssetList().map((a) => a.key);
+    const looks = (["intact", "cracked", "breaking"] as const).map((s) => thinIceTexture(s));
+    expect(new Set(looks).size).toBe(3);
+    for (const k of looks) expect(peaks).toContain(k);
+    expect(tileTextureKey("thinIce", "single")).toBe(thinIceTexture("intact"));
   });
 
   it("ground and branches have distinct end-cap textures", () => {

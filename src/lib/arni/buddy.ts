@@ -123,12 +123,12 @@ export function magnetStep(coin: { x: number; y: number }, arni: { x: number; y:
   return { x: coin.x + (dx / d) * step, y: coin.y + (dy / d) * step };
 }
 
-/** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt or crumble. */
+/** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt, crumble or crack. */
 export function isSafeGround(level: Level, tx: number, ty: number): boolean {
   if (ty + 1 >= level.height || tx < 0 || tx >= level.width) return false;
   if (level.tiles[ty]?.[tx]) return false;
   const below = level.tiles[ty + 1][tx];
-  if (!below || below === "crumble") return false;
+  if (!below || below === "crumble" || below === "thinIce") return false;
   const p = TILE_PROPS[below];
   return p.standable && !p.hazard;
 }

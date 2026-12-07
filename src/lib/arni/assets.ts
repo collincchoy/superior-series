@@ -12,6 +12,7 @@
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
+import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -169,8 +170,33 @@ const BRANCH_TEXTURES: Record<TileVariant, AssetKey> = {
   single: "branch-solo",
 };
 
-/** v1's tiles are in ASSETS; Arni 2's mechanisms load from mechanisms.mechanismAssetList (preview only). */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey {
+const ICE_TEXTURES: Record<TileVariant, PeaksArtKey> = {
+  top: PEAKS_ART.iceTop,
+  topLeft: PEAKS_ART.iceTopLeft,
+  topRight: PEAKS_ART.iceTopRight,
+  topSolo: PEAKS_ART.iceTopSolo,
+  fill: PEAKS_ART.iceFill,
+  fillAccent: PEAKS_ART.iceFill,
+  fillCrack: PEAKS_ART.iceFill,
+  single: PEAKS_ART.ice,
+};
+
+const THIN_ICE_TEXTURES = {
+  intact: PEAKS_ART.thinIce,
+  cracked: PEAKS_ART.thinIceCracked,
+  breaking: PEAKS_ART.thinIceBreaking,
+} as const;
+
+/** Thin ice as Arni stands on it: whole, cracked, then about to break. */
+export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtKey {
+  return THIN_ICE_TEXTURES[stage];
+}
+
+/**
+ * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
+ * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
+ */
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -191,6 +217,10 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
     case "snow":
     case "sand":
       return MECH_ART[kind];
+    case "ice":
+      return ICE_TEXTURES[variant];
+    case "thinIce":
+      return THIN_ICE_TEXTURES.intact;
   }
 }
 
@@ -251,6 +281,6 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey>(key: K, theme: Theme): K | AssetKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey {
   return theme === "factory" ? (FACTORY[key as AssetKey] ?? key) : key;
 }

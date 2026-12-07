@@ -24,7 +24,7 @@ Status: `planned` → `building` → `done`
 - `planned` More decorations as the new worlds arrive: statues of the other bosses, the goat statues, the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
-- `planned` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
+- `building` World 3, Frozen Peaks: ice, icicles, avalanches and a frozen boss.
 - `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.

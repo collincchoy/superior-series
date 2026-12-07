@@ -87,6 +87,7 @@ Each world mixes level shapes, so no two levels in a row play alike:
 - **Levels:** Snowy Foothills · The Big Climb (vertical) · Icicle Caverns (keys) · Avalanche Pass (an avalanche chases you, and the **secret goat trail** is here; the trail is built in Milestone 5) · boss.
 - **New minions:** *Frostling* (a frozen Bunchling that slides across ice and can't stop), *Snowpeel* (a Spotter that lobs snowballs which grow as they roll).
 - **Boss: Banana Split.** A giant frozen banana that splits into two halves you fight at once, then joins back together, faster. Arena: a frozen lake that cracks.
+- **Decided 2026-12-06 (Milestone 4):** level letters are ice `I`, thin ice `-`, icicle `!`, wind `>` `<` and `'` (up), ice breath amber `i`, Frostling `F`, Snowpeel `W`; Banana Split reuses `K`. Thin ice grows back a few seconds after it breaks, except on the boss's lake, where holes stay. Wind comes in timed gusts with a warning. Ice breath lasts the whole level, like the movement powers; each frozen minion thaws after about 6 s. Icicles grow back. If the avalanche catches Arni he loses a heart and goes back to the last checkpoint. Frostlings are beaten like any minion.
 
 ### World 4: Lagoon
 - **Mechanics:** **water** areas (swim physics), **tides** that rise and fall on a timer, currents, bouncy jellyfish, sand that dig claws clear, air bubbles (just for show; you can't drown, because the game is forgiving).

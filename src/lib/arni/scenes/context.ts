@@ -30,6 +30,8 @@ export interface LevelContext {
   sparks(x: number, y: number, n: number): void;
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;
+  /** Broken thin ice freezes over again (not on a boss's lake). */
+  readonly thinIceRegrows: boolean;
   dust(x: number, y: number, n: number): void;
 }
 

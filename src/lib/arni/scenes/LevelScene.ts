@@ -33,6 +33,8 @@ import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
 import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
 import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
 import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
+import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
+import { onSlipperyGround, thinIceRegrows } from "../ice.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { hubDoors, totalEggs } from "../hub.js";
@@ -128,7 +130,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -136,6 +138,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   tall: TALL_TEST_LEVEL,
   keys: KEYS_TEST_LEVEL,
   special: SPECIAL_TEST_LEVEL,
+  ice: ICE_TEST_LEVEL,
 };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
@@ -609,6 +612,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return this.upgrades.lucky;
   }
 
+  get thinIceRegrows(): boolean {
+    return thinIceRegrows(this.levelIndex >= 0 ? LEVELS[this.levelIndex].goal : "nest");
+  }
+
   /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
   private openOverlay(key: "hatch" | "book" | "shop"): void {
     if (this.won || this.scene.isActive(key)) return;
@@ -771,7 +778,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       {
         grounded,
         canStand: this.canStand(),
-        slippery: grounded && this.enemies.onGoo(this.arniRect()),
+        slippery: grounded && (this.enemies.onGoo(this.arniRect()) || onSlipperyGround(this.level, this.arniRect())),
         canPound: hasPower(this.powers, "pound"),
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
