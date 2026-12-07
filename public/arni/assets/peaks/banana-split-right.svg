@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="104" height="168" viewBox="0 0 104 168">
+  <!-- Banana Split, right half: a mirror of the left half. Faces right; feet at the bottom. -->
+  <g transform="translate(104 0) scale(-1 1)">
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <rect x="22" y="152" width="34" height="14" rx="5" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="3.5"/>
+    <path d="M28 157 H42" stroke="#ffffff" stroke-width="3"/>
+    <path d="M70 30 Q72 18 82 14 L86 22 Q78 26 78 36 Z" fill="#6b4423" stroke="#3d2814" stroke-width="3.5"/>
+    <!-- peel (outer curve) and flat cut edge -->
+    <path d="M74 32 C30 46 14 104 30 140 C38 156 56 162 74 156 C66 120 64 72 74 32 Z" fill="#ffe14d" stroke="#9a7a00" stroke-width="4"/>
+    <!-- cut face: cream flesh strip with seeds -->
+    <path d="M74 32 C64 72 66 120 74 156 C86 150 92 140 92 128 C90 96 86 60 74 32 Z" fill="#fff3c4" stroke="#9a7a00" stroke-width="4"/>
+    <g fill="#8a6a2a" stroke="none"><circle cx="80" cy="62" r="1.8"/><circle cx="82" cy="82" r="1.8"/><circle cx="82" cy="102" r="1.8"/><circle cx="82" cy="122" r="1.8"/><circle cx="80" cy="140" r="1.8"/></g>
+    <path d="M68 44 C42 60 36 104 46 134" fill="none" stroke="#fffbe0" stroke-width="6"/>
+    <g fill="#bfe7fb" opacity="0.75" stroke="none"><path d="M30 104 Q26 124 36 142 Q42 134 40 120 Q38 110 30 104 Z"/></g>
+    <path d="M40 154 l3 10 l3 -9 M60 156 l2.5 8 l2.5 -8" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="2.5"/>
+    <!-- arm -->
+    <path d="M32 104 Q14 100 10 84" fill="none" stroke="#c49a00" stroke-width="6"/>
+    <circle cx="9" cy="81" r="6" fill="#fff3a0" stroke="#9a7a00" stroke-width="3"/>
+  </g>
+  <g transform="translate(52 6) scale(0.7)">
+  <path d="M0 34 L4 12 L14 26 L22 2 L30 26 L40 12 L44 34 Q22 42 0 34 Z" fill="#d6f2ff" stroke="#3d6fa3" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 22 L22 10" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <!-- face: fierce, half-size -->
+  <path d="M36 68 l11 4 M52 72 l11 -3" stroke="#4d3600" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="43" cy="80" rx="6" ry="6.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/>
+  <ellipse cx="59" cy="80" rx="6" ry="6.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/>
+  <circle cx="41" cy="81" r="3" fill="#1b1b1b"/><circle cx="57" cy="81" r="3" fill="#1b1b1b"/>
+  <path d="M42 98 Q51 92 60 98" fill="none" stroke="#4d3600" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M45 96.5 l2 4 l2 -4 M53 96 l2 4 l2 -4" fill="#fff" stroke="#4d3600" stroke-width="1.2"/>
+  </g>
+</svg>

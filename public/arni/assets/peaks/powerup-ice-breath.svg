@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Ice breath power-up: a frosty puff with a snowflake in a cold bubble. -->
+  <circle cx="24" cy="24" r="22" fill="#cdeeff" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M8 30 Q6 22 13 21 Q14 14 21 16 Q25 12 29 17 Q33 20 30 25 Q31 31 25 31 Q22 35 17 33 Q11 36 8 30 Z" fill="#ffffff" stroke="#3d6fa3" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M13 26 Q17 23 21 25" fill="none" stroke="#b5dcf3" stroke-width="2" stroke-linecap="round"/>
+  <g stroke="#3d6fa3" stroke-width="2.4" stroke-linecap="round">
+    <path d="M35 27 V41 M29 30.5 L41 37.5 M29 37.5 L41 30.5"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="1.2" stroke-linecap="round">
+    <path d="M35 27 V41 M29 30.5 L41 37.5 M29 37.5 L41 30.5"/>
+  </g>
+  <path d="M31 21 Q35 20 37 23 M26 38 Q24 41 20 40" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

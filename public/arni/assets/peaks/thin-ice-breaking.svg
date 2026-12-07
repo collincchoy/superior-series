@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Thin ice, breaking: it has split into tilting chunks with gaps between them. -->
+  <g stroke="#6aa6d6" stroke-width="2.5" stroke-linejoin="round" fill="#dff4ff" fill-opacity="0.8">
+    <path d="M2 5 H28 L24 26 L3 30 Z" transform="rotate(-6 14 18)"/>
+    <path d="M34 4 H62 V27 L38 24 Z" transform="rotate(7 48 15)"/>
+    <path d="M3 36 L26 32 L30 50 L8 60 L3 58 Z" transform="rotate(5 16 46)"/>
+    <path d="M36 30 L61 33 V60 H34 Z" transform="rotate(-8 48 46)"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round">
+    <path d="M6 10 H22" transform="rotate(-6 14 18)"/><path d="M38 9 H58" transform="rotate(7 48 15)"/>
+    <path d="M8 44 L16 38"/><path d="M42 44 L50 38"/>
+  </g>
+  <g fill="#ffffff" stroke="#6aa6d6" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M30 28 l3 -2 l2 3 l-3 2 Z"/><path d="M20 62 l3 -3 l3 2 l-2 1 Z"/><path d="M44 62 l3 -2 l2 2 Z"/>
+  </g>
+</svg>

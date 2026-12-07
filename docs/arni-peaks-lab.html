@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Frozen Peaks art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #f3f1f8; color: #271f40; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #5b5478; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #271f40; border-radius: 8px;
+    background: url(../public/arni/assets/peaks/bg-mountains.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/peaks/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #d9d4ea; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e9e6f3 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card .pair.dark { background: #43376a; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #7a7396; font-size: 11px; }
+  .row { display: flex; gap: 18px; align-items: flex-end; background: #dceefc; padding: 16px; border-radius: 8px;
+    border-bottom: 10px solid #9fd8f5; }
+  .row figure { margin: 0; text-align: center; font-size: 11px; }
+  .strip { height: 210px; background: url(../public/arni/assets/peaks/bg-mountains.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/peaks/bg-sky.svg) center / cover; border: 3px solid #271f40; border-radius: 8px; }
+  .seam { position: relative; height: 210px; }
+</style>
+</head>
+<body>
+<h1>Frozen Peaks art lab (World 3)</h1>
+<p class="note">Preview only. Files in <code>public/arni/assets/peaks/</code>; texture keys in <code>src/lib/arni/peaksArt.ts</code>. Tiles are 64×64.</p>
+
+<h2>Sample level (1×)</h2>
+<p class="note">Ice ceiling with icicles, a glossy ice floor, thin ice in three stages, a frozen-block step, a wind gust over the gap, and the new minions next to Arni.</p>
+<div class="scene" id="scene" style="width:1024px;height:448px"></div>
+
+<h2>Minions and boss next to existing art (1×)</h2>
+<div class="row">
+  <figure><img src="../public/arni/assets/banana-bunchling.svg" width="56" height="72"><br>Bunchling</figure>
+  <figure><img src="../public/arni/assets/peaks/frostling.svg" width="56" height="72"><br>Frostling</figure>
+  <figure><img src="../public/arni/assets/banana-spotter.svg" width="56" height="72"><br>Spotter</figure>
+  <figure><img src="../public/arni/assets/peaks/snowpeel.svg" width="56" height="72"><br>Snowpeel</figure>
+  <figure><img src="../public/arni/assets/banana-bruiser.svg" width="72" height="80"><br>Bruiser</figure>
+  <figure><img src="../public/arni/assets/arni-idle.svg" width="96" height="96"><br>Arni</figure>
+  <figure><img src="../public/arni/assets/rex.svg" width="128" height="160"><br>Rex</figure>
+  <figure><img src="../public/arni/assets/peaks/banana-split.svg" width="176" height="192"><br>Banana Split</figure>
+  <figure><img src="../public/arni/assets/peaks/banana-split-left.svg" width="104" height="168"><img src="../public/arni/assets/peaks/banana-split-right.svg" width="104" height="168"><br>Split halves</figure>
+</div>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Backdrop (mountains repeat-x at 50% over the sky; the red line marks a tile seam)</h2>
+<div class="strip seam"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+<p class="note">The real-size sky (1280×720) and mountains (1280×420) are in the gallery above.</p>
+
+<script>
+  var A = "../public/arni/assets/";
+  var P = A + "peaks/";
+  var list = [
+    ["ice", 64, 64], ["ice-top", 64, 64], ["ice-top-left", 64, 64], ["ice-top-right", 64, 64], ["ice-top-solo", 64, 64],
+    ["ice-fill", 64, 64], ["thin-ice", 64, 64], ["thin-ice-cracked", 64, 64], ["thin-ice-breaking", 64, 64],
+    ["frozen-block", 64, 64], ["icicle", 64, 64], ["icicle-shard", 24, 24], ["wind-gust", 128, 64], ["snowball", 32, 32],
+    ["frostling", 56, 72], ["snowpeel", 56, 72], ["powerup-ice-breath", 48, 48],
+    ["banana-split", 176, 192], ["banana-split-left", 104, 168], ["banana-split-right", 104, 168],
+    ["bg-sky", 1280, 720], ["bg-mountains", 1280, 420]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var big = a[1] > 400;
+    var card = document.createElement("div");
+    card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair" + (a[0] === "wind-gust" ? " dark" : "");
+    [1, 2].forEach(function (s) {
+      if (big && s === 2) return;
+      var img = document.createElement("img");
+      img.src = P + a[0] + ".svg";
+      img.width = a[1] * s; img.height = a[2] * s;
+      if (big) { img.style.maxWidth = "100%"; img.style.height = "auto"; }
+      pair.appendChild(img);
+    });
+    card.appendChild(pair);
+    card.insertAdjacentHTML("beforeend", "<b>peaks-" + a[0] + "</b><small>" + a[1] + "×" + a[2] + (big ? " (1× shown)" : " · 1× and 2×") + "</small>");
+    if (big) card.style.flexBasis = "100%";
+    g.appendChild(card);
+  });
+
+  // Sample level: 16×7 tiles. '.' empty.
+  var T = 64, s = document.getElementById("scene");
+  function put(file, x, y, w, h) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    s.appendChild(img);
+  }
+  var map = [
+    "IIIIIIII........",
+    "....c.c.........",
+    "................",
+    "...............b",
+    "..........f.....",
+    "lttr..123..ltttt",
+    "FFFF.......FFFFF"
+  ];
+  var tiles = { I: "ice-fill", l: "ice-top-left", t: "ice-top", r: "ice-top-right", F: "ice-fill",
+    "1": "thin-ice", "2": "thin-ice-cracked", "3": "thin-ice-breaking", f: "frozen-block", b: "ice" };
+  map.forEach(function (row, y) {
+    row.split("").forEach(function (ch, x) {
+      if (tiles[ch]) put(P + tiles[ch] + ".svg", x * T, y * T);
+      if (ch === "c") put(P + "icicle.svg", x * T, y * T);
+    });
+  });
+  put(P + "icicle-shard.svg", 330, 300, 24, 24);
+  put(P + "icicle-shard.svg", 352, 312, 24, 24);
+  put(P + "wind-gust.svg", 256, 210, 128, 64);
+  put(P + "wind-gust.svg", 384, 210, 128, 64);
+  put(A + "arni-idle.svg", 96, 5 * T - 96, 96, 96);
+  put(P + "frostling.svg", 180, 5 * T - 72, 56, 72);
+  put(P + "snowpeel.svg", 800, 5 * T - 72, 56, 72);
+  put(P + "snowball.svg", 764, 5 * T - 32, 32, 32);
+  put(P + "snowball.svg", 712, 5 * T - 48, 48, 48);
+  put(A + "banana-bunchling.svg", 900, 5 * T - 72, 56, 72);
+  put(P + "powerup-ice-breath.svg", 660, 120, 48, 48);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- Cold, bright winter sky with a pale sun and drifting snow. -->
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#6fb8ea"/><stop offset="0.55" stop-color="#b9e0f8"/><stop offset="1" stop-color="#eef7ff"/>
+  </linearGradient></defs>
+  <rect width="1280" height="720" fill="url(#s)"/>
+  <circle cx="1060" cy="140" r="96" fill="#fffbe0" opacity="0.35"/><circle cx="1060" cy="140" r="66" fill="#fffbe0"/>
+  <g fill="#ffffff" opacity="0.9"><ellipse cx="240" cy="150" rx="100" ry="30"/><ellipse cx="300" cy="130" rx="60" ry="30"/><ellipse cx="700" cy="230" rx="120" ry="28"/><ellipse cx="640" cy="212" rx="60" ry="26"/></g>
+  <g fill="#ffffff" opacity="0.8">
+    <circle cx="80" cy="80" r="4"/><circle cx="160" cy="300" r="3"/><circle cx="380" cy="60" r="3.5"/><circle cx="460" cy="330" r="4"/><circle cx="540" cy="120" r="3"/>
+    <circle cx="820" cy="90" r="4"/><circle cx="900" cy="300" r="3"/><circle cx="980" cy="420" r="3.5"/><circle cx="1180" cy="280" r="4"/><circle cx="1240" cy="60" r="3"/>
+    <circle cx="260" cy="460" r="3"/><circle cx="620" cy="480" r="3.5"/><circle cx="760" cy="380" r="3"/><circle cx="40" cy="420" r="3.5"/>
+  </g>
+</svg>
