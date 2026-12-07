@@ -20,8 +20,7 @@
     <ellipse cx="84" cy="43" rx="9.5" ry="7.5" fill="#fff1ea"/>
     <path d="M58 60 l-5 9 l9 -1.5 Z" fill="#46b83a"/>
   </g>
-  <path d="M66 19 q2 -4 5 -2 q1 -4 5 -2 q3 -1 4 2" fill="#fff" stroke="#6b4a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <ellipse cx="66" cy="29" rx="5.2" ry="6.4" fill="#fff" stroke="#6b4a3a" stroke-width="2.2"/>
+    <ellipse cx="66" cy="29" rx="5.2" ry="6.4" fill="#fff" stroke="#6b4a3a" stroke-width="2.2"/>
   <circle cx="67.2" cy="30" r="3.4" fill="#1b1b1b"/><circle cx="68.4" cy="28.2" r="1.2" fill="#fff"/>
   <ellipse cx="78" cy="28" rx="6" ry="7.2" fill="#fff" stroke="#6b4a3a" stroke-width="2.2"/>
   <circle cx="79.4" cy="29" r="3.9" fill="#1b1b1b"/><circle cx="80.8" cy="27" r="1.4" fill="#fff"/><circle cx="78.2" cy="30.8" r="0.6" fill="#fff"/>
