@@ -2,6 +2,7 @@ import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
 import { ASSETS, spawnTextureKey, type AssetKey } from "../../assets.js";
 import {
+  countsAsFoe,
   damageEnemy,
   isEnemyKind,
   newEnemy,
@@ -14,6 +15,7 @@ import { TILE_SIZE, VIEW_WIDTH } from "../../constants.js";
 import {
   AI,
   aiOnHit,
+  aiStartle,
   initialAi,
   lobVelocity,
   splitOnDefeat,
@@ -30,6 +32,24 @@ import { PEAKS_ART, peaksAssetList } from "../../peaksArt.js";
 import { newSnowball, snowballLandingDx, snowballRect, stepSnowball, type Snowball } from "../../snowball.js";
 import { onSlipperyGround } from "../../ice.js";
 import { PEAKS_EXTRA_ART } from "../../peaksExtraArt.js";
+import { KEEP_ART, keepAssetList } from "../../keepArt.js";
+import {
+  contactHurts,
+  contactKnock,
+  FAINTED,
+  faintedRect,
+  fainterWaking,
+  goatArmored,
+  goatTexture,
+  isGoat,
+  kidHopPhase,
+  newRings,
+  ringPush,
+  SCREAM,
+  startledByLanding,
+  stepRing,
+  type Ring,
+} from "../../goats.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -53,6 +73,18 @@ interface Minion {
   gone: boolean;
   /** Ice breath: frozen into a block Arni can stand on, until `ms` runs out. */
   frozen: Frozen | null;
+  /** A fainted goat: the platform it makes while it lies stiff. */
+  fainted: Fainted | null;
+}
+
+interface Fainted {
+  zone: Phaser.GameObjects.Zone;
+  collider: Phaser.Physics.Arcade.Collider;
+}
+
+interface Shockwave {
+  ring: Ring;
+  img: Phaser.GameObjects.Image;
 }
 
 interface Frozen {
@@ -106,6 +138,11 @@ export type ContactOutcome = "stomp" | "none";
 
 /** A minion's texture and its full size (World 3's come from the preview-only Peaks list). */
 function artFor(kind: MinionKind): { key: string; width: number; height: number } {
+  if (isGoat(kind)) {
+    const key = spawnTextureKey(kind);
+    const a = keepAssetList().filter((k) => k.key === key)[0];
+    return { key, width: a.width, height: a.height };
+  }
   if (kind === "frostling" || kind === "snowpeel") {
     const key = spawnTextureKey(kind);
     const a = peaksAssetList().filter((p) => p.key === key)[0];
@@ -124,6 +161,9 @@ export class Enemies {
   private magic: MagicShot[] = [];
   private breaths: Breath[] = [];
   private snowballs: RollingSnowball[] = [];
+  private shockwaves: Shockwave[] = [];
+  /** Was Arni on the ground last frame (landing near a fainting goat startles it)? */
+  private arniWasGrounded = true;
   /** Minions already hit by the current tail swing. */
   private swingHits = new Set<Minion>();
 
@@ -140,7 +180,8 @@ export class Enemies {
 
   /** Every minion this level has had (Mush splits included) and how many are still standing. */
   get foeCount(): FoeCount {
-    return { total: this.minions.length, left: this.minions.filter((m) => !m.gone && !m.enemy.defeated).length };
+    const foes = this.minions.filter((m) => countsAsFoe(m.kind));
+    return { total: foes.length, left: foes.filter((m) => !m.gone && !m.enemy.defeated).length };
   }
 
   get aliveCount(): number {
@@ -184,7 +225,19 @@ export class Enemies {
       repeat: -1,
       ease: "Sine.inOut",
     });
-    const m: Minion = { kind, ai: initialAi(kind, facing), enemy: newEnemy(kind), body, view, idle, active, gone: false, frozen: null };
+    const phase = kind === "kid" ? kidHopPhase(Math.floor(x / TILE_SIZE)) : 0;
+    const m: Minion = {
+      kind,
+      ai: initialAi(kind, facing, phase),
+      enemy: newEnemy(kind),
+      body,
+      view,
+      idle,
+      active,
+      gone: false,
+      frozen: null,
+      fainted: null,
+    };
     this.minions.push(m);
     return m;
   }
@@ -195,6 +248,8 @@ export class Enemies {
     const cam = this.ctx.host.cameras.main;
     const arni = this.ctx.arniRect();
     const level = this.ctx.level;
+    const arniLanded = this.ctx.player.grounded && !this.arniWasGrounded;
+    this.arniWasGrounded = this.ctx.player.grounded;
 
     for (const m of this.minions) {
       if (m.gone) continue;
@@ -230,6 +285,9 @@ export class Enemies {
       );
       m.ai = out.state;
       b.setVelocityX(out.vx);
+      if (out.hopVy > 0) b.setVelocityY(-out.hopVy);
+      if (arniLanded && m.kind === "fainter" && startledByLanding(centerX(arni) - b.center.x, arni.bottom - b.bottom)) this.startle(m);
+      if (m.fainted) this.updateFainted(m);
       if (out.throwAt && m.kind === "snowpeel") this.throwSnowball(m, out.throwAt);
       else if (out.throwAt) this.throwPeel(m, out.throwAt);
       if (out.fireAt) this.shootMagic(m, arni);
@@ -239,6 +297,7 @@ export class Enemies {
       if (b.top > level.height * TILE_SIZE + 200) this.remove(m);
     }
 
+    this.updateShockwaves(dtMs, arni);
     this.updatePeels(dtMs, arni);
     this.updateSnowballs(dtMs, arni);
     this.updateFireballs(dtMs);
@@ -255,6 +314,8 @@ export class Enemies {
       const bob = m.kind === "crownie" && !m.frozen ? Math.sin(now / 280 + m.body.x * 0.01) * 8 : 0;
       m.view.setPosition(m.body.center.x, m.body.bottom + bob);
       m.view.setFlipX(m.ai.facing > 0);
+      const goat = m.frozen ? null : goatTexture(m.kind, m.ai.mode, !m.body.blocked.down && m.body.enable);
+      if (goat && m.view.texture.key !== goat) m.view.setTexture(goat);
     }
     for (const p of this.peels) p.img.setPosition(p.body.center.x, p.body.center.y);
   }
@@ -330,14 +391,16 @@ export class Enemies {
         whip: whip && !this.swingHits.has(m) ? whip : null,
         enemy: enemyRect,
       });
+      // A fainting goat that's already stiff or down is just scenery (and its platform).
+      if (m.kind === "fainter" && m.ai.mode !== "walk") continue;
       if (result === "whip") {
         this.swingHits.add(m);
         this.hit(m, "whip", whipDamage);
       } else if (result === "stomp" && outcome === "none") {
         this.hit(m, "stomp");
         outcome = "stomp";
-      } else if (result === "hurt") {
-        this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1);
+      } else if (result === "hurt" && contactHurts(m.kind, m.ai.mode)) {
+        this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1, contactKnock(m.kind, m.ai.mode));
       }
     }
     if (whip) {
@@ -355,6 +418,17 @@ export class Enemies {
 
   private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1): void {
     const { host: scene } = this.ctx;
+    if (!m.frozen && goatArmored(m.kind, m.ai.mode)) {
+      if (m.kind === "fainter") {
+        this.startle(m);
+      } else {
+        // A Billy Ram's horns: the hit glances off (stun him against a wall first).
+        sound(scene).play("locked");
+        this.ctx.sparks(m.body.center.x, m.body.top + 10, 5);
+        scene.tweens.add({ targets: m.view, x: m.view.x + 4, duration: 40, yoyo: true, repeat: 2 });
+      }
+      return;
+    }
     if (m.frozen) {
       // Frozen solid: any hit shatters it.
       this.unfreeze(m);
@@ -438,9 +512,10 @@ export class Enemies {
       p.img.setAlpha(1 - (p.travelled / BREATH.rangePx) * 0.6);
       const front = p.img.x + p.dir * (p.dir > 0 ? p.img.displayWidth : 0);
       const r = { left: Math.min(p.img.x, front), right: Math.max(p.img.x, front), top: p.img.y - 16, bottom: p.img.y + 16 };
-      const target = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && !m.frozen && overlaps(r, bodyRect(m.body)));
+      const target = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && !m.frozen && !m.fainted && m.body.enable && overlaps(r, bodyRect(m.body)));
       if (target) {
-        this.freeze(target);
+        if (target.kind === "fainter") this.startle(target);
+        else this.freeze(target);
         this.killBreath(p);
       } else if (p.travelled >= BREATH.rangePx || rectHitsSolid(this.ctx.level, r.left, r.top, r.right, r.bottom)) {
         this.killBreath(p);
@@ -513,7 +588,7 @@ export class Enemies {
       f.img.x += (f.dir * POWER.fireSpeed * dtMs) / 1000;
       f.img.y += Math.sin(f.age / 60) * 0.8; // a little flicker-wobble
       const r = { left: f.img.x - 16, right: f.img.x + 16, top: f.img.y - 11, bottom: f.img.y + 11 };
-      const hitMinion = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && overlaps(r, bodyRect(m.body)));
+      const hitMinion = this.minions.find((m) => !m.gone && !m.enemy.defeated && m.active && !m.fainted && overlaps(r, bodyRect(m.body)));
       if (hitMinion) {
         this.hit(hitMinion, "fire");
         this.killFireball(f);
@@ -542,7 +617,7 @@ export class Enemies {
   /** Ground-pound shockwave: hits every grounded minion within the radius. */
   poundShock(x: number, feetY: number, radius: number): void {
     for (const m of this.minions) {
-      if (m.gone || m.enemy.defeated || !m.active) continue;
+      if (m.gone || m.enemy.defeated || !m.active || m.fainted) continue;
       const near = Math.abs(m.body.center.x - x) <= radius && Math.abs(m.body.bottom - feetY) <= TILE_SIZE;
       if (near && m.body.blocked.down) this.hit(m, "pound");
     }
@@ -694,6 +769,85 @@ export class Enemies {
     this.goo = this.goo.filter((g) => g.age < GOO_LIFE_MS);
   }
 
+  // ── Goat Keep's goats ──────────────────────────────────────────
+
+  /** Startle a fainting goat: it freezes stiff in fright (then topples). */
+  private startle(m: Minion): void {
+    if (m.kind !== "fainter" || m.ai.mode !== "walk") return;
+    m.ai = aiStartle(m.ai);
+    m.body.setVelocityX(0);
+    m.idle.pause();
+    m.view.setScale(1);
+    sound(this.ctx.host).play("chirpGoat");
+    this.popText(m, "!!", "#ffd36a");
+  }
+
+  /** It topples over: a platform Arni can stand on until it gets up. */
+  private faint(m: Minion): void {
+    const { host: scene, arniBody } = this.ctx;
+    const r = faintedRect(m.body.center.x, m.body.bottom);
+    m.body.setVelocity(0, 0);
+    m.body.enable = false;
+    const zone = scene.add.zone((r.left + r.right) / 2, (r.top + r.bottom) / 2, r.right - r.left, r.bottom - r.top);
+    scene.physics.add.existing(zone, true);
+    const collider = scene.physics.add.collider(arniBody, zone);
+    m.fainted = { zone, collider };
+    m.view.setScale(FAINTED.artScale);
+    sound(scene).play("land");
+    this.ctx.dust(m.body.center.x, m.body.bottom, 6);
+    scene.tweens.add({ targets: m.view, angle: { from: m.ai.facing * 25, to: 0 }, duration: 160, ease: "Quad.in" });
+  }
+
+  /** About to get up, it twitches. */
+  private updateFainted(m: Minion): void {
+    if (fainterWaking(m.ai.timerMs)) m.view.setAngle(Math.sin(m.ai.timerMs / 40) * 4);
+  }
+
+  private getUp(m: Minion): void {
+    const f = m.fainted;
+    if (!f) return;
+    f.collider.destroy();
+    f.zone.destroy();
+    m.fainted = null;
+    m.body.enable = true;
+    m.view.setAngle(0).setScale(1);
+    m.idle.resume();
+    this.ctx.dust(m.body.center.x, m.body.bottom, 4);
+  }
+
+  /** The Screamer's huge scream: rings of shockwave roll out from its mouth. */
+  private scream(m: Minion): void {
+    const { host: scene } = this.ctx;
+    const x = m.body.center.x + m.ai.facing * m.body.width * 0.4;
+    const y = m.body.top + m.body.height * 0.35;
+    for (const ring of newRings(x, y)) {
+      const img = scene.add.image(x, y, KEEP_ART.shockwave).setDepth(12).setScale(0).setVisible(false);
+      this.shockwaves.push({ ring, img });
+    }
+    sound(scene).play("goatScream");
+    scene.cameras.main.shake(260, 0.005);
+    scene.tweens.add({ targets: m.view, scaleX: 1.15, scaleY: 1.1, duration: 80, yoyo: true, repeat: 3 });
+  }
+
+  private updateShockwaves(dtMs: number, arni: Rect): void {
+    for (const w of this.shockwaves) {
+      w.ring = stepRing(w.ring, dtMs);
+      const r = w.ring;
+      if (r.delayMs > 0) continue;
+      // The art's ring is 96 px across (radius 48 at scale 1); it fades as it spreads.
+      w.img.setVisible(!r.done).setScale(Math.max(0.05, r.radius / 48));
+      w.img.setAlpha(1 - 0.75 * (r.radius / SCREAM.ringMaxRadius));
+      const dir = ringPush(r, arni);
+      if (dir !== 0) {
+        w.ring = { ...r, pushed: true };
+        this.ctx.shoveArni(dir);
+      }
+    }
+    const spent = this.shockwaves.filter((w) => w.ring.done);
+    spent.forEach((w) => w.img.destroy());
+    this.shockwaves = this.shockwaves.filter((w) => !w.ring.done);
+  }
+
   // ── Little personality touches ─────────────────────────────────
 
   private playEvents(m: Minion, events: AiEvent[]): void {
@@ -725,6 +879,30 @@ export class Enemies {
           break;
         case "sleep":
           this.popText(m, "z", "#a9c7ff");
+          break;
+        case "paw":
+          sound(scene).play("minionAlert");
+          this.popText(m, "!", "#ff9a4a");
+          this.ctx.dust(m.body.center.x - m.ai.facing * 20, m.body.bottom, 4);
+          scene.tweens.add({ targets: m.view, angle: { from: -6, to: 0 }, duration: 140, repeat: 3 });
+          break;
+        case "stun":
+          sound(scene).play("rexHit");
+          scene.cameras.main.shake(120, 0.006);
+          this.ctx.sparks(m.body.center.x + m.ai.facing * 30, m.body.top + 12, 10);
+          this.popText(m, "@_@", "#ffffff");
+          break;
+        case "skid":
+          this.ctx.dust(m.body.center.x + m.ai.facing * 24, m.body.bottom, 6);
+          break;
+        case "scream":
+          this.scream(m);
+          break;
+        case "faint":
+          this.faint(m);
+          break;
+        case "getup":
+          this.getUp(m);
           break;
         case "panic":
           scene.tweens.add({ targets: m.view, x: m.view.x + 3, duration: 40, yoyo: true, repeat: 4 });

@@ -83,6 +83,20 @@ export const SFX = {
   crownAim: { wave: "sine", freq: 400, freqEnd: 950, ms: 460, volume: 0.18, vibrato: { hz: 14, depth: 0.04 } },
   magicShot: { wave: "sine", freq: 700, freqEnd: 1400, ms: 230, volume: 0.24, vibrato: { hz: 25, depth: 0.1 } },
   minionAlert: { wave: "square", freq: 880, ms: 90, volume: 0.18, arp: [0, 5], duty: 0.2 },
+  // Goat Keep: the Screamer's huge, wobbly "MAAAAAHHH" (a rising then cracking bleat)
+  goatScream: {
+    wave: "saw",
+    freq: 520,
+    freqEnd: 300,
+    ms: 950,
+    volume: 0.34,
+    attackMs: 20,
+    vibrato: { hz: 11, depth: 0.14 },
+    layers: [
+      { wave: "square", freq: 780, freqEnd: 420, ms: 950, volume: 0.16, duty: 0.3, vibrato: { hz: 13, depth: 0.12 } },
+      { wave: "noise", freq: 0, ms: 700, volume: 0.14 },
+    ],
+  },
 
   // Rex
   rexTaunt: { wave: "saw", freq: 180, ms: 520, volume: 0.22, arp: [0, 3, 0, -2], vibrato: { hz: 6, depth: 0.05 } },
