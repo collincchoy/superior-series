@@ -5,8 +5,9 @@ import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
+import { bumpedFromSide } from "../../mechanisms.js";
 import { luckyReward } from "../../shop.js";
-import { landsOnTop, type LevelContext } from "../context.js";
+import { bodyRect, landsOnTop, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
 const CRUMBLE_DELAY_MS = 450;
@@ -101,7 +102,7 @@ export class Blocks {
     const onTop = b.bottom <= tile.body.top + 2 && b.touching.down;
     if (kind === "bounce" && onTop) this.springHit = tile;
     if (kind === "crumble" && onTop) this.startCrumble(tx, ty, tile);
-    if (kind === "lockedDoor") this.onDoorBump?.(tx, ty);
+    if (kind === "lockedDoor" && bumpedFromSide(bodyRect(b), bodyRect(tile.body))) this.onDoorBump?.(tx, ty);
   }
 
   /** Squash the mushroom; the scene applies the launch to Arni. */

@@ -11,7 +11,7 @@
  */
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
-import { MECH_ART } from "./mechanismArt.js";
+import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -170,7 +170,7 @@ const BRANCH_TEXTURES: Record<TileVariant, AssetKey> = {
 };
 
 /** v1's tiles are in ASSETS; Arni 2's mechanisms load from mechanisms.mechanismAssetList (preview only). */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): string {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -249,6 +249,6 @@ const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends string>(key: K, theme: Theme): K | AssetKey {
-  return theme === "factory" ? (FACTORY[key as string as AssetKey] ?? key) : key;
+export function themed<K extends AssetKey | MechArtKey>(key: K, theme: Theme): K | AssetKey {
+  return theme === "factory" ? (FACTORY[key as AssetKey] ?? key) : key;
 }

@@ -4,7 +4,7 @@
  * - A key (q) opens one locked door. Walking into a door with a key opens
  *   the whole door (its stacked L tiles) and uses the key up.
  * - Whipping a switch (S) opens every switch gate (G) in the level, or shuts
- *   them again. A gate never shuts on Arni: that tile waits until he's clear.
+ *   them again. A gate never shuts on Arni or a minion: that tile waits until it's clear.
  *
  * Pure: returns new Levels and state, never mutates.
  */
@@ -83,15 +83,29 @@ export function unlockDoor(level: Level, m: Mechanisms, tx: number, ty: number):
   return { level: out, mech: { ...m, keys: m.keys - 1 }, opened: group };
 }
 
+/** How close (px) Arni's side must be to a door's side to count as touching it. */
+const BUMP_SLOP = 2;
+
+/**
+ * Did Arni walk (or jump) into the side of this door tile? Standing on top
+ * of it or bonking it from below doesn't count, so a door in a floor or a
+ * ceiling never opens under Arni or eats a key by accident.
+ */
+export function bumpedFromSide(arni: Rect, door: Rect): boolean {
+  const beside = Math.abs(arni.right - door.left) <= BUMP_SLOP || Math.abs(arni.left - door.right) <= BUMP_SLOP;
+  const level = arni.bottom > door.top + BUMP_SLOP && arni.top < door.bottom - BUMP_SLOP;
+  return beside && level;
+}
+
 const overlaps = (a: Rect, b: Rect) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 const cellRect = (tx: number, ty: number): Rect => ({ left: tx * T, right: (tx + 1) * T, top: ty * T, bottom: (ty + 1) * T });
 
 /**
  * Open or shut every switch gate. `changed` lists the tiles that flipped;
- * `waiting` is true when a gate couldn't shut because Arni is in it (call
- * again each frame until it's false).
+ * `waiting` is true when a gate couldn't shut because something (Arni or a
+ * minion, in `blockers`) is in it (call again each frame until it's false).
  */
-export function applyGates(level: Level, open: boolean, arni: Rect): { level: Level; changed: TilePos[]; waiting: boolean } {
+export function applyGates(level: Level, open: boolean, blockers: readonly Rect[]): { level: Level; changed: TilePos[]; waiting: boolean } {
   const from = open ? "switchGate" : "switchGateOpen";
   const to = open ? "switchGateOpen" : "switchGate";
   let out = level;
@@ -100,7 +114,8 @@ export function applyGates(level: Level, open: boolean, arni: Rect): { level: Le
   level.tiles.forEach((row, ty) =>
     row.forEach((kind, tx) => {
       if (kind !== from) return;
-      if (!open && overlaps(cellRect(tx, ty), arni)) {
+      const cell = cellRect(tx, ty);
+      if (!open && blockers.some((b) => overlaps(cell, b))) {
         waiting = true;
         return;
       }

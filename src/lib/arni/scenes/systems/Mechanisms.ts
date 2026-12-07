@@ -26,6 +26,8 @@ export class Mechanisms {
   private switches = new Map<string, Phaser.GameObjects.Image>();
   private gatesWaiting = false;
   private hintAt = -Infinity;
+  /** Other things a shutting gate must wait for (the walking minions). */
+  blockers: () => Rect[] = () => [];
   /** Shows "Find a key!" when Arni bumps a door without one. */
   onNeedKey: ((at: { x: number; y: number }) => void) | null = null;
 
@@ -88,7 +90,7 @@ export class Mechanisms {
   }
 
   private setGates(): void {
-    const r = applyGates(this.ctx.level, this.state.gatesOpen, this.ctx.arniRect());
+    const r = applyGates(this.ctx.level, this.state.gatesOpen, [this.ctx.arniRect(), ...this.blockers()]);
     this.ctx.level = r.level;
     this.gatesWaiting = r.waiting;
     for (const p of r.changed) this.blocks.retile(p.tx, p.ty);

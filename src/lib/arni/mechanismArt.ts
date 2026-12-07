@@ -11,3 +11,4 @@ export const MECH_ART = {
   switchGate: "mech-gate",
   switchGateOpen: "mech-gate-open",
 } as const;
+export type MechArtKey = (typeof MECH_ART)[keyof typeof MECH_ART];

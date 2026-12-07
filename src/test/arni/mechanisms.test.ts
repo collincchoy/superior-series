@@ -7,6 +7,7 @@ import { ASSETS, spawnTextureKey, tileTextureKey } from "../../lib/arni/assets.j
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import {
   applyGates,
+  bumpedFromSide,
   collectKey,
   doorGroup,
   doorGroups,
@@ -83,6 +84,25 @@ describe("keys and locked doors", () => {
   });
 });
 
+describe("bumping a door", () => {
+  const door = { left: 5 * T, right: 6 * T, top: 3 * T, bottom: 4 * T };
+  const arni = (left: number, top: number) => ({ left, right: left + 44, top, bottom: top + 78 });
+
+  it("walking into it from either side counts", () => {
+    expect(bumpedFromSide(arni(5 * T - 44, 4 * T - 78), door)).toBe(true);
+    expect(bumpedFromSide(arni(6 * T, 4 * T - 78), door)).toBe(true);
+    // jumping into its side counts too
+    expect(bumpedFromSide(arni(5 * T - 44, 3 * T - 40), door)).toBe(true);
+  });
+
+  it("standing on top of it or bonking it from below doesn't", () => {
+    expect(bumpedFromSide(arni(5 * T + 10, 3 * T - 78), door)).toBe(false);
+    expect(bumpedFromSide(arni(5 * T + 10, 4 * T), door)).toBe(false);
+    // even right at its edge
+    expect(bumpedFromSide(arni(6 * T - 2, 3 * T - 78), door)).toBe(false);
+  });
+});
+
 describe("switches and gates", () => {
   const nowhere = { left: -999, right: -998, top: -999, bottom: -998 };
 
@@ -95,23 +115,32 @@ describe("switches and gates", () => {
   });
 
   it("opening turns every gate tile into an open gate, closing turns them back", () => {
-    const open = applyGates(level, true, nowhere);
+    const open = applyGates(level, true, []);
     expect(open.level.tiles[1][9]).toBe("switchGateOpen");
     expect(open.level.tiles[3][9]).toBe("switchGateOpen");
     expect(open.changed).toHaveLength(2);
-    const shut = applyGates(open.level, false, nowhere);
+    const shut = applyGates(open.level, false, []);
     expect(shut.level.tiles[1][9]).toBe("switchGate");
     expect(shut.waiting).toBe(false);
   });
 
   it("a gate never closes on Arni: it waits until he's out of the way", () => {
-    const open = applyGates(level, true, nowhere).level;
+    const open = applyGates(level, true, []).level;
     const inGate = { left: 9 * T + 10, right: 9 * T + 54, top: T + 4, bottom: 2 * T - 4 };
-    const r = applyGates(open, false, inGate);
+    const r = applyGates(open, false, [nowhere, inGate]);
     expect(r.level.tiles[1][9]).toBe("switchGateOpen");
     expect(r.level.tiles[3][9]).toBe("switchGate");
     expect(r.waiting).toBe(true);
-    expect(applyGates(r.level, false, nowhere).level.tiles[1][9]).toBe("switchGate");
+    expect(applyGates(r.level, false, []).level.tiles[1][9]).toBe("switchGate");
+  });
+
+  it("nor on a minion walking through it", () => {
+    const open = applyGates(level, true, []).level;
+    const minion = { left: 9 * T + 4, right: 9 * T + 40, top: 3 * T + 10, bottom: 4 * T };
+    const r = applyGates(open, false, [minion]);
+    expect(r.level.tiles[3][9]).toBe("switchGateOpen");
+    expect(r.level.tiles[1][9]).toBe("switchGate");
+    expect(r.waiting).toBe(true);
   });
 
   it("the tail whip flips a switch it touches", () => {
@@ -142,5 +171,6 @@ describe("the keys sandbox", () => {
     expect(doorGroups(l).length).toBeGreaterThan(0);
     expect(l.tiles.some((row) => row.indexOf("switchGate") >= 0)).toBe(true);
     expect(l.spawns.some((s) => s.kind === "nest")).toBe(true);
+    expect(enoughKeys(l)).toBe(true);
   });
 });
