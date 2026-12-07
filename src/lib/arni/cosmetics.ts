@@ -103,6 +103,21 @@ export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 |
 
 // ── Trails ──────────────────────────────────────────────────────────
 
+/** Just past the tip of Arni's tail, relative to his feet, facing right (the sprites' tail tips: idle (-44, -52), crouch (-46, -20)). */
+const TRAIL_ANCHORS: Record<"stand" | "crouch", { x: number; y: number }> = {
+  stand: { x: -52, y: -48 },
+  crouch: { x: -54, y: -18 },
+};
+
+/** Where the trail streams from: behind the tail tip, so the tail doesn't hide it. */
+export function trailAnchor(pose: "stand" | "crouch", facing: 1 | -1): { x: number; y: number } {
+  const p = TRAIL_ANCHORS[pose];
+  return { x: p.x * facing, y: p.y };
+}
+
+/** How the trail moves: it lingers and drifts back from Arni (px/s²), streaming out behind him. */
+export const TRAIL_FX = { lifespanMs: 1000, driftBack: 140 } as const;
+
 export interface Trail {
   id: string;
   name: string;

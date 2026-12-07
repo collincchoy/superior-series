@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { ARNI_COLORS, arniTexture, colorFile, hatAnchor, recolorArni } from "../../lib/arni/cosmetics.js";
+import { ARNI_COLORS, TRAIL_FX, arniTexture, colorFile, hatAnchor, recolorArni, trailAnchor } from "../../lib/arni/cosmetics.js";
 
 const ASSETS = join(__dirname, "../../../public/arni/assets");
 const base = (pose: string) => readFileSync(join(ASSETS, `arni-${pose}.svg`), "utf8");
@@ -60,5 +60,29 @@ describe("where a hat sits", () => {
     expect(a.x).toBeCloseTo(-b.x);
     expect(a.y).toBeCloseTo(-b.y);
     expect(a.angle).toBe(180);
+  });
+});
+
+describe("where the trail comes from", () => {
+  // Tail tips in the 96×96 sprites (feet at the bottom middle): idle (4, 44), crouch (2, 76).
+  const tip = { stand: { x: 4 - 48, y: 44 - 96 }, crouch: { x: 2 - 48, y: 76 - 96 } };
+
+  it("starts just past the tip of Arni's tail, so the tail doesn't cover it", () => {
+    for (const pose of ["stand", "crouch"] as const) {
+      const a = trailAnchor(pose, 1);
+      expect(a.x).toBeLessThan(tip[pose].x);
+      expect(a.x).toBeGreaterThan(tip[pose].x - 16);
+      expect(Math.abs(a.y - tip[pose].y)).toBeLessThanOrEqual(8);
+    }
+  });
+
+  it("is behind him whichever way he faces", () => {
+    expect(trailAnchor("stand", -1).x).toBe(-trailAnchor("stand", 1).x);
+    expect(trailAnchor("stand", -1).y).toBe(trailAnchor("stand", 1).y);
+  });
+
+  it("streams out behind him and lingers, rather than puffing up from his bottom", () => {
+    expect(TRAIL_FX.lifespanMs).toBeGreaterThanOrEqual(900);
+    expect(TRAIL_FX.driftBack).toBeGreaterThan(0);
   });
 });
