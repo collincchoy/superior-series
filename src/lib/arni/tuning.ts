@@ -109,4 +109,11 @@ export const TUNING = {
   hurtStunMs: 300,
   hurtKnockbackX: 300,
   hurtKnockbackY: 520,
+
+  // A Screamer's shockwave ring: a shove, no damage (and no steering until it's spent)
+  shoveX: 520,
+  shoveY: 260,
+  shoveStunMs: 260,
+  /** Crouched on the ground, Arni braces: the shove is this much of a full one. */
+  shoveBraceMult: 0.25,
 } as const;

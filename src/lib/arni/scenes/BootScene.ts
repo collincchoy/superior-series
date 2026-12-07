@@ -12,6 +12,7 @@ import { peaksAssetList } from "../peaksArt.js";
 import { exitAssetList } from "../exitArt.js";
 import { peaksExtraAssetList } from "../peaksExtraArt.js";
 import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
+import { keepAssetList } from "../keepArt.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
@@ -23,7 +24,7 @@ import { soundBank } from "./sound.js";
 
 /** Loads every asset in the manifest, then starts the level. */
 /** Dev sandboxes for Arni 2 mechanics (?level=…): they need the preview flag for their art. */
-const PREVIEW_SANDBOXES = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase"];
+const PREVIEW_SANDBOXES = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats"];
 
 export class BootScene extends Phaser.Scene {
   constructor(private readonly baseUrl: string) {
@@ -66,6 +67,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of exitAssetList()) svg(a);
       for (const a of peaksExtraAssetList()) svg(a);
       for (const a of peaksTerrainAssetList()) svg(a);
+      for (const a of keepAssetList()) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.
       if (this.goat) for (const a of plainArniAssetList()) svg(a);
     }
@@ -88,13 +90,13 @@ export class BootScene extends Phaser.Scene {
     const bank = soundBank(this);
     if (bank) bank.goat = this.goat;
     this.registry.set(GOAT_SKIN_KEY, this.goat);
-    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers / tall / keys / special / ice / wind / breath / frost / chase into a sandbox level.
+    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers / tall / keys / special / ice / wind / breath / frost / chase / goats into a sandbox level.
     const param = import.meta.env.DEV && !this.reskin ? new URLSearchParams(location.search).get("level") : null;
     if (param && PREVIEW_SANDBOXES.indexOf(param) >= 0 && !isPreview()) {
       // Its art only loads with the preview on; start normally rather than show missing textures.
       console.warn(`?level=${param} is an Arni 2 sandbox: add ?preview=on`);
     } else if (param) {
-      if (param === "test" || param === "nest" || param === "powers" || param === "tall" || param === "keys" || param === "special" || param === "ice" || param === "wind" || param === "breath" || param === "frost" || param === "chase") {
+      if (param === "test" || param === "nest" || param === "powers" || param === "tall" || param === "keys" || param === "special" || param === "ice" || param === "wind" || param === "breath" || param === "frost" || param === "chase" || param === "goats") {
         this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
         return;
       }

@@ -15,6 +15,7 @@ import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
+import { KEEP_ART } from "./keepArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -253,6 +254,10 @@ const SPAWN_TEXTURES = {
   icicle: PEAKS_ART.icicle,
   frostling: PEAKS_ART.frostling,
   snowpeel: PEAKS_ART.snowpeel,
+  billyRam: KEEP_ART.billyRam,
+  screamer: KEEP_ART.screamer,
+  fainter: KEEP_ART.fainter,
+  kid: KEEP_ART.kid,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {

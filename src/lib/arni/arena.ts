@@ -1,5 +1,5 @@
 /** Rex's arena: from the gate (`|`) to the wall on Rex's (`K`) right. */
-import { isEnemyKind, type Rect } from "./combat.js";
+import { countsAsFoe, isEnemyKind, type Rect } from "./combat.js";
 import { TILE_SIZE } from "./constants.js";
 import { isSolidTile } from "./level/collision.js";
 import type { Level, Spawn, TilePos } from "./level/parseLevel.js";
@@ -27,7 +27,7 @@ export function findArena(level: Level): Arena | null {
 
 /** Minions placed inside the arena — Rex's throne guards in the final level. */
 export function arenaGuards(level: Level, arena: Arena): Spawn[] {
-  return level.spawns.filter((s) => isEnemyKind(s.kind) && s.tx >= arena.leftTx && s.tx <= arena.rightTx);
+  return level.spawns.filter((s) => isEnemyKind(s.kind) && countsAsFoe(s.kind) && s.tx >= arena.leftTx && s.tx <= arena.rightTx);
 }
 
 /**

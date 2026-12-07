@@ -15,7 +15,12 @@ export type MinionKind =
   | "crownie"
   // World 3 (Arni 2 preview only)
   | "frostling" // a frozen bunchling: slides across ice and can't stop
-  | "snowpeel"; // a spotter that lobs snowballs
+  | "snowpeel" // a spotter that lobs snowballs
+  // Goat Keep (Arni 2 preview only)
+  | "billyRam" // paws, then charges; only hurt while stunned against a wall
+  | "screamer" // screams shockwave rings that shove Arni
+  | "fainter" // startled, it faints stiff: a platform for a few seconds
+  | "kid"; // tiny, hops in herds
 export type Facing = 1 | -1;
 export type AiMode =
   | "walk"
@@ -27,7 +32,13 @@ export type AiMode =
   | "rage"
   | "sleep" // spotter
   | "awake"
-  | "aim"; // crownie: glowing, about to fire
+  | "aim" // crownie: glowing, about to fire
+  | "paw" // billy ram: the warning before a charge
+  | "stunned" // billy ram: rammed a wall
+  | "skid" // billy ram: braked at a ledge
+  | "scream" // screamer
+  | "stiff" // fainting goat: frozen in fright, about to topple
+  | "fainted";
 
 export const AI = {
   bunchling: { speed: 90, decideMs: 700, panicChance: 0.35, panicMs: 450 },
@@ -47,6 +58,23 @@ export const AI = {
   /** Ice speeds it up to a slide it can't stop; off the ice it slows back to a careful walk. */
   frostling: { walkSpeed: 60, slideSpeed: 320, slideAccel: 420, offIceDecel: 500 },
   mush: { speed: 45, gooSpacing: 40 },
+  /** Charges right off ledges (lure him into a pit). Only a wall stuns him; a long charge skids out. */
+  billyRam: {
+    walkSpeed: 55,
+    sightTiles: 8,
+    sightDy: 48,
+    pawMs: 700,
+    chargeSpeed: 520,
+    chargeMaxMs: 2200,
+    stunMs: 1800,
+    skidMs: 600,
+  },
+  /** Stands still; screams on a rhythm while Arni is near (rings: goats.ts SCREAM). */
+  screamer: { wakeTiles: 6, wakeDyTiles: 3, windupMs: 650, screamMs: 600, screamEveryMs: 3000, sleepAfterMs: 2500 },
+  /** After getting up it can't be startled for `getUpGraceMs` (so Arni on its back doesn't keep it down). */
+  fainter: { walkSpeed: 35, stiffMs: 350, faintMs: 4000, wakeWarnMs: 900, getUpGraceMs: 800 },
+  /** Kids in a row hop `waveStepMs` apart (goats.ts kidHopPhase), so a herd ripples. */
+  kid: { speed: 85, hopEveryMs: 1000, hopVy: 520, waveStepMs: 160 },
   miniMush: { speed: 85 },
   crownie: {
     speed: 70,
@@ -88,7 +116,24 @@ export interface AiSense {
   onIce?: boolean;
 }
 
-export type AiEvent = "turn" | "panic" | "spotted" | "charge" | "dizzy" | "wake" | "sleep" | "throw" | "aim" | "fire";
+export type AiEvent =
+  | "turn"
+  | "panic"
+  | "spotted"
+  | "charge"
+  | "dizzy"
+  | "wake"
+  | "sleep"
+  | "throw"
+  | "aim"
+  | "fire"
+  | "paw"
+  | "stun"
+  | "skid"
+  | "scream"
+  | "faint"
+  | "getup"
+  | "hop";
 
 export interface AiOutput {
   state: AiState;
@@ -98,14 +143,18 @@ export interface AiOutput {
   /** Shoot a straight fireball at this offset (crownie). */
   fireAt: { dx: number; dy: number } | null;
   dropGoo: boolean;
+  /** Kid goats: jump up at this speed (px/s, 0 = no hop). */
+  hopVy: number;
   events: AiEvent[];
 }
 
 const EPS = 1e-6;
 
-export function initialAi(kind: MinionKind, facing: Facing = -1): AiState {
-  const mode: AiMode = kind === "spotter" || kind === "snowpeel" ? "sleep" : "walk";
-  const timerMs = kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : 0;
+/** `phaseMs`: kid goats wait this long before their first hop (see goats.ts kidHopPhase). */
+export function initialAi(kind: MinionKind, facing: Facing = -1, phaseMs = 0): AiState {
+  const mode: AiMode = kind === "spotter" || kind === "snowpeel" || kind === "screamer" ? "sleep" : "walk";
+  const timerMs =
+    kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : kind === "kid" ? AI.kid.hopEveryMs / 2 + phaseMs : 0;
   const throwMs = kind === "crownie" ? AI.crownie.firstShotMs : 0;
   return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0 };
 }
@@ -114,6 +163,12 @@ export function initialAi(kind: MinionKind, facing: Facing = -1): AiState {
 export function aiOnHit(s: AiState): AiState {
   if (s.kind === "bruiser") return { ...s, mode: "angry", timerMs: AI.bruiser.angryPauseMs };
   return s;
+}
+
+/** A fainting goat startled (landed near, whipped, roared at): it freezes stiff. Others don't care. */
+export function aiStartle(s: AiState): AiState {
+  if (s.kind !== "fainter" || s.mode !== "walk" || s.timerMs > EPS) return s;
+  return { ...s, mode: "stiff", timerMs: AI.fainter.stiffMs };
 }
 
 export function splitOnDefeat(kind: MinionKind): MinionKind[] {
@@ -128,7 +183,7 @@ export function lobVelocity(dx: number, dy: number, flightMs: number, g: number)
 
 export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => number = Math.random): AiOutput {
   const s: AiState = { ...prev, timerMs: prev.timerMs - dtMs };
-  const out: AiOutput = { state: s, vx: 0, throwAt: null, fireAt: null, dropGoo: false, events: [] };
+  const out: AiOutput = { state: s, vx: 0, throwAt: null, fireAt: null, dropGoo: false, hopVy: 0, events: [] };
   const turn = () => {
     s.facing = (s.facing * -1) as Facing;
     out.events.push("turn");
@@ -278,6 +333,113 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
         toward(s.facing * A.walkSpeed, A.offIceDecel);
       }
       out.vx = s.vx;
+      break;
+    }
+
+    case "billyRam": {
+      const A = AI.billyRam;
+      if (s.mode === "walk") {
+        const ahead = Math.sign(sense.arniDx) === s.facing && Math.abs(sense.arniDx) <= A.sightTiles * T;
+        if (ahead && Math.abs(sense.arniDy) <= A.sightDy && sense.grounded) {
+          s.mode = "paw";
+          s.timerMs = A.pawMs;
+          out.events.push("paw");
+          break;
+        }
+        patrol(A.walkSpeed, true);
+      } else if (s.mode === "paw") {
+        if (s.timerMs <= EPS) {
+          s.mode = "charge";
+          s.timerMs = A.chargeMaxMs;
+          out.events.push("charge");
+          out.vx = s.facing * A.chargeSpeed;
+        }
+      } else if (s.mode === "charge") {
+        if (sense.wallAhead) {
+          s.mode = "stunned";
+          s.timerMs = A.stunMs;
+          out.events.push("stun");
+        } else if (s.timerMs <= EPS && sense.grounded) {
+          s.mode = "skid";
+          s.timerMs = A.skidMs;
+          out.events.push("skid");
+        } else {
+          out.vx = s.facing * A.chargeSpeed;
+        }
+      } else if (s.timerMs <= EPS) {
+        // Stunned or skidded: back to a walk (patrol turns him away from the wall).
+        s.mode = "walk";
+        patrol(A.walkSpeed, true);
+      }
+      break;
+    }
+
+    case "screamer": {
+      const A = AI.screamer;
+      const near = Math.abs(sense.arniDx) <= A.wakeTiles * T && Math.abs(sense.arniDy) <= A.wakeDyTiles * T;
+      if (near && sense.arniDx !== 0 && s.mode !== "scream") s.facing = Math.sign(sense.arniDx) as Facing;
+      if (s.mode === "sleep") {
+        if (near) {
+          s.mode = "windup";
+          s.timerMs = A.windupMs;
+          out.events.push("spotted");
+        }
+      } else if (s.mode === "windup") {
+        if (s.timerMs <= EPS) {
+          s.mode = "scream";
+          s.timerMs = A.screamMs;
+          s.throwMs = A.screamEveryMs - A.windupMs;
+          out.events.push("scream");
+        }
+      } else {
+        // Screaming, or catching its breath ("awake") before the next one.
+        s.throwMs -= dtMs;
+        if (s.mode === "scream" && s.timerMs <= EPS) {
+          s.mode = "awake";
+          s.timerMs = A.sleepAfterMs;
+        }
+        if (s.mode === "awake") {
+          if (near) s.timerMs = A.sleepAfterMs;
+          if (near && s.throwMs <= EPS) {
+            s.mode = "windup";
+            s.timerMs = A.windupMs;
+          } else if (!near && s.timerMs <= EPS) {
+            s.mode = "sleep";
+            out.events.push("sleep");
+          }
+        }
+      }
+      break;
+    }
+
+    case "fainter": {
+      const A = AI.fainter;
+      if (s.mode === "stiff") {
+        if (s.timerMs <= EPS) {
+          s.mode = "fainted";
+          s.timerMs = A.faintMs;
+          out.events.push("faint");
+        }
+      } else if (s.mode === "fainted") {
+        if (s.timerMs <= EPS) {
+          s.mode = "walk";
+          s.timerMs = A.getUpGraceMs;
+          out.events.push("getup");
+        }
+      } else {
+        patrol(A.walkSpeed, true);
+      }
+      break;
+    }
+
+    case "kid": {
+      const A = AI.kid;
+      patrol(A.speed, true);
+      if (sense.grounded && s.timerMs <= EPS) {
+        s.timerMs = A.hopEveryMs;
+        out.hopVy = A.hopVy;
+        out.events.push("hop");
+      }
       break;
     }
 

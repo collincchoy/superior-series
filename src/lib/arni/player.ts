@@ -144,12 +144,15 @@ export function isWhipping(s: PlayerState): boolean {
   return s.attackMs > 0;
 }
 
-/** Knock Arni away from a hit. `fromDir` is the side the hit came from (+1 right, -1 left, 0 below). */
-export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1): PlayerState {
+/**
+ * Knock Arni away from a hit. `fromDir` is the side the hit came from (+1 right, -1 left, 0 below).
+ * `knock` scales the sideways fling (a charging Billy Ram hits much harder), with a bit more lift.
+ */
+export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1, knock = 1): PlayerState {
   return {
     ...s,
-    vx: -fromDir * T.hurtKnockbackX,
-    vy: -T.hurtKnockbackY,
+    vx: -fromDir * T.hurtKnockbackX * knock,
+    vy: -T.hurtKnockbackY * Math.min(knock, 1.25),
     stunMs: T.hurtStunMs,
     grounded: false,
     rising: false,
@@ -161,6 +164,26 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1): PlayerState {
     clinging: 0,
     climbMs: 0,
     wallSide: 0,
+    kickLockMs: 0,
+    jetting: false,
+    pose: s.pose === "slide" ? "crouch" : s.pose,
+  };
+}
+
+/** Shoved by a shockwave toward `dir`: no damage, but no steering for a moment. Crouching on the ground braces. */
+export function applyShove(s: PlayerState, dir: -1 | 1): PlayerState {
+  if (s.grounded && s.pose === "crouch") return { ...s, vx: dir * T.shoveX * T.shoveBraceMult };
+  return {
+    ...s,
+    vx: dir * T.shoveX,
+    vy: Math.min(s.vy, -T.shoveY),
+    stunMs: Math.max(s.stunMs, T.shoveStunMs),
+    grounded: false,
+    rising: false,
+    slideMs: 0,
+    chargeMs: 0,
+    gliding: false,
+    clinging: 0,
     kickLockMs: 0,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,

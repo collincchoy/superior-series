@@ -39,6 +39,7 @@ import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
 import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
 import { ICE_BREATH_TEST_LEVEL } from "../level/levels/iceBreathTestLevel.js";
 import { FROST_TEST_LEVEL } from "../level/levels/frostTestLevel.js";
+import { GOATS_TEST_LEVEL } from "../level/levels/goatsTestLevel.js";
 import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
 import { Chase } from "./systems/Chase.js";
 import { bossName } from "../bossDef.js";
@@ -60,6 +61,7 @@ import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
 import {
   applyBounce,
   applyHurt,
+  applyShove,
   applySpring,
   bodyFor,
   initialPlayer,
@@ -144,7 +146,7 @@ export interface LevelStartData {
   hub?: { door?: number; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase";
+export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase" | "goats";
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -157,6 +159,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   breath: ICE_BREATH_TEST_LEVEL,
   frost: FROST_TEST_LEVEL,
   chase: CHASE_TEST_LEVEL,
+  goats: GOATS_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -922,7 +925,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.hurtArni(fromAbove ? 0 : (Math.sign(tile.center.x - this.body.center.x) as -1 | 1));
   }
 
-  hurtArni(fromDir: -1 | 0 | 1): void {
+  hurtArni(fromDir: -1 | 0 | 1, knock = 1): void {
     if (this.dying) return;
     // Woolly buddy: the first hit of the level is blocked.
     const guard = guardHit(this.perks, this.health);
@@ -942,13 +945,30 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.die();
       return;
     }
-    this.player = applyHurt(this.player, fromDir);
+    this.player = applyHurt(this.player, fromDir, knock);
     if (this.player.pose !== "stand" && this.canStand()) this.player.pose = "stand";
     this.resizeBody(this.player.pose);
     this.body.setVelocity(this.player.vx, this.player.vy);
     this.cameras.main.shake(120, 0.006);
     sound(this).play("hurt");
     this.hurtFlashUntil = this.time.now + 140;
+  }
+
+  /** A Screamer's shockwave ring: shoved toward `dir`, no damage. */
+  shoveArni(dir: -1 | 1): void {
+    if (this.dying) return;
+    const braced = this.player.grounded && this.player.pose === "crouch";
+    this.player = applyShove(this.player, dir);
+    this.resizeBody(this.player.pose);
+    this.body.setVelocity(this.player.vx, this.player.vy);
+    if (!braced) this.squashView(1.2, 0.85);
+  }
+
+  moveArni(cx: number, bottom: number): void {
+    const b = this.body;
+    b.reset(cx - b.width / 2, bottom - b.height);
+    this.player = { ...this.player, vy: 0 };
+    this.lastBottom = bottom;
   }
 
   /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */

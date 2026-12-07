@@ -12,6 +12,7 @@ import { bodyFor } from "../player.js";
 import { TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
 import { isEnemyKind } from "../combat.js";
+import { FAINTED } from "../goats.js";
 import { TILE_PROPS, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
@@ -174,10 +175,16 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   // Ice breath: a minion frozen where it stands is a block to stand on (approximated at its spawn).
   if (abilities.has("iceBreath"))
     for (const sp of level.spawns) {
-      if (!isEnemyKind(sp.kind) || sp.ty < 1) continue;
+      if (!isEnemyKind(sp.kind) || sp.kind === "fainter" || sp.ty < 1) continue;
       const k = key(sp.tx, sp.ty - 1);
       if (!spotMap.has(k) && isAir(level.tiles[sp.ty - 1][sp.tx])) spotMap.set(k, { tx: sp.tx, ty: sp.ty - 1 });
     }
+  // A fainting goat: startled, it topples into a low step (goats.ts FAINTED) where it stands
+  // (approximated at its spawn). Standing on it, a charged jump goes that much higher.
+  const goatSteps = new Set(level.spawns.filter((sp) => sp.kind === "fainter").map((sp) => key(sp.tx, sp.ty)));
+  // Not counting on a perfect full charge: FAINTED.chargeFraction of one.
+  const goatV = T.jumpVelocity + FAINTED.chargeFraction * (T.chargedJumpVelocity - T.jumpVelocity);
+  const goatRise = Math.floor((goatV * goatV) / (2 * T.gravity) / TILE_SIZE + FAINTED.stepPx / TILE_SIZE);
   // Updraft tops: Arni rides up to them and leaves from there like a jump (he can't stand there).
   const lifts = new Map<string, number>();
   for (const u of updrafts(level)) {
@@ -208,6 +215,7 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
     const fuel = jet && !onWall && !inLift;
     let maxRise = onWall ? KICK_RISE : inLift ? reach.rise : onSpring(a) ? Math.max(reach.springRise, reach.chargedRise) : reach.chargedRise;
     if (fuel) maxRise = Math.max(maxRise, JET_RISE);
+    if (goatSteps.has(aKey)) maxRise = Math.max(maxRise, goatRise);
     const across = reach.across + (fuel ? JET_RISE : 0);
     const hop = onWall ? Math.min(reach.rise, KICK_RISE) : reach.rise;
     for (const b of spots) {
