@@ -41,6 +41,9 @@ export function moveIn(s: SaveData): SaveData {
     if (goal) eggs++;
     const clutch = rec.trophies.eggs && eggs < MOVE_IN_EGGS_MAX;
     if (clutch) eggs++;
+    // foes is always cleared, even if one was won in the preview before moving
+    // in: the move-in story hands over goal and clutch eggs only, so a foes
+    // trophy here would be an enemies egg the intro never counted.
     levels[id] = { ...rec, trophies: { ...rec.trophies, goal, eggs: clutch, foes: false } };
   }
   return { ...s, levels, movedIn: true };
