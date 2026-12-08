@@ -74,7 +74,7 @@ Each accolade earned for the first time hatches right on the end screen (Skip le
 7. **Name card.** Slides in at the top: name, a **NEW!** badge, rarity, species and area, and the one-line personality, plus a counter: "Raptors 7/15". Buttons: **Hi, Pip!** (continue) and, once the species is unlocked, **Make buddy**.
 8. If more eggs are waiting: "2 more eggs!" and the next one rolls in.
 
-**Moving in** brings up to 20 waiting eggs (a goal egg for every beaten v1 level, plus a clutch egg where All Eggs was won). They get a "Welcome home!" party: the first 3 hatch one by one in full, then a **Hatch them all!** button plays the remaining pops quickly, one after another, and ends with a group photo of everyone who came out.
+**Moving in** brings up to 20 waiting eggs (a goal egg for every beaten v1 level, plus a clutch egg where All Eggs was won). The nest keeper's walkthrough hatches the first one in full (Make buddy is required, and quitting before it guides the next egg again), then says "You've got N more eggs!" with a **Hatch them all!** button that plays the rest quickly and ends with a group photo. Outside the walkthrough, a backlog of more than 3 hatches 3 in full before offering Hatch them all!
 
 **Goat Keep gag:** the first goat egg wobbles, cracks… and a goat kid hops out. Arni gets a "?!" bubble. (Goats don't hatch from eggs. These ones do.)
 
