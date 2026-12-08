@@ -6,7 +6,8 @@ import { isSolidTile } from "../../lib/arni/level/collision.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
-import { GOAT_KING, kingSummonSpots, KING } from "../../lib/arni/goatKing.js";
+import { GOAT_KING, KING } from "../../lib/arni/goatKing.js";
+import { summonSpots } from "../../lib/arni/bossSummons.js";
 import { BOSS_SONGS } from "../../lib/arni/decorations.js";
 import { BOSS_HIT_INSET } from "../../lib/arni/bossDef.js";
 import { FAINTED } from "../../lib/arni/goats.js";
@@ -110,7 +111,7 @@ describe("where the Goat King's goats appear", () => {
   };
 
   it("drops fainters from the throne onto the floor in front of it", () => {
-    const spots = kingSummonSpots(level, arena, "throne", 2);
+    const spots = summonSpots(level, arena, "throne", 2);
     expect(spots).toHaveLength(2);
     for (const p of spots) {
       expect(inArena(p.x)).toBe(true);
@@ -121,7 +122,7 @@ describe("where the Goat King's goats appear", () => {
   });
 
   it("puts phase 2's fainters on both scaffolds and on the floor by the dais", () => {
-    const spots = kingSummonSpots(level, arena, "scaffolds", 3);
+    const spots = summonSpots(level, arena, "scaffolds", 3);
     expect(spots).toHaveLength(3);
     for (const p of spots) {
       expect(inArena(p.x)).toBe(true);
@@ -135,7 +136,7 @@ describe("where the Goat King's goats appear", () => {
   });
 
   it("lines phase 3's fainters up in a row across the floor", () => {
-    const spots = kingSummonSpots(level, arena, "row", 4);
+    const spots = summonSpots(level, arena, "row", 4);
     expect(spots).toHaveLength(4);
     const xs = spots.map((p) => p.x);
     for (let i = 1; i < xs.length; i++) expect(xs[i] - xs[i - 1]).toBeGreaterThanOrEqual(3 * T);
@@ -145,14 +146,14 @@ describe("where the Goat King's goats appear", () => {
   });
 
   it("brings kid herds in from the right, side by side, inside the arena", () => {
-    const spots = kingSummonSpots(level, arena, "right", KING.kidCap);
+    const spots = summonSpots(level, arena, "right", KING.kidCap);
     expect(spots).toHaveLength(KING.kidCap);
     for (const p of spots) expect(inArena(p.x)).toBe(true);
     expect(spots[0].x).toBeGreaterThan(spots[spots.length - 1].x);
   });
 
   it("asks for no more spots than it was given", () => {
-    expect(kingSummonSpots(level, arena, "throne", 0)).toEqual([]);
+    expect(summonSpots(level, arena, "throne", 0)).toEqual([]);
   });
 });
 
@@ -182,7 +183,7 @@ describe("the Goat King's music, goat mode and the save", () => {
     expect(v.title).toBe("You beat the Goat King!");
     expect(v.goalTrophy).toBe("Beat the Goat King");
     expect(v.goalIcon).toBe(KEEP_ART.goatKing);
-    expect(victoryText({ goal: "boss", finale: false })).toEqual({ title: "You beat Rex!", blurb: "Rex will be back…\non to the next level!", goalTrophy: "Beat Rex", goalIcon: "rex" });
+    expect(victoryText({ goal: "boss", finale: false })).toEqual({ title: "You beat Rex!", blurb: "Rex will be back…\non to the next level!", goalTrophy: "Beat Rex", goalIcon: "rex", art: { texture: "rex-defeated", scale: 0.75 } });
     expect(victoryText({ goal: "boss", finale: false, boss: "rex" }).title).toBe("You beat Rex!");
     const b = levelBadges(def, { unlocked: true, trophies: { goal: true, eggs: false, coins: false, foes: false }, eggs: [] })!;
     expect(b.badges[0]).toEqual({ icon: KEEP_ART.goatKing, label: "Beat the Goat King", got: true });

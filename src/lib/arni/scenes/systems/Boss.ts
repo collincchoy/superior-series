@@ -6,7 +6,7 @@ import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
 import { blockedByObstacle } from "../../goats.js";
-import { kingSummonSpots } from "../../goatKing.js";
+import { summonSpots } from "../../bossSummons.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -50,7 +50,7 @@ export class Boss {
     private ctx: LevelContext,
     private blocks: Blocks,
     private enemies: Enemies,
-    private bossId: BossId = "rex",
+    bossId: BossId = "rex",
     /** 1–10: how tough the boss is in this level. */
     difficulty = 3,
     /** The boss starts on a throne behind the arena's guards. */
@@ -137,10 +137,9 @@ export class Boss {
         arniDy: arni.bottom - b.bottom,
         wallAhead: atWall,
         grounded: b.blocked.down,
-        // Goat Keep: a fainted goat stops a charge; how many goats are about; where the throne is.
-        goatAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
-        fainters: this.enemies.countBetween("fainter", edgeLeft, edgeRight),
-        kids: this.enemies.countBetween("kid", edgeLeft, edgeRight),
+        // What's in front (a fainted goat stops a charge), what's about, where the throne is.
+        obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
+        minions: this.enemies.countsBetween(edgeLeft, edgeRight),
         homeDx: this.homeX - b.center.x,
       },
       dtMs,
@@ -148,8 +147,7 @@ export class Boss {
     b.setVelocityX(out.vx);
     if (out.jump) b.setVelocityY(out.jump);
     // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
-    // Rex (the live game) is left exactly as he was.
-    if (this.bossId !== "rex") {
+    if (boss.staysInArena) {
       if (b.left < edgeLeft) b.x = edgeLeft;
       else if (b.right > edgeRight) b.x = edgeRight - b.width;
     }
@@ -170,17 +168,11 @@ export class Boss {
         if (act.startleAll) this.enemies.startleBetween(edgeLeft, edgeRight);
       } else if (act.kind === "barge") {
         this.enemies.barge(this.bossRect(), boss.facing());
-      } else if (act.at) {
-        // The Goat King's goats: dropped in where he calls them (kids come in side by side, rippling).
-        kingSummonSpots(this.ctx.level, a, act.at, act.count).forEach((p, i) => {
-          const kid = act.enemy === "kid";
-          this.enemies.summon(act.enemy, p.x, kid ? p.landY : p.landY - TILE_SIZE * 2, -1, kid ? i * AI.kid.waveStepMs : 0);
-        });
       } else {
-        for (let i = 0; i < act.count; i++) {
-          const sx = (a.leftTx + 2 + i * (a.rightTx - a.leftTx - 4)) * TILE_SIZE;
-          this.enemies.summon(act.enemy, sx, (a.floorTy + 1) * TILE_SIZE - TILE_SIZE * 3, i % 2 === 0 ? 1 : -1);
-        }
+        // Minions dropped in where the boss calls them (a kid herd comes in side by side, rippling).
+        summonSpots(this.ctx.level, a, act.at, act.count).forEach((p, i) => {
+          this.enemies.summon(act.enemy, p.x, p.landY - act.dropTiles * TILE_SIZE, p.facing, act.enemy === "kid" ? i * AI.kid.waveStepMs : 0);
+        });
       }
     }
     this.voice.onEvents(out.events, this.voiceApi);

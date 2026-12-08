@@ -83,6 +83,7 @@ function hopY(h: Half, pace: number): number {
 
 export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitState>, "parts" | "hitPart">> = {
   id: "bananaSplit",
+  staysInArena: true,
   width: 150,
   height: 184,
   defeatedTexture: PEAKS_ART.bananaSplit,

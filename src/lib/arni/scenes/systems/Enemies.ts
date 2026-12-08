@@ -704,9 +704,14 @@ export class Enemies {
       .map((m) => (m.fainted ? faintedRect(m.body.center.x, m.body.bottom) : bodyRect(m.body)));
   }
 
-  /** Goats of this kind still about between x0 and x1. */
-  countBetween(kind: MinionKind, x0: number, x1: number): number {
-    return this.minions.filter((m) => m.kind === kind && !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
+  /** Standing minions between x0 and x1, by kind (kinds with none left out). */
+  countsBetween(x0: number, x1: number): Partial<Record<MinionKind, number>> {
+    const out: Partial<Record<MinionKind, number>> = {};
+    for (const m of this.minions) {
+      if (m.gone || m.enemy.defeated || m.body.center.x < x0 || m.body.center.x > x1) continue;
+      out[m.kind] = (out[m.kind] ?? 0) + 1;
+    }
+    return out;
   }
 
   /** Every standing fainting goat between x0 and x1 is startled (the King's scream). */
