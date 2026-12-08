@@ -8,6 +8,7 @@ import { DEV_SANDBOXES, PREVIEW_SANDBOXES } from "../../lib/arni/devTools.js";
 import {
   NO_WATER,
   isWaterAt,
+  levelWater,
   tideCycleMs,
   tideWarning,
   waterContact,
@@ -158,6 +159,23 @@ describe("what is underwater", () => {
   });
 });
 
+describe("advancing a flood mid-move", () => {
+  it("starts the next move from where the water is, not from the previous step", () => {
+    // Step 1 (7 -> 5) is half done at t=750: the line is mid-way. Step 2 starts there.
+    const mid = waterSurfaceY(STEPS, 750, 1) / T;
+    expect(mid).toBeGreaterThan(5);
+    expect(mid).toBeLessThan(7);
+    expect(waterSurfaceY(STEPS, 0, 2, mid)).toBeCloseTo(mid * T);
+    // ...and it still arrives at the new step.
+    expect(waterSurfaceY(STEPS, 1500, 2, mid)).toBe(2 * T);
+  });
+
+  it("never jumps more than a sliver in one frame", () => {
+    const mid = waterSurfaceY(STEPS, 750, 1) / T;
+    expect(Math.abs(waterSurfaceY(STEPS, 16, 2, mid) - waterSurfaceY(STEPS, 0, 2, mid))).toBeLessThan(2);
+  });
+});
+
 describe("validating a level's water", () => {
   it("accepts surfaces inside the map", () => {
     expect(waterProblems(LEVEL, { kind: "fixed", surface: 0 })).toEqual([]);
@@ -195,9 +213,8 @@ describe("the water sandbox (preview only)", () => {
     expect(waterProblems(level, WATER_TEST_DEF)).toEqual([]);
   });
 
-  it("reachability is unchanged by water: open water cells are already passable space", () => {
-    // reachability.ts reads only the tile grid, and water is a line over
-    // open cells, not a tile, so a level's water can't change what's reachable.
+  it("is dry-reachable (the water-aware check lives with swim reachability)", () => {
+    // No water is passed here: this only proves the sandbox map itself is sound.
     expect(unreachableThings(level, jumpReach())).toEqual([]);
   });
 
@@ -217,6 +234,14 @@ describe("with the preview off (the live game)", () => {
 
   it("no level in play has water yet (the Lagoon's levels come later)", () => {
     expect(LEVELS.filter((l) => l.water !== undefined)).toEqual([]);
+  });
+
+  it("levelWater never builds water with the preview off, even for a def that has it", () => {
+    expect(levelWater(STEPS, undefined, false)).toBeUndefined();
+    expect(levelWater(undefined, WATER_TEST_DEF, false)).toBeUndefined();
+    expect(levelWater(STEPS, WATER_TEST_DEF, true)).toEqual(STEPS);
+    expect(levelWater(undefined, WATER_TEST_DEF, true)).toEqual(WATER_TEST_DEF);
+    expect(levelWater(undefined, undefined, true)).toBeUndefined();
   });
 
   it("no water means no contact", () => {

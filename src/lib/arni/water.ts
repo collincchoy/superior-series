@@ -51,14 +51,14 @@ interface Moment {
   motion: WaterMotion;
 }
 
-function moment(def: WaterDef, ms: number, step: number): Moment {
+function moment(def: WaterDef, ms: number, step: number, fromRow?: number): Moment {
   if (def.kind === "fixed") return { row: def.surface, motion: "still" };
   if (def.kind === "steps") {
     const last = def.surfaces.length - 1;
     const i = Math.max(0, Math.min(last, step));
     const to = def.surfaces[i];
     if (i === 0 || ms >= def.moveMs) return { row: to, motion: "still" };
-    const from = def.surfaces[i - 1];
+    const from = fromRow ?? def.surfaces[i - 1];
     const p = ease(Math.max(0, ms) / def.moveMs);
     return { row: from + (to - from) * p, motion: to < from ? "rising" : to > from ? "falling" : "still" };
   }
@@ -74,15 +74,21 @@ function moment(def: WaterDef, ms: number, step: number): Moment {
 
 /**
  * The surface's y (px) at `ms`. For a tide, `ms` is the level clock; for
- * steps, it's the time since the program moved to `step`.
+ * steps, it's the time since the program moved to `step`, and `fromRow` is
+ * where the line was when it did (so advancing mid-move doesn't jump).
  */
-export function waterSurfaceY(def: WaterDef, ms: number, step = 0): number {
-  return moment(def, ms, step).row * TILE_SIZE;
+export function waterSurfaceY(def: WaterDef, ms: number, step = 0, fromRow?: number): number {
+  return moment(def, ms, step, fromRow).row * TILE_SIZE;
+}
+
+/** The water a level gets: none unless the preview is on (the live game never has any). */
+export function levelWater(levelWater: WaterDef | undefined, sandboxWater: WaterDef | undefined, preview: boolean): WaterDef | undefined {
+  return preview ? (levelWater ?? sandboxWater) : undefined;
 }
 
 /** Is the water rising, falling, or still? (y-down: rising means the line moves up.) */
-export function waterMotion(def: WaterDef, ms: number, step = 0): WaterMotion {
-  return moment(def, ms, step).motion;
+export function waterMotion(def: WaterDef, ms: number, step = 0, fromRow?: number): WaterMotion {
+  return moment(def, ms, step, fromRow).motion;
 }
 
 /** The tide is about to come in: the end of the low hold. */
