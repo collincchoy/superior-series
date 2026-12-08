@@ -21,6 +21,7 @@ import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { damage, hasBonusHeart, heal, initialHealth, respawnHealth, tickHealth } from "../../lib/arni/health.js";
 import { POWER } from "../../lib/arni/powerups.js";
 import { NO_UPGRADES } from "../../lib/arni/shop.js";
+import { firstLight } from "../../lib/arni/progress.js";
 
 const TIERS = ["common", "rare", "super"] as const;
 const noFlash = (h = initialHealth()) => ({ ...h, invulnMs: 0 });
@@ -226,6 +227,18 @@ describe("goat kid head-start", () => {
     expect(perkAtCheckpoint(st, h).health.hearts).toBe(4);
   });
 
+  it("a hurt Arni gets no free hearts: the comeback waits until he is at full hearts", () => {
+    const st = startPerks("bonusHeart", "rare");
+    const hurt = { hearts: 1, maxHearts: 3, invulnMs: 0 };
+    const r = perkAtCheckpoint(st, hurt);
+    expect(r.health).toEqual(hurt);
+    expect(r.state.heartBackLeft).toBe(1);
+    // Healed back to full later: the next checkpoint returns the golden heart.
+    const later = perkAtCheckpoint(r.state, { ...hurt, hearts: 3 });
+    expect(later.health.hearts).toBe(4);
+    expect(later.state.heartBackLeft).toBe(0);
+  });
+
   it("commons and supers get no comeback", () => {
     for (const r of ["common", "super"] as const) {
       const st = startPerks("bonusHeart", r);
@@ -268,6 +281,9 @@ describe("what this baby's perk says", () => {
     expect(perkAbility(first("goat", "rare"))).toMatch(/comes back/);
     expect(perkAbility(first("bolt", "rare"))).toMatch(/off screen/);
     expect(perkAbility(first("bolt", "common"))).not.toMatch(/off screen/);
+    expect(perkAbility(first("bolt", "super"))).toMatch(/last banana/);
+    expect(perkAbility(first("bolt", "rare"))).not.toMatch(/last banana/);
+    expect(perkAbility(first("bolt", "common"))).not.toMatch(/last banana/);
   });
 
   it("every baby has a non-empty perk line and the description leads with the perk's name", () => {
@@ -282,5 +298,20 @@ describe("what this baby's perk says", () => {
     const rocco = GOLDEN_BABY;
     expect(perkDescription(rocco)).toMatch(/roar/i);
     expect(perkDescription(rocco)).toMatch(/beam/i);
+  });
+});
+
+describe("a checkpoint's perk hook runs only the first time it lights", () => {
+  it("walking back and forth between two checkpoints doesn't farm regrows", () => {
+    const a = { tx: 5, ty: 3 };
+    const b = { tx: 20, ty: 3 };
+    const one = firstLight([], a);
+    expect(one.first).toBe(true);
+    const two = firstLight(one.seen, b);
+    expect(two.first).toBe(true);
+    const back = firstLight(two.seen, a);
+    expect(back.first).toBe(false);
+    expect(back.seen).toEqual(two.seen);
+    expect(firstLight(back.seen, b).first).toBe(false);
   });
 });

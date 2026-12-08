@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { withBoss } from "../../accolades.js";
-import { behindGate, foesLeftCue, foesLeftText, leftBehindText, reachable, stepGateWarning } from "../../foesLeft.js";
+import { behindGate, foesLeftCue, inGateWarnZone, foesLeftText, leftBehindText, reachable, stepGateWarning } from "../../foesLeft.js";
 import { VIEW_WIDTH } from "../../constants.js";
 import { centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -18,6 +18,8 @@ export class FoesLeft {
   private prev: number;
   private marker: Phaser.GameObjects.Text | null = null;
   private warned = false;
+  /** Worked out once a frame in update(); the buddy's radar reads it. */
+  private last: { x: number; y: number } | null = null;
 
   constructor(
     private ctx: LevelContext,
@@ -35,30 +37,33 @@ export class FoesLeft {
     return withBoss(this.enemies.foeCount, boss === null ? "none" : boss ? "standing" : "beaten");
   }
 
-  /** The last standing minion, if the boss isn't still to beat. */
+  /** The last standing minion (reachable, and not the boss), as of this frame. */
   get lastMinion(): { x: number; y: number } | null {
-    if (this.bossStanding()) return null;
-    const last = this.enemies.lastStanding();
-    return last && reachable(last, this.gate()?.closedX ?? null) ? last : null;
+    return this.last;
   }
 
   update(): void {
+    const g = this.gate();
     const { left, total } = this.count();
     if (left !== this.prev) {
       const cue = foesLeftCue(this.prev, left, total);
       this.prev = left;
       if (cue) this.flash(foesLeftText(cue), cue === "last");
     }
-    this.warnAtGate();
-    this.moveMarker(this.lastMinion);
+    this.warnAtGate(g);
+    // Only one foe left can be "the last one": skip the pass over the minions otherwise.
+    const last = left === 1 && !this.bossStanding() ? this.enemies.lastStanding(left) : null;
+    this.last = last && reachable(last, g ? g.closedX : null) ? last : null;
+    this.moveMarker(this.last);
   }
 
   /** Before the boss gate can rise, say how many bananas it would shut out. */
-  private warnAtGate(): void {
-    const g = this.gate();
+  private warnAtGate(g: { triggerX: number | null; gateRightX: number } | null): void {
     if (!g || g.triggerX === null) return;
-    const outside = behindGate(this.enemies.standingFoes(), g.gateRightX);
-    const step = stepGateWarning(this.warned, centerX(this.ctx.arniRect()), g.triggerX, outside);
+    const arniX = centerX(this.ctx.arniRect());
+    // Only count the minions when a warning could actually fire.
+    const outside = !this.warned && inGateWarnZone(arniX, g.triggerX) ? behindGate(this.enemies.standingFoes(), g.gateRightX) : 0;
+    const step = stepGateWarning(this.warned, arniX, g.triggerX, outside);
     this.warned = step.warned;
     if (step.warn) this.flash(leftBehindText(outside), true);
   }
