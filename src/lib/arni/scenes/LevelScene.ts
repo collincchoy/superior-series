@@ -350,10 +350,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
+  private gateView = { triggerX: null as number | null, gateRightX: 0, closedX: null as number | null };
   private gateInfo(): { triggerX: number | null; gateRightX: number; closedX: number | null } | null {
     const gateRightX = this.boss.gateRightX;
     if (this.goal !== "boss" || gateRightX === null) return null;
-    return { triggerX: this.boss.triggerX, gateRightX, closedX: this.boss.closedGateRightX };
+    const g = this.gateView;
+    g.triggerX = this.boss.triggerX;
+    g.gateRightX = gateRightX;
+    g.closedX = this.boss.closedGateRightX;
+    return g;
   }
 
   /** Big friendly text that names a pickup and teaches its button. */

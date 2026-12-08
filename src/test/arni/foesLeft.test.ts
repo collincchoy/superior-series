@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { foesLeftCue, foesLeftText, lastMinionPointer, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
+import { foesLeftCue, foesLeftText, lastMinionPointer, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, inGateWarnZone, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
 import { SFX, SFX_IDS } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 
@@ -116,5 +116,14 @@ describe("the boss gate", () => {
     const trig = 2000;
     expect(stepGateWarning(false, trig - 1, trig, 1).warn).toBe(true);
     expect(stepGateWarning(false, trig + 1, trig, 1).warn).toBe(false);
+  });
+});
+
+describe("inGateWarnZone", () => {
+  it("is the last tiles before the trigger line", () => {
+    expect(inGateWarnZone(1000, 1000)).toBe(false);
+    expect(inGateWarnZone(999, 1000)).toBe(true);
+    expect(inGateWarnZone(1000 - GATE_WARN_TILES * 64, 1000)).toBe(true);
+    expect(inGateWarnZone(1000 - GATE_WARN_TILES * 64 - 1, 1000)).toBe(false);
   });
 });
