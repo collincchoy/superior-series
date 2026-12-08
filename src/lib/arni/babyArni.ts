@@ -123,7 +123,12 @@ export function pushOutOfTight(level: Level, cx: number, bottom: number): { cx: 
         open[side] = false;
         continue;
       }
-      if (fitting(x)) return land(x);
+      if (fitting(x)) {
+        // A room side is no way out: keep looking on the other side for the nearest valid spot.
+        const spot = land(x);
+        if (spot) return spot;
+        open[side] = false;
+      }
     }
   }
   return null;

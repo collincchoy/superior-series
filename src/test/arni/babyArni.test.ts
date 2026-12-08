@@ -325,6 +325,20 @@ describe("pushing Baby Arni out where normal Arni fits", () => {
     expect(pushOutOfTight(room, 2 * TILE_SIZE, bottom)).not.toBeNull();
   });
 
+  it("hit in the entrance hole: the room side is skipped and the nearest valid spot on the other side is used", () => {
+    const level = parseLevel([
+      "##########",
+      "##########",
+      "#...##...#",
+      "#...##...#",
+      "#...O..P.#",
+      "##########",
+    ]);
+    const spot = pushOutOfTight(level, 4 * TILE_SIZE + TILE_SIZE / 2, 5 * TILE_SIZE);
+    expect(spot).not.toBeNull();
+    expect(spot!.cx).toBeGreaterThan(5 * TILE_SIZE);
+  });
+
   it("a hole that's only a shortcut (open on both sides) doesn't make a room a trap", () => {
     const room = parseLevel([
       "#############",
