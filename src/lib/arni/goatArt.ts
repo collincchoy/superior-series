@@ -14,12 +14,16 @@
  * ANCHORS), so the equipped hat needs no new anchor.
  */
 import { BABIES, type Baby } from "./babies.js";
+import { BABY_ART } from "./babyArni.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
   // Arni as a goat (96×96, feet at the bottom edge, faces right)
   arniIdle: "goat-arni-idle",
   arniCrouch: "goat-arni-crouch",
+  // Baby Arni as a baby goat kid in a diaper (96×96, same head spots as baby-arni/*.svg)
+  arniBabyIdle: "goat-arni-baby-idle",
+  arniBabyCrouch: "goat-arni-baby-crouch",
   // Minions, coloured by ripeness (feet at the bottom edge, like banana-*.svg)
   bunchling: "goat-bunchling",
   peelback: "goat-peelback",
@@ -71,6 +75,8 @@ export function goatAssetList(): GoatAsset[] {
   const drawn: GoatAsset[] = [
     a(G.arniIdle, 96, 96),
     a(G.arniCrouch, 96, 96),
+    a(G.arniBabyIdle, 96, 96),
+    a(G.arniBabyCrouch, 96, 96),
     a(G.bunchling, 56, 72),
     a(G.peelback, 56, 72),
     a(G.bruiser, 72, 80),
@@ -100,6 +106,8 @@ export const GOAT_SKINS: Record<string, string> = (() => {
   const m: Record<string, string> = {
     "arni-idle": G.arniIdle,
     "arni-crouch": G.arniCrouch,
+    [BABY_ART.idle]: G.arniBabyIdle,
+    [BABY_ART.crouch]: G.arniBabyCrouch,
     "banana-bunchling": G.bunchling,
     "banana-peelback": G.peelback,
     "banana-bruiser": G.bruiser,

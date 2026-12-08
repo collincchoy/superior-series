@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <!-- Baby Arni (the baby power): tiny Arni in a diaper with a pacifier, facing right. Feet touch the bottom edge.
+       Same 96x96 frame as arni-idle.svg; the art fills the bottom 52px (his body is 30x48).
+       head top at (64,45); eyes around (73,57): the baby's hat anchors (cosmetics.ts BABY_ANCHORS). -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ee04a"/>
+      <stop offset="1" stop-color="#3fae2a"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1f5c14" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 84 Q16 85 11 72 Q22 79 36 76 Z" fill="url(#body)"/>
+    <path d="M36 65 l4 -7 l4 7 M46 62 l4 -7 l4 7" fill="#ff8a3d"/>
+    <rect x="34" y="84" width="12" height="11" rx="5" fill="#3fae2a"/>
+    <rect x="54" y="84" width="12" height="11" rx="5" fill="#3fae2a"/>
+    <ellipse cx="48" cy="76" rx="19" ry="15" fill="url(#body)"/>
+    <ellipse cx="55" cy="80" rx="9" ry="8" fill="#fff3a8" stroke="none"/>
+    <!-- diaper -->
+    <path d="M29 77 Q48 87 68 77 L66 88 Q48 93 31 88 Z" fill="#ffffff" stroke="#8aa5b8" stroke-width="2.5"/>
+    <path d="M32 82 Q48 89 65 82" fill="none" stroke="#c9d9e6" stroke-width="2"/>
+    <circle cx="35" cy="80" r="3" fill="#ff7aa8" stroke="#b03a6a" stroke-width="1.8"/>
+    <ellipse cx="64" cy="62" rx="22" ry="17" fill="url(#body)"/>
+    <path d="M62 45 Q57 37 65 37" fill="none"/>
+  </g>
+  <ellipse cx="73" cy="57" rx="6.5" ry="7.5" fill="#fff" stroke="#1f5c14" stroke-width="2.5"/>
+  <circle cx="75" cy="58" r="3.6" fill="#1b1b1b"/>
+  <circle cx="76.4" cy="56.2" r="1.3" fill="#fff"/>
+  <ellipse cx="62" cy="68" rx="4" ry="2.6" fill="#ff7aa8" opacity="0.7"/>
+  <!-- pacifier -->
+  <ellipse cx="84" cy="69" rx="3.2" ry="2.8" fill="#ffd0e0" stroke="#b03a6a" stroke-width="1.6"/>
+  <circle cx="88" cy="69" r="5.2" fill="#ff8ab8" stroke="#b03a6a" stroke-width="2.2"/>
+  <circle cx="86.6" cy="67.4" r="1.4" fill="#ffd8ea" stroke="none"/>
+  <circle cx="92" cy="69" r="2.4" fill="none" stroke="#b03a6a" stroke-width="1.8"/>
+</svg>

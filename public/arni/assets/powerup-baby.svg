@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Baby Arni power-up: a pacifier in a bubble. -->
+  <circle cx="24" cy="24" r="22" fill="#ffe3ef" fill-opacity="0.7" stroke="#ffffff" stroke-width="2.5"/>
+  <circle cx="24" cy="12.5" r="5.2" fill="none" stroke="#b03a6a" stroke-width="3"/>
+  <circle cx="24" cy="28" r="10" fill="#ff8ab8" stroke="#b03a6a" stroke-width="2.6"/>
+  <path d="M18.5 24 Q20 20.5 24 20.5" fill="none" stroke="#ffd8ea" stroke-width="2.2" stroke-linecap="round"/>
+  <ellipse cx="24" cy="38.5" rx="4.2" ry="3.6" fill="#ffd0e0" stroke="#b03a6a" stroke-width="2"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

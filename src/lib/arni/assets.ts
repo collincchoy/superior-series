@@ -16,6 +16,7 @@ import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
+import { BABY_ART } from "./babyArni.js";
 import { LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
@@ -201,7 +202,7 @@ export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtK
  * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
  * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
  */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -228,6 +229,8 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return THIN_ICE_TEXTURES.intact;
     case "jelly":
       return LAGOON_TERRAIN.jelly;
+    case "mouseHole":
+      return BABY_ART.mouseHole;
     case "windRight":
     case "windLeft":
     case "windUp":
@@ -345,7 +348,7 @@ const LAGOON: Partial<Record<string, LagoonArtKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;

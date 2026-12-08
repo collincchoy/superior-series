@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <!-- Baby Arni crawling, facing right. Same 96x96 frame as arni-crouch.svg; the art sits in the bottom ~31px (his crawl body is 40x30).
+       head top at (66,65); eyes around (73,75): the baby's crouch hat anchors (cosmetics.ts BABY_ANCHORS). -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7ee04a"/>
+      <stop offset="1" stop-color="#3fae2a"/>
+    </linearGradient>
+  </defs>
+  <g stroke="#1f5c14" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M26 88 Q10 91 6 83 Q14 86 28 82 Z" fill="url(#body)"/>
+    <path d="M32 76 l4 -6 l4 6 M42 74 l4 -6 l4 6" fill="#ff8a3d"/>
+    <ellipse cx="34" cy="92" rx="8" ry="4" fill="#3fae2a"/>
+    <ellipse cx="56" cy="92" rx="8" ry="4" fill="#3fae2a"/>
+    <ellipse cx="42" cy="83" rx="17" ry="10" fill="url(#body)"/>
+    <!-- diaper -->
+    <path d="M27 83 Q42 90 58 83 L57 89 Q42 93 29 89 Z" fill="#ffffff" stroke="#8aa5b8" stroke-width="2.5"/>
+    <circle cx="31" cy="85" r="2.4" fill="#ff7aa8" stroke="#b03a6a" stroke-width="1.6"/>
+    <ellipse cx="66" cy="79" rx="19" ry="14" fill="url(#body)"/>
+    <path d="M64 66 Q60 60 67 60" fill="none"/>
+  </g>
+  <ellipse cx="73" cy="75" rx="5.5" ry="6.5" fill="#fff" stroke="#1f5c14" stroke-width="2.4"/>
+  <circle cx="75" cy="76" r="3.2" fill="#1b1b1b"/>
+  <circle cx="76.2" cy="74.4" r="1.2" fill="#fff"/>
+  <ellipse cx="63" cy="84" rx="3.6" ry="2.2" fill="#ff7aa8" opacity="0.7"/>
+  <!-- pacifier -->
+  <ellipse cx="83" cy="84" rx="3" ry="2.6" fill="#ffd0e0" stroke="#b03a6a" stroke-width="1.5"/>
+  <circle cx="87" cy="85" r="4.8" fill="#ff8ab8" stroke="#b03a6a" stroke-width="2"/>
+  <circle cx="85.8" cy="83.6" r="1.2" fill="#ffd8ea" stroke="none"/>
+  <circle cx="91.4" cy="85" r="2.2" fill="none" stroke="#b03a6a" stroke-width="1.6"/>
+</svg>

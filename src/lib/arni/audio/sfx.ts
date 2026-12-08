@@ -41,6 +41,9 @@ export const SFX = {
   fins: { wave: "noise", freq: 0, ms: 200, volume: 0.14, layers: [{ wave: "sine", freq: 300, freqEnd: 620, ms: 200, volume: 0.16, vibrato: { hz: 14, depth: 0.08 } }] },
   splash: { wave: "noise", freq: 0, ms: 260, volume: 0.3, layers: [{ wave: "sine", freq: 700, freqEnd: 180, ms: 220, volume: 0.18 }] },
   stroke: { wave: "noise", freq: 0, ms: 110, volume: 0.12, layers: [{ wave: "sine", freq: 260, freqEnd: 420, ms: 100, volume: 0.1 }] },
+  // Baby Arni: a rising twinkle for the change, a bubbly pop when a hit turns him back
+  transform: { wave: "sine", freq: 520, freqEnd: 1320, ms: 260, volume: 0.3, vibrato: { hz: 16, depth: 0.05 }, layers: [{ wave: "triangle", freq: 1040, freqEnd: 1980, ms: 220, volume: 0.14 }] },
+  popBack: { wave: "sine", freq: 1000, freqEnd: 180, ms: 130, volume: 0.36, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.28 }] },
   dig: { wave: "noise", freq: 0, ms: 140, volume: 0.3, layers: [{ wave: "triangle", freq: 220, freqEnd: 110, ms: 120, volume: 0.25 }] },
   key: { wave: "triangle", freq: 880, ms: 260, volume: 0.32, arp: [0, 7, 12, 19] },
   unlock: { wave: "square", freq: 330, ms: 360, volume: 0.24, arp: [0, 4, 7, 12], duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.25 }] },
