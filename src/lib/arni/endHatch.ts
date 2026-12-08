@@ -73,3 +73,30 @@ export function endSlots(save: SaveData, levelId: string, hatching: readonly Acc
     return { accolade, key, state: "egg", hatching: hatching.indexOf(accolade) >= 0 };
   });
 }
+
+/**
+ * The hatch scene's mode from its start data: the eggs to hatch on the end
+ * screen, or null for the nest. Only an explicit non-empty list of egg keys
+ * counts, so stale data (Phaser keeps a scene's old data when it is launched
+ * again without any) can never leave the nest in end-screen mode.
+ */
+export function hatchQueue(data: unknown): string[] | null {
+  const eggs = typeof data === "object" && data !== null ? (data as { eggs?: unknown }).eggs : undefined;
+  if (!Array.isArray(eggs) || eggs.length === 0 || !eggs.every((k) => typeof k === "string")) return null;
+  return eggs.slice() as string[];
+}
+
+export type HatchMode = { kind: "end"; eggs: string[] } | { kind: "tour"; step: "nest" | "more" } | { kind: "nest" };
+
+/**
+ * Which hatch the hatch scene runs, from its start data: the end screen's
+ * queue (an explicit egg list), the nest keeper's guided hatch (tour.ts), or
+ * the plain nest. Every launch passes explicit data, so a stale queue or tour
+ * step from an earlier launch never comes back.
+ */
+export function hatchMode(data: unknown): HatchMode {
+  const eggs = hatchQueue(data);
+  if (eggs) return { kind: "end", eggs };
+  const tour = typeof data === "object" && data !== null ? (data as { tour?: unknown }).tour : undefined;
+  return tour === "nest" || tour === "more" ? { kind: "tour", step: tour } : { kind: "nest" };
+}

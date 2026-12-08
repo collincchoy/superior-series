@@ -3,6 +3,7 @@ import { AREA_LABEL, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { hatchMode } from "../endHatch.js";
 import { areaProgress, hatchEgg, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
@@ -92,8 +93,9 @@ export class HatchScene extends Phaser.Scene {
   }
 
   init(data?: HatchStartData): void {
-    this.queue = data?.eggs ? data.eggs.slice() : null;
-    this.tour = this.queue ? null : (data?.tour ?? null);
+    const mode = hatchMode(data);
+    this.queue = mode.kind === "end" ? mode.eggs : null;
+    this.tour = mode.kind === "tour" ? mode.step : null;
     this.tourBuddyDone = false;
   }
 
@@ -544,6 +546,8 @@ export class HatchScene extends Phaser.Scene {
     if (this.closing) return;
     this.closing = true;
     this.clearTimers();
+    // Phaser keeps a scene's data between launches: leave no end-screen eggs or tour step for the next one.
+    this.sys.settings.data = {};
     if (this.queue) {
       // Back to the end screen, which shows who hatched.
       this.scene.get("victory").events.emit("hatch-done");

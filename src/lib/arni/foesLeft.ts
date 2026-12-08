@@ -80,9 +80,13 @@ export function leftBehindText(n: number): string {
  * `outside` foes beyond the gate: warn once inside the last few tiles before
  * it, and warn again if he backs off and comes back.
  */
+/** Is Arni in the stretch just before the gate's trigger line? */
+export function inGateWarnZone(arniX: number, triggerX: number): boolean {
+  return arniX >= triggerX - GATE_WARN_TILES * TILE_SIZE && arniX < triggerX;
+}
+
 export function stepGateWarning(warned: boolean, arniX: number, triggerX: number, outside: number): { warn: boolean; warned: boolean } {
-  const inZone = arniX >= triggerX - GATE_WARN_TILES * TILE_SIZE && arniX < triggerX;
-  if (inZone && outside > 0 && !warned) return { warn: true, warned: true };
+  if (inGateWarnZone(arniX, triggerX) && outside > 0 && !warned) return { warn: true, warned: true };
   if (arniX < triggerX - REARM_TILES * TILE_SIZE) return { warn: false, warned: false };
   return { warn: false, warned };
 }

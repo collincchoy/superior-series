@@ -5,7 +5,6 @@ import {
   accoladesEarned,
   awardsEggs,
   foeWeight,
-  levelFoes,
   parseAccoladeKey,
   placedMinions,
   withBoss,
@@ -81,9 +80,10 @@ describe("what counts for the enemies accolade", () => {
 
   it("every level in play can award it (something to beat in each)", () => {
     for (const def of levelsInPlay(true, true)) {
-      const foes = levelFoes(def);
-      expect(foes, def.id).toBeGreaterThan(0);
-      expect(foes).toBe(placedMinions(parseLevel(def.rows)) + (def.goal === "boss" ? 1 : 0));
+      const minions = placedMinions(parseLevel(def.rows));
+      const beatAll = withBoss({ total: minions, left: 0 }, def.goal === "boss" ? "beaten" : "none");
+      const won = trophies({ coins: 0, eggs: 0, eggsTotal: 3, eggsFound: [false, false, false] }, 40, beatAll);
+      expect(won.foes, def.id).toBe(true);
     }
   });
 });

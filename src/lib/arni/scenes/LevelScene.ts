@@ -98,7 +98,7 @@ import { Buddy } from "./systems/Buddy.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { startBanner } from "../levelSlots.js";
 import type { Rarity } from "../babies.js";
-import { currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perkAtCheckpoint, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -228,6 +228,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
+  /** Checkpoints already lit this run (perks regrow only on a first light). */
+  private lit: string[] = [];
   private blocks!: Blocks;
   private pickups!: Pickups;
   private mechanisms!: Mechanisms;
@@ -353,10 +355,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
+  private gateView = { triggerX: null as number | null, gateRightX: 0, closedX: null as number | null };
   private gateInfo(): { triggerX: number | null; gateRightX: number; closedX: number | null } | null {
     const gateRightX = this.boss.gateRightX;
     if (this.goal !== "boss" || gateRightX === null) return null;
-    return { triggerX: this.boss.triggerX, gateRightX, closedX: this.boss.closedGateRightX };
+    const g = this.gateView;
+    g.triggerX = this.boss.triggerX;
+    g.gateRightX = gateRightX;
+    g.closedX = this.boss.closedGateRightX;
+    return g;
   }
 
   /** Big friendly text that names a pickup and teaches its button. */
@@ -475,6 +482,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.progress = initialProgress();
     this.score = initialScore(this.level);
     this.checkpoints = [];
+    this.lit = [];
     this.dying = false;
     // Per-run state must be reset here: scene.restart() reuses this instance,
     // and old Key objects die with the previous run's keyboard plugin.
@@ -801,7 +809,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
-    this.scene.launch(key, data);
+    // Always explicit data: a scene launched with none keeps its old data (the hatch scene's end-screen eggs or tour step).
+    this.scene.launch(key, data ?? {});
   }
 
   openPause(): void {
@@ -1156,15 +1165,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       for (const other of this.checkpoints) other.img.setTexture("checkpoint");
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
-      const perk = perkAtCheckpoint(this.perks, this.health);
-      if (perk.state !== this.perks || perk.health !== this.health) {
-        this.perks = perk.state;
-        if (perk.health !== this.health) {
-          this.health = perk.health;
-          this.registry.set(HUD_KEYS.hearts, this.health.hearts);
-        }
-        this.buddy?.cheer();
+      const perk = checkpointPerks(this.lit, c.pos, this.perks, this.health);
+      this.lit = perk.lit;
+      this.perks = perk.state;
+      if (perk.health !== this.health) {
+        this.health = perk.health;
+        this.registry.set(HUD_KEYS.hearts, this.health.hearts);
       }
+      if (perk.cheer) this.buddy?.cheer();
       this.sparks(centerX(c.rect), c.rect.top + 20, 24);
       this.tweens.add({ targets: c.img, scaleY: { from: 1.25, to: 1 }, duration: 350, ease: "Back.out" });
     }

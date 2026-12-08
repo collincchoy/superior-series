@@ -7,11 +7,12 @@
  */
 import { AREA_LABEL, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
-import { hasBonusHeart, initialHealth, isInvulnerable, type Health } from "./health.js";
+import { initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
-import type { Level } from "./level/parseLevel.js";
+import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
 import { POWER } from "./powerups.js";
+import { firstLight } from "./progress.js";
 import type { SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
 import { TUNING } from "./tuning.js";
@@ -159,10 +160,27 @@ export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; 
   const n = PERK_TABLE[st.tier];
   if (st.perk === "fluff" && n.fluffRegrows && st.fluffLeft < n.fluffHits) return { state: { ...st, fluffLeft: n.fluffHits }, health: h };
   if (st.perk === "catch" && n.catchRegrows && st.catchLeft < n.catchFalls) return { state: { ...st, catchLeft: n.catchFalls }, health: h };
-  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts > 0 && !hasBonusHeart(h)) {
+  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts === h.maxHearts) {
     return { state: { ...st, heartBackLeft: st.heartBackLeft - 1 }, health: { ...h, hearts: h.maxHearts + 1 } };
   }
   return { state: st, health: h };
+}
+
+/**
+ * LevelScene's checkpoint hook: a checkpoint lit for the first time this run
+ * (`lit` holds the ones already lit) regrows the buddy's perk. `cheer` is true
+ * when something changed, so the buddy celebrates and the HUD redraws.
+ */
+export function checkpointPerks(
+  lit: readonly string[],
+  at: TilePos,
+  st: PerkState,
+  h: Health,
+): { lit: string[]; state: PerkState; health: Health; cheer: boolean } {
+  const light = firstLight(lit, at);
+  if (!light.first) return { lit: light.seen, state: st, health: h, cheer: false };
+  const r = perkAtCheckpoint(st, h);
+  return { lit: light.seen, state: r.state, health: r.health, cheer: r.state !== st || r.health !== h };
 }
 
 /** How long a power-up lasts: the plesiosaur and the shop's upgrade stack. */
@@ -193,6 +211,19 @@ export function magnetRadius(rarity: Rarity): number {
 /** Super raptors also pull the power-up bubbles that pop out of amber. */
 export function magnetPullsAmber(rarity: Rarity): boolean {
   return PERK_TABLE[perkTier(rarity)].magnetAmber;
+}
+
+/** Power-up bubbles from amber drift toward Arni after this long, so they're never stranded out of reach. */
+export const BUBBLE_HOME_AFTER_MS = 450;
+
+/**
+ * Does a power-up bubble `ageMs` old, `dist` px from Arni, fly to him this
+ * frame? Every bubble does after a short wait; a super raptor's magnet pulls
+ * one in its reach right away.
+ */
+export function bubbleHomes(ageMs: number, dist: number, magnet: { on: boolean; amber: boolean; radius: number } | null): boolean {
+  if (ageMs > BUBBLE_HOME_AFTER_MS) return true;
+  return magnet !== null && magnet.on && magnet.amber && dist <= magnet.radius;
 }
 
 /** Raptor coin magnet: one step of a nearby coin flying toward Arni. */
@@ -283,7 +314,7 @@ export function perkAbility(b: Baby): string {
     case "magnet":
       return `pulls coins within ${n.magnetTiles} tiles${n.magnetAmber ? ", and amber power-ups too" : ""}`;
     case "radar":
-      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}`;
+      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}${perkTier(b.rarity) === "super" ? ", and to the last banana standing" : ""}`;
     case "fluff":
       return n.fluffRegrows
         ? `blocks ${plural(n.fluffHits, "hit", "hits")}, and it grows back at every checkpoint`
