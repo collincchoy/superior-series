@@ -5,7 +5,7 @@ import { overlaps, type Rect } from "../../combat.js";
 import { isPreview } from "../../preview.js";
 import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint } from "../../level/parseLevel.js";
-import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperGreeting, keeperSpot, keeperTalks } from "../../nestKeeper.js";
+import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperBubbleShows, keeperGreeting, keeperSpot, keeperTalks } from "../../nestKeeper.js";
 import { nestCrowd, waitingEggs } from "../../nest.js";
 import type { SaveData } from "../../save.js";
 import type { TourStep } from "../../tour.js";
@@ -124,7 +124,7 @@ export class BabyNest {
     if (here !== this.nearKeeper) {
       this.nearKeeper = here;
       // The walkthrough's own bubble (pinned to the top) does the talking while it's on.
-      this.keeperBubble.setVisible(here && this.step !== "nest" && this.step !== "more");
+      this.keeperBubble.setVisible(keeperBubbleShows(this.step, here));
     }
     const talks = keeperTalks(this.step, here);
     if (talks !== this.keeperTalking) {

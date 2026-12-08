@@ -1,12 +1,14 @@
 # Arni vs. Rex: baby dinos (Egg Rescue update)
 
 The design for the 84 rescuable babies: how hatching works, what makes it exciting, who every baby is, and how the art is built.
-It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Nest Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Two calls made while building them: the pterodactyl's catch also saves Arni from lava (the same swoop-and-rescue as a pit), and the raptor's coin magnet is a straight-line pull with no line-of-sight check, so it can pull coins out from behind a wall. Revisit the magnet if a new world adds sealed secret rooms. The raptor and bolt-baby set rewards stand in Nest Valley (`decorations.ts`). Not yet: the "Set complete!" moment and its coin prize, the other sets' toys (their worlds come later), the NEW badge in the book, Rocco and his roar beam, and egg shells in levels.
+It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Nest Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Two calls made while building them: the pterodactyl's catch also saves Arni from lava (the same swoop-and-rescue as a pit), and the raptor's coin magnet is a straight-line pull with no line-of-sight check, so it can pull coins out from behind a wall. Revisit the magnet if a new world adds sealed secret rooms. The raptor and bolt-baby set rewards stand in Nest Valley (`decorations.ts`). Milestone 5.5 (the egg rescue rework) added accolade eggs (`accolades.ts`), the hybrid draw (`pinned.ts`), hatching on the end screen (`endHatch.ts`, `VictoryScene.ts`), perks by rarity (`buddy.ts`), egg slots in the level list, and the nest keeper with the new intro and walkthrough (`nestKeeper.ts`, `tour.ts`, `systems/TourGuide.ts`). Not yet: the "Set complete!" moment and its coin prize, the other sets' toys (their worlds come later), the NEW badge in the book, Rocco and his roar beam, and egg shells in levels.
 
 | File | What it is |
 | --- | --- |
-| `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Rocco), plus the pure `pickHatch()` draw |
-| `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe, the hatch draw |
+| `src/lib/arni/babies.ts` | The roster as typed data (84 babies + Rocco) |
+| `src/lib/arni/pinned.ts` | The hybrid draw: `PINNED_RARE` (each level's enemies egg), `pinnedBaby()`, and the random common for goal and clutch eggs |
+| `src/test/arni/babies.test.ts` | Counts, unique names, art exists, SVGs are old-Safari safe |
+| `src/test/arni/pinned.test.ts` | Every rare and super-rare pinned once, enough commons per area, the fallbacks |
 | `scripts/arni/baby-art.ts` | Species bases + swappable parts → SVG |
 | `scripts/arni/baby-build.ts` | Pure generation: every sprite and egg as text, plus the roster data for this doc and the Baby Lab |
 | `scripts/arni/build-babies.ts` | Writes all of that to disk, and deletes any baby SVG the generator no longer makes |
@@ -18,30 +20,28 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 ## Already decided (from the plan)
 
-- 6 species, one per area, and each species is a buddy with a fixed perk: Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (bonus heart).
+- 6 species, one per area, and each species is a buddy with its own perk, which gets stronger with the baby's rarity (the table in `arni-2-plan.md`, "Buddies and perks"): Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (bonus heart).
 - 84 eggs: 15 in the Volcanic Jungle (levels 1–5) and 15 in the Banana Factory (levels 6–10), which together are the 30 v1 eggs, then 15 each in Frozen Peaks, Lagoon and Sky, and 9 in Goat Keep.
 - Eggs never gate progress. Any hatched baby can be a buddy (decided 2026-12-06; it used to take 3 of a species).
 
 ## The collection design
 
-> **Reworked 2026-12-08** (Milestone 5.5; the details are in `arni-2-plan.md`, "Eggs → babies → buddies"). Each level awards up to 3 eggs, one per accolade: goal, the clutch (all 3 eggs in one run) and every minion beaten. **Goal and clutch eggs draw a random common**; **each level's enemies egg is pinned** to one rare, and the boss level's to the world's super-rare. Eggs hatch on the end screen (anything skipped waits with the nest keeper). Buddy perks get stronger with rarity. Where the text below says otherwise, the plan wins.
+> **Reworked and built 2026-12-08** (Milestone 5.5; the details are in `arni-2-plan.md`, "Eggs → babies → buddies"). Each level awards up to 3 eggs, one per accolade: goal, the clutch (all 3 eggs in one run) and every minion beaten. **Goal and clutch eggs draw a random common**; **each level's enemies egg is pinned** to one rare, and the boss level's to the world's super-rare. Eggs hatch on the end screen (anything skipped waits with the nest keeper). Buddy perks get stronger with rarity. Where the text below says otherwise, the plan wins.
 
-### Recommendation: a surprise draw from the area's pool, no repeats
+### The draw: random commons, pinned rares (Milestone 5.5)
 
-**When an egg hatches, its baby is drawn at random from that area's babies not hatched yet, weighted by rarity.** The rule is `pickHatch(area, hatchedIds, Math.random())` in `babies.ts`, and it is tested.
+**Goal and clutch eggs hatch a random common** from that area's commons not hatched yet. **A level's enemies egg is pinned** (`PINNED_RARE` in `pinned.ts`): levels 1–4 of a world hold its 4 rares in roster order, and the boss level holds its super-rare. In Goat Keep, K1 and K2 hold the 2 rares and K3 the super-rare; the throne awards no eggs.
 
-- Every egg is a surprise ("who's in this one?"), which is the whole point of a hatching moment.
-- **Finishing an area's eggs always finishes its set.** No duplicates, no grinding, no luck needed for 100%. That matters for the younger kids.
-- Rarity changes **when** you meet a baby, not **whether** you do. Weights are common 6 : rare 3 : super-rare 1. In a fresh 15-egg world the super-rare has a 1 in 73 chance per egg early on. In a simulation of 20,000 runs it hatched on average as egg 12.6 of 15, and among the last 3 eggs 69% of the time. So the end of a set builds up nicely: "only 3 eggs left and Comet still hasn't come out!"
-- Kids on different iPads get babies in a different order, so they compare: "I got Patch first!" "I'm still waiting for Nessie."
+- Every common egg is still a surprise, and the rare ones become something to go after: the level list shows each enemies slot's silhouette in a silver or gold frame until it hatches.
+- **Finishing an area's eggs always finishes its set.** No duplicates and nothing gets stuck. If a pinned baby already hatched (a random draw in an older preview save), the enemies egg draws from that area's remaining babies of any rarity. If an area runs out of commons, a goal or clutch egg draws from any baby left.
+- Kids on different iPads still get the commons in a different order, so they compare: "I got Patch first!"
+- Once hatched, a baby is saved for good.
 
-**Why not fixed babies per egg?** Fixed eggs (egg 2 of Branch Hop is always Mango) are simpler and let the egg sprite in the level show its rarity. But hatching would stop being a surprise after the first playthrough, siblings would always get the same babies in the same order, and the hardest-to-reach egg might hold a common baby anyway. The random draw costs one extra map in the save and keeps the magic. Babies from eggs already in the nest stay put: once hatched, a baby is saved for good.
-
-**Save shape** (for whoever does `save.ts` v2; nothing is changed here):
-- `eggs: Record<levelId, boolean[3]>` (already planned) says which eggs were picked up.
-- `hatched: Record<eggKey, babyId>` (new) where `eggKey` is like `"w3-2#1"`. Eggs that were picked up but don't have a key here are **waiting in the nest**.
-- `buddy: babyId | null` (the plan has `buddy`; it becomes a baby id instead of a species).
-- Book "NEW" badges: `seenBabies: babyId[]`, or just treat babies hatched this session as new.
+**Save shape** (save v2, preview only):
+- `levels[levelId].trophies` holds the accolades earned: `goal`, `eggs` (the clutch) and `foes` (every minion beaten). Each one is an egg.
+- `hatched: Record<eggKey, babyId>` where `eggKey` is `"w3-2#goal"`, `"#clutch"` or `"#enemies"`. Accolade eggs without a key here are **waiting at the nest**.
+- Older preview saves used `"w3-2#0"`-style keys. They're re-keyed onto that level's earned accolades in the order goal → clutch → enemies, and any old hatch left over still counts, so no baby is lost.
+- `buddy: babyId | null`.
 
 ### Rarity tiers
 
@@ -63,7 +63,7 @@ Every shell also has `-top` and `-bottom` halves with a zigzag edge for the pop,
 
 ### The hatch moment (about 4 seconds; tap to skip ahead)
 
-Eggs you pick up in levels fly home to the nest. In the hub, the nest shows a bouncing "3 eggs!" bubble. Walk up and press JUMP/↑ (or tap the nest) to hatch the next egg:
+Each accolade earned for the first time hatches right on the end screen (Skip leaves the rest waiting at the nest). In the hub, the nest shows a bouncing "3 eggs!" bubble for waiting eggs. Walk up to the nest or the nest keeper (Nana Tess) and press JUMP/↑ to hatch the next one:
 
 1. **Close-up.** The view dims, and the egg sits in a big nest in the middle of the screen.
 2. **Wobble, wobble.** Two wobbles, each with a little thump. Tapping the egg makes it wobble right away, so kids can "help".
@@ -74,7 +74,7 @@ Eggs you pick up in levels fly home to the nest. In the hub, the nest shows a bo
 7. **Name card.** Slides in at the top: name, a **NEW!** badge, rarity, species and area, and the one-line personality, plus a counter: "Raptors 7/15". Buttons: **Hi, Pip!** (continue) and, once the species is unlocked, **Make buddy**.
 8. If more eggs are waiting: "2 more eggs!" and the next one rolls in.
 
-**Old saves** arrive with up to 30 waiting eggs. They get a "Welcome home!" party: the first 3 hatch one by one in full, then a **Hatch them all!** button plays the remaining pops quickly, one after another, and ends with a group photo of everyone who came out.
+**Moving in** brings up to 20 waiting eggs (a goal egg for every beaten v1 level, plus a clutch egg where All Eggs was won). They get a "Welcome home!" party: the first 3 hatch one by one in full, then a **Hatch them all!** button plays the remaining pops quickly, one after another, and ends with a group photo of everyone who came out.
 
 **Goat Keep gag:** the first goat egg wobbles, cracks… and a goat kid hops out. Arni gets a "?!" bubble. (Goats don't hatch from eggs. These ones do.)
 
@@ -104,7 +104,7 @@ Plus a small coin prize (say 50, tuned in Milestone 9). Optional: a free species
 
 ### Buddies are individual babies
 
-- In the nest or the book you pick **one baby** (not just a species) to be your buddy. The perk comes from its species; the look, the chirp and the quirk are its own. Picking Patch gives you a pirate plesiosaur who makes power-ups last longer.
+- In the nest or the book you pick **one baby** (not just a species) to be your buddy. The perk comes from its species and gets stronger with its rarity; the look, the chirp and the quirk are its own. Picking Patch gives you a pirate plesiosaur who makes power-ups last longer.
 - The buddy follows Arni at game size (64×64, below Arni's 96). When Arni stands still for a couple of seconds the buddy plays its quirk, and it chirps in its own voice when its perk fires (a coin pulled in, an egg spotted, a hit blocked, a fall caught).
 - Any hatched baby can be the buddy, so the first baby to hatch can be the first buddy (decided 2026-12-06; this used to wait for 3 of a species).
 - In goat mode, every baby and buddy becomes a goat kid (`goatified()`), but each one keeps its worn item. The art is built from parts, so a goat-kid version of each baby is just "goat base + the same palette and wear". The generator can make those later.

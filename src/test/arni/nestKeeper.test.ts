@@ -6,7 +6,7 @@ import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { exitAssetList } from "../../lib/arni/exitArt.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
-import { NEST_KEEPER_ART, NEST_KEEPER_NAME, buddyStepLine, keeperGreeting, nestKeeperAssetList, tourLine } from "../../lib/arni/nestKeeper.js";
+import { NEST_KEEPER_ART, NEST_KEEPER_NAME, buddyStepLine, keeperBubbleShows, keeperGreeting, keeperTalks, nestKeeperAssetList, tourLine } from "../../lib/arni/nestKeeper.js";
 import { babyById } from "../../lib/arni/babies.js";
 import { BABIES } from "../../lib/arni/babies.js";
 import { safariProblems, xmlProblem } from "./svgLint.js";
@@ -111,5 +111,22 @@ describe("the nest keeper", () => {
       expect(buddyStepLine(rare)).toMatch(/2 hits/);
       expect(babyById(common.id)).toBe(common);
     });
+  });
+});
+
+describe("the keeper's own bubble during the walkthrough", () => {
+  it("only her pinned walkthrough line talks while the tour is on, even at the door step", () => {
+    for (const step of ["nest", "more", "door"] as const) expect(keeperBubbleShows(step, true), step).toBe(false);
+  });
+  it("after the tour she greets Arni when he walks up", () => {
+    expect(keeperBubbleShows(null, true)).toBe(true);
+    expect(keeperBubbleShows(null, false)).toBe(false);
+  });
+  it("she wears her talking pose when Arni is near, and through the hatch steps", () => {
+    expect(keeperTalks(null, true)).toBe(true);
+    expect(keeperTalks(null, false)).toBe(false);
+    expect(keeperTalks("nest", false)).toBe(true);
+    expect(keeperTalks("more", false)).toBe(true);
+    expect(keeperTalks("door", false)).toBe(false);
   });
 });

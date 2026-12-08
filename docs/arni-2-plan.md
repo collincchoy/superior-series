@@ -171,7 +171,7 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 - **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 6 perks to tune. Rocco (legendary) keeps his roar beam.
 - **Buddies never interact with levels** (decided 2026-12-08): no buddy-only routes or spots. Perks stay passive and general, so no-gates still holds.
 
-Proposed numbers (tune in Milestone 9):
+Built with these numbers in Milestone 5.5 (tune in Milestone 9). Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
 
 | Species | Common | Rare | Super-rare |
 | --- | --- | --- | --- |
@@ -180,7 +180,7 @@ Proposed numbers (tune in Milestone 9):
 | Woolly: **fluff guard** | blocks the first hit in each level | blocks 2 hits | blocks 1 hit, and it grows back at every checkpoint |
 | Plesiosaur: **long powers** | timed powers last 25% longer | 40% | 60% |
 | Pterodactyl: **catch** | catches 1 fall per level | 2 falls | 1 fall per checkpoint |
-| Goat kid: **head-start** | 1 golden bonus heart | the golden heart comes back once, at a checkpoint | 2 golden hearts |
+| Goat kid: **head-start** | 1 golden bonus heart | the golden heart comes back once, at a checkpoint, if Arni is at full hearts | 2 golden hearts |
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
@@ -311,7 +311,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 3 ✅ | **Movement powers and mechanics** | Wings, claws, jet pack, dig (they last the whole level); vertical camera and parallax; keys, doors and switches; snow and sand; reachability with abilities. *Ice, icicles and wind moved to Milestone 4, clouds to Milestone 7 (decided 2026-12-06).* |
 | 4 ✅ | **World 3: Frozen Peaks** | Ice and thin ice, icicles, wind gusts; the **avalanche chase** in Avalanche Pass (a scrolling chase, reused for Sky's airship chase); ice breath; Frostling and Snowpeel; 5 levels with Banana Split; music. The secret goat trail waits for Milestone 5 (decided 2026-12-06). *First real playtest of the new level shapes.* |
 | 5 ✅ | **Goat Keep and goat mode** | The secret goat trail in Avalanche Pass (its own milestone, not part of World 3's), 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats. *Built 2026-12-07 (#55–#69); the real-iPad check is still to do.* Decided while building: the Keep is its own secret world 3-B with a hub door; stomping a fainting goat bounces Arni; Cutie scouts the trail when Arni walks up to her (not when the avalanche stops); the goat statue toggles goat mode; the King's rewards are goat-horn hats and a golden statue. Level details: `arni-keep-levels.md`. |
-| 5.5 | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, egg slots in the level list, the start banner, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. |
+| 5.5 ✅ | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, egg slots in the level list, the start banner, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. *Built 2026-12-08 (#75–#83 and the wrap PR); the real-iPad check is still to do, and so are the user's checks of the keeper's art and name, the perk numbers and the Skip button size.* Decided while building: on boss levels every placed minion counts, and "N bananas left behind!" flashes before the arena gate closes (LAST ONE! never points past a closed gate or at the boss); the common raptor reaches 3 tiles (192 px); the rare and super bolt-baby point to the nearest off-screen egg with no range limit; a baby is saved at the pop, and Skip or quitting leaves the egg waiting at the nest; the very first baby still becomes the buddy by itself, except in the walkthrough, where Make buddy is required; egg slots also show on locked levels as a teaser, and the throne keeps its old badges; the nest keeper is "Nana Tess" (a placeholder in `NEST_KEEPER_NAME`), her walkthrough lines sit in a bubble pinned to the top of the screen (her own greeting stays hidden until the walkthrough ends), and she stays a dino in goat mode. |
 | 6 | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music |
 | 7 | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |

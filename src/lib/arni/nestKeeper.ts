@@ -73,3 +73,8 @@ export function keeperSpot(nest: { x: number; y: number }): { x: number; y: numb
 export function keeperTalks(step: TourStep | null, arniNear: boolean): boolean {
   return arniNear || step === "nest" || step === "more";
 }
+
+/** Her own chat bubble over her head: only outside the walkthrough, whose pinned line does all the talking. */
+export function keeperBubbleShows(step: TourStep | null, arniNear: boolean): boolean {
+  return arniNear && step === null;
+}
