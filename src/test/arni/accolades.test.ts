@@ -69,7 +69,7 @@ describe("what counts for the enemies accolade", () => {
     // g bunchling, m mush, Z fainting goat, E egg, o coin.
     const rows = ["............", "P.g..m..Z.Eo", "############"];
     expect(placedMinions(lvl(rows))).toBe(4);
-    expect(placedMinions(lvl(["............", "............", "############"]))).toBe(0);
+    expect(placedMinions(lvl(["............", "P...........", "############"]))).toBe(0);
   });
 
   it("on a boss level, the boss counts too", () => {

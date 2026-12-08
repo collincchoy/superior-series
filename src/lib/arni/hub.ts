@@ -4,9 +4,10 @@
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
  * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
  */
+import { ACCOLADES, awardsEggs } from "./accolades.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
 import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
-import { parseLevel, type Level } from "./level/parseLevel.js";
+import type { Level } from "./level/parseLevel.js";
 import { setGoatMode, type SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
 
@@ -20,30 +21,27 @@ export function canMoveIn(s: SaveData): boolean {
   return v1Beaten(s) && !s.movedIn;
 }
 
-/** Most eggs Arni keeps when moving in: one per v1 level. */
-export const MOVE_IN_EGGS_MAX = 10;
+/** Most eggs Arni brings when moving in: a goal and a clutch egg per v1 level. */
+export const MOVE_IN_EGGS_MAX = 2 * V1_LEVEL_IDS.length;
 
 /**
- * Move into Nest Valley. Rex ran off with the clutch, but Arni held onto a
- * few: each v1 level where all its eggs were found keeps one (its first), up
- * to MOVE_IN_EGGS_MAX. Every other v1 egg goes back into its level to be found
- * again, so the All Eggs trophy resets too. A one-time conversion: a handful
- * of eggs to hatch on arrival instead of all 30 at once.
+ * Move into Nest Valley. Rex ran off with the clutch, but Arni's v1 progress
+ * turns into accolade eggs (docs/arni-2-plan.md, "Moving in and v1
+ * carry-over"): a goal egg for every beaten v1 level, plus a clutch egg where
+ * All Eggs was won in one run, and enemies never (v1 didn't track it), so at
+ * most MOVE_IN_EGGS_MAX. Eggs found, coins and the rest stay as they were.
  */
 export function moveIn(s: SaveData): SaveData {
   const levels = { ...s.levels };
-  let kept = 0;
+  let eggs = 0;
   for (const id of V1_LEVEL_IDS) {
     const rec = levels[id];
     if (!rec) continue;
-    const full = rec.eggs.length > 0 && rec.eggs.every(Boolean);
-    const keep = full && kept < MOVE_IN_EGGS_MAX;
-    if (keep) kept++;
-    levels[id] = {
-      ...rec,
-      eggs: rec.eggs.map((_, i) => keep && i === 0),
-      trophies: { ...rec.trophies, eggs: false },
-    };
+    const goal = rec.trophies.goal && eggs < MOVE_IN_EGGS_MAX;
+    if (goal) eggs++;
+    const clutch = rec.trophies.eggs && eggs < MOVE_IN_EGGS_MAX;
+    if (clutch) eggs++;
+    levels[id] = { ...rec, trophies: { ...rec.trophies, goal, eggs: clutch, foes: false } };
   }
   return { ...s, levels, movedIn: true };
 }
@@ -174,14 +172,15 @@ export function hubDoors(level: Level): HubDoor[] {
 const eggCounts: Record<string, number> = {};
 
 /**
- * Eggs in the whole game (every level's `E`s), for the hub's babies counter.
- * A secret world's (Goat Keep's) count only once it's found: no spoilers.
+ * Accolade eggs in the whole game (3 per egg-awarding level), for the hub's
+ * babies counter. A secret world's (Goat Keep's) count only once it's found:
+ * no spoilers.
  */
 export function totalEggs(keepFound: boolean): number {
   const k = String(keepFound);
   if (eggCounts[k] === undefined) {
     let n = 0;
-    for (const l of LEVELS) if (keepFound || !isSecretWorld(l.world)) n += parseLevel(l.rows).spawns.filter((sp) => sp.kind === "egg").length;
+    for (const l of LEVELS) if ((keepFound || !isSecretWorld(l.world)) && awardsEggs(l.id)) n += ACCOLADES.length;
     eggCounts[k] = n;
   }
   return eggCounts[k];
