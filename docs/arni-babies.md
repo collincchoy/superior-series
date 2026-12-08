@@ -32,7 +32,7 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 **Goal and clutch eggs hatch a random common** from that area's commons not hatched yet. **A level's enemies egg is pinned** (`PINNED_RARE` in `pinned.ts`): levels 1–4 of a world hold its 4 rares in roster order, and the boss level holds its super-rare. In Goat Keep, K1 and K2 hold the 2 rares and K3 the super-rare; the throne awards no eggs.
 
-- Every common egg is still a surprise, and the rare ones become something to go after: the level list shows each enemies slot's silhouette in a silver or gold frame until it hatches.
+- Every common egg is still a surprise, and the rare ones become something to go after: the enemies egg of every world's boss level is always its super-rare.
 - **Finishing an area's eggs always finishes its set.** No duplicates and nothing gets stuck. If a pinned baby already hatched (a random draw in an older preview save), the enemies egg draws from that area's remaining babies of any rarity. If an area runs out of commons, a goal or clutch egg draws from any baby left.
 - Kids on different iPads still get the commons in a different order, so they compare: "I got Patch first!"
 - Once hatched, a baby is saved for good.

@@ -89,7 +89,7 @@ describe("the nest keeper", () => {
       expect(tourLine("more", 9)).toBe("You've got 9 more eggs!");
       expect(tourLine("more", 1)).toBe("You've got 1 more egg!");
       expect(tourLine("door", 0)).toMatch(/3 eggs to earn/);
-      expect(tourLine("door", 0)).toMatch(/egg slots behind each door/);
+      expect(tourLine("door", 0)).toMatch(/trophies behind each door/);
       // The door arrow can be off camera from the nest, so the line says where to go.
       expect(tourLine("door", 0)).toMatch(/World 1 door/);
     });

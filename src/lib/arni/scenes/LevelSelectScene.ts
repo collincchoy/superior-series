@@ -7,9 +7,8 @@ import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
-import { levelSlots, slotSummary, type LevelSlot } from "../levelSlots.js";
-import { babyKey, BABY_LOAD_SIZE } from "../babyAssets.js";
-import type { Rarity } from "../babies.js";
+import { levelTrophies, trophySummary } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { KEEP_ART } from "../keepArt.js";
 import { emptySave, resetSave } from "../save.js";
@@ -23,10 +22,9 @@ const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = [290, 556];
 
-/** Egg slot frames: plain wood, silver (rare), gold (super-rare), as in the Nest Book. */
-const SLOT_FRAME: Record<Rarity, number> = { common: 0x8a5a2a, rare: 0xc8d0e8, super: 0xffd36a, legendary: 0xff8ab8 };
-const SLOT_W = 40;
-const SLOT_GAP = 6;
+/** A level's trophy medals above its stop: radius and centre-to-centre gap. */
+const MEDAL_R = 20;
+const MEDAL_GAP = 46;
 
 /** A trophy badge's background: warm when earned, dark when not. */
 const got = (yes: boolean): number => (yes ? 0x4a3a7a : 0x2a2148);
@@ -205,9 +203,9 @@ export class LevelSelectScene extends Phaser.Scene {
 
     // Arni 2 preview: each egg, then a badge per trophy (the end-of-level screen's icons).
     const entry = this.map[i];
-    const slots = isPreview() ? levelSlots(this.previewSave, def.id) : null;
+    const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
     const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
-    if (slots) this.drawSlots(slots, x, y - NODE_R - 30);
+    if (slots) slots.forEach((t, k) => trophyMedal(this, x + (k - 1) * MEDAL_GAP, y - NODE_R - 28, t.accolade, t.earned, MEDAL_R));
     if (shown) {
       // One line above the stop: goal badge · eggs · baddies badge.
       const rowY = y - NODE_R - 22;
@@ -242,23 +240,6 @@ export class LevelSelectScene extends Phaser.Scene {
       });
     }
     this.nodes.push({ slot, index: i, x, y, circle });
-  }
-
-  /** Arni 2 preview: a level's 3 egg slots (goal, clutch, enemies) in a row centred on `cx`. */
-  private drawSlots(slots: LevelSlot[], cx: number, cy: number): void {
-    slots.forEach((slot, k) => {
-      const x = cx + (k - 1) * (SLOT_W + SLOT_GAP);
-      const rarity: Rarity = slot.silhouette ? slot.silhouette.rarity : "common";
-      const earned = slot.state !== "empty";
-      this.add.rectangle(x, cy, SLOT_W, SLOT_W + 6, earned ? 0xfff6e0 : 0x3a2f66, earned ? 1 : 0.85).setStrokeStyle(4, SLOT_FRAME[rarity]);
-      if (slot.state === "baby" && slot.baby) {
-        this.add.image(x, cy + 17, babyKey(slot.baby.id)).setOrigin(0.5, 1).setScale(34 / BABY_LOAD_SIZE);
-      } else if (slot.state === "egg") {
-        this.add.image(x, cy + 14, "egg").setOrigin(0.5, 1).setScale(0.42);
-      } else if (slot.silhouette) {
-        this.add.image(x, cy + 17, `silhouette-${slot.silhouette.species}`).setOrigin(0.5, 1).setScale(34 / BABY_LOAD_SIZE).setAlpha(0.6);
-      }
-    });
   }
 
   /**
@@ -374,11 +355,16 @@ export class LevelSelectScene extends Phaser.Scene {
     for (const other of this.nodes) other.circle.setScale(other.slot === slot ? 1.15 : 1);
     if (animate) {
       this.tweens.killTweensOf(this.marker);
-      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - NODE_R - 52, duration: 180, ease: "Quad.out" });
+      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - this.markerLift(), duration: 180, ease: "Quad.out" });
       this.tweens.add({ targets: this.marker, y: `-=10`, delay: 180, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     } else {
-      this.marker.setPosition(n.x, n.y - NODE_R - 52);
+      this.marker.setPosition(n.x, n.y - this.markerLift());
     }
+  }
+
+  /** How far above a stop Arni's marker stands: higher in the preview, clear of the trophy medals. */
+  private markerLift(): number {
+    return isPreview() ? NODE_R + 2 * MEDAL_R + 46 : NODE_R + 52;
   }
 
   /** Level at this index exists and is unlocked. */
@@ -398,7 +384,7 @@ export class LevelSelectScene extends Phaser.Scene {
     if (!isPreview()) return;
     const entry = this.map[i];
     // Levels with egg slots word it from the slots; the throne keeps its old badges.
-    const slotted = slotSummary(this.previewSave, LEVELS[i].id);
+    const slotted = trophySummary(this.previewSave, LEVELS[i].id);
     const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
     const line = slotted ?? (shown ? shown.summary : null);
     const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";

@@ -4,7 +4,6 @@ import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
-import { BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
 import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
@@ -15,6 +14,8 @@ import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/le
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
+import { endCaption } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 
 export interface VictoryData {
   score: Score;
@@ -77,7 +78,7 @@ export class VictoryScene extends Phaser.Scene {
     // Trophies. Preview, on a level that awards eggs: 3 accolade egg slots, newly earned ones hatch right here.
     const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
     const eggSlots = isPreview() && levelId !== undefined && awardsEggs(levelId);
-    if (eggSlots) this.drawEggSlots(panel, data, levelId, goalTrophy);
+    if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
     const secs = Math.round(data.timeMs / 1000);
@@ -158,12 +159,13 @@ export class VictoryScene extends Phaser.Scene {
   private slotLayer: Phaser.GameObjects.Container | null = null;
 
   /** Preview: goal, clutch and enemies as egg slots. New eggs hatch on a HatchScene overlay, one by one. */
-  private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string, goalTrophy: string): void {
+  private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string): void {
     const newly = data.newAccolades ?? [];
     const eggs = eggsToHatch(loadPreviewSave(gameStorage()), levelId, newly);
     const hatching = ACCOLADES.filter((a) => eggs.indexOf(`${levelId}#${a}`) >= 0);
     const run = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left };
-    const labels: Record<Accolade, string> = { goal: goalTrophy, clutch: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, enemies: `All Baddies (${data.foes.total - data.foes.left}/${data.foes.total})` };
+    const count = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left, foesTotal: data.foes.total };
+    const labels: Record<Accolade, string> = { goal: endCaption("goal", count), clutch: endCaption("clutch", count), enemies: endCaption("enemies", count) };
     const layer = this.add.container(0, 0);
     panel.add(layer);
     this.slotLayer = layer;
@@ -189,12 +191,12 @@ export class VictoryScene extends Phaser.Scene {
 
   private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, i: number): void {
     const got = slot.state !== "missing";
-    const ring = this.add.circle(x, 40, 48, got ? 0xffd36a : 0x271f40, got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, got ? 1 : 0.4);
-    const art = slot.state === "baby" && slot.baby ? this.add.image(x, 40, babyKey(slot.baby.id)).setScale(84 / BABY_LOAD_SIZE) : this.add.image(x, 40, "egg").setScale(1.3).setAlpha(slot.state === "egg" ? 1 : 0.3);
+    // The level map's trophy medal, bigger.
+    const art = trophyMedal(this, x, 40, slot.accolade, got, 44);
     const text = this.add
       .text(x, 96, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
       .setOrigin(0.5, 0);
-    layer.add([ring, art, text]);
+    layer.add([art, text]);
     if (slot.state === "baby" && slot.baby) {
       layer.add(this.add.text(x, 118, slot.baby.name, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
     } else if (slot.state === "egg") {
@@ -204,7 +206,7 @@ export class VictoryScene extends Phaser.Scene {
     }
     if (pop) {
       art.setScale(0);
-      this.tweens.add({ targets: art, scale: 84 / BABY_LOAD_SIZE, duration: 450, delay: i * 200, ease: "Back.out" });
+      this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });
     }
   }
 

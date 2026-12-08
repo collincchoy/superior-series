@@ -96,7 +96,8 @@ import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
-import { startBanner } from "../levelSlots.js";
+import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
 import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -366,14 +367,22 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return g;
   }
 
-  /** Arni 2 preview: how a level earns its 3 eggs, shown at the start until each kind has been earned once. */
-  private showStartBanner(text: string): void {
-    const t = this.add
-      .text(VIEW_WIDTH / 2, 56, text, { fontFamily: "system-ui, sans-serif", fontSize: "26px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 7, align: "center", wordWrap: { width: VIEW_WIDTH - 80 } })
-      .setOrigin(0.5, 0)
-      .setScrollFactor(0)
-      .setDepth(41);
-    this.tweens.add({ targets: t, alpha: 0, delay: 4200, duration: 500, onComplete: () => t.destroy() });
+  /**
+   * Arni 2 preview: this level's 3 trophy medals (the level map's), with a
+   * word or two under each, at the top as the level starts. Earned ones are
+   * lit, so it shows what's left. Fades after a few seconds.
+   */
+  private showStartTrophies(row: Trophy[]): void {
+    const gap = 118;
+    const bar = this.add.container(VIEW_WIDTH / 2, 64).setScrollFactor(0).setDepth(41);
+    row.forEach((t, k) => {
+      const x = (k - 1) * gap;
+      bar.add(trophyMedal(this, x, 0, t.accolade, t.earned, 26));
+      bar.add(this.add.text(x, 34, TROPHY_LABEL[t.accolade], { fontFamily: "system-ui, sans-serif", fontSize: "17px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 5 }).setOrigin(0.5, 0));
+    });
+    bar.setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: bar, scale: 1, alpha: 1, duration: 300, ease: "Back.out" });
+    this.tweens.add({ targets: bar, alpha: 0, delay: 3800, duration: 500, onComplete: () => bar.destroy() });
   }
 
   /** Big friendly text that names a pickup and teaches its button. */
@@ -582,8 +591,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
-    const startText = preview && def ? startBanner(preview, def.id) : null;
-    if (startText) this.showStartBanner(startText);
+    const startRow = preview && def ? startTrophies(preview, def.id) : null;
+    if (startRow) this.showStartTrophies(startRow);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 

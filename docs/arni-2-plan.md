@@ -152,18 +152,20 @@ Each level awards **one hatchable egg per accolade**, at most 3:
 
 The roster already fits exactly: every world has **10 commons + 4 rares + 1 super-rare** (the Keep has 6 + 2 + 1).
 - **Goal and clutch eggs** (2 per level, 10 per world) hatch into a **random common** from that world's commons not hatched yet. They're always a surprise.
-- **Each level's enemies egg is pinned** to one rare or super-rare. **The boss level's enemies egg is the world's super-rare** (in the Keep, K3's). The level list shows it as a silhouette in a silver or gold frame ("?? rare raptor"), so the hardest accolade has a visible prize to chase.
+- **Each level's enemies egg is pinned** to one rare or super-rare. **The boss level's enemies egg is the world's super-rare** (in the Keep, K3's). (The level list showed it as a framed silhouette at first; that was dropped for the trophy medals below, decided 2026-12-08.)
 - No duplicates and no luck: earning every accolade in a world completes its set.
 
 ### Hatching: right away, on the end screen
 
-- The end screen shows the 3 accolades as egg slots. Each accolade **earned for the first time** turns into an egg that **hatches right there**, one by one (the full hatch moment, tap to skip ahead). Accolades already earned show the baby's face. Missing ones are greyed out with a hint ("2 of 3 eggs in one run", "3 bananas got away").
+- The end screen shows the 3 trophy medals (below). Each accolade **earned for the first time** turns into an egg that **hatches right there**, one by one (the full hatch moment, tap to skip ahead). Under an earned medal is the baby that hatched from it; missing ones are greyed out with a hint ("2 of 3 eggs this run", "3 bananas got away").
 - **Skipped or interrupted** (tap to skip all, or quit the game) → the egg waits at the nest. The nest keeper hatches waiting eggs any time, and "Hatch them all!" plus the group photo stays for a backlog of more than 3.
 
 ### Showing what's left
 
-- **Level list** (each door's world list): every level shows 3 egg slots (goal, clutch, enemies), filled once earned. The enemies slot shows the pinned rare or super-rare as a framed silhouette.
-- **Level start banner:** "Earn 3 eggs: reach the gate · find all 3 eggs · beat every banana". Shown until you've earned each kind of accolade at least once.
+- **One look everywhere** (decided 2026-12-08, after the first build): each accolade is a **trophy medal**, a round badge with one icon: **Clear** (the exit gate), **3/3 eggs** (an egg) and **All baddies** (a banana). Earned: a gold ring, full colour and a green check. Missing: a dim ring and a grey icon. Players never see the word "clutch". Code: `trophyRow.ts` and `scenes/systems/TrophyMedal.ts`.
+- **Level list** (each door's world list): the 3 medals above every level, so what's left shows at a glance.
+- **Level start:** the level's 3 medals with their one- or two-word labels at the top, for a few seconds, until the level has all 3.
+- **End screen** and the intro's "Bring them home!" card: the same medals, bigger.
 
 ### Buddies and perks
 
@@ -192,14 +194,14 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 1. **Rex escaped!** He ran out the back of his factory… (as today)
 2. **…with the whole clutch!** He snuck into Nest Valley and grabbed every egg in the nest.
 3. **Eggs everywhere!** As he fled over the mountains, the eggs tumbled out of his sack and scattered across the land. Silhouettes: a raptor, a bolt-baby, a woolly, a plesiosaur, a pterodactyl and a "?" — "…and they're not all dinos!"
-4. **Bring them home.** Every level hides 3 eggs to earn: reach the gate, find the clutch, beat every banana. (Three egg slots light up one at a time.)
+4. **Bring them home.** "Earn 3 eggs in every level!" The 3 trophy medals (Clear, 3/3 eggs, All baddies) light up one at a time.
 
 **Then a playable walkthrough in the hub**, which grows today's first-visit tour (`tour.ts`: an arrow to the nest, then to the World 1 door). It's led by the **nest keeper**, with one-line speech bubbles:
 1. An arrow leads Arni to the nest. "You brought eggs home! Let's hatch one."
 2. A guided hatch of the **first earned egg** (a random common; every save that can move in has at least 10 goal eggs, so no fallback is needed).
 3. On the name card, **Make buddy** is highlighted, and you have to tap it. Then the perk card: "Pip pulls coins to you. Every kind of baby has its own trick, and rarer babies do it better."
 4. "You've got 9 more eggs!" Then **Hatch them all!** and the group photo.
-5. "3 eggs to earn in every level! See the egg slots behind each door. Try the World 1 door!" Then the arrow leads to the World 1 door, as today.
+5. "3 eggs to earn in every level! Check the trophies behind each door. Try the World 1 door!" Then the arrow leads to the World 1 door, as today.
 
 **Total eggs: 84 babies to rescue**: Worlds 1–5 give 15 each (5 levels × 3 accolades) and Goat Keep gives 9. All of them = 100% completion.
 

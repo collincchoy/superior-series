@@ -3,6 +3,7 @@
  * when Arni moves into Nest Valley (docs/arni-2-plan.md, "Story").
  * Each card is a short line of big text over a few existing sprites.
  */
+import { ACCOLADES, type Accolade } from "./accolades.js";
 import type { AssetKey } from "./assets.js";
 import { BABY_LOAD_SIZE } from "./babyAssets.js";
 
@@ -27,15 +28,13 @@ export interface IntroCard {
   silhouettes?: readonly { species: SilhouetteSpecies; x: number; y: number; scale: number; angle: number }[];
   /** A "?" silhouette: the egg that isn't a dino. */
   mystery?: { x: number; y: number };
-  /** Egg slots that light up one at a time, with their labels. */
-  slots?: readonly string[];
+  /** The trophy medals (trophyRow.ts) that light up one at a time. */
+  slots?: readonly Accolade[];
 }
 
 export type SilhouetteSpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero";
 /** The eggs that tumbled out of Rex's sack, in the order they appear. */
 export const SCATTER_SPECIES: readonly SilhouetteSpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero"];
-/** The three accolades of every level, as the card names them. */
-export const SLOT_LABELS: readonly string[] = ["Reach the gate", "Find the clutch", "Beat every banana"];
 
 const ESCAPED: IntroCard = {
   title: "Rex escaped!",
@@ -48,7 +47,7 @@ const ESCAPED: IntroCard = {
 };
 
 const STOLE: IntroCard = {
-  title: "…with the whole clutch!",
+  title: "…and all the eggs!",
   text: "He snuck into Nest Valley and grabbed every egg in the nest.",
   sky: 0x1b1433,
   props: [
@@ -73,10 +72,10 @@ const SCATTER: IntroCard = {
 
 const BRING_HOME: IntroCard = {
   title: "Bring them home!",
-  text: "reach the gate · find the clutch · beat every banana",
+  text: "Earn 3 eggs in every level!",
   sky: 0x5ec8ff,
   props: [{ key: "arni-idle", x: 200, y: 540, scale: 1.4, bob: true }],
-  slots: SLOT_LABELS,
+  slots: ACCOLADES,
 };
 
 /** The story cards for moving in. The nest keeper takes over from here (tour.ts). */

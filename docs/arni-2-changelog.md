@@ -50,9 +50,9 @@ Status: `planned` → `building` → `done`
 
 ## Buddies & rewards
 - `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Each one hatches right there on the end screen, or skip and it waits at the nest.
-- `done` Beat every banana in a level to win its rare egg. The level list shows its silhouette, and each world's boss level holds its super-rare.
+- `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
 - `done` Hunting the last bananas? "10 left!" and "5 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
-- `done` Each level in the world list shows its 3 egg slots, so you can see what's left to earn, and a banner at the start of a level says how to earn them.
+- `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
 - `done` Rarer buddies are better at their trick: a super-rare raptor pulls in coins from further away, a rare woolly blocks two hits, and so on.
 - `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
 - `done` Pick any baby dino you've hatched as your buddy to follow you. Each kind has its own special perk:
