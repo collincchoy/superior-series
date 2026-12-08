@@ -5,7 +5,8 @@
  * way!", leaves her corner and hops off ahead of him, stop by stop, waiting
  * at each until he catches up, and at the end drops into the hole he needs (K2's chute).
  * If he leaves the dead end before then, her clock starts over: he wasn't
- * stuck.
+ * stuck. If he runs on ahead and drops down the hole before her, she slips
+ * away too.
  *
  * A level has her through `LevelDef.cutieGuide` (not a `u`, which means a
  * follower and needs a main door M).
@@ -17,6 +18,9 @@ import { TILE_SIZE as T } from "./constants.js";
 import type { Level, TilePos } from "./level/parseLevel.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { ScoutEvent } from "./cutieScout.js";
+
+/** The scout's events, plus leave: Arni went on without her, so she slips away (fades) where she is. */
+export type GuideEvent = ScoutEvent | "leave";
 
 /** A rectangle of tiles, inclusive. */
 export interface TileZone {
@@ -53,10 +57,10 @@ export function guidePath(def: GuideDef): { x: number; y: number }[] {
   return [def.at, ...def.stops].map((p) => ({ x: p.tx * T + T / 2, y: (p.ty + 1) * T }));
 }
 
-/** Arni's feet (px) are in the zone. Feet sit on the top of the floor tile, so they count in the tile above. */
+/** Arni's feet (px) are in the zone. Feet sit on the top of the floor tile, so they count in the tile above (as LevelScene's debugState counts them). */
 export function inGuideZone(z: TileZone, x: number, feetY: number): boolean {
   const tx = Math.floor(x / T);
-  const ty = Math.ceil(feetY / T) - 1;
+  const ty = Math.floor((feetY - 1) / T);
   return tx >= z.tx0 && tx <= z.tx1 && ty >= z.ty0 && ty <= z.ty1;
 }
 
@@ -86,8 +90,11 @@ export interface GuideInput {
   dtMs: number;
 }
 
-/** One step; at most one event (call: bleat and bubble; hop: leaves for the next stop; land: at a stop; enter: into the hole, gone). */
-export function stepGuide(s: GuideState, def: GuideDef, path: readonly { x: number; y: number }[], input: GuideInput): { state: GuideState; event?: ScoutEvent } {
+/**
+ * One step; at most one event (call: bleat and bubble; hop: leaves for the next stop; land: at a stop;
+ * enter: into the hole, gone; leave: Arni dropped below the hole ahead of her, so she's gone too).
+ */
+export function stepGuide(s: GuideState, def: GuideDef, path: readonly { x: number; y: number }[], input: GuideInput): { state: GuideState; event?: GuideEvent } {
   if (s.phase === "gone") return { state: s };
   if (s.phase === "sitting") {
     if (!inGuideZone(def.zone, input.arniX, input.arniY)) return { state: s.lingerMs ? { ...s, lingerMs: 0 } : s };
@@ -102,7 +109,9 @@ export function stepGuide(s: GuideState, def: GuideDef, path: readonly { x: numb
     if (at >= path.length - 1) return { state: { ...s, phase: "gone", at, hopMs: 0 }, event: "enter" };
     return { state: { ...s, phase: "calling", at, callMs: 0, stopMs: 0, hopMs: 0 }, event: "land" };
   }
-  // calling
+  // calling. Arni is already below the hole (he ran on ahead and dropped): stop calling, or her bleats
+  // (heard everywhere) would go on for the rest of the level from somewhere he can't see her.
+  if (input.arniY > path[path.length - 1].y) return { state: { ...s, phase: "gone" }, event: "leave" };
   const stopMs = s.stopMs + input.dtMs;
   // From her corner she sets off by herself (the way on is away from it); after that she waits for Arni at each stop.
   const near = s.at === 0 || Math.abs(input.arniX - path[s.at].x) <= GUIDE.closePx;

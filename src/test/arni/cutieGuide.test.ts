@@ -41,6 +41,8 @@ describe("the guide's path", () => {
   it("counts Arni as here only while his feet are inside the zone", () => {
     expect(inGuideZone(def.zone, inZone.x, inZone.y)).toBe(true);
     expect(inGuideZone(def.zone, outside.x, outside.y)).toBe(false);
+    // Standing on the floor, his feet a hair into the floor tile (physics rounding) still count as here.
+    expect(inGuideZone(def.zone, inZone.x, inZone.y + 0.01)).toBe(true);
     // Right under the zone (a lower hall) doesn't count.
     expect(inGuideZone(def.zone, inZone.x, feet(16, 9).y)).toBe(false);
   });
@@ -98,6 +100,24 @@ describe("the guide's state machine", () => {
     const r = run(s, path[0], 5000);
     expect(r.s).toMatchObject({ phase: "calling", at: 1 });
     expect(r.events.filter((e) => e === "call").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("gives up quietly once Arni has dropped below the hall ahead of her (no bleating where she can't be seen)", () => {
+    let s = run(startGuide(), path[0], GUIDE.lingerMs + GUIDE.minCallMs + GUIDE.hopMs + 100).s;
+    expect(s).toMatchObject({ phase: "calling", at: 1 });
+    // He ran on, dropped down the hole and went off east along the hall below.
+    const below = feet(16, 12);
+    const r = run(s, below, 100);
+    expect(r.events).toEqual(["leave"]);
+    expect(r.s.phase).toBe("gone");
+    expect(run(r.s, below, 20000).events).toEqual([]);
+  });
+
+  it("doesn't give up while Arni is still up in the hall, however far back", () => {
+    const s = run(startGuide(), path[0], GUIDE.lingerMs + GUIDE.minCallMs + GUIDE.hopMs + 100).s;
+    const r = run(s, feet(17, 4), 20000);
+    expect(r.s.phase).toBe("calling");
+    expect(r.events).not.toContain("leave");
   });
 
   it("leads him stop by stop and drops into the hole at the end, then is gone", () => {

@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { CUTIE } from "../../cutie.js";
 import { scoutPath, SCOUT, startScout, stepScout, type ScoutDef, type ScoutEvent } from "../../cutieScout.js";
-import { GUIDE, guidePath, startGuide, stepGuide, type GuideDef } from "../../cutieGuide.js";
+import { GUIDE, guidePath, startGuide, stepGuide, type GuideDef, type GuideEvent } from "../../cutieGuide.js";
 import { KEEP_ART } from "../../keepArt.js";
 import type { TilePos } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
@@ -14,7 +14,7 @@ const WAVE_MS = 240;
 const HOP_ARC = 90;
 
 /** One step of whichever state machine moves her: is she calling, which stop is she at, and what happened. */
-type Stepper = (dtMs: number, arni: { x: number; y: number }) => { calling: boolean; at: number; event?: ScoutEvent };
+type Stepper = (dtMs: number, arni: { x: number; y: number }) => { calling: boolean; at: number; event?: ScoutEvent | GuideEvent };
 
 /**
  * Cutie the scout (cutieScout.ts) in Avalanche Pass: bleats "this way!" when
@@ -69,6 +69,14 @@ export class CutieScout {
     if (this.bubble) this.bubble.setPosition(this.img.x, this.img.y - CUTIE.size - 22);
     if (r.event === "call") this.call();
     else if (r.event === "hop") this.hopTo(r.at + 1);
+    else if (r.event === "leave") this.slipAway();
+  }
+
+  /** Arni went on without her: she fades where she stands, quietly. */
+  private slipAway(): void {
+    this.bubble?.destroy();
+    this.bubble = null;
+    this.ctx.host.tweens.add({ targets: this.img, alpha: 0, duration: 350, onComplete: () => this.img.setVisible(false) });
   }
 
   /** Facing Arni, lifting a hoof every moment. */
