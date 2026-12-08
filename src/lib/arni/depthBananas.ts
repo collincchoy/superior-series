@@ -7,22 +7,33 @@
  * out at once (cheap on old iPads). They can't be whipped away.
  */
 import type { Rect } from "./combat.js";
+import { SWIM } from "./tuning.js";
 
 export const DEPTH = {
   /** Side of the banana's box (px). */
   size: 30,
-  /** A banana dropped straight over Arni leaves at least this much water between it and his head. */
-  minWarnGapPx: 50,
   /** Sideways wobble as it sinks (px) and its rate (rad/s). */
   swayAmp: 14,
   swayRate: 2.2,
-  /** Over Arni by up to this much either way. */
+  /** A ripple shows at the surface this long before the banana starts to sink. */
+  telegraphMs: 600,
+  /** Spare room (px) on top of the exact clearance. */
+  margin: 12,
+  /** Dropped over Arni by up to this much either way (only when he has the time to get out of the way). */
   jitterPx: 36,
-  /** When there's no room above him, it comes in this far beside him (min, extra). */
-  besideMinPx: 80,
+  /** Beside him: the clearance plus up to this much more. */
   besideExtraPx: 60,
+  /** The fastest he can swim up toward it (fins; a stroke is slower). */
+  maxUpSpeed: Math.max(SWIM.strokeSpeed, SWIM.finSpeed),
   maxAgeMs: 9000,
 } as const;
+
+/** Arni's half width (px) as far as a banana is concerned. */
+const ARNI_HALF = 15;
+/** How far apart (px) the centres must be for a banana's whole sway path to miss Arni. */
+export const DEPTH_CLEAR = DEPTH.size / 2 + ARNI_HALF + DEPTH.swayAmp;
+/** The time (ms) a doggy-paddle sidestep needs to get out of a banana's path: the distance, plus getting up to speed. */
+export const DEPTH_SIDESTEP_MS = (DEPTH_CLEAR / SWIM.paddleSpeed + SWIM.paddleSpeed / SWIM.paddleAccel) * 1000;
 
 export interface DepthBanana {
   /** Where it started sideways; `x` is that plus the sway. */
@@ -44,23 +55,42 @@ export interface SpawnInput {
 }
 
 /**
- * Where a new banana starts: just under the surface, over Arni (with room to see it coming) or, when he's
- * too near the surface for that, beside him. Null when Arni is out of the water (nothing to threaten).
+ * Can Arni get out of this banana's way if it starts sinking now? Yes when its whole path is beside him
+ * (it only sinks, so it can't touch him unless he swims into it), or when it's above him with time to
+ * sidestep even if he's stroking up into it as fast as he can.
+ */
+export function depthDodgeable(b: DepthBanana, arni: Rect): boolean {
+  const half = DEPTH.size / 2;
+  if (arni.bottom <= b.y - half) return true; // above it: it only sinks away
+  const ax = (arni.left + arni.right) / 2;
+  if (Math.abs(ax - b.x0) >= DEPTH_CLEAR + DEPTH.margin) return true;
+  const gap = arni.top - (b.y + half);
+  if (gap <= 0) return false;
+  return (gap / (b.sink + DEPTH.maxUpSpeed)) * 1000 >= DEPTH_SIDESTEP_MS;
+}
+
+/**
+ * Where a new banana will drop (its ripple shows there first): at the surface, over Arni only if he has time
+ * to get out of the way, otherwise beside him, never somewhere the arena wall would push it back onto him.
+ * Null when there's no such spot (the drop is skipped), or when Arni is out of the water.
  */
 export function spawnDepthBanana(i: SpawnInput): DepthBanana | null {
   if (i.arni.bottom <= i.surfaceY) return null;
   const half = DEPTH.size / 2;
   const y = i.surfaceY + half + 2;
   const ax = (i.arni.left + i.arni.right) / 2;
-  const roomAbove = i.arni.top - (y + half);
-  let x: number;
-  if (roomAbove >= DEPTH.minWarnGapPx) x = ax + (i.rand() * 2 - 1) * DEPTH.jitterPx;
-  else {
-    const side = i.rand() < 0.5 ? -1 : 1;
-    x = ax + side * (DEPTH.besideMinPx + i.rand() * DEPTH.besideExtraPx);
-  }
-  x = Math.max(i.arenaLeft + half + DEPTH.swayAmp, Math.min(i.arenaRight - half - DEPTH.swayAmp, x));
-  return { x0: x, x, y, sink: i.sink, ageMs: 0 };
+  const lo = i.arenaLeft + half + DEPTH.swayAmp;
+  const hi = i.arenaRight - half - DEPTH.swayAmp;
+  const make = (x: number): DepthBanana | null => {
+    if (x < lo || x > hi) return null; // never clamped back toward him
+    const b: DepthBanana = { x0: x, x, y, sink: i.sink, ageMs: 0 };
+    return depthDodgeable(b, i.arni) ? b : null;
+  };
+  const above = make(ax + (i.rand() * 2 - 1) * DEPTH.jitterPx);
+  if (above) return above;
+  const side = i.rand() < 0.5 ? -1 : 1;
+  const d = DEPTH_CLEAR + DEPTH.margin + i.rand() * DEPTH.besideExtraPx;
+  return make(ax + side * d) ?? make(ax - side * d);
 }
 
 export function stepDepthBanana(b: DepthBanana, dtMs: number): DepthBanana {
