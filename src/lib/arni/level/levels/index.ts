@@ -21,6 +21,7 @@ import type { Theme } from "../../assets.js";
 import type { BossId } from "../../bossDef.js";
 import type { ChaseDef } from "../../chase.js";
 import type { ScoutDef } from "../../cutieScout.js";
+import type { GuideDef } from "../../cutieGuide.js";
 import type { BackdropId } from "../../backdrop.js";
 import { LEVEL_W3_1 } from "./w3-1.js";
 import { LEVEL_W3_2 } from "./w3-2.js";
@@ -102,6 +103,8 @@ export interface LevelDef {
   secretExit?: { to: string };
   /** Cutie the scout (Arni 2 preview): waits, calls, and hops the ledges to the secret exit. See cutieScout.ts. */
   cutieScout?: ScoutDef;
+  /** Cutie the guide (Arni 2 preview): sits in a dead end and, if Arni looks stuck there, leads him back to the way on. See cutieGuide.ts. */
+  cutieGuide?: GuideDef;
   rows: readonly string[];
 }
 
@@ -175,7 +178,21 @@ export const LEVELS: readonly LevelDef[] = [
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
   // Goat Keep (secret): the levels in docs/arni-keep-levels.md (placeholders where not built yet).
   secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
-  secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2),
+  secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2, {
+    // The upper hall's dead end (x 119–129, past the goat step, shelf included): Cutie sits in its
+    // corner, and if Arni hangs about there she leads him back west and drops into the chute.
+    cutieGuide: {
+      at: { tx: 129, ty: 9 },
+      zone: { tx0: 119, ty0: 2, tx1: 129, ty1: 9 },
+      stops: [
+        { tx: 122, ty: 9 },
+        { tx: 114, ty: 9 },
+        { tx: 106, ty: 9 },
+        { tx: 100, ty: 9 },
+        { tx: 96, ty: 11 },
+      ],
+    },
+  }),
   secretLevel(KEEP_WORLD, "w3b-3", 18, "The Screaming Tower", "keep", LEVEL_W3B_3),
   // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
   secretLevel(KEEP_WORLD, "w3b-4", 19, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),

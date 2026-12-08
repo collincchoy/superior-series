@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { CUTIE } from "../../cutie.js";
-import { scoutPath, SCOUT, startScout, stepScout, type ScoutDef, type ScoutState } from "../../cutieScout.js";
+import { scoutPath, SCOUT, startScout, stepScout, type ScoutDef, type ScoutEvent } from "../../cutieScout.js";
+import { GUIDE, guidePath, startGuide, stepGuide, type GuideDef } from "../../cutieGuide.js";
 import { KEEP_ART } from "../../keepArt.js";
 import type { TilePos } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
@@ -12,41 +13,62 @@ const FONT = "system-ui, sans-serif";
 const WAVE_MS = 240;
 const HOP_ARC = 90;
 
+/** One step of whichever state machine moves her: is she calling, which stop is she at, and what happened. */
+type Stepper = (dtMs: number, arni: { x: number; y: number }) => { calling: boolean; at: number; event?: ScoutEvent };
+
 /**
  * Cutie the scout (cutieScout.ts) in Avalanche Pass: bleats "this way!" when
  * Arni walks up to her, then hops up the hidden ledges ahead of Arni
- * and into the cave. All the timing is the pure state machine; this draws.
+ * and into the cave. The same Cutie is the guide (cutieGuide.ts) in The Ram
+ * Halls' dead end: she leads Arni back to the chute and drops in. All the
+ * timing is the pure state machines; this draws.
  */
 export class CutieScout {
   private img: Phaser.GameObjects.Image;
-  private state: ScoutState = startScout();
-  private path: { x: number; y: number }[];
   private bubble: Phaser.GameObjects.Text | null = null;
   private waveMs = 0;
 
-  constructor(
+  /** The scout: waits, calls, and hops the ledges into the cave. */
+  static scout(ctx: LevelContext, def: ScoutDef, cave: TilePos): CutieScout {
+    const path = scoutPath(def, cave);
+    let s = startScout();
+    return new CutieScout(ctx, path, SCOUT.hopMs, (dtMs, arni) => {
+      const r = stepScout(s, path, { arniX: arni.x, dtMs });
+      s = r.state;
+      return { calling: s.phase === "calling", at: s.at, event: r.event };
+    });
+  }
+
+  /** The guide: sits in a dead end and, once Arni looks stuck, leads him to the hole. */
+  static guide(ctx: LevelContext, def: GuideDef): CutieScout {
+    const path = guidePath(def);
+    let s = startGuide();
+    return new CutieScout(ctx, path, GUIDE.hopMs, (dtMs, arni) => {
+      const r = stepGuide(s, def, path, { arniX: arni.x, arniY: arni.y, dtMs });
+      s = r.state;
+      return { calling: s.phase === "calling", at: s.at, event: r.event };
+    });
+  }
+
+  private constructor(
     private ctx: LevelContext,
-    def: ScoutDef,
-    cave: TilePos,
+    private path: { x: number; y: number }[],
+    private hopMs: number,
+    private step: Stepper,
   ) {
-    this.path = scoutPath(def, cave);
     const scene = ctx.host;
     const p = this.path[0];
     this.img = scene.add.image(p.x, p.y, KEEP_ART.cutie).setOrigin(0.5, 1).setScale(SCALE).setDepth(9.5);
     if (!scene.textures.exists(KEEP_ART.cutie)) this.img.setVisible(false);
   }
 
-  get scout(): ScoutState {
-    return this.state;
-  }
-
-  update(dtMs: number, arniX: number): void {
-    const r = stepScout(this.state, this.path, { arniX, dtMs });
-    this.state = r.state;
-    if (this.state.phase === "calling" && this.state.at < this.path.length) this.wave(dtMs, arniX);
+  /** `arni`: his feet (px). */
+  update(dtMs: number, arni: { x: number; y: number }): void {
+    const r = this.step(dtMs, arni);
+    if (r.calling && r.at < this.path.length) this.wave(dtMs, arni.x);
     if (this.bubble) this.bubble.setPosition(this.img.x, this.img.y - CUTIE.size - 22);
     if (r.event === "call") this.call();
-    else if (r.event === "hop") this.hopTo(this.state.at + 1);
+    else if (r.event === "hop") this.hopTo(r.at + 1);
   }
 
   /** Facing Arni, lifting a hoof every moment. */
@@ -80,7 +102,7 @@ export class CutieScout {
     });
   }
 
-  /** Hop (over SCOUT.hopMs) to path[i]: an arc; into the cave she fades out at the end. */
+  /** Hop (over hopMs) to path[i]: an arc; into the cave (or down the hole) she fades out at the end. */
   private hopTo(i: number): void {
     const scene = this.ctx.host;
     const from = this.path[i - 1];
@@ -91,7 +113,7 @@ export class CutieScout {
     scene.tweens.addCounter({
       from: 0,
       to: 1,
-      duration: SCOUT.hopMs,
+      duration: this.hopMs,
       onUpdate: (tw) => {
         const p = tw.getValue() ?? 0;
         this.img.setPosition(from.x + (to.x - from.x) * p, from.y + (to.y - from.y) * p - Math.sin(p * Math.PI) * HOP_ARC);
