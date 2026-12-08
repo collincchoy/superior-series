@@ -126,7 +126,11 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
-    if (boss.defeated()) return;
+    if (boss.defeated()) {
+      // Balls still in the air pop (they would otherwise hang frozen through the victory).
+      this.balls?.clear();
+      return;
+    }
 
     // Throne: once every guard in the arena is beaten, the boss joins the fight.
     if (boss.waitingForGuards() && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {

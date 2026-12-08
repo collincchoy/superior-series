@@ -52,6 +52,15 @@ export class Cannonballs {
     }
   }
 
+  /** Pop every ball in the air (the Captain is beaten: nothing may hang there or hurt Arni). */
+  clear(): void {
+    for (const l of this.live) {
+      this.ctx.sparks(l.ball.x, l.ball.y, 6);
+      l.img.destroy();
+    }
+    this.live = [];
+  }
+
   update(dtMs: number): void {
     const arni = this.ctx.arniRect();
     const foe = this.target();

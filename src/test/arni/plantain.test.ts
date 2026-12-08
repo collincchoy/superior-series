@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NEST_OFFSET, PLANTAIN, PLANTAIN_BOSS, plantainConfig, type PlantainState } from "../../lib/arni/plantain.js";
-import { BOSSES, bossName, type BossAction, type BossSense } from "../../lib/arni/bossDef.js";
+import { BOSSES, BOSS_HIT_INSET, bossName, type BossAction, type BossSense } from "../../lib/arni/bossDef.js";
 import { BOSS_INFO } from "../../lib/arni/bossInfo.js";
 import { PLANTAIN_ART, PLANTAIN_TERRAIN, plantainAssetList } from "../../lib/arni/plantainArt.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
@@ -151,6 +151,27 @@ describe("the fight", () => {
     expect(B.texture(r2.s)).toBe(PLANTAIN_ART.nest);
   });
 
+  it("the perch never lands on Arni: he's harmless until Arni is clear of him (no unavoidable heart)", () => {
+    const phase3 = intoNextPhase(finishPhase(intoNextPhase(finishPhase(B.initial(5, {}))).s)).s;
+    // Arni standing on the nest right where the Captain lands: overlapping, so he stays harmless (and quiet).
+    const onNest = sense({ arniDx: 0, arniDy: 0 });
+    const r = run(phase3, 6000, onNest);
+    expect(B.harmless(r.s)).toBe(true);
+    expect(r.actions.filter((a) => a.kind === "cannon")).toHaveLength(0);
+    expect(B.hit(r.s, "reflect").result).toBe("immune");
+    // Once Arni steps off, he settles, then goes back to shooting.
+    const off = run(r.s, PLANTAIN.perchSettleMs + 100, sense({ arniDx: -300, arniDy: 0 }));
+    expect(B.mode(off.s)).toBe("reload");
+    expect(B.harmless(off.s)).toBe(false);
+  });
+
+  it("the perch grace is short when Arni isn't in the way", () => {
+    const phase3 = intoNextPhase(finishPhase(intoNextPhase(finishPhase(B.initial(5, {}))).s)).s;
+    expect(B.mode(phase3)).toBe("perched");
+    expect(B.harmless(phase3)).toBe(true);
+    expect(B.mode(run(phase3, PLANTAIN.perchSettleMs + 50).s)).toBe("reload");
+  });
+
   it("the whole fight: beaten after the last hit of phase 3 (and not before)", () => {
     let s = B.initial(5, {});
     s = intoNextPhase(finishPhase(s)).s;
@@ -280,15 +301,23 @@ describe("phase 3 is winnable with the doggy-paddle alone", () => {
     expect(r.hopAt).toBeLessThan(PLANTAIN.stunMs[2] / 2);
   });
 
-  it("the hop out rises high enough that Arni's whip reaches the stunned Captain in his nest", () => {
+  it("the hop out lands Arni on top of the solid nest, where his whip reaches the stunned Captain", () => {
     const r = paddleUp(BODY_H);
     expect(r.hopAt).toBeGreaterThanOrEqual(0);
-    // his feet at the apex of the hop; the whip box reaches above his head
-    const arniAtApex = { left: 0, right: 30, top: r.apex - BODY_H, bottom: r.apex };
-    const whip = whipHitbox(arniAtApex);
-    // the Captain stands on the nest: his hitbox bottom is at the nest top
-    const captain = { left: -20, right: 40, top: nestFeet - PLANTAIN.size.height + 12, bottom: nestFeet };
-    expect(overlaps(whip, captain)).toBe(true);
+    // the apex clears the nest platform's top (so the hop lands on it, not under or inside it)
+    expect(r.apex).toBeLessThan(nestFeet);
+    // the real hitbox: he stands on the nest, his post moved by the perch, less the hitbox inset
+    const cx = (arena.rex.tx + 0.5) * TILE_SIZE + NEST_OFFSET.dx;
+    const captain = { left: cx - PLANTAIN.size.width / 2 + BOSS_HIT_INSET.side, right: cx + PLANTAIN.size.width / 2 - BOSS_HIT_INSET.side, top: nestFeet - PLANTAIN.size.height + BOSS_HIT_INSET.top, bottom: nestFeet };
+    // the nest platform is solid ground under his feet there, and nothing solid at standing height
+    const nestTy = Math.floor(nestFeet / TILE_SIZE);
+    expect(isSolidTile(level, Math.floor(cx / TILE_SIZE), nestTy)).toBe(true);
+    expect(isSolidTile(level, Math.floor(cx / TILE_SIZE), nestTy - 1)).toBe(false);
+    // Arni lands at the platform's left edge, beside the Captain, and whips
+    let left = Math.floor(cx / TILE_SIZE);
+    while (isSolidTile(level, left - 1, nestTy)) left--;
+    const standing = { left: left * TILE_SIZE + 2, right: left * TILE_SIZE + 32, top: nestFeet - BODY_H, bottom: nestFeet };
+    expect(overlaps(whipHitbox(standing), captain)).toBe(true);
   });
 
   it("paddling sideways covers the arena within the longest stun, so he needn't be underneath when it starts", () => {
