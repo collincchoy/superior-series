@@ -10,24 +10,30 @@ import {
   setCounter,
   waitingEggs,
 } from "../../lib/arni/nest.js";
-import { AREA_EGG_COUNT, babiesIn, babyById, pickHatch } from "../../lib/arni/babies.js";
+import { AREA_EGG_COUNT, babiesIn, babyById } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { CHIRPS } from "../../lib/arni/audio/sfx.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 
-const winWith = (eggs: boolean[]) => ({ eggs, coins: 0, trophies: { goal: true, eggs: eggs.every(Boolean), coins: false, foes: false } });
+const winWith = (eggs: boolean[], t: { eggs?: boolean; foes?: boolean } = {}) => ({
+  eggs,
+  coins: 0,
+  trophies: { goal: true, eggs: !!t.eggs, coins: false, foes: !!t.foes },
+});
 const ALL = [true, true, true];
+/** Every accolade: the goal, all 3 eggs in one run, every baddie. */
+const EVERY = { eggs: true, foes: true };
 
 function rescueAll(s: SaveData, ids: readonly string[]): SaveData {
-  return ids.reduce((acc, id) => recordWin(acc, id, winWith(ALL), null), s);
+  return ids.reduce((acc, id) => recordWin(acc, id, winWith(ALL, EVERY), null), s);
 }
 const JUNGLE_IDS = ["w1-1", "w1-2", "w1-3", "w1-4", "w1-5"];
 
 describe("eggs come home to the nest", () => {
-  it("names each egg by its level and place", () => {
-    expect(eggKey("w1-2", 1)).toBe("w1-2#1");
+  it("names each egg by its level and accolade", () => {
+    expect(eggKey("w1-2", "clutch")).toBe("w1-2#clutch");
   });
 
   it("knows which area's babies a level's eggs hold", () => {
@@ -35,7 +41,7 @@ describe("eggs come home to the nest", () => {
     expect(areaForLevel("w2-5")).toBe("factory");
   });
 
-  it("the v1 worlds hold exactly one egg per baby of their area", () => {
+  it("the v1 worlds award exactly one egg per baby of their area", () => {
     for (const [world, area] of [
       ["1", "jungle"],
       ["2", "factory"],
@@ -45,11 +51,23 @@ describe("eggs come home to the nest", () => {
     }
   });
 
-  it("rescued eggs wait in the nest until they hatch, in play order", () => {
+  it("each earned accolade is an egg waiting in the nest, in play order (goal, clutch, enemies)", () => {
     expect(waitingEggs(emptySave("w1-1"))).toEqual([]);
-    let s = recordWin(emptySave("w1-1"), "w1-2", winWith([false, true, false]), null);
-    s = recordWin(s, "w1-1", winWith([true, false, true]), null);
-    expect(waitingEggs(s)).toEqual(["w1-1#0", "w1-1#2", "w1-2#1"]);
+    let s = recordWin(emptySave("w1-1"), "w1-2", winWith([false, true, false], { foes: true }), null);
+    s = recordWin(s, "w1-1", winWith(ALL, { eggs: true }), null);
+    expect(waitingEggs(s)).toEqual(["w1-1#goal", "w1-1#clutch", "w1-2#goal", "w1-2#enemies"]);
+  });
+
+  it("picking up a level egg doesn't make a hatchable egg on its own: the clutch needs all 3 in one run", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", winWith([true, true, false]), null);
+    s = recordWin(s, "w1-1", winWith([false, false, true]), null);
+    expect(s.levels["w1-1"].eggs).toEqual(ALL); // every egg found, over two runs
+    expect(waitingEggs(s)).toEqual(["w1-1#goal"]);
+  });
+
+  it("the Goat King's throne awards no eggs", () => {
+    const s = recordWin(emptySave("w1-1"), "w3b-4", winWith([], EVERY), null);
+    expect(waitingEggs(s)).toEqual([]);
   });
 });
 
@@ -57,23 +75,22 @@ describe("hatching", () => {
   it("hatches the first waiting egg into a baby drawn from its area", () => {
     const s = rescueAll(emptySave("w1-1"), ["w2-1"]);
     const out = hatchNext(s, 0.5)!;
-    expect(out.eggKey).toBe("w2-1#0");
-    expect(out.baby).toEqual(pickHatch("factory", [], 0.5));
-    expect(out.save.hatched).toEqual({ "w2-1#0": out.baby.id });
-    expect(waitingEggs(out.save)).toEqual(["w2-1#1", "w2-1#2"]);
+    expect(out.eggKey).toBe("w2-1#goal");
+    expect(out.baby.rarity).toBe("common");
+    expect(out.baby.area).toBe("factory");
+    expect(out.save.hatched).toEqual({ "w2-1#goal": out.baby.id });
+    expect(waitingEggs(out.save)).toEqual(["w2-1#clutch", "w2-1#enemies"]);
   });
 
   it("an egg that can't hatch never blocks the eggs behind it", () => {
-    // Every jungle baby already hatched (e.g. a save from before an egg was added).
+    // Every jungle baby already hatched (e.g. old hatches kept from before the accolades).
     let s = rescueAll(emptySave("w1-1"), ["w1-1", "w2-1"]);
     const hatched: Record<string, string> = {};
-    babiesIn("jungle").forEach((b, i) => (hatched[`w1-1#${i}`] = b.id));
+    babiesIn("jungle").forEach((b, i) => (hatched[`old-${i}`] = b.id));
     s = { ...s, hatched };
-    // w1-1's eggs 0–2 are "hatched" above; pretend one more jungle egg is waiting first.
-    s = { ...s, levels: { ...s.levels, "w1-2": { eggs: [true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: false } } } };
-    expect(waitingEggs(s)[0]).toBe("w1-2#0");
+    expect(waitingEggs(s)[0]).toBe("w1-1#goal");
     const out = hatchNext(s, 0.5)!;
-    expect(out.eggKey).toBe("w2-1#0");
+    expect(out.eggKey).toBe("w2-1#goal");
     expect(out.baby.area).toBe("factory");
   });
 
@@ -81,7 +98,7 @@ describe("hatching", () => {
     expect(hatchNext(emptySave("w1-1"), 0.5)).toBeNull();
   });
 
-  it("hatching all of an area's eggs completes its set, with no repeats", () => {
+  it("hatching all of an area's accolade eggs completes its set, with no repeats", () => {
     let s = rescueAll(emptySave("w1-1"), JUNGLE_IDS);
     const seen: string[] = [];
     for (let i = 0; i < 15; i++) {

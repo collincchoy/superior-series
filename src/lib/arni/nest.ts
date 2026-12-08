@@ -1,21 +1,25 @@
 /**
- * The nest in Nest Valley (Arni 2, preview only). Eggs rescued in levels
- * come home here and wait; hatching one draws its baby at random from its
- * area's babies not hatched yet (babies.ts pickHatch). All of it is worked out
- * from the v2 save: `levels[id].eggs` says which eggs were rescued, and
- * `hatched` says which of those have hatched, and into whom.
+ * The nest in Nest Valley (Arni 2, preview only). Each accolade earned in a
+ * level (accolades.ts: goal, clutch, enemies) is an egg that comes home here
+ * and waits; hatching one draws its baby: a common for goal and clutch, the level's
+ * pinned rare for enemies (pinned.ts drawEggBaby). All of it is worked out from the v2 save:
+ * `levels[id].trophies` says which accolades were earned, and `hatched` says
+ * which of those eggs have hatched, and into whom. (Picking up a level's eggs
+ * only counts toward its clutch accolade.)
  * Design: docs/arni-babies.md, "The hatch moment" and "Babies in the hub".
  */
-import { AREA_EGG_COUNT, babiesIn, babyById, pickHatch, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
-import { KEEP_WORLD, LEVEL_IDS, levelById, type WorldId } from "./level/levels/index.js";
-import type { SaveData } from "./save.js";
+import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey, type Accolade } from "./accolades.js";
+import { AREA_EGG_COUNT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { WORLD_AREA, drawEggBaby } from "./pinned.js";
+import { LEVEL_IDS, levelById } from "./level/levels/index.js";
+import { rekeyOldHatches, type SaveData } from "./save.js";
 
 /** Which area's babies each world's eggs hold. */
-export const WORLD_AREA: Record<WorldId, BabyArea> = { "1": "jungle", "2": "factory", "3": "peaks", "4": "lagoon", "5": "sky", [KEEP_WORLD]: "goat" };
+export { WORLD_AREA };
 
-/** An egg's save key: "w1-2#0" (level id, then the egg's index in that level). */
-export function eggKey(levelId: string, index: number): string {
-  return `${levelId}#${index}`;
+/** An egg's save key: "w1-2#goal" (level id, then the accolade it was earned for). */
+export function eggKey(levelId: string, accolade: Accolade): string {
+  return accoladeKey(levelId, accolade);
 }
 
 /** Which area's babies this level's eggs hold, or null for an unknown level. */
@@ -30,18 +34,22 @@ export function areaForLevel(levelId: string): BabyArea {
   return area;
 }
 
-/** Rescued eggs not hatched yet, in play order. */
-export function waitingEggs(s: SaveData): string[] {
+/** Every accolade egg earned, hatched or not, in play order (each level's goal, clutch, enemies). */
+export function earnedEggs(s: SaveData): string[] {
   const out: string[] = [];
   for (const id of LEVEL_IDS) {
     const rec = s.levels[id];
-    if (!rec) continue;
-    rec.eggs.forEach((got, i) => {
-      const key = eggKey(id, i);
-      if (got && !s.hatched[key]) out.push(key);
-    });
+    if (!rec || !awardsEggs(id)) continue;
+    const earned = accoladesEarned(rec.trophies);
+    for (const a of ACCOLADES) if (earned.indexOf(a) >= 0) out.push(eggKey(id, a));
   }
   return out;
+}
+
+/** Earned eggs not hatched yet, in play order. */
+export function waitingEggs(s: SaveData): string[] {
+  const hatched = rekeyOldHatches(s.hatched, s.levels);
+  return earnedEggs(s).filter((key) => !hatched[key]);
 }
 
 export interface Hatch {
@@ -57,12 +65,26 @@ export interface Hatch {
  * Null when nothing can hatch.
  */
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
-  const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
   for (const key of waitingEggs(s)) {
-    const baby = pickHatch(areaForLevel(key.slice(0, key.lastIndexOf("#"))), hatchedIds, rand);
-    if (baby) return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+    const out = hatchEgg(s, key, rand);
+    if (out) return out;
   }
   return null;
+}
+
+/**
+ * Hatch one named egg (the end screen hatches the accolades just earned, not
+ * whatever waits first). Null if it isn't earned, has hatched already, or its
+ * area has no baby left.
+ */
+export function hatchEgg(s: SaveData, key: string, rand: number): Hatch | null {
+  if (waitingEggs(s).indexOf(key) < 0) return null;
+  // Old index keys not yet re-keyed (a save built in memory) take over their level's accolades first.
+  const hatched = rekeyOldHatches(s.hatched, s.levels);
+  const parsed = parseAccoladeKey(key);
+  const hatchedIds = Object.keys(hatched).map((k) => hatched[k]);
+  const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
+  return baby ? { save: { ...s, hatched: { ...hatched, [key]: baby.id } }, baby, eggKey: key } : null;
 }
 
 /** "Raptors 7/15". */

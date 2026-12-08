@@ -101,6 +101,9 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   glintRare: "happy",
   glintSuper: "happy",
   hatchFanfare: "happy",
+  // Enemies left
+  foesLeft: "tiny",
+  lastOne: "happy",
   // Baby chirps (played faster or slower for each baby's voice)
   chirpRaptor: "kid",
   chirpBolt: "kid",

@@ -3,23 +3,22 @@ import { VIEW_WIDTH } from "../../constants.js";
 import { hubDoors } from "../../hub.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { TourStep } from "../../tour.js";
+import { NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperSpot, tourLine } from "../../nestKeeper.js";
 import type { LevelContext } from "../context.js";
 
 const FONT = "system-ui, sans-serif";
 
-const HINT: Record<TourStep, string> = {
-  nest: "Take your eggs to the nest and hatch them!",
-  door: "Off to World 1 to rescue more eggs!",
-};
 
 /**
- * Nest Valley's first-visit tour (tour.ts): a bouncing arrow over where to go
- * next, and a hint pinned to the top of the screen so it's never off camera.
+ * Nest Valley's first-visit walkthrough (tour.ts): a bouncing arrow over where
+ * to go next (the keeper, then the World 1 door), and the keeper's one-line
+ * bubble pinned to the top of the screen so it's never off camera. `left` is
+ * the eggs still waiting to hatch.
  */
 export class TourGuide {
-  constructor(ctx: LevelContext, step: TourStep) {
+  constructor(ctx: LevelContext, step: TourStep, left: number) {
     const scene = ctx.host;
-    const target = step === "nest" ? nestTop(ctx) : doorTop(ctx);
+    const target = step === "door" ? doorTop(ctx) : keeperTop(ctx);
     if (!target) return;
     const arrow = scene.add
       .text(target.x, target.y, "▼", { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
@@ -27,7 +26,7 @@ export class TourGuide {
       .setDepth(40);
     scene.tweens.add({ targets: arrow, y: target.y - 14, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     const hint = scene.add
-      .text(VIEW_WIDTH / 2, 92, HINT[step], { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 7, align: "center" })
+      .text(VIEW_WIDTH / 2, 92, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 16, y: 8 }, align: "center", wordWrap: { width: 820 } })
       .setOrigin(0.5, 0)
       .setScrollFactor(0)
       .setDepth(40);
@@ -35,12 +34,12 @@ export class TourGuide {
   }
 }
 
-/** Above the nest's "3 eggs!" bubble and its prompt. */
-function nestTop(ctx: LevelContext): { x: number; y: number } | null {
+/** Above the nest keeper's head and her chat bubble. */
+function keeperTop(ctx: LevelContext): { x: number; y: number } | null {
   const spot = ctx.level.spawns.filter((s) => s.kind === "babyNest")[0];
   if (!spot) return null;
-  const { x, y } = spawnPoint(spot.tx, spot.ty);
-  return { x, y: y - ASSETS["hub-nest"].height - 105 };
+  const k = keeperSpot(spawnPoint(spot.tx, spot.ty));
+  return { x: k.x, y: k.y - NEST_KEEPER_SIZE.height - 90 };
 }
 
 /** Above the World 1 door's prompt. */

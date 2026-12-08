@@ -4,7 +4,7 @@ import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import type { PowerUpKind } from "../../level/legend.js";
 import { spawnPoint } from "../../level/parseLevel.js";
-import { magnetStep } from "../../buddy.js";
+import { MAGNET, bubbleHomes, magnetStep } from "../../buddy.js";
 import { centerX, centerY, type LevelContext } from "../context.js";
 
 interface Pickup {
@@ -25,8 +25,6 @@ interface PowerPickup {
   taken: boolean;
 }
 
-/** Bubbles drift toward Arni after popping out, so they're never stranded out of reach. */
-const POWER_HOME_AFTER_MS = 450;
 const POWER_HOME_SPEED = 460;
 
 /** Coins, hidden eggs, and power-up bubbles released from amber. */
@@ -35,6 +33,10 @@ export class Pickups {
   private powers: PowerPickup[] = [];
   /** Raptor buddy: nearby coins fly to Arni. */
   magnet = false;
+  /** How far the magnet reaches (px); a rarer raptor reaches further. */
+  magnetRadius: number = MAGNET.radius;
+  /** Super raptor: power-up bubbles from amber fly in as well. */
+  magnetAmber = false;
   /** A coin started flying in (the buddy cheers). */
   onMagnet: (() => void) | null = null;
 
@@ -78,7 +80,7 @@ export class Pickups {
     const to = { x: centerX(arni), y: centerY(arni) };
     for (const p of this.items) {
       if (p.kind !== "coin" || p.taken) continue;
-      const next = magnetStep({ x: p.img.x, y: p.img.y }, to, dtMs);
+      const next = magnetStep({ x: p.img.x, y: p.img.y }, to, dtMs, this.magnetRadius);
       if (next.x === p.img.x && next.y === p.img.y) continue;
       if (!p.pulled) {
         p.pulled = true;
@@ -114,10 +116,10 @@ export class Pickups {
         this.vanish(p.img, 2, 400);
         continue;
       }
-      if (p.age > POWER_HOME_AFTER_MS) {
-        const dx = centerX(arni) - p.img.x;
-        const dy = centerY(arni) - p.img.y;
-        const d = Math.hypot(dx, dy) || 1;
+      const dx = centerX(arni) - p.img.x;
+      const dy = centerY(arni) - p.img.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (bubbleHomes(p.age, d, { on: this.magnet, amber: this.magnetAmber, radius: this.magnetRadius })) {
         const step = Math.min(d, (POWER_HOME_SPEED * dtMs) / 1000);
         p.img.x += (dx / d) * step;
         p.img.y += (dy / d) * step;

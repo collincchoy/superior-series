@@ -1,8 +1,9 @@
 import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
-import { BUDDY_REST_GAP, BUDDY_SIZE } from "../../buddy.js";
+import { BUDDY_REST_GAP, BUDDY_SIZE, radarTarget } from "../../buddy.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
+import { lastMinionPointer, type Spot } from "../../foesLeft.js";
 import { followStep, followTarget, Trail } from "../../follow.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -14,7 +15,6 @@ const LAG_MS = 260;
 const BEHIND = BUDDY_REST_GAP;
 /** Arni standing still this long: the buddy plays its quirk. */
 const IDLE_QUIRK_MS = 2200;
-const RADAR_RANGE = 640;
 
 /**
  * The buddy baby that follows Arni (Arni 2 preview). It can't be hurt and
@@ -47,7 +47,7 @@ export class Buddy {
   }
 
   /** Arni's feet position and facing, every frame. `eggs`: uncollected eggs (radar). */
-  update(now: number, dtMs: number, arni: { x: number; y: number; facing: 1 | -1 }, eggs: readonly { x: number; y: number; id: string }[]): void {
+  update(now: number, dtMs: number, arni: { x: number; y: number; facing: 1 | -1 }, eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null = null): void {
     this.trail.push({ t: now, x: arni.x, y: arni.y, facing: arni.facing });
     const img = this.img;
     const target = followTarget(this.trail.head()!, BEHIND);
@@ -64,7 +64,7 @@ export class Buddy {
       this.stillMs = -4000; // then wait a while before the next one
       this.quirk();
     }
-    if (this.radar) this.updateRadar(eggs);
+    if (this.radar) this.updateRadar(eggs, lastMinion);
   }
 
   /** A little double hop and a chirp: its quirk, or "my perk just helped!". */
@@ -86,33 +86,32 @@ export class Buddy {
   }
 
   /** Bolt-baby egg radar: an arrow over the buddy toward the nearest egg on screen. */
-  private updateRadar(eggs: readonly { x: number; y: number; id: string }[]): void {
+  private updateRadar(eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null): void {
     const g = this.radar;
     if (!g) return;
     g.clear();
-    const cam = this.ctx.host.cameras.main.worldView;
-    let best: { x: number; y: number; id: string } | null = null;
-    let bestD = RADAR_RANGE;
-    for (const e of eggs) {
-      if (e.x < cam.left || e.x > cam.right || e.y < cam.top || e.y > cam.bottom) continue;
-      const d = Math.abs(e.x - this.img.x) + Math.abs(e.y - this.img.y);
-      if (d < bestD) {
-        bestD = d;
-        best = e;
-      }
-    }
-    if (!best) return;
-    if (this.announced.indexOf(best.id) < 0) {
+    const found = radarTarget(this.baby.rarity, eggs, this.ctx.host.cameras.main.worldView, this.img);
+    // A super-rare also points at the last minion standing (orange, a little higher).
+    const foe = lastMinionPointer(this.baby.rarity, lastMinion);
+    if (foe) this.arrow(g, foe, this.img.y - 112, 0xff9a3c);
+    if (!found) return;
+    const best = found.egg;
+    // Only an egg that's actually on screen gets a chirp; the off-screen pointer is silent.
+    if (found.onScreen && this.announced.indexOf(best.id) < 0) {
       this.announced.push(best.id);
       this.cheer(); // an egg seen for the first time
     }
+    this.arrow(g, { x: best.x, y: best.y - 30 }, this.img.y - 84, 0x7df9ff);
+  }
+
+  /** A small arrow over the buddy at height `cy`, pointing at `to`. */
+  private arrow(g: Phaser.GameObjects.Graphics, to: Spot, cy: number, color: number): void {
     const cx = this.img.x;
-    const cy = this.img.y - 84;
-    const a = Math.atan2(best.y - 30 - cy, best.x - cx);
+    const a = Math.atan2(to.y - cy, to.x - cx);
     const tip = { x: cx + Math.cos(a) * 22, y: cy + Math.sin(a) * 22 };
     const l = { x: cx + Math.cos(a + 2.5) * 14, y: cy + Math.sin(a + 2.5) * 14 };
     const r = { x: cx + Math.cos(a - 2.5) * 14, y: cy + Math.sin(a - 2.5) * 14 };
-    g.fillStyle(0x7df9ff, 0.95).lineStyle(3, 0x271f40, 1);
+    g.fillStyle(color, 0.95).lineStyle(3, 0x271f40, 1);
     g.fillTriangle(tip.x, tip.y, l.x, l.y, r.x, r.y);
     g.strokeTriangle(tip.x, tip.y, l.x, l.y, r.x, r.y);
   }

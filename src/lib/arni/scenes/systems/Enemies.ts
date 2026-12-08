@@ -1,3 +1,5 @@
+import { soleFoe } from "../../foesLeft.js";
+import { foeWeight, placedMinions } from "../../accolades.js";
 import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
 import { ASSETS, spawnTextureKey, type AssetKey } from "../../assets.js";
@@ -93,6 +95,8 @@ interface Minion {
   herd: number;
   /** Knocked aside (the Goat King's charge): its AI doesn't steer until it lands. */
   tossed: boolean;
+  /** Placed in the level map (or split from one that was): counts for the enemies accolade. Summons don't. */
+  placed: boolean;
 }
 
 interface Fainted {
@@ -190,6 +194,10 @@ export class Enemies {
   private arniWasGrounded = true;
   /** Minions already hit by the current tail swing. */
   private swingHits = new Set<Minion>();
+  /** Foes placed in the level map, Mush splits included (accolades.ts). */
+  private placedFoes = 0;
+  /** Placed foes a beaten Mush is about to split into (they pop out a moment later). */
+  private splitsDue = 0;
 
   constructor(
     private ctx: LevelContext,
@@ -200,14 +208,35 @@ export class Enemies {
       if (!isEnemyKind(s.kind)) continue;
       const { x, y } = spawnPoint(s.tx, s.ty);
       const kid = s.kind === "kid" ? herds[`${s.tx},${s.ty}`] : undefined;
-      this.spawn(s.kind, x, y, -1, false, kid ? kid.phaseMs : 0, kid ? kid.herd : -1);
+      this.spawn(s.kind, x, y, -1, false, kid ? kid.phaseMs : 0, kid ? kid.herd : -1, true);
     }
+    this.placedFoes = placedMinions(ctx.level);
   }
 
-  /** Every minion this level has had (Mush splits included) and how many are still standing. */
+  /**
+   * The minions placed in the level map (Mush splits included, summons not)
+   * and how many are still standing: a Mush still counts as 3 until it splits.
+   */
   get foeCount(): FoeCount {
-    const foes = this.minions.filter((m) => countsAsFoe(m.kind));
-    return { total: foes.length, left: foes.filter((m) => !m.gone && !m.enemy.defeated).length };
+    let left = this.splitsDue;
+    for (const m of this.minions) if (m.placed && !m.gone && !m.enemy.defeated) left += foeWeight(m.kind);
+    return { total: this.placedFoes, left };
+  }
+
+  /** The placed minions still standing: where (x) and how many foes each is. */
+  standingFoes(): { x: number; y: number; weight: number }[] {
+    const out: { x: number; y: number; weight: number }[] = [];
+    for (const m of this.minions) {
+      const weight = foeWeight(m.kind);
+      if (!m.placed || m.gone || m.enemy.defeated || weight === 0) continue;
+      out.push({ x: m.body.center.x, y: m.body.top, weight });
+    }
+    return out;
+  }
+
+  /** Where the last placed minion stands, once it's the only foe left (the LAST ONE marker); null before that, or when it dies. */
+  lastStanding(left: number): { x: number; y: number } | null {
+    return left === 1 ? soleFoe(this.standingFoes(), left) : null;
   }
 
   get aliveCount(): number {
@@ -226,7 +255,7 @@ export class Enemies {
       .map((m) => bodyRect(m.body));
   }
 
-  private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean, phaseMs = 0, herd = -1): Minion {
+  private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean, phaseMs = 0, herd = -1, placed = false): Minion {
     const { host: scene } = this.ctx;
     const a = artFor(kind);
     const tex = a.key;
@@ -267,6 +296,7 @@ export class Enemies {
       fainted: null,
       herd,
       tossed: false,
+      placed,
     };
     this.minions.push(m);
     return m;
@@ -539,14 +569,17 @@ export class Enemies {
     if (kids.length) {
       const x = m.body.center.x;
       const y = m.body.bottom;
-      scene.time.delayedCall(200, () =>
+      const due = m.placed ? kids.reduce((n, k) => n + foeWeight(k), 0) : 0;
+      this.splitsDue += due;
+      scene.time.delayedCall(200, () => {
+        this.splitsDue -= due;
         kids.forEach((k, i) => {
           const dir: Facing = i % 2 === 0 ? -1 : 1;
-          const kid = this.spawn(k, x + dir * 12, y - 4, dir, true);
+          const kid = this.spawn(k, x + dir * 12, y - 4, dir, true, 0, -1, m.placed);
           kid.body.setVelocity(dir * 160, -420);
           this.ctx.sparks(x, y - 20, 6);
-        }),
-      );
+        });
+      });
     }
   }
 

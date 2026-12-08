@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
+import { heartSlots } from "../health.js";
 import { TIMED_POWERS, badgeFraction, specialButtonFace, type TimedPower } from "../powerups.js";
 import { isPreview } from "../preview.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
@@ -127,13 +128,11 @@ export class HudScene extends Phaser.Scene {
   private renderHearts(): void {
     const max = this.get(HUD_KEYS.maxHearts, 3);
     const cur = this.get(HUD_KEYS.hearts, max);
-    // One extra slot for the golden bonus heart, hidden unless earned.
-    for (let i = 0; i <= max; i++) {
+    heartSlots(max, cur).forEach((slot, i) => {
       const img = this.hearts[i] ?? this.add.image(24 + i * 52, 22, "heart-full").setOrigin(0);
       this.hearts[i] = img;
-      if (i === max) img.setTexture("heart-bonus").setVisible(cur > max);
-      else img.setTexture(i < cur ? "heart-full" : "heart-empty");
-    }
+      img.setTexture(slot.texture).setVisible(slot.visible);
+    });
   }
 
   // ── Power-up timers ───────────────────────────────────────────

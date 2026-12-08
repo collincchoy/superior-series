@@ -9,8 +9,10 @@
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
  */
+import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
 import { babyById } from "./babies.js";
-import { areaOfLevel, eggKey } from "./nest.js";
+import { eggsExpected, levelById } from "./level/levels/index.js";
+import { areaOfLevel, earnedEggs } from "./nest.js";
 import type { ClassicPower } from "./powerups.js";
 import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
@@ -69,8 +71,11 @@ export interface SaveData {
   /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
-   * Which baby hatched from which egg: "w1-2#0" (level id # egg index) → baby id.
-   * Rescued eggs without an entry are still waiting in the nest (nest.ts).
+   * Which baby hatched from which accolade egg: "w1-2#goal" (level id #
+   * accolade) → baby id. Earned eggs without an entry are still waiting in the
+   * nest (nest.ts). Saves from before the accolades keyed hatches by egg index
+   * ("w1-2#0"); loading re-keys those onto the level's earned accolades, and
+   * any left over keep their old key (see rekeyOldHatches).
    */
   hatched: Record<string, string>;
 }
@@ -109,11 +114,13 @@ export function isUnlocked(s: SaveData, levelId: string): boolean {
   return s.unlocked.indexOf(levelId) >= 0;
 }
 
-/** Babies rescued so far: every egg ever found, in every level. */
+/**
+ * Babies rescued so far: every accolade egg earned, plus any hatch kept from
+ * before the accolades that no earned accolade has taken over yet.
+ */
 export function eggsRescued(s: SaveData): number {
-  let n = 0;
-  for (const id of Object.keys(s.levels)) n += s.levels[id].eggs.filter(Boolean).length;
-  return n;
+  const earned = earnedEggs(s);
+  return earned.length + Object.keys(s.hatched).filter((k) => earned.indexOf(k) < 0).length;
 }
 
 function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
@@ -148,11 +155,14 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRec
 export function recordWin(s: SaveData, levelId: string, result: LevelResult, nextLevelId: string | null): SaveData {
   const record = mergeRecord(s.levels[levelId], result);
   const unlocked = nextLevelId && !isUnlocked(s, nextLevelId) ? s.unlocked.concat([nextLevelId]) : s.unlocked;
+  const levels = { ...s.levels, [levelId]: record };
   return {
     ...s,
     unlocked,
     wallet: s.wallet + Math.max(0, result.coins),
-    levels: { ...s.levels, [levelId]: record },
+    levels,
+    // A newly earned accolade takes over a hatch left from before the accolades, if any.
+    hatched: rekeyOldHatches(s.hatched, levels),
   };
 }
 
@@ -183,23 +193,70 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
   return out;
 }
 
-/** Only hatches of rescued eggs, into a baby of that egg's area, each baby once. */
+/** An old egg-index key ("w1-2#1"), as saves from before the accolades wrote them, or null. */
+function oldEggKey(key: string): { levelId: string; index: number } | null {
+  const m = /^(.+)#(\d+)$/.exec(key);
+  if (!m || key !== `${m[1]}#${Number(m[2])}`) return null;
+  const def = levelById(m[1]);
+  const index = Number(m[2]);
+  return def && index < eggsExpected(def) ? { levelId: m[1], index } : null;
+}
+
+/**
+ * Converts hatches from before the accolades (keyed by egg index, "w1-2#0")
+ * so no baby is ever lost. Per level, in egg order, each old hatch takes over
+ * the next earned accolade not hatched yet (goal → clutch → enemies) and is
+ * re-keyed to it ("w1-2#goal"). Old hatches left over (more hatches than
+ * accolades earned so far) keep their old key: they still count as hatched
+ * babies (the Nest Book, sets, decorations, eggsRescued), and each takes over
+ * the next accolade earned in its level. A level has 3 eggs and 3 accolades,
+ * so an area never ends up with more babies than eggs.
+ */
+export function rekeyOldHatches(hatched: Record<string, string>, levels: Record<string, LevelRecord>): Record<string, string> {
+  const old: Record<string, { key: string; index: number }[]> = {};
+  for (const key of Object.keys(hatched)) {
+    const k = oldEggKey(key);
+    if (k) (old[k.levelId] = old[k.levelId] || []).push({ key, index: k.index });
+  }
+  const rename: Record<string, string> = {};
+  let any = false;
+  for (const id of Object.keys(old)) {
+    const rec = levels[id];
+    if (!rec || !awardsEggs(id)) continue;
+    const queue = old[id].sort((a, b) => a.index - b.index);
+    const earned = accoladesEarned(rec.trophies);
+    for (const a of ACCOLADES) {
+      const key = accoladeKey(id, a);
+      if (!queue.length || earned.indexOf(a) < 0 || hatched[key]) continue;
+      rename[queue.shift()!.key] = key;
+      any = true;
+    }
+  }
+  if (!any) return hatched;
+  const out: Record<string, string> = {};
+  for (const key of Object.keys(hatched)) out[rename[key] || key] = hatched[key];
+  return out;
+}
+
+/**
+ * Only hatches of an egg-awarding level that was beaten, into a baby of that
+ * level's area, each baby once. Keys are accolade keys ("w1-2#goal"), or old
+ * egg-index keys ("w1-2#0"), which are then re-keyed (rekeyOldHatches).
+ */
 function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<string, string> {
   const out: Record<string, string> = {};
   if (!isObj(v)) return out;
   const seen: string[] = [];
   for (const key of Object.keys(v)) {
-    const m = /^(.+)#(\d+)$/.exec(key);
     const id = v[key];
     const baby = typeof id === "string" ? babyById(id) : undefined;
-    // Only keys written as eggKey writes them ("w1-2#1", never "w1-2#01").
-    if (!m || key !== eggKey(m[1], Number(m[2])) || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(m[1])) continue;
-    const rec = levels[m[1]];
-    if (!rec || !rec.eggs[Number(m[2])]) continue;
+    const acc = parseAccoladeKey(key);
+    const levelId = acc ? acc.levelId : (oldEggKey(key) || { levelId: null }).levelId;
+    if (!levelId || !awardsEggs(levelId) || !levels[levelId] || !baby || seen.indexOf(baby.id) >= 0 || baby.area !== areaOfLevel(levelId)) continue;
     out[key] = baby.id;
     seen.push(baby.id);
   }
-  return out;
+  return rekeyOldHatches(out, levels);
 }
 
 /** Fill in missing fields and drop anything that doesn't fit the current game. */

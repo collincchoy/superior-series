@@ -7,10 +7,12 @@ import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
+import { levelTrophies, trophySummary } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { LAGOON_ART } from "../lagoonArt.js";
 import { KEEP_ART } from "../keepArt.js";
-import { resetSave } from "../save.js";
+import { emptySave, resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
 import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -20,6 +22,10 @@ const FONT = "system-ui, sans-serif";
 const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = [290, 556];
+
+/** A level's trophy medals above its stop: radius and centre-to-centre gap. */
+const MEDAL_R = 20;
+const MEDAL_GAP = 46;
 
 /** A trophy badge's background: warm when earned, dark when not. */
 const got = (yes: boolean): number => (yes ? 0x4a3a7a : 0x2a2148);
@@ -59,6 +65,8 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
   private summary: Phaser.GameObjects.Text | null = null;
   private selected = 0;
+  /** The preview save as this visit began (the trophy medals read it). */
+  private previewSave = emptySave("");
   private marker!: Phaser.GameObjects.Image;
 
   constructor() {
@@ -77,6 +85,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const keepFound = preview && loadPreviewSave(gameStorage()).goatKeepFound;
     this.shown = this.world ? levelListFor(this.world) : levelsInPlay(preview, keepFound).map((_, i) => i);
     this.map = loadLevelMap(gameStorage(), preview);
+    if (preview) this.previewSave = loadPreviewSave(gameStorage());
     this.nodes = [];
     // Phaser reuses this scene object: the last visit's text was destroyed with it.
     this.summary = null;
@@ -194,9 +203,11 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(x, y + NODE_R + 18, name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: open ? "#ffffff" : "#a99fcc", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
-    // Arni 2 preview: each egg, then a badge per trophy (the end-of-level screen's icons).
+    // Arni 2 preview: 3 trophy medals (the end screen's and level start's icons); the throne keeps its old badges.
     const entry = this.map[i];
-    const shown = isPreview() && entry ? levelBadges(def, entry) : null;
+    const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
+    const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
+    if (slots) slots.forEach((t, k) => trophyMedal(this, x + (k - 1) * MEDAL_GAP, y - NODE_R - 28, t.accolade, t.earned, MEDAL_R));
     if (shown) {
       // One line above the stop: goal badge · eggs · baddies badge.
       const rowY = y - NODE_R - 22;
@@ -219,7 +230,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
     // Trophies earned: Rex, eggs, then coins (live game)
     const best = this.map[i]?.trophies;
-    if (best && !shown) {
+    if (best && !shown && !slots) {
       const marks: [boolean, string][] = [
         [best.goal, "#ffd36a"],
         [best.eggs, "#fff6e0"],
@@ -346,11 +357,16 @@ export class LevelSelectScene extends Phaser.Scene {
     for (const other of this.nodes) other.circle.setScale(other.slot === slot ? 1.15 : 1);
     if (animate) {
       this.tweens.killTweensOf(this.marker);
-      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - NODE_R - 52, duration: 180, ease: "Quad.out" });
+      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - this.markerLift(), duration: 180, ease: "Quad.out" });
       this.tweens.add({ targets: this.marker, y: `-=10`, delay: 180, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     } else {
-      this.marker.setPosition(n.x, n.y - NODE_R - 52);
+      this.marker.setPosition(n.x, n.y - this.markerLift());
     }
+  }
+
+  /** How far above a stop Arni's marker stands: higher in the preview, clear of the trophy medals. */
+  private markerLift(): number {
+    return isPreview() ? NODE_R + 2 * MEDAL_R + 46 : NODE_R + 52;
   }
 
   /** Level at this index exists and is unlocked. */
@@ -369,8 +385,11 @@ export class LevelSelectScene extends Phaser.Scene {
   private showSummary(i: number): void {
     if (!isPreview()) return;
     const entry = this.map[i];
-    const shown = entry ? levelBadges(LEVELS[i], entry) : null;
-    const text = shown ? `${LEVELS[i].name}:  ${shown.summary}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
+    // Levels with trophies word it from them; the throne keeps its old badges.
+    const slotted = trophySummary(this.previewSave, LEVELS[i].id);
+    const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
+    const line = slotted ?? (shown ? shown.summary : null);
+    const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
     if (!this.summary) {
       this.summary = this.add
         .text(VIEW_WIDTH / 2, 118, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })

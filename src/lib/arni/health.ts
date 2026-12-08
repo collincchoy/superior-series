@@ -33,6 +33,8 @@ export function tickHealth(h: Health, dtMs: number): Health {
 
 /** Extra-heart pickup: heal one, or at full health grant one golden bonus heart. */
 export function heal(h: Health): Health {
+  // Past the one-golden-heart cap already (a super goat kid's second golden heart): nothing to add, nothing to take.
+  if (h.hearts >= h.maxHearts + 1) return h;
   return { ...h, hearts: Math.min(h.maxHearts + 1, h.hearts + 1) };
 }
 
@@ -42,4 +44,18 @@ export function hasBonusHeart(h: Health): boolean {
 
 export function respawnHealth(h: Health): Health {
   return { ...h, hearts: h.maxHearts, invulnMs: T.invulnMs };
+}
+
+export type HeartTexture = "heart-full" | "heart-empty" | "heart-bonus";
+
+/**
+ * The HUD's heart row: `max` normal hearts, then two golden slots (a super
+ * goat kid starts with two), each shown only while Arni holds that heart.
+ */
+export function heartSlots(max: number, cur: number): { texture: HeartTexture; visible: boolean }[] {
+  const slots: { texture: HeartTexture; visible: boolean }[] = [];
+  for (let i = 0; i <= max + 1; i++) {
+    slots.push(i >= max ? { texture: "heart-bonus", visible: cur > i } : { texture: i < cur ? "heart-full" : "heart-empty", visible: true });
+  }
+  return slots;
 }

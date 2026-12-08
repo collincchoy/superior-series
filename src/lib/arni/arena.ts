@@ -15,6 +15,11 @@ export interface Arena {
   rex: TilePos;
 }
 
+/** Arni's x past which the fight starts and the gate rises. */
+export function arenaTriggerX(a: Arena): number {
+  return (a.leftTx + 1.5) * TILE_SIZE;
+}
+
 export function findArena(level: Level): Arena | null {
   const rex = level.spawns.find((s) => s.kind === "rex");
   if (!rex) return null;

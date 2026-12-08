@@ -1,8 +1,8 @@
 import Phaser from "phaser";
-import { AREA_LABEL, BABIES, SPECIES_LABEL, SPECIES_PERK, type Baby, type BabyArea, type Rarity } from "../babies.js";
+import { AREA_LABEL, BABIES, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from "../babies.js";
 import { BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
-import { bookPages, canBeBuddy, setBuddy, type BookPage } from "../buddy.js";
+import { bookPages, canBeBuddy, perkDescription, setBuddy, speciesPerkName, type BookPage } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { doorState } from "../hub.js";
 import { WORLDS } from "../level/levels/index.js";
@@ -108,7 +108,7 @@ export class BookScene extends Phaser.Scene {
 
     const species = page.slots[0].baby.species;
     box.add(this.add.text(CX, 166, page.counter, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
-    const note = `${SPECIES_LABEL[species]} buddies: ${SPECIES_PERK[species]}`;
+    const note = `${SPECIES_LABEL[species]} buddies: ${speciesPerkName(species)}. Rarer babies do it better!`;
     box.add(this.add.text(CX, 198, note, { fontFamily: FONT, fontSize: "18px", color: "#8a5a2a", align: "center", wordWrap: { width: 900 } }).setOrigin(0.5));
 
     page.slots.forEach((slot, i) => {
@@ -179,7 +179,7 @@ export class BookScene extends Phaser.Scene {
       card.add(this.add.text(tx, y, text, { fontFamily: FONT, fontSize: "21px", color, wordWrap: { width: 480 } }).setOrigin(0, 0));
     body(-120, b.personality);
     body(-30, `Quirk: ${b.quirk}`, "#fff6e0");
-    body(60, `Buddy perk: ${SPECIES_PERK[b.species]}`, "#7df9ff");
+    body(60, `Buddy perk: ${perkDescription(b)}`, "#7df9ff");
 
     this.addBuddyButton(card, b);
     const back = this.add.text(-390, -255, "✕", { fontFamily: FONT, fontSize: "34px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);

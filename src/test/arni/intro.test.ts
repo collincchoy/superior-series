@@ -1,36 +1,61 @@
 import { describe, it, expect } from "vitest";
-import { introCards } from "../../lib/arni/intro.js";
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { introCards, scatterAssetList, SCATTER_SPECIES } from "../../lib/arni/intro.js";
+import { ACCOLADES } from "../../lib/arni/accolades.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 
-describe("the 'Rex escaped!' intro", () => {
-  it("is 3–4 short cards", () => {
-    for (const eggs of [0, 1, 4]) {
-      const cards = introCards(eggs);
-      expect(cards.length).toBeGreaterThanOrEqual(3);
-      expect(cards.length).toBeLessThanOrEqual(4);
-      for (const c of cards) {
-        expect(c.title.length).toBeGreaterThan(0);
-        expect(c.text.length).toBeLessThanOrEqual(90); // one or two lines, big type
-      }
+describe("the move-in intro", () => {
+  const cards = introCards();
+
+  it("is the 4 story cards", () => {
+    expect(cards.length).toBe(4);
+    expect(cards.map((c) => c.title)).toEqual(["Rex escaped!", "…and all the eggs!", "Eggs everywhere!", "Bring them home!"]);
+  });
+
+  it("keeps every card to a short line of text", () => {
+    for (const c of cards) {
+      expect(c.title.length).toBeGreaterThan(0);
+      expect(c.text.length).toBeLessThanOrEqual(90); // one or two lines, big type
     }
   });
 
   it("only uses art that exists", () => {
-    for (const eggs of [0, 1, 4]) for (const c of introCards(eggs)) for (const p of c.props) expect(ASSETS[p.key], p.key).toBeDefined();
+    for (const c of cards) for (const p of c.props) expect(ASSETS[p.key], p.key).toBeDefined();
   });
 
-  it("says how many eggs Arni held onto and sends him to the nest to hatch them", () => {
-    const cards = introCards(4);
-    expect(cards.some((c) => /4 eggs/.test(c.title + c.text))).toBe(true);
-    expect(cards.some((c) => /hatch/i.test(c.text))).toBe(true);
-    expect(cards.some((c) => /buddy/i.test(c.title + c.text))).toBe(true);
-    expect(cards[cards.length - 1].text).toMatch(/nest/i);
-    expect(introCards(1).some((c) => /1 egg\b/.test(c.title + c.text))).toBe(true);
+  it("no longer says how many eggs Arni held onto (the keeper does that in the hub)", () => {
+    for (const c of cards) expect(c.title + c.text).not.toMatch(/held onto/i);
   });
 
-  it("with no eggs saved, it ends at the doors instead", () => {
-    const cards = introCards(0);
-    expect(cards.some((c) => /eggs? (Arni )?held/i.test(c.title + c.text))).toBe(false);
-    expect(cards[cards.length - 1].text).toMatch(/door/i);
+  it("card 3 scatters five silhouettes and a mystery, and says they're not all dinos", () => {
+    const c = cards[2];
+    expect(c.silhouettes?.map((s) => s.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero"]);
+    expect(SCATTER_SPECIES).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero"]);
+    expect(c.mystery).toBeDefined();
+    expect(c.text).toMatch(/not all dinos/);
+    for (const o of cards) if (o !== c) expect(o.silhouettes).toBeUndefined();
+  });
+
+  it("card 4 lights up the 3 trophy medals, one at a time, in a few words", () => {
+    const c = cards[3];
+    expect(c.slots).toEqual(ACCOLADES);
+    expect(c.text).toBe("Earn 3 eggs in every level!");
+    for (const o of cards) if (o !== c) expect(o.slots).toBeUndefined();
+  });
+
+  it("the first two cards are as before", () => {
+    expect(cards[0].text).toMatch(/banana factory/);
+    expect(cards[1].text).toMatch(/every egg|nest/i);
+  });
+
+  it("never says \"clutch\" (not a word players use)", () => {
+    for (const c of cards) expect(`${c.title} ${c.text}`).not.toMatch(/clutch/i);
+  });
+
+  it("loads every scattered silhouette, with a file on disk", () => {
+    const list = scatterAssetList();
+    expect(list.map((a) => a.key)).toEqual(SCATTER_SPECIES.map((sp) => `silhouette-${sp}`));
+    for (const a of list) expect(existsSync(join(__dirname, "../../../public/arni/assets", a.file)), a.file).toBe(true);
   });
 });

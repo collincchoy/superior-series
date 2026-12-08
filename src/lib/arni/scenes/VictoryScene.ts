@@ -3,18 +3,27 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
+import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
+import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
+import { loadPreviewSave } from "../saveStore.js";
+import { gameStorage } from "../storage.js";
+import type { HatchStartData } from "./HatchScene.js";
 import type { Goal } from "../goal.js";
 import type { BossId } from "../bossDef.js";
 import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
+import { endCaption } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 
 export interface VictoryData {
   score: Score;
   timeMs: number;
   trophies: Trophies;
   foes: FoeCount;
+  /** Preview: the accolades earned for the first time this run; they hatch here. */
+  newAccolades?: Accolade[];
   /** -1 for a dev sandbox level. */
   levelIndex: number;
   devLevel: DevLevel;
@@ -39,6 +48,12 @@ export class VictoryScene extends Phaser.Scene {
 
   create(data: VictoryData): void {
     this.devLevel = data.devLevel;
+    this.holdKeys = false;
+    this.armKeys = () => {
+      const kb = this.input.keyboard;
+      kb?.once("keydown-ENTER", this.mainGo);
+      kb?.once("keydown-SPACE", this.mainGo);
+    };
     const cx = VIEW_WIDTH / 2;
     const cy = VIEW_HEIGHT / 2;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
@@ -60,34 +75,11 @@ export class VictoryScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    // Trophies
-    const t = data.trophies;
-    const items: { key: string; label: string; got: boolean }[] = [
-      { key: "goal", label: goalTrophy, got: t.goal },
-      { key: "egg", label: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, got: t.eggs },
-      // Arni 2 swaps the (rarely reachable) coin trophy for beating every baddie.
-      isPreview()
-        ? { key: "foes", label: `All Baddies (${data.foes.total - data.foes.left}/${data.foes.total})`, got: t.foes }
-        : { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
-    ];
-    items.forEach((it, i) => {
-      const x = (i - 1) * 190;
-      const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
-      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.42 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
-      const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
-      const icon = this.add.image(x, 40, iconKey).setOrigin(0.5).setScale(iconScale);
-      if (!it.got) icon.setAlpha(0.35);
-      const label = this.add
-        .text(x, 104, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
-        .setOrigin(0.5, 0);
-      panel.add([ring, icon, label]);
-      if (it.got) {
-        ring.setScale(0);
-        icon.setScale(0);
-        this.tweens.add({ targets: [ring], scale: 1, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
-        this.tweens.add({ targets: [icon], scale: iconScale, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
-      }
-    });
+    // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
+    const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
+    const eggSlots = isPreview() && levelId !== undefined && awardsEggs(levelId);
+    if (eggSlots) this.drawEggSlots(panel, data, levelId);
+    else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
     const secs = Math.round(data.timeMs / 1000);
     panel.add(
@@ -125,12 +117,95 @@ export class VictoryScene extends Phaser.Scene {
       });
     });
     const main = buttons.find((b) => b.main) ?? buttons[0];
-    const kb = this.input.keyboard;
-    kb?.once("keydown-ENTER", main.go);
-    kb?.once("keydown-SPACE", main.go);
+    this.mainGo = main.go;
+    // With eggs hatching on the end screen, Enter and Space wait for it to finish (drawEggSlots arms them then).
+    if (!this.holdKeys) this.armKeys();
 
     panel.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 450, ease: "Back.out" });
+  }
+
+  /** The live trophies row (and the preview's, on levels that award no eggs). */
+  private drawTrophies(panel: Phaser.GameObjects.Container, data: VictoryData, goalTrophy: string, goalIcon: string): void {
+    const t = data.trophies;
+    const items: { key: string; label: string; got: boolean }[] = [
+      { key: "goal", label: goalTrophy, got: t.goal },
+      { key: "egg", label: `All Eggs (${data.score.eggs}/${data.score.eggsTotal})`, got: t.eggs },
+      // Arni 2 swaps the (rarely reachable) coin trophy for beating every baddie.
+      isPreview()
+        ? { key: "foes", label: `All Baddies (${data.foes.total - data.foes.left}/${data.foes.total})`, got: t.foes }
+        : { key: "coin", label: `${COIN_TROPHY}+ Coins (${data.score.coins})`, got: t.coins },
+    ];
+    items.forEach((it, i) => {
+      const x = (i - 1) * 190;
+      const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
+      const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.42 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
+      const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
+      const icon = this.add.image(x, 40, iconKey).setOrigin(0.5).setScale(iconScale);
+      if (!it.got) icon.setAlpha(0.35);
+      const label = this.add
+        .text(x, 104, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
+        .setOrigin(0.5, 0);
+      panel.add([ring, icon, label]);
+      if (it.got) {
+        ring.setScale(0);
+        icon.setScale(0);
+        this.tweens.add({ targets: [ring], scale: 1, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
+        this.tweens.add({ targets: [icon], scale: iconScale, delay: 300 + i * 250, duration: 400, ease: "Back.out" });
+      }
+    });
+  }
+
+  private slotLayer: Phaser.GameObjects.Container | null = null;
+
+  /** Preview: goal, clutch and enemies as trophy medals. New eggs hatch on a HatchScene overlay, one by one. */
+  private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string): void {
+    const newly = data.newAccolades ?? [];
+    const eggs = eggsToHatch(loadPreviewSave(gameStorage()), levelId, newly);
+    const hatching = ACCOLADES.filter((a) => eggs.indexOf(`${levelId}#${a}`) >= 0);
+    const count = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left, foesTotal: data.foes.total };
+    const layer = this.add.container(0, 0);
+    panel.add(layer);
+    this.slotLayer = layer;
+    const draw = (fresh: boolean) => {
+      layer.removeAll(true);
+      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, fresh ? [] : hatching, count);
+      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, endCaption(slot.accolade, count, slot.state !== "missing"), fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
+    };
+    draw(false);
+    if (eggs.length === 0) return;
+    this.holdKeys = true;
+    this.events.once("hatch-done", () => {
+      this.holdKeys = false;
+      draw(true);
+      this.armKeys();
+    });
+    this.time.delayedCall(1100, () => this.scene.launch("hatch", { eggs } satisfies HatchStartData));
+  }
+
+  private armKeys: () => void = () => undefined;
+  private holdKeys = false;
+  private mainGo: () => void = () => undefined;
+
+  private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, i: number): void {
+    const got = slot.state !== "missing";
+    // The level map's trophy medal, bigger.
+    const art = trophyMedal(this, x, 40, slot.accolade, got, 44);
+    const text = this.add
+      .text(x, 96, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
+      .setOrigin(0.5, 0);
+    layer.add([art, text]);
+    if (slot.state === "baby" && slot.baby) {
+      layer.add(this.add.text(x, 118, slot.baby.name, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
+    } else if (slot.state === "egg") {
+      layer.add(this.add.text(x, 118, slot.hatching ? "Hatching!" : "Egg waits at the nest", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffd36a", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
+    } else if (slot.hint) {
+      layer.add(this.add.text(x, 118, slot.hint, { fontFamily: FONT, fontSize: "16px", color: "#c9bfee", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
+    }
+    if (pop) {
+      art.setScale(0);
+      this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });
+    }
   }
 
   private goTo(levelIndex: number): void {

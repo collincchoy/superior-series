@@ -1,6 +1,8 @@
 import Phaser from "phaser";
 import { goatSkinLoaded } from "./BootScene.js";
 import { ASSETS, type Theme } from "../assets.js";
+import { withBoss } from "../accolades.js";
+import { newAccolades } from "../endHatch.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
@@ -61,7 +63,8 @@ import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { findGoatKeep, hubDoors, totalEggs } from "../hub.js";
-import { finishTour, tourStep } from "../tour.js";
+import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
+import type { HatchStartData } from "./HatchScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
@@ -104,7 +107,11 @@ import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
-import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
+import { FoesLeft } from "./systems/FoesLeft.js";
+import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
+import type { Rarity } from "../babies.js";
+import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -213,7 +220,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
-  private perks: PerkState = startPerks(null);
+  /** The enemies-left flashes and the LAST ONE marker (Arni 2 preview, levels with a goal). */
+  private foesLeft: FoesLeft | null = null;
+  private perks: PerkState = perksFor(null);
+  private buddyRarity: Rarity = "common";
   /** Where Arni last stood on safe ground (a caught fall puts him back here). */
   private lastSafe: TilePos | null = null;
   private magnetCheerAt = 0;
@@ -247,6 +257,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
+  /** Checkpoints already lit this run (perks regrow only on a first light). */
+  private lit: string[] = [];
   private blocks!: Blocks;
   private pickups!: Pickups;
   private mechanisms!: Mechanisms;
@@ -388,13 +400,43 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
       const wasBaby = this.isBaby();
-      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades));
+      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
       if (this.isBaby() !== wasBaby) this.changeForm();
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
     this.squashView(1.3, 0.8, 120);
     this.banner(POWER_UP_LABELS[kind], at);
+  }
+
+  /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
+  private gateView = { triggerX: null as number | null, gateRightX: 0, closedX: null as number | null };
+  private gateInfo(): { triggerX: number | null; gateRightX: number; closedX: number | null } | null {
+    const gateRightX = this.boss.gateRightX;
+    if (this.goal !== "boss" || gateRightX === null) return null;
+    const g = this.gateView;
+    g.triggerX = this.boss.triggerX;
+    g.gateRightX = gateRightX;
+    g.closedX = this.boss.closedGateRightX;
+    return g;
+  }
+
+  /**
+   * Arni 2 preview: this level's 3 trophy medals (the level map's), with a
+   * word or two under each, at the top as the level starts. Earned ones are
+   * lit, so it shows what's left. Fades after a few seconds.
+   */
+  private showStartTrophies(row: Trophy[]): void {
+    const gap = 118;
+    const bar = this.add.container(VIEW_WIDTH / 2, 64).setScrollFactor(0).setDepth(41);
+    row.forEach((t, k) => {
+      const x = (k - 1) * gap;
+      bar.add(trophyMedal(this, x, 0, t.accolade, t.earned, 26));
+      bar.add(this.add.text(x, 34, TROPHY_LABEL[t.accolade], { fontFamily: "system-ui, sans-serif", fontSize: "17px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 5 }).setOrigin(0.5, 0));
+    });
+    bar.setScale(0.6).setAlpha(0);
+    this.tweens.add({ targets: bar, scale: 1, alpha: 1, duration: 300, ease: "Back.out" });
+    this.tweens.add({ targets: bar, alpha: 0, delay: 3800, duration: 500, onComplete: () => bar.destroy() });
   }
 
   /** Big friendly text that names a pickup and teaches its button. */
@@ -491,17 +533,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in Nest Valley).
     const preview = isPreview() ? loadPreviewSave(gameStorage()) : null;
     const buddyBaby = preview ? currentBuddy(preview) : null;
-    this.perks = startPerks(this.hub ? null : buddyPerk(buddyBaby));
+    this.perks = perksFor(this.hub ? null : buddyBaby);
+    this.buddyRarity = buddyBaby ? buddyBaby.rarity : "common";
     this.upgrades = preview && !this.hub ? upgradesOf(preview) : NO_UPGRADES;
     this.lastSafe = null;
-    this.health = startHealth(this.perks.perk, this.upgrades);
+    this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
     this.powers = initialPowers();
-    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades));
+    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
     this.hudPowers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
     this.score = initialScore(this.level);
     this.checkpoints = [];
+    this.lit = [];
     this.dying = false;
     // Per-run state must be reset here: scene.restart() reuses this instance,
     // and old Key objects die with the previous run's keyboard plugin.
@@ -566,17 +610,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.decorations = null;
     this.outfit = preview ? new Outfit(this, lookOf(preview, goatSkinLoaded(this))) : null;
     if (this.hub) {
-      const save = loadPreviewSave(gameStorage());
+      const loaded = loadPreviewSave(gameStorage());
+      const save = settleTour(loaded);
+      if (save !== loaded) updatePreviewSave(gameStorage(), () => save);
       this.doors = new Doors(this, save);
       this.doors.onEnter = (world) => this.enterWorld(world);
-      this.babyNest = new BabyNest(this, save);
-      this.babyNest.onHatch = () => this.openOverlay("hatch");
+      const step = tourStep(save);
+      this.babyNest = new BabyNest(this, save, step);
+      this.babyNest.onHatch = () => this.openOverlay("hatch", step === "nest" || step === "more" ? ({ tour: step } satisfies HatchStartData) : undefined);
       this.babyNest.onBook = () => this.openOverlay("book");
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
-      const step = tourStep(save);
-      if (step) new TourGuide(this, step);
+      if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
@@ -599,11 +645,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.keepDoor.onMeltEnd = () => this.endMelt();
     }
     this.pickups.magnet = this.perks.perk === "magnet";
+    this.pickups.magnetRadius = magnetRadius(this.buddyRarity);
+    this.pickups.magnetAmber = magnetPullsAmber(this.buddyRarity);
     this.pickups.onMagnet = () => {
       if (this.time.now - this.magnetCheerAt < 1500) return;
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
+    const startRow = preview && def ? startTrophies(preview, def.id) : null;
+    if (startRow) this.showStartTrophies(startRow);
+    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
@@ -717,7 +768,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.specialHeld = input.special;
 
-    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : []);
+    this.foesLeft?.update();
+    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
   }
@@ -732,7 +784,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private win(secret = false): void {
     if (this.won || !this.goal) return;
     this.won = true;
-    const earned = trophies(this.score, COIN_TROPHY, this.enemies.foeCount);
+    // Placed minions, plus the boss on a boss level (the enemies accolade; the live game ignores it).
+    const foes = withBoss(this.enemies.foeCount, this.goal === "boss" ? (this.boss.beaten ? "beaten" : "standing") : "none");
+    const earned = trophies(this.score, COIN_TROPHY, foes);
+    // Preview: which accolades this run earned for the first time (they hatch on the end screen). Read before the win is saved.
+    const levelId = this.levelIndex >= 0 ? LEVELS[this.levelIndex].id : undefined;
+    const newly = levelId && isPreview() ? newAccolades(loadPreviewSave(gameStorage()).levels[levelId]?.trophies, earned, levelId) : undefined;
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
@@ -742,7 +799,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       score: { ...this.score },
       timeMs: this.time.now - this.startedAt,
       trophies: earned,
-      foes: this.enemies.foeCount,
+      foes,
+      newAccolades: newly,
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,
@@ -827,11 +885,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop"): void {
+  private openOverlay(key: "hatch" | "book" | "shop", data?: HatchStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
-    this.scene.launch(key);
+    // Always explicit data: a scene launched with none keeps its old data (the hatch scene's end-screen eggs or tour step).
+    this.scene.launch(key, data ?? {});
   }
 
   openPause(): void {
@@ -1266,6 +1325,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       for (const other of this.checkpoints) other.img.setTexture("checkpoint");
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
+      const perk = checkpointPerks(this.lit, c.pos, this.perks, this.health);
+      this.lit = perk.lit;
+      this.perks = perk.state;
+      if (perk.health !== this.health) {
+        this.health = perk.health;
+        this.registry.set(HUD_KEYS.hearts, this.health.hearts);
+      }
+      if (perk.cheer) this.buddy?.cheer();
       this.sparks(centerX(c.rect), c.rect.top + 20, 24);
       this.tweens.add({ targets: c.img, scaleY: { from: 1.25, to: 1 }, duration: 350, ease: "Back.out" });
     }

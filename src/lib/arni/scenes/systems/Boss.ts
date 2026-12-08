@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { bossFloor, findArena, type Arena } from "../../arena.js";
+import { arenaTriggerX, bossFloor, findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
@@ -101,6 +101,11 @@ export class Boss {
     }
   }
 
+  /** The boss has been beaten (its level's enemies accolade counts it). */
+  get beaten(): boolean {
+    return this.boss.defeated();
+  }
+
   get active(): boolean {
     return this.started && !this.boss.defeated();
   }
@@ -120,6 +125,21 @@ export class Boss {
     return { mode: this.boss.mode(), hitsLeft: this.boss.hitsLeft(), tx: Math.floor(this.body.center.x / TILE_SIZE) };
   }
 
+  /** Where the fight starts (Arni's x), until it has; null if there is no arena or it already did. */
+  get triggerX(): number | null {
+    return this.arena && !this.started ? arenaTriggerX(this.arena) : null;
+  }
+
+  /** The gate's right edge (open or closed), or null if there is no arena. */
+  get gateRightX(): number | null {
+    return this.arena ? (this.arena.gateTx + 1) * TILE_SIZE : null;
+  }
+
+  /** The closed gate's right edge, or null while it's open. */
+  get closedGateRightX(): number | null {
+    return this.arena && this.started ? (this.arena.gateTx + 1) * TILE_SIZE : null;
+  }
+
   // ── Per-frame ──────────────────────────────────────────────────
 
   update(dtMs: number): void {
@@ -127,7 +147,7 @@ export class Boss {
     if (!a || !this.body || !this.view) return;
     const arni = this.ctx.arniRect();
     if (!this.started) {
-      if (centerX(arni) > (a.leftTx + 1.5) * TILE_SIZE) this.start();
+      if (centerX(arni) > arenaTriggerX(a)) this.start();
       else return;
     }
     const boss = this.boss;
