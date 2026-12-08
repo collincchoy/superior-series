@@ -27,6 +27,8 @@ export const PLANTAIN_ART = {
   nest: "plantain-nest",
   defeated: "plantain-defeated",
   cannonball: "plantain-cannonball",
+  /** Phase 3's slow, sinking banana. */
+  depthBanana: "plantain-depth-banana",
   bgSky: "plantain-bg-sky",
   bgShips: "plantain-bg-ships",
 } as const;
@@ -52,6 +54,7 @@ export function plantainAssetList(): PlantainAsset[] {
     t(T.plankMid), t(T.plankLeft), t(T.plankRight), t(T.plankSolo),
     a(A.idle, 128, 160), a(A.fire, 128, 160), a(A.stunned, 128, 160), a(A.hurt, 128, 160), a(A.nest, 128, 160), a(A.defeated, 128, 160),
     a(A.cannonball, 32, 32),
+    a(A.depthBanana, 32, 32),
     a(A.bgSky, 1280, 720),
     a(A.bgShips, 1280, 420),
   ];

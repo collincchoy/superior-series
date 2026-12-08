@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Goat mode depth banana: a sinking goat horn with bubbles. -->
+  <path d="M6 7 Q5 22 18 27 Q27 29 28 21 Q19 24 13 16 Q11 11 13 6 Z" fill="#f3e6c4" stroke="#6b5a3a" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M9 12 h6 M10 17 h6" stroke="#a8743a" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="22" cy="9" r="3" fill="#bfeaff" stroke="#4aa3c9" stroke-width="1.4"/>
+  <circle cx="26" cy="15" r="1.8" fill="#bfeaff" stroke="#4aa3c9" stroke-width="1.2"/>
+</svg>

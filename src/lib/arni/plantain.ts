@@ -46,6 +46,10 @@ export interface PlantainConfig {
   volley: readonly number[];
   /** Muzzle speed (px/s). */
   ballSpeed: number;
+  /** Phase 3's depth bananas: how many may be out at once, how often one drops (ms), how fast they sink (px/s). */
+  depthMax: number;
+  depthEveryMs: number;
+  depthSink: number;
 }
 
 /** Difficulty 1–10 (hard mode scales it): more hits per phase, quicker reloads, faster balls. */
@@ -57,6 +61,9 @@ export function plantainConfig(difficulty: number): PlantainConfig {
     reloadMs: [base, Math.round(base * 0.9), Math.round(base * 0.9)],
     volley: [1, 1, 2],
     ballSpeed: 340 + 16 * d,
+    depthMax: d >= 8 ? 4 : d >= 4 ? 3 : 2,
+    depthEveryMs: 3600 - 150 * d,
+    depthSink: 50 + 5 * d,
   };
 }
 
@@ -70,6 +77,8 @@ export interface PlantainState {
   /** Hits landed in this phase. */
   hits: number;
   cfg: PlantainConfig;
+  /** Phase 3: ms since the last depth banana. */
+  drop: number;
 }
 
 const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
@@ -100,13 +109,22 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
   width: PLANTAIN.size.width,
   height: PLANTAIN.size.height,
   defeatedTexture: PLANTAIN_ART.defeated,
-  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty) }),
+  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty), drop: 0 }),
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
     const actions: BossAction[] = [];
     const events: string[] = [];
     const facing = s.mode === "stunned" || s.mode === "defeated" ? s.facing : toward(sense.arniDx);
-    const out = (state: PlantainState) => ({ state: { ...state, facing }, vx: 0, jump: 0, actions, events });
+    // Phase 3: while he's up and about, he drops a depth banana every so often (the scene caps how many).
+    let drop = s.drop;
+    if (s.phase === 3 && (s.mode === "reload" || s.mode === "aim" || s.mode === "stunned")) {
+      drop += dtMs;
+      if (drop >= s.cfg.depthEveryMs) {
+        drop = 0;
+        actions.push({ kind: "depthBanana" });
+      }
+    }
+    const out = (state: PlantainState) => ({ state: { ...state, facing, drop }, vx: 0, jump: 0, actions, events });
     const reload = (): PlantainState => ({ ...s, mode: "reload", t: 0 });
     switch (s.mode) {
       case "intro":

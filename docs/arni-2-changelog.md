@@ -39,7 +39,7 @@ Status: `planned` → `building` → `done`
 - `done` Lagoon minions: Peel Sharks swim back and forth in the water, then lift a fin, open wide and lunge at you (stomp one while it is worn out, or whip it); if the tide drops they are stranded and flop about on the sand, harmless. Puffnanas puff up into spikes when you get close, so wait it out or whip them (stomping a spiky one hurts), then they deflate. Ice breath freezes them like other minions. (Preview sandboxes only for now; the Lagoon levels are `planned`.)
 - `planned` Swimming levels (World 4).
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
-- `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. The fight works in the preview arena; Captain Plantain's level and World 4 are `planned`.
+- `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. Underwater, he also drops slow, sinking depth bananas to dodge (one heart each); landing in his crow's nest never costs a heart. The fight works in the preview arena; Captain Plantain's level and World 4 are `planned`.
 - `planned` A new boss at the end of the last world: Sky Rex.
 - `planned` New banana minions in every world.
 
