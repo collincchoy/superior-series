@@ -65,15 +65,26 @@ export interface Hatch {
  * Null when nothing can hatch.
  */
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
-  // Old index keys not yet re-keyed (a save built in memory) take over their level's accolades first.
-  const hatched = rekeyOldHatches(s.hatched, s.levels);
-  const hatchedIds = Object.keys(hatched).map((k) => hatched[k]);
   for (const key of waitingEggs(s)) {
-    const parsed = parseAccoladeKey(key);
-    const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
-    if (baby) return { save: { ...s, hatched: { ...hatched, [key]: baby.id } }, baby, eggKey: key };
+    const out = hatchEgg(s, key, rand);
+    if (out) return out;
   }
   return null;
+}
+
+/**
+ * Hatch one named egg (the end screen hatches the accolades just earned, not
+ * whatever waits first). Null if it isn't earned, has hatched already, or its
+ * area has no baby left.
+ */
+export function hatchEgg(s: SaveData, key: string, rand: number): Hatch | null {
+  if (waitingEggs(s).indexOf(key) < 0) return null;
+  // Old index keys not yet re-keyed (a save built in memory) take over their level's accolades first.
+  const hatched = rekeyOldHatches(s.hatched, s.levels);
+  const parsed = parseAccoladeKey(key);
+  const hatchedIds = Object.keys(hatched).map((k) => hatched[k]);
+  const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
+  return baby ? { save: { ...s, hatched: { ...hatched, [key]: baby.id } }, baby, eggKey: key } : null;
 }
 
 /** "Raptors 7/15". */
