@@ -497,12 +497,12 @@ There are no bottomless pits in K2: every fall lands on a floor.
  2  .................................................................................................###
  3  .................................................................................................###
  4  .................................................................................................###
- 5  ............#######################........................o.o..............======...............###
- 6  ............#######################........................===...................................###
+ 5  ............#######################........................o.o...................................###
+ 6  ............#######################........................===.......................======......###
  7  .................................................................................................###
  8  ......................oo.....................o...................................................###
- 9  ......................==....................###............===........=====.......=====..........###
-10  ........................................................h........................................###
+ 9  ......................==....................###............===...................................###
+10  ........................................................h.............=====.......=====..........###
 11  .......o.o.o......==......==.....................................................................###
 12  .................................................................................................###
 13  ...P..........j.j.j.j.j.j...........C.....Z..Z..Z....Y.........C..|........................K.....###
@@ -523,9 +523,9 @@ There are no bottomless pits in K2: every fall lands on a floor.
 **The arena** (x 67–96, floor s13, 30 wide; `findArena` passes):
 
 - The gate `|` drops behind you at x 66.
-- Two wooden scaffolds at s8: left (x 70–74) and right (x 82–86).
-- A high beam at s4 (x 76–81), above where the King's head will be.
-- The throne at the right wall (x 92–96). The King starts **seated on it** (`bossOnThrone`) and stands up when the gate shuts.
+- Two wooden scaffolds at s9: left (x 70–74) and right (x 82–86). They're 4 rows up, so a charged jump from the floor reaches them (256 px, inside 265).
+- A high beam at s5 (x 85–90), over the throne dais, 4 rows above the scaffolds (a goat step from a fainter on the right scaffold). Walk off its right end and you drop onto the King's crown at the dais (x 91).
+- The throne at the right wall (x 92–96). The King (`K`, x 91) starts **seated in front of it** (`bossOnThrone`) and stands up when the gate shuts.
 - No pits: the King's arena is about the goats, not falling.
 
 **The weak spot.** The King is about 3 tiles tall, and you hurt him **only by stomping his crown while he's dizzy or out of breath**.
@@ -541,15 +541,15 @@ So **the fainters he summons are the intended way up to his head.**
 **Phases** (2 crown hits each, 6 in all):
 
 1. **"The Charge."**
-   - He paws (the same tell as a Billy Ram, but bigger) and charges the length of the arena. Jump over him, or get onto a scaffold.
+   - He paws (the same tell as a Billy Ram, but bigger) and charges the length of the arena. Charge-jump over him, or onto a scaffold.
    - He **crashes into the arena wall** and is dizzy for about 2.4 s.
    - At the start of the phase, and after each hit, he stamps and **2 fainters drop in** from the throne.
    - **The trick:** faint a goat in the middle of the floor, and his next charge **hits it and stops early**. He's dizzy right there, next to a perfect step. The kid finds out that the K2 Low Hall lesson works on the boss.
 2. **"The Scream."**
    - He goes back to the throne dais and **screams**: big rings across the arena, with a strong push that can knock you off a scaffold, but no damage. Crouching braces, as with any Screamer.
    - Between screams he **calls a kid herd** that hops in from the right in a wave of 4–6.
-   - His scream also **faints every goat in the arena**. He summons them **onto the scaffolds and the floor**, so each scream builds a 4-second stair up to the high beam.
-   - After every second scream he's **out of breath**: about 2 s, head down, panting. Drop from the high beam onto his crown, or step off a fainted goat.
+   - His scream also **faints every goat in the arena**. He summons them **onto the scaffolds and the floor**, so each scream builds a 4-second stair up toward the high beam.
+   - After every second scream he's **out of breath**: about 2 s, head down, panting. Drop off the high beam's right end onto his crown, or step off a fainted goat by the dais.
 3. **"The King's Rage."**
    - He mixes everything, faster: charge, scream and herd in a random order, with shorter tells.
    - The fainters arrive in a row across the floor. His charge knocks *standing* fainters aside but crashes into *fainted* ones.

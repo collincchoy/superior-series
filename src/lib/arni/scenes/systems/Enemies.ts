@@ -55,6 +55,7 @@ import {
   ringTouches,
   shatterDamage,
   ringPush,
+  ringReach,
   SCREAM,
   startledByLanding,
   stepRing,
@@ -88,6 +89,8 @@ interface Minion {
   fainted: Fainted | null;
   /** Kid goats: which herd it hops with (they all wake together), or -1. */
   herd: number;
+  /** Knocked aside (the Goat King's charge): its AI doesn't steer until it lands. */
+  tossed: boolean;
 }
 
 interface Fainted {
@@ -253,6 +256,7 @@ export class Enemies {
       frozen: null,
       fainted: null,
       herd,
+      tossed: false,
     };
     this.minions.push(m);
     return m;
@@ -268,9 +272,7 @@ export class Enemies {
     this.arniWasGrounded = this.ctx.player.grounded;
 
     // Stiff or fainted goats stop a charging ram like a wall.
-    const goatBlocks = this.minions
-      .filter((m) => m.kind === "fainter" && !m.gone && (m.ai.mode === "stiff" || m.fainted))
-      .map((m) => (m.fainted ? faintedRect(m.body.center.x, m.body.bottom) : bodyRect(m.body)));
+    const goatBlocks = this.goatBlockRects();
 
     for (const m of this.minions) {
       if (m.gone) continue;
@@ -312,7 +314,9 @@ export class Enemies {
         dtMs,
       );
       m.ai = out.state;
-      b.setVelocityX(out.vx);
+      // Knocked aside by the Goat King's charge: flying until it lands.
+      if (m.tossed && b.blocked.down && b.velocity.y >= 0) m.tossed = false;
+      if (!m.tossed) b.setVelocityX(out.vx);
       if (out.hopVy > 0) b.setVelocityY(-out.hopVy);
       if (arniLanded && m.kind === "fainter" && startledByLanding(centerX(arni) - b.center.x, arni.bottom - b.bottom)) this.startle(m);
       if (m.fainted) this.updateFainted(m);
@@ -684,11 +688,54 @@ export class Enemies {
     this.peels.push({ img, body, age: 0, dead: false });
   }
 
-  /** Bring a minion into play (Rex's Minion Call). */
-  summon(kind: MinionKind, x: number, feetY: number, facing: Facing): void {
-    const m = this.spawn(kind, x, feetY, facing, true);
+  /** Bring a minion into play (Rex's Minion Call, the Goat King's goats). `phaseMs`: a kid's wait before its first hop, so a herd ripples. */
+  summon(kind: MinionKind, x: number, feetY: number, facing: Facing, phaseMs = 0): void {
+    const m = this.spawn(kind, x, feetY, facing, true, phaseMs);
     m.body.setVelocityY(-300);
     this.ctx.sparks(x, feetY - 30, 16);
+  }
+
+  // ── The Goat King's goats ──────────────────────────────────────
+
+  /** Stiff or fainted fainting goats: they stop a charge like a wall. */
+  goatBlockRects(): Rect[] {
+    return this.minions
+      .filter((m) => m.kind === "fainter" && !m.gone && (m.ai.mode === "stiff" || m.fainted))
+      .map((m) => (m.fainted ? faintedRect(m.body.center.x, m.body.bottom) : bodyRect(m.body)));
+  }
+
+  /** Goats of this kind still about between x0 and x1. */
+  countBetween(kind: MinionKind, x0: number, x1: number): number {
+    return this.minions.filter((m) => m.kind === kind && !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
+  }
+
+  /** Every standing fainting goat between x0 and x1 is startled (the King's scream). */
+  startleBetween(x0: number, x1: number): void {
+    for (const m of this.minions) {
+      if (m.kind === "fainter" && !m.gone && m.active && m.ai.mode === "walk" && m.body.center.x >= x0 && m.body.center.x <= x1) this.startle(m);
+    }
+  }
+
+  /** A giant scream from (x, y): rings that reach `maxRadius` and shove `power` times as hard as a Screamer's. */
+  bossScream(x: number, y: number, maxRadius: number, power: number): void {
+    const { host: scene } = this.ctx;
+    for (const ring of newRings(x, y, { maxRadius, power, speed: SCREAM.ringSpeed * 1.6 })) {
+      const img = scene.add.image(x, y, KEEP_ART.shockwave).setDepth(12).setScale(0).setVisible(false);
+      this.shockwaves.push({ ring, img });
+    }
+    sound(scene).play("goatScream");
+  }
+
+  /** A charge ploughs through standing fainting goats: they're knocked aside, back past the charger. */
+  barge(rect: Rect, facing: Facing): void {
+    for (const m of this.minions) {
+      if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk" || m.tossed || !overlaps(rect, bodyRect(m.body))) continue;
+      m.tossed = true;
+      m.body.setVelocity(-facing * 260, -520);
+      sound(this.ctx.host).play("chirpGoat");
+      this.popText(m, "!!", "#ffd36a");
+      this.ctx.host.tweens.add({ targets: m.view, angle: { from: 0, to: -facing * 360 }, duration: 500, onComplete: () => m.view.setAngle(0) });
+    }
   }
 
   /** Other things fireballs can hit (Rex). Return true if the fireball was used up. */
@@ -883,12 +930,12 @@ export class Enemies {
       if (r.delayMs > 0) continue;
       // The art's ring is 96 px across (radius 48 at scale 1); it fades as it spreads.
       w.img.setVisible(!r.done).setScale(Math.max(0.05, r.radius / 48));
-      w.img.setAlpha(1 - 0.75 * (r.radius / SCREAM.ringMaxRadius));
+      w.img.setAlpha(1 - 0.75 * (r.radius / ringReach(r)));
       // Walls block rings: only what the ring's centre can see is shoved or startled.
       const dir = ringPush(r, arni);
       if (dir !== 0 && ringReaches(level, r, centerX(arni), (arni.top + arni.bottom) / 2)) {
         w.ring = { ...r, pushed: true };
-        this.ctx.shoveArni(dir);
+        this.ctx.shoveArni(dir, r.power);
       }
       for (const m of this.minions) {
         if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk") continue;

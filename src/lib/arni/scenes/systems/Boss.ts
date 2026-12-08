@@ -1,9 +1,12 @@
 import Phaser from "phaser";
 import { bossFloor, findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
-import { BOSSES, type BossId, type BossInstance, type BossPart } from "../../bossDef.js";
+import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
+import { AI } from "../../enemyAi.js";
+import { blockedByObstacle } from "../../goats.js";
+import { kingSummonSpots } from "../../goatKing.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -34,6 +37,8 @@ export class Boss {
   private hitThisSwing = false;
   /** Views for a boss that fights in pieces (Banana Split's halves). */
   private partViews: Phaser.GameObjects.Image[] = [];
+  /** Where the boss started (its throne): x of its middle. */
+  private homeX = 0;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -59,7 +64,8 @@ export class Boss {
     if (!a) return;
     const { host: scene } = ctx;
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
-    const { width, height } = this.boss;
+    this.homeX = x;
+    const { width, height, artScale } = this.boss;
     this.body = scene.physics.add.body(x - width / 2, y - height, width, height);
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
@@ -67,11 +73,12 @@ export class Boss {
     const floorBody = scene.physics.add.staticBody(floor.left, floor.top, floor.right - floor.left, floor.bottom - floor.top);
     scene.physics.add.collider(this.body, floorBody);
     if (throne) {
-      // The boss lounges in front of the golden throne until the guards are beaten.
-      scene.add.image(x + 6, y, "throne").setOrigin(0.5, 1).setDepth(7);
+      // The boss lounges in front of the golden throne (or its own) until the guards are beaten.
+      const own = this.boss.throne;
+      scene.add.image(x + (own ? own.dx : 6), y, own ? own.texture : "throne").setOrigin(0.5, 1).setDepth(7);
     }
-    this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8);
-    scene.tweens.add({ targets: this.view, scaleY: 0.96, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
+    scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
 
     // The gate: a column of carved blocks, hidden below the floor until the fight starts.
@@ -93,6 +100,12 @@ export class Boss {
 
   get hitsLeft(): number {
     return this.boss.hitsLeft();
+  }
+
+  /** For the dev hooks (window.__arni): what the boss is up to. */
+  debug(): { mode: string; hitsLeft: number; tx: number } | null {
+    if (!this.body) return null;
+    return { mode: this.boss.mode(), hitsLeft: this.boss.hitsLeft(), tx: Math.floor(this.body.center.x / TILE_SIZE) };
   }
 
   // ── Per-frame ──────────────────────────────────────────────────
@@ -118,9 +131,28 @@ export class Boss {
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
-    const out = boss.step({ arniDx: centerX(arni) - b.center.x, arniDy: arni.bottom - b.bottom, wallAhead: atWall, grounded: b.blocked.down }, dtMs);
+    const out = boss.step(
+      {
+        arniDx: centerX(arni) - b.center.x,
+        arniDy: arni.bottom - b.bottom,
+        wallAhead: atWall,
+        grounded: b.blocked.down,
+        // Goat Keep: a fainted goat stops a charge; how many goats are about; where the throne is.
+        goatAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
+        fainters: this.enemies.countBetween("fainter", edgeLeft, edgeRight),
+        kids: this.enemies.countBetween("kid", edgeLeft, edgeRight),
+        homeDx: this.homeX - b.center.x,
+      },
+      dtMs,
+    );
     b.setVelocityX(out.vx);
     if (out.jump) b.setVelocityY(out.jump);
+    // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
+    // Rex (the live game) is left exactly as he was.
+    if (this.bossId !== "rex") {
+      if (b.left < edgeLeft) b.x = edgeLeft;
+      else if (b.right > edgeRight) b.x = edgeRight - b.width;
+    }
     for (const act of out.actions) {
       if (act.kind === "lob") {
         // Lob from the boss's raised hand toward Arni's middle.
@@ -132,6 +164,18 @@ export class Boss {
         // The lake cracks under a crash or a landing (the tile just below the arena floor).
         const x = this.partX(b.center.x + act.dx);
         this.blocks.crackThinIce(Math.floor(x / TILE_SIZE), a.floorTy + 1);
+      } else if (act.kind === "scream") {
+        // From the King's mouth: rings across the arena, and every standing fainter startled.
+        this.enemies.bossScream(b.center.x + boss.facing() * b.width * 0.4, b.top + b.height * 0.3, act.reachTiles * TILE_SIZE, act.power);
+        if (act.startleAll) this.enemies.startleBetween(edgeLeft, edgeRight);
+      } else if (act.kind === "barge") {
+        this.enemies.barge(this.bossRect(), boss.facing());
+      } else if (act.at) {
+        // The Goat King's goats: dropped in where he calls them (kids come in side by side, rippling).
+        kingSummonSpots(this.ctx.level, a, act.at, act.count).forEach((p, i) => {
+          const kid = act.enemy === "kid";
+          this.enemies.summon(act.enemy, p.x, kid ? p.landY : p.landY - TILE_SIZE * 2, -1, kid ? i * AI.kid.waveStepMs : 0);
+        });
       } else {
         for (let i = 0; i < act.count; i++) {
           const sx = (a.leftTx + 2 + i * (a.rightTx - a.leftTx - 4)) * TILE_SIZE;
@@ -198,12 +242,12 @@ export class Boss {
     });
     if (result === "whip") {
       this.hitThisSwing = true;
-      this.tryHit();
+      this.tryHit(undefined, "whip");
       return "none";
     }
     if (result === "stomp") {
       const wasOpen = this.boss.vulnerable();
-      this.tryHit();
+      this.tryHit(undefined, "stomp");
       return wasOpen ? "stomp" : "bounce";
     }
     if (result === "hurt" && !this.boss.harmless()) {
@@ -224,7 +268,7 @@ export class Boss {
       return;
     }
     if (Math.abs(this.body.center.x - x) <= radius + this.boss.width / 2 && Math.abs(this.body.bottom - feetY) <= TILE_SIZE) {
-      this.tryHit();
+      this.tryHit(undefined, "pound");
     }
   }
 
@@ -238,14 +282,15 @@ export class Boss {
       return true;
     }
     if (!overlaps(r, this.bossRect())) return false;
-    this.tryHit();
+    this.tryHit(undefined, "fire");
     return true;
   }
 
   /** A slightly slimmer box than the art, so hits feel fair. */
   private bossRect(): Rect {
     const r = bodyRect(this.body!);
-    return { left: r.left + 10, right: r.right - 10, top: r.top + 12, bottom: r.bottom };
+    const i = BOSS_HIT_INSET;
+    return { left: r.left + i.side, right: r.right - i.side, top: r.top + i.top, bottom: r.bottom };
   }
 
   // ── A boss in pieces ──────────────────────────────────────────
@@ -306,9 +351,9 @@ export class Boss {
   }
 
   /** Hit the boss, or one of its parts. */
-  private tryHit(part?: number): void {
+  private tryHit(part?: number, how?: HitHow): void {
     const wasMode = this.boss.mode();
-    const result = part === undefined ? this.boss.hit() : this.boss.hitPart(part);
+    const result = part === undefined ? this.boss.hit(how) : this.boss.hitPart(part);
     const { host: scene } = this.ctx;
     const v = part === undefined ? this.view! : this.partViews[part];
     if (result === "immune") {
@@ -339,7 +384,7 @@ export class Boss {
     for (const p of this.partViews) p.setVisible(false);
     v.setVisible(true).setPosition(b.center.x, b.bottom);
     scene.tweens.killTweensOf(v);
-    v.setTexture(this.boss.defeatedTexture).setScale(1);
+    v.setTexture(this.boss.defeatedTexture).setScale(this.boss.artScale);
     this.say(this.voice.defeatLine, "#fff6e0", 1600);
     scene.cameras.main.flash(400, 255, 246, 214);
     scene.tweens.add({ targets: v, y: v.y - 40, duration: 300, yoyo: true, ease: "Quad.out" });

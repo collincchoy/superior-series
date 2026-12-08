@@ -92,6 +92,7 @@ export function decorAssetList(): DecorAsset[] {
 export const BOSS_SONGS: Record<BossId, SongId> = {
   rex: "boss",
   bananaSplit: "bananaSplit",
+  goatKing: "goatKing",
 };
 
 /**

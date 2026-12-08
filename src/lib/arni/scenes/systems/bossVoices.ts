@@ -121,7 +121,86 @@ function bananaSplitVoice(): BossVoice {
   };
 }
 
+/** What the Goat King bellows from his throne before the fight. */
+const KING_TAUNTS = ["Who dares climb to my throne?", "A dino? In MY keep?", "Bleeeh! Begone!"];
+
+/** The Goat King: grand, loud, and very fond of his crown. */
+function goatKingVoice(): BossVoice {
+  let tauntIndex = 0;
+  return {
+    hitSound: "rexHit",
+    defeatSound: "rexDefeat",
+    defeatLine: "My crown! Bleh…",
+    music: "goatKing",
+    onImmune(mode, v) {
+      if (mode === "dizzy" || mode === "breath") v.say("Stomp my crown!", "#ffd36a", 900);
+      else if (mode !== "hurt" && mode !== "rise" && mode !== "throne") v.say("Ha! A king's crown is up HIGH!", "#ffd36a", 900);
+    },
+    onHit(hitsLeft, v) {
+      v.say(hitsLeft === 4 ? "MEHH! My crown!" : hitsLeft === 2 ? "Enough! Now you'll see my RAGE!" : "Bleeat! Not the crown!", "#ff4f7b", 1300);
+    },
+    onEvents(events, v) {
+      for (const e of events) {
+        switch (e) {
+          case "throneTaunt":
+            v.play("guardNo");
+            v.say(KING_TAUNTS[tauntIndex++ % KING_TAUNTS.length], "#ffd36a", 1600);
+            break;
+          case "rise":
+            v.play("guardNo");
+            v.say("Goats! To your KING!", "#ff7a2e", 1600);
+            v.shake(300, 0.01);
+            v.dust(0, 0, 14);
+            break;
+          case "stamp":
+            v.play("rexSlam");
+            v.shake(200, 0.008);
+            v.dust(0, 0, 10);
+            break;
+          case "paw":
+            v.play("minionAlert");
+            v.dust(-30, 0, 6);
+            break;
+          case "charge":
+            v.play("rexCharge");
+            v.say("ROYAL CHARGE!", "#ff7a2e", 700);
+            v.dust(0, 0, 10);
+            break;
+          case "crash":
+            v.play("rexSlam");
+            v.shake(250, 0.012);
+            v.dust(50, 60, 16);
+            break;
+          case "goatCrash":
+            v.say("Oof! A goat?!", "#ffffff", 900);
+            break;
+          case "dizzy":
+            v.wobble();
+            break;
+          case "screamWindup":
+            v.say("Mmmm…", "#ffd36a", 600);
+            break;
+          case "scream":
+            v.play("goatScream");
+            v.say("BLEEEEAAAT!", "#ff7a2e", 900);
+            v.shake(400, 0.012);
+            break;
+          case "breath":
+            v.say("*pant* *pant*", "#bfeaff", 1400);
+            break;
+          case "herd":
+            v.say("Kids! Charge!", "#9be35a", 1000);
+            break;
+          default:
+            break;
+        }
+      }
+    },
+  };
+}
+
 export const BOSS_VOICES: Record<BossId, () => BossVoice> = {
   rex: rexVoice,
   bananaSplit: bananaSplitVoice,
+  goatKing: goatKingVoice,
 };

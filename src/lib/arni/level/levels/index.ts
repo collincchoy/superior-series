@@ -177,8 +177,8 @@ export const LEVELS: readonly LevelDef[] = [
   secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
   secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2),
   secretLevel(KEEP_WORLD, "w3b-3", 18, "The Screaming Tower", "keep", LEVEL_W3B_3),
-  // Rex stands in for the Goat King until he's built.
-  secretLevel(KEEP_WORLD, "w3b-4", 19, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "rex", difficulty: 7 }),
+  // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
+  secretLevel(KEEP_WORLD, "w3b-4", 19, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

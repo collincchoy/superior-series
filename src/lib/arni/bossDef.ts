@@ -10,8 +10,9 @@
 import { bossConfig, bossHit, initialBoss, stepBoss, throneCleared, type BossState } from "./boss.js";
 import type { MinionKind } from "./enemyAi.js";
 import { BANANA_SPLIT } from "./bananaSplit.js";
+import { GOAT_KING } from "./goatKing.js";
 
-export type BossId = "rex" | "bananaSplit";
+export type BossId = "rex" | "bananaSplit" | "goatKing";
 
 export interface BossSense {
   /** Arni's position relative to the boss's feet (centre x, bottom). */
@@ -20,15 +21,35 @@ export interface BossSense {
   /** A wall right in front (ends a charge). */
   wallAhead: boolean;
   grounded: boolean;
+  /** Goat Keep: a stiff or fainted fainting goat right in front (stops a charge like a wall). */
+  goatAhead?: boolean;
+  /** Goat Keep: fainting goats in the arena, and kid goats still standing there. */
+  fainters?: number;
+  kids?: number;
+  /** Where the boss started (its throne), relative to its middle. */
+  homeDx?: number;
 }
+
+/** Where a boss's summoned goats appear (goatKing.ts kingSummonSpots). */
+export type SummonSpot = "throne" | "scaffolds" | "row" | "right";
+
+/** What landed the blow. */
+export type HitHow = "stomp" | "whip" | "fire" | "pound";
+
+/** The boss's hitbox is its body less this much on each side and at the top (a fair, slimmer box than the art). */
+export const BOSS_HIT_INSET = { side: 10, top: 12 } as const;
 
 export type BossAction =
   /** Throw a projectile in an arc at a point relative to the boss. */
   | { kind: "lob"; dx: number; dy: number }
   /** Call in minions across the arena floor. */
-  | { kind: "summon"; enemy: MinionKind; count: number }
+  | { kind: "summon"; enemy: MinionKind; count: number; at?: SummonSpot }
   /** Crack the thin ice under a point on the floor (relative to the boss's middle). */
-  | { kind: "crack"; dx: number };
+  | { kind: "crack"; dx: number }
+  /** A huge scream: shockwave rings that shove (`power` × a Screamer's) out to `reachTiles`; with `startleAll`, every fainting goat in the arena. */
+  | { kind: "scream"; power: number; reachTiles: number; startleAll: boolean }
+  /** Charging: standing fainting goats in the way are knocked aside. */
+  | { kind: "barge" };
 
 /** A piece of a boss that fights on its own (Banana Split's halves), placed relative to the boss's feet. */
 export interface BossPart {
@@ -60,10 +81,14 @@ export interface BossDef<S> {
   width: number;
   height: number;
   defeatedTexture: string;
+  /** Drawn this much bigger than its texture (to fit its body). Default 1. */
+  artScale?: number;
+  /** Its own throne art (else Rex's golden throne), `dx` px from its feet. */
+  throne?: { texture: string; dx: number };
   /** difficulty: 1–10. throne: starts seated behind arena guards. */
   initial(difficulty: number, opts: { throne?: boolean }): S;
   step(s: S, sense: BossSense, dtMs: number): BossStep<S>;
-  hit(s: S): { state: S; result: "hit" | "immune" | "defeated" };
+  hit(s: S, how?: HitHow): { state: S; result: "hit" | "immune" | "defeated" };
   vulnerable(s: S): boolean;
   /** Touching it can't hurt Arni right now. */
   harmless(s: S): boolean;
@@ -118,9 +143,11 @@ export interface BossInstance {
   readonly width: number;
   readonly height: number;
   readonly defeatedTexture: string;
+  readonly artScale: number;
+  readonly throne?: { texture: string; dx: number };
   /** Advance one frame; returns what the boss wants to do. */
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
-  hit(): "hit" | "immune" | "defeated";
+  hit(how?: HitHow): "hit" | "immune" | "defeated";
   guardsBeaten(): void;
   vulnerable(): boolean;
   harmless(): boolean;
@@ -142,13 +169,15 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
     width: def.width,
     height: def.height,
     defeatedTexture: def.defeatedTexture,
+    artScale: def.artScale ?? 1,
+    throne: def.throne,
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
       state = out.state;
       return { vx: out.vx, jump: out.jump, actions: out.actions, events: out.events };
     },
-    hit() {
-      const out = def.hit(state);
+    hit(how) {
+      const out = def.hit(state, how);
       state = out.state;
       return out.result;
     },
@@ -176,11 +205,12 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
 
 /** The name over the boss's health bar. */
 export function bossName(id: BossId): string {
-  return id === "bananaSplit" ? "BANANA SPLIT" : "REX";
+  return id === "bananaSplit" ? "BANANA SPLIT" : id === "goatKing" ? "GOAT KING" : "REX";
 }
 
 /** Make the boss with this id, at a level's difficulty (1–10). */
 export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolean }) => BossInstance> = {
   rex: (difficulty, opts) => instantiate(REX, difficulty, opts),
   bananaSplit: (difficulty, opts) => instantiate(BANANA_SPLIT, difficulty, opts),
+  goatKing: (difficulty, opts) => instantiate(GOAT_KING, difficulty, opts),
 };

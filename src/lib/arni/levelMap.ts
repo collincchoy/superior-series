@@ -1,12 +1,7 @@
-import type { BossId } from "./bossDef.js";
 import type { LevelDef } from "./level/levels/index.js";
 import { EXIT_ART } from "./exitArt.js";
-import { PEAKS_ART } from "./peaksArt.js";
 import type { MapEntry } from "./saveStore.js";
-import { victoryText } from "./victory.js";
-
-/** Each boss's picture, for its level's goal badge. */
-const BOSS_ICONS: Record<BossId, string> = { rex: "rex", bananaSplit: PEAKS_ART.bananaSplit };
+import { BOSS_ICONS, BOSS_TITLES, victoryText } from "./victory.js";
 
 export interface LevelBadges {
   /** Each of the level's eggs: found ever (bright) or not yet (dim). */
@@ -26,7 +21,7 @@ export function levelBadges(def: LevelDef, entry: MapEntry): LevelBadges | null 
   if (!t) return null;
   const eggs = entry.eggs ?? [];
   const goalIcon = def.goal === "boss" ? BOSS_ICONS[def.boss ?? "rex"] : EXIT_ART.portalFrame;
-  const goalLabel = def.goal === "boss" ? `Beat ${def.boss === "bananaSplit" ? "Banana Split" : "Rex"}` : victoryText({ goal: "nest", finale: false }).goalTrophy;
+  const goalLabel = def.goal === "boss" ? `Beat ${BOSS_TITLES[def.boss ?? "rex"]}` : victoryText({ goal: "nest", finale: false }).goalTrophy;
   const badges = [
     { icon: goalIcon, label: goalLabel, got: t.goal },
     { icon: "banana-bunchling", label: "All Baddies", got: t.foes },
