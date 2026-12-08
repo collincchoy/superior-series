@@ -9,8 +9,8 @@
  */
 import { countsAsFoe, isEnemyKind } from "./combat.js";
 import { splitOnDefeat, type MinionKind } from "./enemyAi.js";
-import { eggsExpected, levelById, type LevelDef } from "./level/levels/index.js";
-import { parseLevel, type Level } from "./level/parseLevel.js";
+import { eggsExpected, levelById } from "./level/levels/index.js";
+import type { Level } from "./level/parseLevel.js";
 import type { FoeCount, Trophies } from "./victory.js";
 
 export type Accolade = "goal" | "clutch" | "enemies";
@@ -65,12 +65,4 @@ export function placedMinions(level: Level): number {
 export function withBoss(minions: FoeCount, boss: "none" | "standing" | "beaten"): FoeCount {
   if (boss === "none") return minions;
   return { total: minions.total + 1, left: minions.left + (boss === "standing" ? 1 : 0) };
-}
-
-const foesCache: Record<string, number> = {};
-
-/** Everything to beat for a level's enemies accolade: its placed minions, plus its boss. */
-export function levelFoes(def: LevelDef): number {
-  if (foesCache[def.id] === undefined) foesCache[def.id] = placedMinions(parseLevel(def.rows)) + (def.goal === "boss" ? 1 : 0);
-  return foesCache[def.id];
 }

@@ -11,7 +11,6 @@ import {
   SPECIES_PERK,
   babiesIn,
   babyById,
-  pickHatch,
   type Baby,
 } from "../../lib/arni/babies.js";
 
@@ -166,41 +165,5 @@ describe("Baby Lab", () => {
     const refs = [...html.matchAll(/(?:src="|url\()(assets\/[^")]+\.svg)/g)].map((m) => m[1]);
     expect(refs.length).toBeGreaterThan(0);
     for (const r of refs) expect(existsSync(resolve(lab, "..", r)), r).toBe(true);
-  });
-});
-
-describe("pickHatch", () => {
-  it("draws from the area's babies that haven't hatched yet", () => {
-    expect(pickHatch("jungle", [], 0)?.area).toBe("jungle");
-    const goats = babiesIn("goat");
-    const hatched = goats.slice(0, 8).map((x) => x.id);
-    expect(pickHatch("goat", hatched, 0.5)?.id).toBe(goats[8].id);
-  });
-
-  it("never repeats, and hatching every egg completes the set", () => {
-    for (const a of BABY_AREAS) {
-      const hatched: string[] = [];
-      for (let i = 0; i < AREA_EGG_COUNT[a]; i++) {
-        const b = pickHatch(a, hatched, (i * 0.37) % 1);
-        expect(b, `${a} #${i}`).toBeDefined();
-        expect(hatched).not.toContain(b!.id);
-        hatched.push(b!.id);
-      }
-      expect(pickHatch(a, hatched, 0.5)).toBeUndefined();
-      expect(new Set(hatched)).toEqual(new Set(babiesIn(a).map((b) => b.id)));
-    }
-  });
-
-  it("weights by rarity: in a fresh world the super-rare gets 1 share in 73", () => {
-    // 10 commons × 6 + 4 rares × 3 + 1 super × 1 = 73
-    const superRare = babiesIn("sky").find((b) => b.rarity === "super")!;
-    let hits = 0;
-    for (let i = 0; i < 730; i++) if (pickHatch("sky", [], (i + 0.5) / 730)?.id === superRare.id) hits++;
-    expect(hits).toBe(10);
-  });
-
-  it("clamps out-of-range rand", () => {
-    expect(pickHatch("sky", [], 1)).toBeDefined();
-    expect(pickHatch("sky", [], -1)).toBeDefined();
   });
 });
