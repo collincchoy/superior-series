@@ -4,6 +4,7 @@
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
  * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
  */
+import { GOAT_KING_LEVEL } from "./goatRewards.js";
 import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import { parseLevel, type Level } from "./level/parseLevel.js";
 import { setGoatMode, type SaveData } from "./save.js";
@@ -61,7 +62,7 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
  * Preview-only testing shortcuts: `?dev=beat10` marks the 10 v1 levels beaten
  * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off;
  * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=goatking`
- * finds the Keep and unlocks goat mode (so the hub statue works).
+ * finds the Keep, beats the Goat King and unlocks goat mode (every reward).
  */
 export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking";
 
@@ -77,7 +78,12 @@ export function applyDevAction(s: SaveData, action: DevAction): SaveData {
   if (action === "beat10") return markV1Beaten(s);
   if (action === "keep") return findGoatKeep(s);
   if (action === "nokeep") return { ...s, goatKeepFound: false };
-  if (action === "goatking") return { ...findGoatKeep(s), goatModeUnlocked: true };
+  if (action === "goatking") {
+    const found = findGoatKeep(s);
+    // Beats the King (his level's record), unless a real one is there already.
+    const levels = found.levels[GOAT_KING_LEVEL] ? found.levels : { ...found.levels, [GOAT_KING_LEVEL]: { eggs: [], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } } };
+    return { ...found, levels, goatModeUnlocked: true };
+  }
   return setGoatMode(s, action === "goat");
 }
 

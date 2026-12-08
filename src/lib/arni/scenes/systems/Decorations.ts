@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { SONGS, type SongId } from "../../audio/music.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { DECORATIONS, heardSongs, hubDecorations, nextSong, type DecorId } from "../../decorations.js";
+import { DECORATIONS, decorAsset, heardSongs, hubDecorations, nextSong, type DecorId } from "../../decorations.js";
 import { needsReskin } from "../../goatArt.js";
 import { pressGoatStatue } from "../../goatStatue.js";
 import type { SaveData } from "../../save.js";
@@ -61,7 +61,8 @@ export class Decorations {
     const on: DecorId[] = showAll ? DECORATIONS.map((d) => d.id) : hubDecorations(save);
     this.songs = showAll ? (Object.keys(SONGS) as SongId[]) : heardSongs(save);
     for (const d of DECORATIONS) {
-      if (on.indexOf(d.id) < 0 || !scene.textures.exists(d.asset)) continue;
+      const art = decorAsset(d, save);
+      if (on.indexOf(d.id) < 0 || !scene.textures.exists(art)) continue;
       const ground = (d.groundTy + 1) * TILE_SIZE;
       if (d.hang) {
         // Tied to the branch above; it sways gently.
@@ -69,7 +70,7 @@ export class Decorations {
         scene.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
         continue;
       }
-      const img = scene.add.image(d.x, ground, d.asset).setOrigin(0.5, 1).setDepth(d.floor ? 5 : 3);
+      const img = scene.add.image(d.x, ground, art).setOrigin(0.5, 1).setDepth(d.floor ? 5 : 3);
       if (d.id === "goatStatue") {
         this.statueImg = img;
         this.statue = { left: d.x - d.width / 2, right: d.x + d.width / 2, top: ground - d.height, bottom: ground };

@@ -7,7 +7,7 @@ import { freshPress } from "../input.js";
 import { CLASSIC_POWERS, type ClassicPower } from "../powerups.js";
 import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import { SHOP_ITEMS, buy, cosmeticId, equip, owns, type ShopItem, type ShopKind } from "../shop.js";
+import { buy, cosmeticId, equip, owns, shopStock, type ShopItem, type ShopKind } from "../shop.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
@@ -89,7 +89,7 @@ export class ShopScene extends Phaser.Scene {
   }
 
   private items(): ShopItem[] {
-    return SHOP_ITEMS.filter((i) => i.kind === TABS[this.tab].kind);
+    return shopStock(this.save).filter((i) => i.kind === TABS[this.tab].kind);
   }
 
   private draw(): void {
