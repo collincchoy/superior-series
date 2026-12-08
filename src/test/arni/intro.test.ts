@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { introCards, scatterAssetList, SCATTER_SPECIES, SLOT_LABELS } from "../../lib/arni/intro.js";
+import { introCards, scatterAssetList, SCATTER_SPECIES } from "../../lib/arni/intro.js";
+import { ACCOLADES } from "../../lib/arni/accolades.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 
 describe("the move-in intro", () => {
@@ -9,7 +10,7 @@ describe("the move-in intro", () => {
 
   it("is the 4 story cards", () => {
     expect(cards.length).toBe(4);
-    expect(cards.map((c) => c.title)).toEqual(["Rex escaped!", "…with the whole clutch!", "Eggs everywhere!", "Bring them home!"]);
+    expect(cards.map((c) => c.title)).toEqual(["Rex escaped!", "…and all the eggs!", "Eggs everywhere!", "Bring them home!"]);
   });
 
   it("keeps every card to a short line of text", () => {
@@ -36,17 +37,20 @@ describe("the move-in intro", () => {
     for (const o of cards) if (o !== c) expect(o.silhouettes).toBeUndefined();
   });
 
-  it("card 4 lights up 3 egg slots, one at a time", () => {
+  it("card 4 lights up the 3 trophy medals, one at a time, in a few words", () => {
     const c = cards[3];
-    expect(c.slots).toEqual(SLOT_LABELS);
-    expect(SLOT_LABELS.length).toBe(3);
-    expect(c.text).toBe("reach the gate · find the clutch · beat every banana");
+    expect(c.slots).toEqual(ACCOLADES);
+    expect(c.text).toBe("Earn 3 eggs in every level!");
     for (const o of cards) if (o !== c) expect(o.slots).toBeUndefined();
   });
 
   it("the first two cards are as before", () => {
     expect(cards[0].text).toMatch(/banana factory/);
-    expect(cards[1].text).toMatch(/every egg|whole clutch|nest/i);
+    expect(cards[1].text).toMatch(/every egg|nest/i);
+  });
+
+  it("never says \"clutch\" (not a word players use)", () => {
+    for (const c of cards) expect(`${c.title} ${c.text}`).not.toMatch(/clutch/i);
   });
 
   it("loads every scattered silhouette, with a file on disk", () => {

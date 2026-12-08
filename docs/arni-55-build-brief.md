@@ -1,6 +1,6 @@
 # Milestone 5.5 (egg rescue rework): brief for author and reviewer agents
 
-> Archived 2026-12-08 from the session scratchpad. `$S` was `/private/tmp/claude-502/s/864958570668/scratchpad/m55`, which may be gone; see `arni-55-handoff.md` for the current state.
+> Done: the stack was merged into main on 2026-12-08. Archived 2026-12-08 from the session scratchpad. `$S` was `/private/tmp/claude-502/s/864958570668/scratchpad/m55`, which may be gone; see `arni-55-handoff.md` for the current state.
 
 Repo: collincchoy/superior-series. The design is in `docs/arni-2-plan.md`: the section "Eggs → babies → buddies" and "Milestone 5.5 build order". Read both first, plus `CLAUDE.md`.
 Scratch root: `S=/private/tmp/claude-502/s/864958570668/scratchpad/m55`.

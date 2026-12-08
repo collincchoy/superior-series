@@ -8,9 +8,8 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `done` A new intro shows Rex's getaway when you move into Nest Valley, then a quick tour: take your eggs to the nest, hatch your first baby (it becomes your buddy right away), and head through the World 1 door.
-- `planned` A bigger intro: Rex's sack of eggs bursts as he flees and they scatter across the land (and they're not all dinos!). Then the nest keeper shows you how to hatch your first egg, pick it as your buddy, and hatch the rest for a group photo.
-- `planned` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
+- `done` A new intro when you move into Nest Valley: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
+- `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
 - `planned` A new ending once you beat Rex for good.
 
 ## Nest Valley (hub)
@@ -19,7 +18,7 @@ Status: `planned` → `building` → `done`
 - `done` Nest Valley counts every coin you've saved and every baby you've rescued.
 - `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
-- `planned` Meet the nest keeper, who looks after the nest and hatches any eggs you haven't hatched yet.
+- `done` Meet Nana Tess, the nest keeper, a grandma triceratops in an apron and monocle, who looks after the nest and hatches any eggs you haven't hatched yet.
 - `done` Hatched babies wander and hop around the nest.
 - `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
@@ -50,11 +49,11 @@ Status: `planned` → `building` → `done`
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
-- `planned` Earn up to 3 eggs in every level: reach the exit, find all 3 eggs in one go, and beat every banana. Each one hatches right there on the end screen.
-- `planned` Beat every banana in a level to win its rare egg. The level list shows its silhouette, and each world's boss level holds its super-rare.
-- `planned` Hunting the last bananas? "10 left!" and "5 left!" flash up, and the last one gets a LAST ONE sign over its head.
-- `planned` Each level in the world list shows its 3 egg slots, so you can see what's left to earn.
-- `planned` Rarer buddies are better at their trick: a super-rare raptor pulls in coins from further away, a rare woolly blocks two hits, and so on.
+- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Each one hatches right there on the end screen, or skip and it waits at the nest.
+- `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
+- `done` Hunting the last bananas? "10 left!" and "5 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
+- `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
+- `done` Rarer buddies are better at their trick: a super-rare raptor pulls in coins from further away, a rare woolly blocks two hits, and so on.
 - `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
 - `done` Pick any baby dino you've hatched as your buddy to follow you. Each kind has its own special perk:
   - Raptor pulls in coins.
@@ -65,7 +64,7 @@ Status: `planned` → `building` → `done`
   - Goat kid gives you a bonus heart.
 - `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
-- `planned` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs.
+- `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
 - `building` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
 - `done` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
 - `done` Each world's egg has its own shell, so you can tell which kind of baby you rescued.

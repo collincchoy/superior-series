@@ -152,18 +152,20 @@ Each level awards **one hatchable egg per accolade**, at most 3:
 
 The roster already fits exactly: every world has **10 commons + 4 rares + 1 super-rare** (the Keep has 6 + 2 + 1).
 - **Goal and clutch eggs** (2 per level, 10 per world) hatch into a **random common** from that world's commons not hatched yet. They're always a surprise.
-- **Each level's enemies egg is pinned** to one rare or super-rare. **The boss level's enemies egg is the world's super-rare** (in the Keep, K3's). The level list shows it as a silhouette in a silver or gold frame ("?? rare raptor"), so the hardest accolade has a visible prize to chase.
+- **Each level's enemies egg is pinned** to one rare or super-rare. **The boss level's enemies egg is the world's super-rare** (in the Keep, K3's). (The level list showed it as a framed silhouette at first; that was dropped for the trophy medals below, decided 2026-12-08.)
 - No duplicates and no luck: earning every accolade in a world completes its set.
 
 ### Hatching: right away, on the end screen
 
-- The end screen shows the 3 accolades as egg slots. Each accolade **earned for the first time** turns into an egg that **hatches right there**, one by one (the full hatch moment, tap to skip ahead). Accolades already earned show the baby's face. Missing ones are greyed out with a hint ("2 of 3 eggs in one run", "3 bananas got away").
+- The end screen shows the 3 trophy medals (below). Each accolade **earned for the first time** turns into an egg that **hatches right there**, one by one (the full hatch moment, tap to skip ahead). Under an earned medal is the baby that hatched from it; missing ones are greyed out with a hint ("2 of 3 eggs this run", "3 bananas got away").
 - **Skipped or interrupted** (tap to skip all, or quit the game) → the egg waits at the nest. The nest keeper hatches waiting eggs any time, and "Hatch them all!" plus the group photo stays for a backlog of more than 3.
 
 ### Showing what's left
 
-- **Level list** (each door's world list): every level shows 3 egg slots (goal, clutch, enemies), filled once earned. The enemies slot shows the pinned rare or super-rare as a framed silhouette.
-- **Level start banner:** "Earn 3 eggs: reach the gate · find all 3 eggs · beat every banana". Shown until you've earned each kind of accolade at least once.
+- **One look everywhere** (decided 2026-12-08, after the first build): each accolade is a **trophy medal**, a round badge with one icon: **Clear** (the exit gate), **3/3 eggs** (an egg) and **All baddies** (a banana). Earned: a gold ring, full colour and a green check. Missing: a dim ring and a grey icon. Players never see the word "clutch". Code: `trophyRow.ts` and `scenes/systems/TrophyMedal.ts`.
+- **Level list** (each door's world list): the 3 medals above every level, so what's left shows at a glance.
+- **Level start:** the level's 3 medals with their one- or two-word labels at the top, for a few seconds, until the level has all 3.
+- **End screen** and the intro's "Bring them home!" card: the same medals, bigger.
 
 ### Buddies and perks
 
@@ -171,7 +173,7 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 - **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 6 perks to tune. Rocco (legendary) keeps his roar beam.
 - **Buddies never interact with levels** (decided 2026-12-08): no buddy-only routes or spots. Perks stay passive and general, so no-gates still holds.
 
-Proposed numbers (tune in Milestone 9):
+Built with these numbers in Milestone 5.5 (tune in Milestone 9). Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
 
 | Species | Common | Rare | Super-rare |
 | --- | --- | --- | --- |
@@ -180,7 +182,7 @@ Proposed numbers (tune in Milestone 9):
 | Woolly: **fluff guard** | blocks the first hit in each level | blocks 2 hits | blocks 1 hit, and it grows back at every checkpoint |
 | Plesiosaur: **long powers** | timed powers last 25% longer | 40% | 60% |
 | Pterodactyl: **catch** | catches 1 fall per level | 2 falls | 1 fall per checkpoint |
-| Goat kid: **head-start** | 1 golden bonus heart | the golden heart comes back once, at a checkpoint | 2 golden hearts |
+| Goat kid: **head-start** | 1 golden bonus heart | the golden heart comes back once, at a checkpoint, if Arni is at full hearts | 2 golden hearts |
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
@@ -192,14 +194,14 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 1. **Rex escaped!** He ran out the back of his factory… (as today)
 2. **…with the whole clutch!** He snuck into Nest Valley and grabbed every egg in the nest.
 3. **Eggs everywhere!** As he fled over the mountains, the eggs tumbled out of his sack and scattered across the land. Silhouettes: a raptor, a bolt-baby, a woolly, a plesiosaur, a pterodactyl and a "?" — "…and they're not all dinos!"
-4. **Bring them home.** Every level hides 3 eggs to earn: reach the gate, find the clutch, beat every banana. (Three egg slots light up one at a time.)
+4. **Bring them home.** "Earn 3 eggs in every level!" The 3 trophy medals (Clear, 3/3 eggs, All baddies) light up one at a time.
 
 **Then a playable walkthrough in the hub**, which grows today's first-visit tour (`tour.ts`: an arrow to the nest, then to the World 1 door). It's led by the **nest keeper**, with one-line speech bubbles:
 1. An arrow leads Arni to the nest. "You brought eggs home! Let's hatch one."
 2. A guided hatch of the **first earned egg** (a random common; every save that can move in has at least 10 goal eggs, so no fallback is needed).
 3. On the name card, **Make buddy** is highlighted, and you have to tap it. Then the perk card: "Pip pulls coins to you. Every kind of baby has its own trick, and rarer babies do it better."
 4. "You've got 9 more eggs!" Then **Hatch them all!** and the group photo.
-5. "3 eggs to earn in every level! See the egg slots behind each door. Try the World 1 door!" Then the arrow leads to the World 1 door, as today.
+5. "3 eggs to earn in every level! Check the trophies behind each door. Try the World 1 door!" Then the arrow leads to the World 1 door, as today.
 
 **Total eggs: 84 babies to rescue**: Worlds 1–5 give 15 each (5 levels × 3 accolades) and Goat Keep gives 9. All of them = 100% completion.
 
@@ -291,7 +293,7 @@ Unlocks after the ending. Same maps, remixed:
 ### New scenes and UI
 - `HubScene`: a `LevelScene` with hub entities (doors, nest, shop, statues). The shop and nest are overlay scenes like `PauseScene`.
 - `IntroScene` and `EndingScene`: title-card cutscenes.
-- `LevelSelectScene` gets reused as each door's world level list (with 3 accolade egg slots per level and gold or hard-mode trophies).
+- `LevelSelectScene` gets reused as each door's world level list (with 3 trophy medals per level and gold or hard-mode trophies).
 - HUD: buddy icon, wallet, the new power badges, the jet pack fuel gauge.
 
 ### Content to make
@@ -311,7 +313,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 3 ✅ | **Movement powers and mechanics** | Wings, claws, jet pack, dig (they last the whole level); vertical camera and parallax; keys, doors and switches; snow and sand; reachability with abilities. *Ice, icicles and wind moved to Milestone 4, clouds to Milestone 7 (decided 2026-12-06).* |
 | 4 ✅ | **World 3: Frozen Peaks** | Ice and thin ice, icicles, wind gusts; the **avalanche chase** in Avalanche Pass (a scrolling chase, reused for Sky's airship chase); ice breath; Frostling and Snowpeel; 5 levels with Banana Split; music. The secret goat trail waits for Milestone 5 (decided 2026-12-06). *First real playtest of the new level shapes.* |
 | 5 ✅ | **Goat Keep and goat mode** | The secret goat trail in Avalanche Pass (its own milestone, not part of World 3's), 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats. *Built 2026-12-07 (#55–#69); the real-iPad check is still to do.* Decided while building: the Keep is its own secret world 3-B with a hub door; stomping a fainting goat bounces Arni; Cutie scouts the trail when Arni walks up to her (not when the avalanche stops); the goat statue toggles goat mode; the King's rewards are goat-horn hats and a golden statue. Level details: `arni-keep-levels.md`. |
-| 5.5 | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, egg slots in the level list, the start banner, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. |
+| 5.5 ✅ | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, trophy medals (Clear, 3/3 eggs, All baddies) on the level map, end screen and level start, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. *Built and merged 2026-12-08 (#75–#83, #86); the real-iPad check is still to do, and so are the user's checks of the keeper's name, the perk numbers and the Skip button size.* Decided while building: on boss levels every placed minion counts, and "N bananas left behind!" flashes before the arena gate closes (LAST ONE! never points past a closed gate or at the boss); the common raptor reaches 3 tiles (192 px); the rare and super bolt-baby point to the nearest off-screen egg with no range limit; a baby is saved at the pop, and Skip or quitting leaves the egg waiting at the nest; the very first baby still becomes the buddy by itself, except in the walkthrough, where Make buddy is required; trophy medals also show on locked levels as a teaser, and the throne keeps its old badges; the 3 egg slots and the level-start banner were swapped for those medals after the first look (too confusing, too wordy); the nest keeper is "Nana Tess" (a placeholder in `NEST_KEEPER_NAME`), her walkthrough lines sit in a bubble pinned to the top of the screen (her own greeting stays hidden until the walkthrough ends), and she stays a dino in goat mode; her art (a triceratops in profile, apron tied at her back, monocle) was signed off after two rounds. |
 | 6 | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music |
 | 7 | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
@@ -327,12 +329,12 @@ Small PRs, tests first, all preview only:
 | 2 | **Hybrid draw** | `PINNED_RARE: Record<levelId, babyId>` (enemies eggs), with the boss level → the super-rare; goal and clutch draw from commons only. Tests: every rare and super-rare is pinned exactly once, and each world has 2 × levels commons. |
 | 3 | **Buddies by rarity** | `PerkState` takes the baby's rarity (table above). |
 | 4 | **Enemies left** | "10 left!" and "5 left!" flashes and the LAST ONE marker (pure `enemiesLeftCue(before, after)` plus a thin scene system). |
-| 5 | **End screen hatching** | Victory screen: 3 egg slots, newly earned ones hatch in place, skip → waits at the nest. Hints for missing accolades. |
-| 6 | **Level list and banner** | 3 egg slots per level with the pinned silhouette, and the level start banner until each kind is earned once. |
-| 7 | **Nest keeper and intro** | Nest keeper sprite and spot, the 4 new story cards (scattered eggs, "not all dinos" silhouettes, the 3 egg slots; they replace today's "Arni held onto N eggs" card), and the walkthrough added to `tour.ts`: first hatch → make buddy → perk card → hatch all → World 1 door. |
+| 5 | **End screen hatching** | Victory screen: 3 trophy medals, newly earned eggs hatch in place, skip → waits at the nest. Hints for missing accolades. |
+| 6 | **Level list and banner** | 3 trophy medals per level (built first as egg slots with the pinned silhouette, and a start banner; both swapped for the medals). |
+| 7 | **Nest keeper and intro** | Nest keeper sprite and spot, the 4 new story cards (scattered eggs, "not all dinos" silhouettes, the 3 trophies; they replace today's "Arni held onto N eggs" card), and the walkthrough added to `tour.ts`: first hatch → make buddy → perk card → hatch all → World 1 door. |
 | 8 | **Wrap** | Changelog, `arni-babies.md`, a browser check of the whole move-in flow, then the real iPad. |
 
-Art that can be made alongside PR 1: the nest keeper (idle and talking poses), card 3's scattered eggs, the LAST ONE marker, and the egg-slot icons (empty, earned, and silver and gold silhouette frames).
+Art that can be made alongside PR 1: the nest keeper (idle and talking poses), card 3's scattered eggs, the LAST ONE marker, and the trophy medal icons.
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

@@ -48,7 +48,7 @@ export function tourLine(step: TourStep, left: number): string {
     case "more":
       return `You've got ${left === 1 ? "1 more egg" : `${left} more eggs`}!`;
     case "door":
-      return "3 eggs to earn in every level! See the egg slots behind each door. Try the World 1 door!";
+      return "3 eggs to earn in every level! Check the trophies behind each door. Try the World 1 door!";
   }
 }
 
@@ -72,4 +72,9 @@ export function keeperSpot(nest: { x: number; y: number }): { x: number; y: numb
 /** Whether she is in the talking pose: during the walkthrough's nest steps, and when Arni walks up to her. */
 export function keeperTalks(step: TourStep | null, arniNear: boolean): boolean {
   return arniNear || step === "nest" || step === "more";
+}
+
+/** Her own chat bubble over her head: only outside the walkthrough, whose pinned line does all the talking. */
+export function keeperBubbleShows(step: TourStep | null, arniNear: boolean): boolean {
+  return arniNear && step === null;
 }

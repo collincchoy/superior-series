@@ -7,13 +7,15 @@ import { updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
+import { TROPHY_LABEL } from "../trophyRow.js";
+import { trophyMedal } from "./systems/TrophyMedal.js";
 
 const FONT = "system-ui, sans-serif";
 
 /**
  * The "Rex escaped!" title cards (Arni 2 preview), played once when Arni
- * moves into Nest Valley: Rex escaped, with the whole clutch, the eggs
- * scattered, bring them home. Tap, Enter or Space for the next card; Skip ends
+ * moves into Nest Valley: Rex escaped with all the eggs, they scattered,
+ * bring them home. Tap, Enter or Space for the next card; Skip ends
  * it. Then Nest Valley opens, the nest keeper leads the walkthrough (tour.ts),
  * and the save remembers the intro was seen.
  */
@@ -98,7 +100,7 @@ export class IntroScene extends Phaser.Scene {
     this.card = box;
   }
 
-  /** Card 3's scattering silhouettes and "?", and card 4's three egg slots lighting up one by one. */
+  /** Card 3's scattering silhouettes and "?", and card 4's three trophy medals lighting up one by one. */
   private addExtras(box: Phaser.GameObjects.Container, c: IntroCard): void {
     c.silhouettes?.forEach((s, i) => {
       const img = this.add.image(s.x, -80, `silhouette-${s.species}`).setOrigin(0.5, 1).setScale(s.scale).setAngle(s.angle - 40).setAlpha(0.85);
@@ -111,24 +113,22 @@ export class IntroScene extends Phaser.Scene {
       box.add(q);
       this.tweens.add({ targets: q, y: c.mystery.y, duration: 700, delay: 250 + (c.silhouettes?.length ?? 0) * 220, ease: "Bounce.out" });
     }
-    c.slots?.forEach((label, i) => {
+    c.slots?.forEach((accolade, i) => {
       const x = 560 + i * 250;
       const y = 330;
-      const slot = this.add.ellipse(x, y, 120, 150, 0x1b1433, 0.6).setStrokeStyle(5, 0x6b5fa0);
-      const egg = this.add.image(x, y + 50, "egg").setOrigin(0.5, 1).setScale(1.5).setAlpha(0);
-      const name = this.add.text(x, y + 100, label, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#271f40", stroke: "#ffffff", strokeThickness: 4, align: "center", wordWrap: { width: 220 } }).setOrigin(0.5, 0).setAlpha(0.5);
-      box.add([slot, egg, name]);
+      // The level map's medals, dim, then each one lights up (the same medal, earned).
+      const dim = trophyMedal(this, x, y, accolade, false, 60);
+      const lit = trophyMedal(this, x, y, accolade, true, 60).setAlpha(0);
+      const name = this.add.text(x, y + 78, TROPHY_LABEL[accolade], { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", stroke: "#ffffff", strokeThickness: 5, align: "center" }).setOrigin(0.5, 0).setAlpha(0.5);
+      box.add([dim, lit, name]);
       this.tweens.add({
-        targets: egg,
+        targets: lit,
         alpha: 1,
-        scale: { from: 0.4, to: 1.5 },
+        scale: { from: 0.5, to: 1 },
         delay: 500 + i * 700,
         duration: 350,
         ease: "Back.out",
-        onStart: () => {
-          slot.setStrokeStyle(5, 0xffd36a);
-          name.setAlpha(1);
-        },
+        onStart: () => name.setAlpha(1),
       });
     });
   }

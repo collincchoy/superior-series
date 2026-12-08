@@ -1,5 +1,7 @@
 # Milestone 5.5 (egg rescue rework): handoff
 
+> **Done and archived 2026-12-08.** The whole stack (#75–#83, #86) was merged into main. Kept as a record of the build; the plan row for Milestone 5.5 in `arni-2-plan.md` has what is still left to check.
+
 Status on 2026-12-08, when the session stopped for usage limits. The design is in `arni-2-plan.md` ("Eggs → babies → buddies" and "Milestone 5.5 build order"). The acceptance criteria and agent rules for every PR are in `arni-55-build-brief.md`. That brief's `$S` paths pointed at a session scratchpad that may be gone; recreate worktrees as described below.
 
 ## The PR stack (nothing merged; merge in this order)
