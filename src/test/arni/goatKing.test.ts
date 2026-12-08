@@ -16,9 +16,8 @@ const sense = (over: Partial<BossSense> = {}): BossSense => ({
   arniDy: 0,
   wallAhead: false,
   grounded: true,
-  goatAhead: false,
-  fainters: 2,
-  kids: 0,
+  obstacleAhead: false,
+  minions: { fainter: 2, kid: 0 },
   homeDx: 0,
   ...over,
 });
@@ -131,7 +130,7 @@ describe("the Goat King: the throne", () => {
   it("stands up when the fight starts, stamps, and two fainters drop in from the throne", () => {
     const up = G.guardsBeaten(G.initial(D, { throne: true }));
     expect(G.waitingForGuards(up)).toBe(false);
-    const r = until(up, "paw", sense({ fainters: 0 }));
+    const r = until(up, "paw", sense({ minions: { fainter: 0, kid: 0 } }));
     expect(r.events).toContain("rise");
     expect(r.events).toContain("stamp");
     const f = summons(r.actions, "fainter");
@@ -173,7 +172,7 @@ describe("the Goat King: phase 1, The Charge", () => {
 
   it("is stopped early by a fainted goat in his path (rule (b), like a ram), right next to a perfect step", () => {
     const s = until(fighting(), "charge").s;
-    const out = G.step(s, sense({ goatAhead: true }), 16);
+    const out = G.step(s, sense({ obstacleAhead: true }), 16);
     expect(G.mode(out.state)).toBe("dizzy");
     expect(out.events).toContain("goatCrash");
     expect(out.vx).toBe(0);
@@ -190,7 +189,7 @@ describe("the Goat King: phase 1, The Charge", () => {
     let s = dizzyAtWall(fighting());
     s = G.hit(s, "stomp").state;
     expect(G.mode(s)).toBe("hurt");
-    const r = until(s, "paw", sense({ fainters: 2 }));
+    const r = until(s, "paw", sense({ minions: { fainter: 2, kid: 0 } }));
     expect(r.events).toContain("stamp");
     expect(summons(r.actions, "fainter").map((a) => a.count)).toEqual([2]);
   });
@@ -252,17 +251,17 @@ describe("the Goat King: phase 2, The Scream", () => {
   });
 
   it("calls a kid herd of 4–6 between screams, never more than 6 kids at once", () => {
-    const r = until(until(phase2(), "scream").s, "screamWindup", sense({ kids: 0 }));
+    const r = until(until(phase2(), "scream").s, "screamWindup", sense({ minions: { fainter: 2, kid: 0 } }));
     const kids = summons(r.actions, "kid");
     expect(kids).toHaveLength(1);
     expect(kids[0].count).toBeGreaterThanOrEqual(4);
     expect(kids[0].count).toBeLessThanOrEqual(6);
     expect(kids[0].at).toBe("right");
     // Four kids still about: only 2 more come.
-    const more = summons(until(until(phase2(), "scream").s, "screamWindup", sense({ kids: 4 })).actions, "kid");
+    const more = summons(until(until(phase2(), "scream").s, "screamWindup", sense({ minions: { fainter: 2, kid: 4 } })).actions, "kid");
     expect(more.map((a) => a.count)).toEqual([2]);
     // A full herd already: none come.
-    const none = summons(until(until(phase2(), "scream").s, "screamWindup", sense({ kids: 6 })).actions, "kid");
+    const none = summons(until(until(phase2(), "scream").s, "screamWindup", sense({ minions: { fainter: 2, kid: 6 } })).actions, "kid");
     expect(none).toEqual([]);
   });
 
@@ -282,7 +281,7 @@ describe("the Goat King: phase 2, The Scream", () => {
   });
 
   it("summons his fainters onto the scaffolds and the floor", () => {
-    const r = until(phase2(), "screamWindup", sense({ fainters: 0 }));
+    const r = until(phase2(), "screamWindup", sense({ minions: { fainter: 0, kid: 0 } }));
     expect(summons(r.actions, "fainter").some((a) => a.at === "scaffolds")).toBe(true);
   });
 });
@@ -295,7 +294,7 @@ describe("the Goat King: phase 3, The King's Rage", () => {
   };
 
   it("lines his fainters up in a row across the floor", () => {
-    const r = run(phase3(), 3000, sense({ fainters: 0 }));
+    const r = run(phase3(), 3000, sense({ minions: { fainter: 0, kid: 0 } }));
     expect(summons(r.actions, "fainter").some((a) => a.at === "row")).toBe(true);
   });
 
@@ -315,7 +314,7 @@ describe("the Goat King: phase 3, The King's Rage", () => {
 describe("the Goat King: fairness", () => {
   it("resummons whenever fewer than 2 fainters are left in the arena", () => {
     for (const mid of [fighting(), until(beatPhase1(fighting()), "screamWindup").s]) {
-      const f = summons(run(mid, 2500, sense({ fainters: 1 })).actions, "fainter");
+      const f = summons(run(mid, 2500, sense({ minions: { fainter: 1, kid: 0 } })).actions, "fainter");
       expect(f.length).toBeGreaterThan(0);
       expect(f.every((a) => a.count === 1)).toBe(true);
     }
@@ -324,18 +323,18 @@ describe("the Goat King: fairness", () => {
   it("doesn't summon past the cap of fainters", () => {
     let s = dizzyAtWall(fighting());
     s = G.hit(s, "stomp").state;
-    const r = until(s, "paw", sense({ fainters: KING.fainterCap }));
+    const r = until(s, "paw", sense({ minions: { fainter: KING.fainterCap, kid: 0 } }));
     expect(summons(r.actions, "fainter")).toEqual([]);
   });
 
   it("never summons on the throne, nor once beaten", () => {
-    expect(run(G.initial(D, { throne: true }), 3000, sense({ fainters: 0 })).actions).toEqual([]);
+    expect(run(G.initial(D, { throne: true }), 3000, sense({ minions: { fainter: 0, kid: 0 } })).actions).toEqual([]);
     let s = fighting();
     s = beatPhase1(s);
     for (let i = 0; i < 2; i++) s = G.hit(outOfBreath(s), "stomp").state;
     s = G.hit(dizzyAtWall(until(s, "paw").s), "stomp").state;
     s = G.hit(dizzyAtWall(until(s, "paw").s), "stomp").state;
-    expect(run(s, 3000, sense({ fainters: 0 })).actions).toEqual([]);
+    expect(run(s, 3000, sense({ minions: { fainter: 0, kid: 0 } })).actions).toEqual([]);
   });
 
   it("is only dangerous to touch mid-charge", () => {

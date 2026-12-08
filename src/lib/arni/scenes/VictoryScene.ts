@@ -46,14 +46,14 @@ export class VictoryScene extends Phaser.Scene {
     panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
-    const { title, blurb, goalTrophy, goalIcon } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
+    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
     panel.add(
       this.add
         .text(0, -210, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
     panel.add(this.add.image(-150, -110, "arni-idle").setScale(1.2));
-    panel.add(this.add.image(150, -100, data.goal === "nest" ? "goal-nest" : data.boss && data.boss !== "rex" ? goalIcon : "rex-defeated").setScale(data.goal === "nest" ? 1 : data.boss && data.boss !== "rex" ? 0.55 : 0.75));
+    panel.add(this.add.image(150, -100, art.texture).setScale(art.scale));
     panel.add(
       this.add
         .text(0, -100, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })

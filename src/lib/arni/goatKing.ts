@@ -21,13 +21,8 @@
  * Pure, like every BossDef: the arena runtime (scenes/systems/Boss.ts) feeds
  * it senses and turns its actions into goats, rings and barges.
  */
-import type { Arena } from "./arena.js";
 import type { BossAction, BossDef, HitHow, SummonSpot } from "./bossDef.js";
-import { TILE_SIZE as T } from "./constants.js";
 import { KEEP_ART } from "./keepArt.js";
-import { isSolidTile } from "./level/collision.js";
-import { TILE_PROPS } from "./level/legend.js";
-import type { Level } from "./level/parseLevel.js";
 
 /** Fixed facts about the King and his arena. */
 export const KING = {
@@ -172,6 +167,7 @@ const STAMP_FAINTERS: Record<Phase, number> = { 1: 2, 2: 3, 3: 3 };
 
 export const GOAT_KING: BossDef<KingState> = {
   id: "goatKing",
+  staysInArena: true,
   width: KING.width,
   height: KING.height,
   artScale: KING.artScale,
@@ -214,11 +210,11 @@ export const GOAT_KING: BossDef<KingState> = {
     };
     let summoned = false;
     const callFainters = (n: number) => {
-      const count = Math.min(n, KING.fainterCap - (sense.fainters ?? 0));
+      const count = Math.min(n, KING.fainterCap - (sense.minions?.fainter ?? 0));
       s.summonCooldownMs = cfg.resummonMs;
       if (count <= 0) return;
       summoned = true;
-      actions.push({ kind: "summon", enemy: "fainter", count, at: FAINTER_SPOT[s.phase] });
+      actions.push({ kind: "summon", enemy: "fainter", count, at: FAINTER_SPOT[s.phase], dropTiles: 2 });
       events.push("summon");
     };
     const stamp = () => {
@@ -239,8 +235,8 @@ export const GOAT_KING: BossDef<KingState> = {
     const herd = () => {
       enter("herd", cfg.herdGapMs * (rage ? tell : 1));
       events.push("herd");
-      const count = Math.min(cfg.herdSize, KING.kidCap - (sense.kids ?? 0));
-      if (count > 0) actions.push({ kind: "summon", enemy: "kid", count, at: "right" });
+      const count = Math.min(cfg.herdSize, KING.kidCap - (sense.minions?.kid ?? 0));
+      if (count > 0) actions.push({ kind: "summon", enemy: "kid", count, at: "right", dropTiles: 0 });
     };
     const startPhase = () => {
       s.screams = 0;
@@ -293,9 +289,9 @@ export const GOAT_KING: BossDef<KingState> = {
         break;
 
       case "charge":
-        if (sense.goatAhead || sense.wallAhead) {
+        if (sense.obstacleAhead || sense.wallAhead) {
           events.push("crash");
-          if (sense.goatAhead) events.push("goatCrash");
+          if (sense.obstacleAhead) events.push("goatCrash");
           enter("dizzy", cfg.dizzyMs);
           events.push("dizzy");
         } else if (s.t <= EPS) {
@@ -371,8 +367,9 @@ export const GOAT_KING: BossDef<KingState> = {
     }
 
     // Fairness: never fewer than 2 fainters about, so there's always a step up to his crown.
-    if (!summoned && FIGHTING.indexOf(s.mode) >= 0 && sense.fainters !== undefined && sense.fainters < KING.fainterMin && s.summonCooldownMs <= EPS) {
-      callFainters(KING.fainterMin - sense.fainters);
+    const fainters = sense.minions ? sense.minions.fainter ?? 0 : undefined;
+    if (!summoned && FIGHTING.indexOf(s.mode) >= 0 && fainters !== undefined && fainters < KING.fainterMin && s.summonCooldownMs <= EPS) {
+      callFainters(KING.fainterMin - fainters);
     }
     return { state: s, vx, jump, actions, events };
   },
@@ -424,73 +421,4 @@ export const GOAT_KING: BossDef<KingState> = {
 
 function chargeSpeed(s: KingState): number {
   return s.cfg.chargeSpeed * (s.phase === 3 ? s.cfg.rage.speed : 1);
-}
-
-// ── Where his goats appear ─────────────────────────────────────────
-
-export interface SummonPoint {
-  /** Centre x (px). */
-  x: number;
-  /** The surface it lands on (px): its feet end up here. */
-  landY: number;
-}
-
-/** Runs of one-way scaffold (standable, not solid) inside the arena, a few rows above its floor. */
-function scaffoldRuns(level: Level, arena: Arena): { tx0: number; tx1: number; ty: number }[] {
-  const runs: { tx0: number; tx1: number; ty: number }[] = [];
-  for (let ty = arena.floorTy - 4; ty <= arena.floorTy; ty++) {
-    let start = -1;
-    for (let tx = arena.leftTx; tx <= arena.rightTx + 1; tx++) {
-      const tile = tx <= arena.rightTx ? level.tiles[ty]?.[tx] : null;
-      const ledge = tile != null && TILE_PROPS[tile].standable && !isSolidTile(level, tx, ty);
-      if (ledge && start < 0) start = tx;
-      if (!ledge && start >= 0) {
-        runs.push({ tx0: start, tx1: tx - 1, ty });
-        start = -1;
-      }
-    }
-  }
-  return runs.sort((a, b) => a.tx0 - b.tx0);
-}
-
-/** `n` floor spots spread evenly between the arena's left side and the throne. */
-function floorRow(arena: Arena, n: number): SummonPoint[] {
-  const floor = (arena.floorTy + 1) * T;
-  const left = arena.leftTx + 2;
-  const right = arena.rex.tx - 2;
-  const out: SummonPoint[] = [];
-  for (let i = 0; i < n; i++) {
-    const tx = n === 1 ? Math.round((left + right) / 2) : Math.round(left + ((right - left) * i) / (n - 1));
-    out.push({ x: (tx + 0.5) * T, landY: floor });
-  }
-  return out;
-}
-
-/**
- * Where `count` of the King's goats appear: dropped from the throne onto the
- * floor before it, on both scaffolds plus the floor by his dais (phase 2's
- * stair), in a row across the floor (phase 3), or a kid herd side by side
- * coming in from the right wall.
- */
-export function kingSummonSpots(level: Level, arena: Arena, at: SummonSpot, count: number): SummonPoint[] {
-  if (count <= 0) return [];
-  const floor = (arena.floorTy + 1) * T;
-  const out: SummonPoint[] = [];
-  switch (at) {
-    case "throne":
-      for (let i = 0; i < count; i++) out.push({ x: (Math.max(arena.leftTx + 1, arena.rex.tx - 2 - 2 * i) + 0.5) * T, landY: floor });
-      return out;
-    case "right":
-      for (let i = 0; i < count; i++) out.push({ x: (Math.max(arena.leftTx, arena.rightTx - i) + 0.5) * T, landY: floor });
-      return out;
-    case "row":
-      return floorRow(arena, count);
-    case "scaffolds": {
-      const spots: SummonPoint[] = scaffoldRuns(level, arena).map((r) => ({ x: ((r.tx0 + r.tx1) / 2 + 0.5) * T, landY: r.ty * T }));
-      spots.push({ x: (arena.rex.tx - 3 + 0.5) * T, landY: floor });
-      const extra = floorRow(arena, Math.max(1, count));
-      for (let i = 0; spots.length < count && i < extra.length; i++) spots.push(extra[i]);
-      return spots.slice(0, count);
-    }
-  }
 }

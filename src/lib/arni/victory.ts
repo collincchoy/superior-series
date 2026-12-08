@@ -2,8 +2,7 @@
 import { EXIT_ART } from "./exitArt.js";
 import type { Score } from "./pickups.js";
 import type { BossId } from "./bossDef.js";
-import { KEEP_ART } from "./keepArt.js";
-import { PEAKS_ART } from "./peaksArt.js";
+import { BOSS_INFO } from "./bossInfo.js";
 
 /** Coins needed for the Coin Collector trophy in the test level. */
 export const COIN_TROPHY = 40;
@@ -39,31 +38,22 @@ export interface VictoryText {
   /** The first trophy: finishing the level its way. */
   goalTrophy: string;
   goalIcon: string;
+  /** The picture beside Arni. */
+  art: { texture: string; scale: number };
 }
 
-/** Each boss as the victory screen and level map name it. */
-export const BOSS_TITLES: Record<BossId, string> = { rex: "Rex", bananaSplit: "Banana Split", goatKing: "the Goat King" };
-
-/** Each boss's picture, for its level's goal badge. */
-export const BOSS_ICONS: Record<BossId, string> = { rex: "rex", bananaSplit: PEAKS_ART.bananaSplit, goatKing: KEEP_ART.goatKing };
-
-/** What the victory screen says, by how the level ended (and, for a boss level, which boss: Rex by default). */
+/** What the victory screen says and shows, by how the level ended (and, for a boss level, which boss: Rex by default). */
 export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId }): VictoryText {
-  if (opts.goal === "boss" && opts.boss && opts.boss !== "rex" && !opts.secret) {
-    const name = BOSS_TITLES[opts.boss];
-    const blurb = opts.boss === "goatKing" ? "Crown off!\nThe goats cheer!" : "Hooray!\nOn you go!";
-    return { title: `You beat ${name}!`, blurb, goalTrophy: `Beat ${name}`, goalIcon: BOSS_ICONS[opts.boss] };
-  }
+  const nest = { texture: "goal-nest", scale: 1 };
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
-    return { title: "You found a secret trail!", blurb: "Goats went this way…\nOn to Goat Keep!", goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };
+    return { title: "You found a secret trail!", blurb: "Goats went this way…\nOn to Goat Keep!", goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame, art: nest };
   }
   if (opts.goal === "nest") {
     const blurb = opts.finale ? "Safe and sound!\nYou made it all the way!" : "Safe and sound!\nOn to the next level!";
-    return { title: "Eggs home!", blurb, goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame };
+    return { title: "Eggs home!", blurb, goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame, art: nest };
   }
-  if (opts.finale) {
-    return { title: "Rex is beaten for good!", blurb: "You saved every\nbanana. Hooray!", goalTrophy: "Beat Rex", goalIcon: "rex" };
-  }
-  return { title: "You beat Rex!", blurb: "Rex will be back…\non to the next level!", goalTrophy: "Beat Rex", goalIcon: "rex" };
+  const boss = BOSS_INFO[opts.boss ?? "rex"];
+  const won = opts.finale && boss.finale ? boss.finale : { title: `You beat ${boss.title}!`, blurb: boss.victoryBlurb };
+  return { ...won, goalTrophy: `Beat ${boss.title}`, goalIcon: boss.icon, art: boss.victoryArt };
 }

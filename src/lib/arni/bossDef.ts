@@ -10,6 +10,7 @@
 import { bossConfig, bossHit, initialBoss, stepBoss, throneCleared, type BossState } from "./boss.js";
 import type { MinionKind } from "./enemyAi.js";
 import { BANANA_SPLIT } from "./bananaSplit.js";
+import { BOSS_INFO } from "./bossInfo.js";
 import { GOAT_KING } from "./goatKing.js";
 
 export type BossId = "rex" | "bananaSplit" | "goatKing";
@@ -21,17 +22,16 @@ export interface BossSense {
   /** A wall right in front (ends a charge). */
   wallAhead: boolean;
   grounded: boolean;
-  /** Goat Keep: a stiff or fainted fainting goat right in front (stops a charge like a wall). */
-  goatAhead?: boolean;
-  /** Goat Keep: fainting goats in the arena, and kid goats still standing there. */
-  fainters?: number;
-  kids?: number;
+  /** Something that stops a charge like a wall right in front (a stiff or fainted fainting goat). */
+  obstacleAhead?: boolean;
+  /** Minions in the arena still standing, by kind (a kind with none may be left out). */
+  minions?: Partial<Record<MinionKind, number>>;
   /** Where the boss started (its throne), relative to its middle. */
   homeDx?: number;
 }
 
-/** Where a boss's summoned goats appear (goatKing.ts kingSummonSpots). */
-export type SummonSpot = "throne" | "scaffolds" | "row" | "right";
+/** Where a boss's summoned minions appear (bossSummons.ts summonSpots). */
+export type SummonSpot = "spread" | "throne" | "scaffolds" | "row" | "right";
 
 /** What landed the blow. */
 export type HitHow = "stomp" | "whip" | "fire" | "pound";
@@ -42,8 +42,8 @@ export const BOSS_HIT_INSET = { side: 10, top: 12 } as const;
 export type BossAction =
   /** Throw a projectile in an arc at a point relative to the boss. */
   | { kind: "lob"; dx: number; dy: number }
-  /** Call in minions across the arena floor. */
-  | { kind: "summon"; enemy: MinionKind; count: number; at?: SummonSpot }
+  /** Call in minions: where they appear, dropped in from `dropTiles` above where they land. */
+  | { kind: "summon"; enemy: MinionKind; count: number; at: SummonSpot; dropTiles: number }
   /** Crack the thin ice under a point on the floor (relative to the boss's middle). */
   | { kind: "crack"; dx: number }
   /** A huge scream: shockwave rings that shove (`power` × a Screamer's) out to `reachTiles`; with `startleAll`, every fainting goat in the arena. */
@@ -77,6 +77,8 @@ export interface BossStep<S> {
 
 export interface BossDef<S> {
   id: BossId;
+  /** Kept between the arena's walls (a hop back after a hit never carries it out through the gate). */
+  staysInArena: boolean;
   /** Collision and art size. */
   width: number;
   height: number;
@@ -111,6 +113,8 @@ const REX_SIZE = bossConfig(3);
 
 export const REX: BossDef<BossState> = {
   id: "rex",
+  // The live game's Rex was never held in, and isn't.
+  staysInArena: false,
   width: REX_SIZE.width,
   height: REX_SIZE.height,
   defeatedTexture: "rex-defeated",
@@ -118,7 +122,7 @@ export const REX: BossDef<BossState> = {
   step(s, sense, dtMs) {
     const out = stepBoss(s, sense, dtMs);
     const actions: BossAction[] = out.throws.map((t) => ({ kind: "lob" as const, dx: t.dx, dy: t.dy }));
-    if (out.summon > 0) actions.push({ kind: "summon", enemy: "bunchling", count: out.summon });
+    if (out.summon > 0) actions.push({ kind: "summon", enemy: "bunchling", count: out.summon, at: "spread", dropTiles: 3 });
     return { state: out.state, vx: out.vx, jump: out.jump, actions, events: out.events };
   },
   hit: bossHit,
@@ -140,6 +144,7 @@ export const REX: BossDef<BossState> = {
  */
 export interface BossInstance {
   readonly id: BossId;
+  readonly staysInArena: boolean;
   readonly width: number;
   readonly height: number;
   readonly defeatedTexture: string;
@@ -166,6 +171,7 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
   let state = def.initial(difficulty, opts);
   return {
     id: def.id,
+    staysInArena: def.staysInArena,
     width: def.width,
     height: def.height,
     defeatedTexture: def.defeatedTexture,
@@ -205,7 +211,7 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
 
 /** The name over the boss's health bar. */
 export function bossName(id: BossId): string {
-  return id === "bananaSplit" ? "BANANA SPLIT" : id === "goatKing" ? "GOAT KING" : "REX";
+  return BOSS_INFO[id].name;
 }
 
 /** Make the boss with this id, at a level's difficulty (1–10). */
