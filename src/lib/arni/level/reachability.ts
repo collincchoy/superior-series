@@ -195,6 +195,8 @@ const heightPx = (v: number) => (v * v) / (2 * T.gravity);
 // no more than one column over. Fins change speed, not where he can go.
 
 /** How far above the surface the feet of a standable spot can be, for a hop out to reach it (px). */
+/** Rows of open air a swimmer needs over the line to rise out: his standing body (swimming forces the stand pose). */
+const HOP_CLEARANCE_ROWS = Math.ceil(bodyFor("stand").height / TILE_SIZE);
 const HOP_OUT_PX = heightPx(SWIM.hopSpeed) - bodyFor("stand").height * SWIM.surfaceFraction;
 
 /** Open water cells connected to (tx, ty), below the surface row, as "tx,ty" keys. */
@@ -303,7 +305,11 @@ export function reachableCells(
         if (seen.has(k) || (surfaceY - (b.ty + 1) * TILE_SIZE > HOP_OUT_PX)) continue;
         // The swimmer's at the surface in this column or the next to it.
         // ...with open air over the line there (a ceiling on the water leaves no room to rise out).
-        const hopFrom = (tx: number) => flooded.has(key(tx, waterRow)) && !isSolidTile(level, tx, waterRow - 1);
+        const hopFrom = (tx: number) => {
+          if (!flooded.has(key(tx, waterRow))) return false;
+          for (let r = 1; r <= HOP_CLEARANCE_ROWS; r++) if (isSolidTile(level, tx, waterRow - r)) return false;
+          return true;
+        };
         if (hopFrom(b.tx) || hopFrom(b.tx - 1) || hopFrom(b.tx + 1)) {
           seen.add(k);
           queue.push(b);

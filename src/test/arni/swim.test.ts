@@ -538,6 +538,23 @@ describe("reachability with water", () => {
     expect(reachableCells(capped, reach, new Set(), 4).has("15,3")).toBe(false);
   });
 
+  it("a one-tile gap over the water isn't enough: his standing body is taller than a tile", () => {
+    const gap = parseLevel([
+      "#P.#################",
+      "##.############...##",
+      "##.############.E.##",
+      "##.###########....##",
+      "#..............#####",
+      "#..............#####",
+      "#..............#####",
+      "#..............#####",
+      "#..............#####",
+      "####################",
+    ]);
+    expect(unreachableThings(gap, reach, 4).map((u) => `${u.what} ${u.tx},${u.ty}`)).toContain("egg 16,2");
+    expect(reachableCells(gap, reach, new Set(), 4).has("15,3")).toBe(false);
+  });
+
   it("with open air over the water the same hop is fine", () => {
     const open = parseLevel([
       "P...................",
