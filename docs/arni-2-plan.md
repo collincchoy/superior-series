@@ -199,7 +199,7 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 2. A guided hatch of the **first earned egg** (a random common; every save that can move in has at least 10 goal eggs, so no fallback is needed).
 3. On the name card, **Make buddy** is highlighted, and you have to tap it. Then the perk card: "Pip pulls coins to you. Every kind of baby has its own trick, and rarer babies do it better."
 4. "You've got 9 more eggs!" Then **Hatch them all!** and the group photo.
-5. "Every level has 3 eggs to earn. Look for the egg slots behind each door." Then the arrow leads to the World 1 door, as today.
+5. "3 eggs to earn in every level! See the egg slots behind each door. Try the World 1 door!" Then the arrow leads to the World 1 door, as today.
 
 **Total eggs: 84 babies to rescue**: Worlds 1–5 give 15 each (5 levels × 3 accolades) and Goat Keep gives 9. All of them = 100% completion.
 

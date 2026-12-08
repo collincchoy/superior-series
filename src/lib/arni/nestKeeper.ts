@@ -48,7 +48,7 @@ export function tourLine(step: TourStep, left: number): string {
     case "more":
       return `You've got ${left === 1 ? "1 more egg" : `${left} more eggs`}!`;
     case "door":
-      return "Every level has 3 eggs to earn. Look for the egg slots behind each door.";
+      return "3 eggs to earn in every level! See the egg slots behind each door. Try the World 1 door!";
   }
 }
 

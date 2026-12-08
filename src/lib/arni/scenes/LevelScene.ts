@@ -52,7 +52,7 @@ import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { findGoatKeep, hubDoors, totalEggs } from "../hub.js";
-import { eggsLeftToHatch, finishTour, tourStep } from "../tour.js";
+import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
@@ -540,7 +540,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.decorations = null;
     this.outfit = preview ? new Outfit(this, lookOf(preview, goatSkinLoaded(this))) : null;
     if (this.hub) {
-      const save = loadPreviewSave(gameStorage());
+      const loaded = loadPreviewSave(gameStorage());
+      const save = settleTour(loaded);
+      if (save !== loaded) updatePreviewSave(gameStorage(), () => save);
       this.doors = new Doors(this, save);
       this.doors.onEnter = (world) => this.enterWorld(world);
       const step = tourStep(save);
