@@ -365,7 +365,6 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return g;
   }
 
-  /** Big friendly text that names a pickup and teaches its button. */
   /** Arni 2 preview: how a level earns its 3 eggs, shown at the start until each kind has been earned once. */
   private showStartBanner(text: string): void {
     const t = this.add
@@ -376,6 +375,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.tweens.add({ targets: t, alpha: 0, delay: 4200, duration: 500, onComplete: () => t.destroy() });
   }
 
+  /** Big friendly text that names a pickup and teaches its button. */
   private banner(text: string, at: { x: number; y: number }): void {
     const t = this.add
       .text(at.x, at.y - 60, text, {

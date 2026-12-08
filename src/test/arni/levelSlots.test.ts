@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { emptySave, type SaveData } from "../../lib/arni/save.js";
-import { levelSlots, startBanner, accoladesEverEarned } from "../../lib/arni/levelSlots.js";
+import { levelSlots, slotSummary, startBanner, accoladesEverEarned } from "../../lib/arni/levelSlots.js";
 import { pinnedBaby } from "../../lib/arni/pinned.js";
 import { levelsInPlay } from "../../lib/arni/level/levels/index.js";
 import { awardsEggs } from "../../lib/arni/accolades.js";
@@ -77,5 +77,20 @@ describe("the level start banner", () => {
 
   it("not on an unknown level", () => {
     expect(startBanner(emptySave("w1-1"), "nope")).toBeNull();
+  });
+});
+
+describe("the level list's summary line (worded from the 3 slots)", () => {
+  it("names each accolade, ticked once earned", () => {
+    const s = withLevel(emptySave("w1-1"), "w1-2", { goal: true, foes: true });
+    expect(slotSummary(s, "w1-2")).toBe("Beat Rex ✓ · All 3 eggs in one run ✗ · Every banana ✓");
+  });
+  it("a nest-goal level says reach the gate", () => {
+    const s = withLevel(emptySave("w1-1"), "w3-1", { goal: true, eggs: true });
+    expect(slotSummary(s, "w3-1")).toBe("Reach the gate ✓ · All 3 eggs in one run ✓ · Every banana ✗");
+  });
+  it("nothing for a level not beaten yet, or one with no slots (the throne)", () => {
+    expect(slotSummary(emptySave("w1-1"), "w1-2")).toBeNull();
+    expect(slotSummary(withLevel(emptySave("w1-1"), "w3b-4", { goal: true }), "w3b-4")).toBeNull();
   });
 });
