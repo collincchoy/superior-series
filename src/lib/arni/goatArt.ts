@@ -55,6 +55,7 @@ export const GOAT_ART = {
   plantainHurt: "goat-plantain-hurt",
   plantainNest: "goat-plantain-nest",
   plantainDefeated: "goat-plantain-defeated",
+  plantainDepthBanana: "goat-plantain-depth-banana",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -118,6 +119,7 @@ export function goatAssetList(): GoatAsset[] {
     a(G.plantainHurt, 128, 160),
     a(G.plantainNest, 128, 160),
     a(G.plantainDefeated, 128, 160),
+    a(G.plantainDepthBanana, 32, 32),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -159,6 +161,7 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [PLANTAIN_ART.hurt]: G.plantainHurt,
     [PLANTAIN_ART.nest]: G.plantainNest,
     [PLANTAIN_ART.defeated]: G.plantainDefeated,
+    [PLANTAIN_ART.depthBanana]: G.plantainDepthBanana,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {

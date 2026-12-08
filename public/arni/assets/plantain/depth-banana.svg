@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- A depth banana: a pale, bubbly banana that sinks slowly (looks different from the iron cannonball). -->
+  <path d="M6 9 Q4 22 17 27 Q26 29 28 22 Q18 24 12 16 Q10 12 11 7 Z" fill="#ffe14d" stroke="#9a7a00" stroke-width="2.6" stroke-linejoin="round"/>
+  <path d="M10 8 Q13 5 14 8" fill="none" stroke="#7a5a1e" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="22" cy="9" r="3" fill="#bfeaff" stroke="#4aa3c9" stroke-width="1.4"/>
+  <circle cx="26" cy="15" r="1.8" fill="#bfeaff" stroke="#4aa3c9" stroke-width="1.2"/>
+</svg>

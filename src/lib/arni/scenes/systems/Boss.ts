@@ -10,6 +10,8 @@ import { summonSpots } from "../../bossSummons.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { Cannonballs } from "./Cannonballs.js";
+import { plantainConfig } from "../../plantain.js";
+import { DepthBananas } from "./DepthBananas.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -43,6 +45,8 @@ export class Boss {
   private homeX = 0;
   /** Captain Plantain's cannonballs (only in his fight). */
   private balls: Cannonballs | null = null;
+  /** Phase 3's sinking bananas. */
+  private depth: DepthBananas | null = null;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -56,7 +60,7 @@ export class Boss {
     private enemies: Enemies,
     bossId: BossId = "rex",
     /** 1–10: how tough the boss is in this level. */
-    difficulty = 3,
+    private difficulty = 3,
     /** The boss starts on a throne behind the arena's guards. */
     throne = false,
     /** The level's water, for a boss that floods it (Captain Plantain). */
@@ -86,6 +90,7 @@ export class Boss {
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
+    if (bossId === "plantain") this.depth = new DepthBananas(ctx);
     if (bossId === "plantain") this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     // The gate: a column of carved blocks, hidden below the floor until the fight starts.
@@ -126,7 +131,12 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
-    if (boss.defeated()) return;
+    if (boss.defeated()) {
+      // Balls still in the air pop (they would otherwise hang frozen through the victory).
+      this.balls?.clear();
+      this.depth?.clear();
+      return;
+    }
 
     // Throne: once every guard in the arena is beaten, the boss joins the fight.
     if (boss.waitingForGuards() && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
@@ -181,6 +191,9 @@ export class Boss {
       } else if (act.kind === "flood") {
         if (act.step === "warn") this.water?.warn();
         else this.water?.advance();
+      } else if (act.kind === "depthBanana") {
+        const cfg = plantainConfig(this.difficulty);
+        if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
       } else if (act.kind === "perch") {
         b.x += act.dx;
         b.y -= act.rise;
@@ -195,6 +208,7 @@ export class Boss {
     }
     this.voice.onEvents(out.events, this.voiceApi);
     this.balls?.update(dtMs);
+    this.depth?.update(dtMs);
   }
 
   syncView(): void {

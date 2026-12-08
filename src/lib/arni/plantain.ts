@@ -10,9 +10,13 @@
  * the flood advances through the level's stepped water program. All timings,
  * health and the difficulty input live here, pure.
  */
-import type { BossAction, BossDef, BossSense } from "./bossDef.js";
+import { BOSS_HIT_INSET, type BossAction, type BossDef, type BossSense } from "./bossDef.js";
 import { TILE_SIZE } from "./constants.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
+
+/** Arni's box, roughly (for the perch check). */
+const ARNI_HALF_WIDTH = 15;
+const ARNI_HEIGHT = 48;
 
 export const PLANTAIN = {
   introMs: 1400,
@@ -23,6 +27,8 @@ export const PLANTAIN = {
   warnMs: 1500,
   /** How long the flood takes to move one step; the level's water program uses the same. */
   floodMs: 3200,
+  /** After he lands in the nest he is harmless this long, and until Arni is out of his way. */
+  perchSettleMs: 500,
   /** Stunned this long, per phase (index = phase - 1). Phase 3 is longest: Arni may need to swim over. */
   stunMs: [4200, 4000, 6500] as readonly number[],
   size: { width: 112, height: 150 },
@@ -40,6 +46,10 @@ export interface PlantainConfig {
   volley: readonly number[];
   /** Muzzle speed (px/s). */
   ballSpeed: number;
+  /** Phase 3's depth bananas: how many may be out at once, how often one drops (ms), how fast they sink (px/s). */
+  depthMax: number;
+  depthEveryMs: number;
+  depthSink: number;
 }
 
 /** Difficulty 1–10 (hard mode scales it): more hits per phase, quicker reloads, faster balls. */
@@ -51,10 +61,13 @@ export function plantainConfig(difficulty: number): PlantainConfig {
     reloadMs: [base, Math.round(base * 0.9), Math.round(base * 0.9)],
     volley: [1, 1, 2],
     ballSpeed: 340 + 16 * d,
+    depthMax: d >= 8 ? 4 : d >= 4 ? 3 : 2,
+    depthEveryMs: 3600 - 150 * d,
+    depthSink: 50 + 5 * d,
   };
 }
 
-type Mode = "intro" | "reload" | "aim" | "stunned" | "hurt" | "warn" | "flood" | "defeated";
+type Mode = "intro" | "reload" | "aim" | "stunned" | "hurt" | "warn" | "flood" | "perched" | "defeated";
 
 export interface PlantainState {
   mode: Mode;
@@ -64,6 +77,8 @@ export interface PlantainState {
   /** Hits landed in this phase. */
   hits: number;
   cfg: PlantainConfig;
+  /** Phase 3: ms since the last depth banana. */
+  drop: number;
 }
 
 const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
@@ -79,6 +94,12 @@ function volleyActions(s: PlantainState, sense: BossSense): BossAction[] {
   return out;
 }
 
+/** Is Arni (relative to the boss's feet) inside the boss's hitbox? Used so a perch never lands on him. */
+export function arniInTheWay(arniDx: number, arniDy: number): boolean {
+  const reachX = PLANTAIN.size.width / 2 - BOSS_HIT_INSET.side + ARNI_HALF_WIDTH;
+  return Math.abs(arniDx) < reachX && arniDy > -(PLANTAIN.size.height - BOSS_HIT_INSET.top) && arniDy < ARNI_HEIGHT;
+}
+
 /** The nest's offset from his deck post, in px (dx left, rise up). */
 export const NEST_OFFSET = { dx: PLANTAIN.nest.dxTiles * TILE_SIZE, rise: PLANTAIN.nest.riseTiles * TILE_SIZE } as const;
 
@@ -88,13 +109,22 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
   width: PLANTAIN.size.width,
   height: PLANTAIN.size.height,
   defeatedTexture: PLANTAIN_ART.defeated,
-  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty) }),
+  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty), drop: 0 }),
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
     const actions: BossAction[] = [];
     const events: string[] = [];
     const facing = s.mode === "stunned" || s.mode === "defeated" ? s.facing : toward(sense.arniDx);
-    const out = (state: PlantainState) => ({ state: { ...state, facing }, vx: 0, jump: 0, actions, events });
+    // Phase 3: while he's up and about, he drops a depth banana every so often (the scene caps how many).
+    let drop = s.drop;
+    if (s.phase === 3 && (s.mode === "reload" || s.mode === "aim" || s.mode === "stunned")) {
+      drop += dtMs;
+      if (drop >= s.cfg.depthEveryMs) {
+        drop = 0;
+        actions.push({ kind: "depthBanana" });
+      }
+    }
+    const out = (state: PlantainState) => ({ state: { ...state, facing, drop }, vx: 0, jump: 0, actions, events });
     const reload = (): PlantainState => ({ ...s, mode: "reload", t: 0 });
     switch (s.mode) {
       case "intro":
@@ -130,7 +160,12 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         if (s.phase === 3) {
           events.push("perch");
           actions.push({ kind: "perch", dx: NEST_OFFSET.dx, rise: NEST_OFFSET.rise });
+          return out({ ...s, mode: "perched", t: 0 });
         }
+        return out(reload());
+      case "perched":
+        // Landing in the nest never costs Arni a heart: stay harmless until he's clear of the Captain.
+        if (t < PLANTAIN.perchSettleMs || arniInTheWay(sense.arniDx, sense.arniDy)) return out({ ...s, t });
         return out(reload());
       default:
         return out(s);

@@ -40,7 +40,7 @@ Status: `planned` → `building` → `done`
 - `building` Lagoon sound: a beachy, bouncy steel-drum tune for the Lagoon (the ship fight keeps the boss music), a low rumble as the tide is about to come in, and little sounds for a stranded shark flopping, a Puffnana letting its air out and a cannonball plunking into the water. In goat mode they are all bleats. (Preview only; the Lagoon levels are `planned`.)
 - `planned` Swimming levels (World 4).
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
-- `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. The fight works in the preview arena; Captain Plantain's level and World 4 are `planned`.
+- `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. Underwater, he also drops slow, sinking depth bananas to dodge (one heart each); landing in his crow's nest never costs a heart. The fight works in the preview arena; Captain Plantain's level and World 4 are `planned`.
 - `planned` A new boss at the end of the last world: Sky Rex.
 - `planned` New banana minions in every world.
 
