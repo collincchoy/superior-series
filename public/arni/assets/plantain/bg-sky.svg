@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- Pirate sea at dusk: a warm sky and a dark horizon. -->
+  <defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a5c"/><stop offset="0.55" stop-color="#d9638a"/><stop offset="1" stop-color="#ffb86b"/></linearGradient></defs>
+  <rect width="1280" height="720" fill="url(#s)"/>
+  <circle cx="900" cy="560" r="90" fill="#ffe3a0" opacity="0.9"/>
+  <g fill="#fff" opacity="0.8"><circle cx="120" cy="80" r="2"/><circle cx="360" cy="140" r="2.4"/><circle cx="620" cy="60" r="2"/><circle cx="1100" cy="110" r="2.4"/></g>
+  <path d="M0 640 Q160 620 320 640 T640 640 T960 640 T1280 640 V720 H0 Z" fill="#1f3a6b"/>
+</svg>

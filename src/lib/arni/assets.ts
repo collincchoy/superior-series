@@ -18,6 +18,7 @@ import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
 import { BABY_ART } from "./babyArni.js";
 import { LAGOON_ART, LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
+import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
 
@@ -285,8 +286,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4 (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon";
+/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4; `ship`: Captain Plantain's ship (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -349,12 +350,28 @@ const LAGOON: Partial<Record<string, LagoonArtKey>> = {
   [MECH_ART.sand]: LAGOON_TERRAIN.sand,
 };
 
+/** Captain Plantain's ship: deck planks for ground, rigging planks for one-way ledges (plantainArt.ts). */
+const SHIP: Partial<Record<string, PlantainArtKey>> = {
+  "ground-top": PLANTAIN_TERRAIN.deckTop,
+  "ground-top-left": PLANTAIN_TERRAIN.deckTopLeft,
+  "ground-top-right": PLANTAIN_TERRAIN.deckTopRight,
+  "ground-top-solo": PLANTAIN_TERRAIN.deckTopSolo,
+  "ground-fill": PLANTAIN_TERRAIN.deckFill,
+  "ground-crystal": PLANTAIN_TERRAIN.deckFill,
+  "ground-crack": PLANTAIN_TERRAIN.deckFill,
+  "branch-mid": PLANTAIN_TERRAIN.plankMid,
+  "branch-left": PLANTAIN_TERRAIN.plankLeft,
+  "branch-right": PLANTAIN_TERRAIN.plankRight,
+  "branch-solo": PLANTAIN_TERRAIN.plankSolo,
+};
+
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;
   if (theme === "lagoon") return LAGOON[key] ?? key;
+  if (theme === "ship") return SHIP[key] ?? key;
   return key;
 }
 

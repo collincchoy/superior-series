@@ -16,6 +16,7 @@
 import { BABIES, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
+import { PLANTAIN_ART } from "./plantainArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
@@ -48,6 +49,12 @@ export const GOAT_ART = {
   bananaSplit: "goat-banana-split",
   bananaSplitLeft: "goat-banana-split-left",
   bananaSplitRight: "goat-banana-split-right",
+  plantain: "goat-plantain",
+  plantainFire: "goat-plantain-fire",
+  plantainStunned: "goat-plantain-stunned",
+  plantainHurt: "goat-plantain-hurt",
+  plantainNest: "goat-plantain-nest",
+  plantainDefeated: "goat-plantain-defeated",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -105,6 +112,12 @@ export function goatAssetList(): GoatAsset[] {
     a(G.bananaSplit, 176, 192),
     a(G.bananaSplitLeft, 104, 168),
     a(G.bananaSplitRight, 104, 168),
+    a(G.plantain, 128, 160),
+    a(G.plantainFire, 128, 160),
+    a(G.plantainStunned, 128, 160),
+    a(G.plantainHurt, 128, 160),
+    a(G.plantainNest, 128, 160),
+    a(G.plantainDefeated, 128, 160),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -140,6 +153,12 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     "peaks-banana-split": G.bananaSplit,
     "peaks-banana-split-left": G.bananaSplitLeft,
     "peaks-banana-split-right": G.bananaSplitRight,
+    [PLANTAIN_ART.idle]: G.plantain,
+    [PLANTAIN_ART.fire]: G.plantainFire,
+    [PLANTAIN_ART.stunned]: G.plantainStunned,
+    [PLANTAIN_ART.hurt]: G.plantainHurt,
+    [PLANTAIN_ART.nest]: G.plantainNest,
+    [PLANTAIN_ART.defeated]: G.plantainDefeated,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {

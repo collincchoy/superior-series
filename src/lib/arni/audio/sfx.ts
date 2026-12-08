@@ -125,6 +125,11 @@ export const SFX = {
   rexSlam: { wave: "sine", freq: 120, freqEnd: 35, ms: 420, volume: 0.7, layers: [{ wave: "noise", freq: 0, ms: 300, volume: 0.4 }] },
   rexHit: { wave: "square", freq: 220, freqEnd: 80, ms: 320, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 150, volume: 0.3 }] },
   rexDefeat: { wave: "square", freq: 420, freqEnd: 60, ms: 1300, volume: 0.3, vibrato: { hz: 8, depth: 0.08 }, duty: 0.3 },
+  // Captain Plantain: the cannon's boom, a ball whipped back, the flood's low rumble, and his hit
+  cannon: { wave: "sine", freq: 150, freqEnd: 45, ms: 380, volume: 0.6, layers: [{ wave: "noise", freq: 0, ms: 260, volume: 0.4 }] },
+  reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
+  floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
+  plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
   gateClose: { wave: "noise", freq: 0, ms: 650, volume: 0.32, layers: [{ wave: "square", freq: 72, freqEnd: 50, ms: 650, volume: 0.22 }] },
 
   // Menus & results
