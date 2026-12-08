@@ -29,7 +29,7 @@ import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js"
 import { POWER } from "../../powerups.js";
 import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
 import { lagoonAssetList } from "../../lagoonArt.js";
-import { isLagoonMinion, lagoonMinionTexture } from "../../lagoonMinions.js";
+import { isLagoonMinion, lagoonMinionTexture, sharkBodyControl } from "../../lagoonMinions.js";
 import { PEAKS_ART, peaksAssetList } from "../../peaksArt.js";
 import { newSnowball, snowballLandingDx, snowballRect, stepSnowball, type Snowball } from "../../snowball.js";
 import { onSlipperyGround } from "../../ice.js";
@@ -234,9 +234,12 @@ export class Enemies {
     const h = a.height * 0.86;
     const body = scene.physics.add.body(x - w / 2, feetY - h, w, h);
     body.enable = active;
-    if (kind === "crownie" || kind === "peelShark") {
-      // Flying, or swimming: no gravity until a shark is stranded (update() turns it on then).
+    if (kind === "crownie") {
       body.setAllowGravity(false);
+    } else if (kind === "peelShark") {
+      // Swimming: no gravity until stranded (update() turns it on then), but always solid ground.
+      body.setGravityY(GRAVITY).setMaxVelocityY(1000).setAllowGravity(false);
+      this.blocks.addWalkerColliders(body);
     } else {
       body.setGravityY(GRAVITY).setMaxVelocityY(1000);
       this.blocks.addWalkerColliders(body);
@@ -327,8 +330,9 @@ export class Enemies {
       if (!m.tossed) b.setVelocityX(out.vx);
       if (m.kind === "peelShark") {
         // A swimmer drifts level under the water; stranded, gravity takes it and it flops.
-        b.setAllowGravity(m.ai.mode === "flop");
-        if (out.vy !== undefined) b.setVelocityY(out.vy);
+        const ctl = sharkBodyControl(m.ai.mode, out.vy);
+        b.setAllowGravity(ctl.gravity);
+        if (ctl.vy !== undefined) b.setVelocityY(ctl.vy);
         if (m.ai.mode === "flop") b.setVelocityX(0);
       }
       if (out.hopVy > 0) b.setVelocityY(-out.hopVy);

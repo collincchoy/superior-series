@@ -55,3 +55,12 @@ export function lagoonContactHurts(kind: LagoonMinionKind, mode: AiMode): boolea
 export function lagoonStomp(kind: LagoonMinionKind, mode: AiMode): { bounce: boolean; effect: "hit" | "hurt" } {
   return kind === "puffnana" && puffnanaSpiky(mode) ? { bounce: false, effect: "hurt" } : { bounce: true, effect: "hit" };
 }
+
+/**
+ * What the Arcade body of a Peel Shark does this frame. A swimmer has no gravity and takes the AI's
+ * vertical speed. A stranded one gets gravity (the body's own `gravityY`; the world has none) and keeps
+ * whatever vertical speed it has, so it falls to the beach and the tile colliders stop it.
+ */
+export function sharkBodyControl(mode: AiMode, aiVy: number | undefined): { gravity: boolean; vy: number | undefined } {
+  return mode === "flop" ? { gravity: true, vy: undefined } : { gravity: false, vy: aiVy };
+}
