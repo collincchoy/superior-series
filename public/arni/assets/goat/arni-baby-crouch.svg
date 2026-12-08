@@ -1,28 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
-  <!-- Goat Arni as a baby, crawling (goat mode's Baby Arni): a little white kid in a diaper with a pacifier, facing right.
-       head top at (66,65); eyes around (73,75): the same hat anchors as baby-arni/crouch.svg. -->
-  <defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe4d4"/></linearGradient></defs>
+  <!-- Goat Arni as a baby, crawling, big-head chibi (goat mode's Baby Arni): a little white kid in a diaper with a pacifier, facing right.
+       head top at (64,60); eyes around (65,76): the same hat anchors as baby-arni/crouch.svg. -->
+<defs><linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#efe4d4"/></linearGradient></defs>
   <g stroke="#6b4a3a" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
-    <path d="M28 86 Q16 86 15 77 Q19 75 21 80 Q24 84 30 82 Z" fill="url(#fur)"/>
-    <ellipse cx="34" cy="92" rx="8" ry="4" fill="#6b4a3a"/>
-    <ellipse cx="56" cy="92" rx="8" ry="4" fill="#6b4a3a"/>
-    <ellipse cx="42" cy="83" rx="17" ry="10" fill="url(#fur)"/>
-    <!-- diaper -->
-    <path d="M27 83 Q42 90 58 83 L57 89 Q42 93 29 89 Z" fill="#ffffff" stroke="#8aa5b8" stroke-width="2.5"/>
-    <circle cx="31" cy="85" r="2.4" fill="#ff7aa8" stroke="#b03a6a" stroke-width="1.6"/>
-    <path d="M55 70 Q50 68 47 73 Q50 80 56 79 Z" fill="#e8d6c0"/>
-    <path d="M62 66 Q60 60 66 61 Q67 64 66 67 Z M72 66 Q72 60 77 62 Q77 65 75 68 Z" fill="#e8c07a"/>
-    <ellipse cx="66" cy="79" rx="19" ry="14" fill="url(#fur)"/>
-    <ellipse cx="81" cy="84" rx="8" ry="5.5" fill="#fff1ea"/>
+    <path d="M28 87 Q16 87 15 78 Q19 76 21 81 Q24 85 30 83 Z" fill="url(#fur)"/>
+    <ellipse cx="30" cy="92" rx="7" ry="3.6" fill="#6b4a3a"/><ellipse cx="50" cy="93" rx="7" ry="3.2" fill="#6b4a3a"/>
+    <ellipse cx="38" cy="82" rx="15" ry="9.5" fill="url(#fur)"/>
+    <path d="M23 80 Q38.5 83.36 54 80 Q56.17 87.44 50.9 90.8 Q47.8 92.48 42.84 90.32 Q38.5 88.4 34.16 90.32 Q29.2 92.48 26.1 90.8 Q20.83 87.44 23 80 Z" fill="#fff" stroke="#8aa5b8" stroke-width="2.6"/><path d="M24.24 81.44 Q38.5 85.04 52.76 81.44" fill="none" stroke="#bfe0f5" stroke-width="2.2" stroke-linecap="round"/><path d="M38.5 86.0 V89.36" stroke="#6ec1ff" stroke-width="2.6" stroke-linecap="round"/><rect x="24.24" y="78.8" width="5.89" height="4.08" rx="1.4" fill="#6ec1ff" stroke="#3b82b6" stroke-width="1.5" transform="rotate(-8 27.029999999999998 81.2)"/><rect x="46.87" y="78.8" width="5.89" height="4.08" rx="1.4" fill="#6ec1ff" stroke="#3b82b6" stroke-width="1.5" transform="rotate(8 49.66 81.2)"/>
+    <path d="M44 66 Q41 70 43 78 Q47 76 49 68 Z" fill="#e8d6c0"/>
+    <path d="M52 64 Q50 55 57 54 Q59 58 58 63 Z M69 63 Q70 54 77 56 Q76 60 74 65 Z" fill="#e8c07a" stroke="#8a6a3a" stroke-width="2.4"/>
+    <ellipse cx="64" cy="77" rx="22" ry="17" fill="url(#fur)"/>
+    <ellipse cx="78" cy="83" rx="8" ry="5.5" fill="#fff1ea"/>
   </g>
-  <ellipse cx="68" cy="75" rx="4" ry="5" fill="#fff" stroke="#6b4a3a" stroke-width="2"/>
-  <circle cx="69" cy="76" r="2.7" fill="#1b1b1b"/><circle cx="70" cy="74.6" r="1" fill="#fff"/>
-  <ellipse cx="77" cy="75" rx="4.4" ry="5.4" fill="#fff" stroke="#6b4a3a" stroke-width="2"/>
-  <circle cx="78.2" cy="76" r="3" fill="#1b1b1b"/><circle cx="79.3" cy="74.4" r="1.1" fill="#fff"/>
-  <ellipse cx="63" cy="84" rx="3.4" ry="2.1" fill="#ff7aa8" opacity="0.55"/>
-  <!-- pacifier -->
-  <ellipse cx="83" cy="84" rx="3" ry="2.6" fill="#ffd0e0" stroke="#b03a6a" stroke-width="1.5"/>
-  <circle cx="87" cy="85" r="4.8" fill="#ff8ab8" stroke="#b03a6a" stroke-width="2"/>
-  <circle cx="85.8" cy="83.6" r="1.2" fill="#ffd8ea" stroke="none"/>
-  <circle cx="91.4" cy="85" r="2.2" fill="none" stroke="#b03a6a" stroke-width="1.6"/>
+  <ellipse cx="50" cy="85" rx="3.6" ry="2.2" fill="#ff7aa8" opacity=".65"/>
+  <ellipse cx="57" cy="75" rx="6" ry="7.2" fill="#1b1b1b" stroke="#6b4a3a" stroke-width="2.2"/><circle cx="55.1" cy="72.6" r="2.3" fill="#fff"/><circle cx="59.0" cy="78.0" r="1.0" fill="#fff"/><ellipse cx="71" cy="75" rx="6" ry="7.2" fill="#1b1b1b" stroke="#6b4a3a" stroke-width="2.2"/><circle cx="69.1" cy="72.6" r="2.3" fill="#fff"/><circle cx="73.0" cy="78.0" r="1.0" fill="#fff"/><ellipse cx="58" cy="78" rx="3.6" ry="2.0" fill="#f2b04a" opacity=".9"/><ellipse cx="72" cy="78" rx="3.6" ry="2.0" fill="#f2b04a" opacity=".9"/>
+  <ellipse cx="77" cy="87" rx="2.8" ry="2.5" fill="#ffd0e0" stroke="#b03a6a" stroke-width="1.5"/><circle cx="81.5" cy="87" r="5.4" fill="#ff8ab8" stroke="#b03a6a" stroke-width="2"/><circle cx="80.2" cy="85.4" r="1.4" fill="#ffd8ea"/><circle cx="86.6" cy="87" r="2.4" fill="none" stroke="#b03a6a" stroke-width="1.7"/>
 </svg>

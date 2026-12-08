@@ -39,7 +39,7 @@ export interface LevelContext {
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;
   /** Broken thin ice freezes over again (not on a boss's lake). */
-  readonly thinIceRegrows: boolean;
+  readonly thinIceRegrowMs: number;
   dust(x: number, y: number, n: number): void;
   /** Which of the level's eggs Arni has found so far this run (by egg index). */
   eggsFound(): readonly boolean[];
