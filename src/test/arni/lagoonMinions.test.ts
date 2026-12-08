@@ -10,7 +10,7 @@ import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { AI, initialAi, stepAi, type AiOutput, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
 import { breathFreezes, contactHurts, stompEffect } from "../../lib/arni/goats.js";
-import { LAGOON_MINION_ART, LAGOON_MINION_KINDS, lagoonMinionTexture, puffnanaSpiky } from "../../lib/arni/lagoonMinions.js";
+import { LAGOON_MINION_ART, LAGOON_MINION_KINDS, lagoonMinionTexture, puffnanaSpiky, sharkBodyControl } from "../../lib/arni/lagoonMinions.js";
 import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
 import { AMBER_CHARS, SPAWN_CHARS, TILE_CHARS } from "../../lib/arni/level/legend.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../../lib/arni/level/levels/lagoonTestLevel.js";
@@ -18,7 +18,8 @@ import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../../lib/arni/level/levels/ti
 import { LEVELS, LIVE_LEVEL_COUNT } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
-import { waterProblems } from "../../lib/arni/water.js";
+import { rectHitsSolid } from "../../lib/arni/level/collision.js";
+import { waterContact, waterProblems, waterSurfaceY } from "../../lib/arni/water.js";
 
 const DT = 16;
 const ASSET_DIR = join(__dirname, "../../../public/arni/assets");
@@ -384,5 +385,69 @@ describe("flag off: the live game has none of it", () => {
     expect(AI.bunchling).toEqual({ speed: 90, decideMs: 700, panicChance: 0.35, panicMs: 450 });
     expect(contactHurts("bunchling", "walk")).toBe(true);
     expect(stompEffect("bunchling", "walk")).toEqual({ bounce: true, effect: "hit" });
+  });
+});
+
+describe("Peel Shark: the body on real terrain", () => {
+  const GRAV = 1800;
+  const level = parseLevel(TIDES_TEST_LEVEL);
+  const BEACH_TOP = 11 * T;
+  const W = 40;
+  const H = 28;
+
+  /**
+   * One frame of the scene's wiring: the AI's senses come from the real water + terrain, its answer goes
+   * through sharkBodyControl, and gravity/solid-stop work as the Arcade body + tile colliders do.
+   */
+  function simulate(startFeet: number, startVy: number, ms: number) {
+    const x = 7 * T + 4;
+    let bottom = startFeet;
+    let vy = startVy;
+    let grounded = false;
+    let s = initialAi("peelShark", 1, 0);
+    let hops = 0;
+    let flopped = false;
+    let deepest = bottom;
+    for (let t = 0; t < ms; t += DT) {
+      const surface = waterSurfaceY(TIDES_TEST_DEF, t);
+      const sub = waterContact(level, surface, { left: x, right: x + W, top: bottom - H, bottom }).submerged;
+      const out = stepAi(s, sense({ grounded, submerged: sub }), DT, () => 0.99);
+      s = out.state;
+      const ctl = sharkBodyControl(s.mode, out.vy);
+      if (ctl.vy !== undefined) vy = ctl.vy;
+      if (out.hopVy > 0) {
+        vy = -out.hopVy;
+        hops++;
+      }
+      if (s.mode === "flop") flopped = true;
+      if (ctl.gravity) vy += GRAV * (DT / 1000);
+      const next = bottom + vy * (DT / 1000);
+      grounded = false;
+      if (vy > 0 && rectHitsSolid(level, x, next - H, x + W, next)) {
+        bottom = Math.floor(next / T) * T;
+        vy = 0;
+        grounded = true;
+      } else bottom = next;
+      deepest = Math.max(deepest, bottom);
+    }
+    return { bottom, hops, flopped, deepest, mode: s.mode };
+  }
+
+  it("falls at most as far as the beach: a stranded shark never sinks into the ground", () => {
+    // Stranded in mid-air while sinking at the AI's own sink speed, above the beach.
+    const r = simulate(BEACH_TOP - 60, AI.peelShark.sinkSpeed, 20000);
+    expect(r.deepest).toBeLessThanOrEqual(BEACH_TOP);
+    expect(r.flopped).toBe(true);
+  });
+
+  it("a shark that strands while moving down lands on the beach and hops", () => {
+    const r = simulate(BEACH_TOP - 4, 231, 12000);
+    expect(r.deepest).toBeLessThanOrEqual(BEACH_TOP);
+    expect(r.hops).toBeGreaterThan(0);
+  });
+
+  it("only a stranded shark gets gravity; a swimmer's vertical speed is the AI's", () => {
+    expect(sharkBodyControl("flop", undefined)).toEqual({ gravity: true, vy: undefined });
+    expect(sharkBodyControl("walk", 90)).toEqual({ gravity: false, vy: 90 });
   });
 });
