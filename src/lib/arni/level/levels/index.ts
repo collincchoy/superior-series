@@ -162,7 +162,7 @@ export const LEVELS: readonly LevelDef[] = [
   }),
   // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
-  // Goat Keep (secret). Placeholder rooms until the levels in docs/arni-keep-levels.md are built.
+  // Goat Keep (secret): the levels in docs/arni-keep-levels.md (placeholders where not built yet).
   secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
   secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2),
   secretLevel(KEEP_WORLD, "w3b-3", 18, "The Screaming Tower", "keep", LEVEL_W3B_3),
