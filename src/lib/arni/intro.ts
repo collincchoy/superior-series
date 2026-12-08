@@ -64,7 +64,7 @@ const SCATTER: IntroCard = {
   text: "…and they're not all dinos!",
   sky: 0x2a6f8f,
   props: [
-        { key: "egg", x: 300, y: 520, scale: 1.2, bob: true },
+    { key: "egg", x: 300, y: 520, scale: 1.2, bob: true },
     { key: "egg", x: 980, y: 510, scale: 1.2, bob: true },
   ],
   silhouettes: SCATTER_SPECIES.map((species, i) => ({ species, x: 170 + i * 200, y: 360 + (i % 2) * 70, scale: 0.8, angle: (i - 2) * 9 })),

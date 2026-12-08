@@ -7,7 +7,7 @@ import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
-import { levelSlots, type LevelSlot } from "../levelSlots.js";
+import { levelSlots, slotSummary, type LevelSlot } from "../levelSlots.js";
 import { babyKey, BABY_LOAD_SIZE } from "../babyAssets.js";
 import type { Rarity } from "../babies.js";
 import { PEAKS_ART } from "../peaksArt.js";
@@ -397,8 +397,11 @@ export class LevelSelectScene extends Phaser.Scene {
   private showSummary(i: number): void {
     if (!isPreview()) return;
     const entry = this.map[i];
-    const shown = entry ? levelBadges(LEVELS[i], entry) : null;
-    const text = shown ? `${LEVELS[i].name}:  ${shown.summary}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
+    // Levels with egg slots word it from the slots; the throne keeps its old badges.
+    const slotted = slotSummary(this.previewSave, LEVELS[i].id);
+    const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
+    const line = slotted ?? (shown ? shown.summary : null);
+    const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
     if (!this.summary) {
       this.summary = this.add
         .text(VIEW_WIDTH / 2, 118, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })

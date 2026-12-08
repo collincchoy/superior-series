@@ -26,7 +26,7 @@ export class TourGuide {
       .setDepth(40);
     scene.tweens.add({ targets: arrow, y: target.y - 14, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     const hint = scene.add
-      .text(VIEW_WIDTH / 2, 92, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 16, y: 8 }, align: "center", wordWrap: { width: 1000 } })
+      .text(VIEW_WIDTH / 2, 92, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 16, y: 8 }, align: "center", wordWrap: { width: 820 } })
       .setOrigin(0.5, 0)
       .setScrollFactor(0)
       .setDepth(40);
