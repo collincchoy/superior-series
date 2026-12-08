@@ -88,6 +88,9 @@ export const SFX = {
   peelThrow: { wave: "noise", freq: 0, ms: 90, volume: 0.16, layers: [{ wave: "sine", freq: 820, freqEnd: 420, ms: 90, volume: 0.2 }] },
   crownAim: { wave: "sine", freq: 400, freqEnd: 950, ms: 460, volume: 0.18, vibrato: { hz: 14, depth: 0.04 } },
   magicShot: { wave: "sine", freq: 700, freqEnd: 1400, ms: 230, volume: 0.24, vibrato: { hz: 25, depth: 0.1 } },
+  // Lagoon minions: the shark's lunge is a quick rising whoosh with a chomp; the Puffnana inflates with a squeaky swell
+  sharkLunge: { wave: "noise", freq: 0, ms: 240, volume: 0.24, layers: [{ wave: "saw", freq: 160, freqEnd: 420, ms: 220, volume: 0.16 }, { wave: "square", freq: 220, freqEnd: 90, ms: 70, volume: 0.2, duty: 0.3 }] },
+  puff: { wave: "sine", freq: 300, freqEnd: 760, ms: 300, volume: 0.26, vibrato: { hz: 22, depth: 0.07 }, layers: [{ wave: "noise", freq: 0, ms: 120, volume: 0.12 }] },
   minionAlert: { wave: "square", freq: 880, ms: 90, volume: 0.18, arp: [0, 5], duty: 0.2 },
   // Goat Keep: the Screamer's huge, wobbly "MAAAAAHHH" (a rising then cracking bleat)
   goatScream: {

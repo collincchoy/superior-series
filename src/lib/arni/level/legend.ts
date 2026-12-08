@@ -130,6 +130,9 @@ export const SPAWN_KINDS = [
   "icicle", // hangs from the block above; falls when Arni walks under it, then grows back
   "frostling", // a frozen bunchling: slides across ice and can't stop
   "snowpeel", // lobs snowballs that grow as they roll
+  // World 4, Lagoon (preview-only levels)
+  "peelShark", // swims, telegraphs, lunges; flops stranded when the tide leaves it
+  "puffnana", // puffs up into spikes when Arni gets close
   // Goat Keep (preview-only levels)
   "billyRam", // paws, then charges; stomp him while he's stunned against a wall
   "screamer", // its scream's shockwave rings shove Arni (no damage)
@@ -221,4 +224,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   j: "kid", // jumpy
   u: "cutie", // a little goat face
   M: "mainDoor", // the Main door
+  T: "peelShark", // a dorsal fin, T for the Teeth
+  z: "puffnana", // a puff of z-z-z, air going in
 };

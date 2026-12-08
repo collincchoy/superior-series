@@ -8,6 +8,7 @@ import { babyArniAssetList } from "../../lib/arni/babyArni.js";
 import { cosmeticAssetList, HATS } from "../../lib/arni/cosmetics.js";
 import { decorAssetList } from "../../lib/arni/decorations.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
+import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
@@ -23,6 +24,7 @@ for (const a of [
   ...mechanismAssetList(),
   ...powerAssetList(),
   ...peaksAssetList(),
+  ...lagoonAssetList(),
   ...cosmeticAssetList(),
   ...decorAssetList(),
   ...babyAssetList(BABY_AREAS),

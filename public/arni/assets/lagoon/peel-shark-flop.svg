@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="56" viewBox="0 0 96 56">
+  <!-- Peel Shark, stranded or worn out: flat on its side, dizzy. A ripe banana-peel shark. Faces left; sits on the bottom edge. -->
+  <g stroke="#6b4a2b" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M76 36 L93 22 Q89 38 93 51 Z" fill="#e8b92a"/>
+    <path d="M5 40 C8 26 38 24 62 29 C72 31 79 35 79 40 C79 46 72 51 58 53 C34 55 8 53 5 40 Z" fill="#ffd84a"/>
+    <path d="M14 47 C30 52 52 52 68 46" fill="none" stroke="#fff3a0" stroke-width="3"/>
+    <path d="M38 27 L47 17 L56 29 Z" fill="#8a5d33"/>
+    <path d="M34 48 Q42 55 52 50 Q46 46 41 44 Z" fill="#ffe97a"/>
+  </g>
+  <g fill="#b88a2a"><ellipse cx="52" cy="38" rx="3.5" ry="2.5"/><ellipse cx="62" cy="44" rx="3" ry="2"/><ellipse cx="44" cy="45" rx="2.5" ry="1.8"/></g>
+  <path d="M16 36 l8 7 M24 36 l-8 7" stroke="#24476b" stroke-width="3" stroke-linecap="round"/>
+  <path d="M7 44 Q18 50 30 46" fill="none" stroke="#24476b" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M9 45 q-2 7 3 8 q3 -2 1 -6 Z" fill="#ff8aa8" stroke="#24476b" stroke-width="1.8"/>
+  <path d="M30 22 q-2 -4 0 -7 M40 20 q-1 -4 1 -6" stroke="#9fdcff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <circle cx="4" cy="52" r="1.8" fill="#9fdcff"/><circle cx="86" cy="12" r="1.8" fill="#9fdcff"/>
+</svg>

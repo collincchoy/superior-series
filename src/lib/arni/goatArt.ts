@@ -15,6 +15,7 @@
  */
 import { BABIES, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
+import { LAGOON_ART } from "./lagoonArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
@@ -34,6 +35,12 @@ export const GOAT_ART = {
   crownie: "goat-crownie",
   frostling: "goat-frostling",
   snowpeel: "goat-snowpeel",
+  // Lagoon minions: the Peel Shark (ripe yellow) and the Puffnana (green, unripe), as goats
+  peelShark: "goat-peel-shark",
+  peelSharkAlert: "goat-peel-shark-alert",
+  peelSharkFlop: "goat-peel-shark-flop",
+  puffnana: "goat-puffnana",
+  puffnanaPuffed: "goat-puffnana-puffed",
   // Bosses: Rex as a crowned billy goat; Banana Split as a frozen goat (whole, then halves)
   rex: "goat-rex",
   rexDizzy: "goat-rex-dizzy",
@@ -87,6 +94,11 @@ export function goatAssetList(): GoatAsset[] {
     a(G.crownie, 80, 56),
     a(G.frostling, 56, 72),
     a(G.snowpeel, 56, 72),
+    a(G.peelShark, 96, 56),
+    a(G.peelSharkAlert, 96, 56),
+    a(G.peelSharkFlop, 96, 56),
+    a(G.puffnana, 64, 72),
+    a(G.puffnanaPuffed, 64, 72),
     a(G.rex, 128, 160),
     a(G.rexDizzy, 128, 160),
     a(G.rexDefeated, 128, 160),
@@ -117,6 +129,11 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     crownie: G.crownie,
     "peaks-frostling": G.frostling,
     "peaks-snowpeel": G.snowpeel,
+    [LAGOON_ART.peelShark]: G.peelShark,
+    [LAGOON_ART.peelSharkAlert]: G.peelSharkAlert,
+    [LAGOON_ART.peelSharkFlop]: G.peelSharkFlop,
+    [LAGOON_ART.puffnana]: G.puffnana,
+    [LAGOON_ART.puffnanaPuffed]: G.puffnanaPuffed,
     rex: G.rex,
     "rex-dizzy": G.rexDizzy,
     "rex-defeated": G.rexDefeated,

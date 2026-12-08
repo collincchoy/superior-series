@@ -29,6 +29,14 @@ export const LAGOON_ART = {
   bubble: "lagoon-bubble",
   bgSky: "lagoon-bg-sky",
   bgReef: "lagoon-bg-reef",
+  // Minions (feet at the bottom edge). The shark is 96×56, the Puffnana 64×72; the shark's alert
+  // frame is the telegraph and lunge, its flop frame is stranded or worn out; the Puffnana's
+  // puffed frame has its spikes out.
+  peelShark: "lagoon-peel-shark",
+  peelSharkAlert: "lagoon-peel-shark-alert",
+  peelSharkFlop: "lagoon-peel-shark-flop",
+  puffnana: "lagoon-puffnana",
+  puffnanaPuffed: "lagoon-puffnana-puffed",
 } as const;
 
 export type LagoonArtKey = (typeof LAGOON_ART)[keyof typeof LAGOON_ART] | (typeof LAGOON_TERRAIN)[keyof typeof LAGOON_TERRAIN];
@@ -57,5 +65,10 @@ export function lagoonAssetList(): LagoonAsset[] {
     a(A.bubble, 16, 16),
     a(A.bgSky, 1280, 720),
     a(A.bgReef, 1280, 420),
+    a(A.peelShark, 96, 56),
+    a(A.peelSharkAlert, 96, 56),
+    a(A.peelSharkFlop, 96, 56),
+    a(A.puffnana, 64, 72),
+    a(A.puffnanaPuffed, 64, 72),
   ];
 }

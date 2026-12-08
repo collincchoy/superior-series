@@ -57,11 +57,11 @@ export function isDevKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; a
 // ── Jump to a level ────────────────────────────────────────────────
 
 /** Dev sandbox levels (LevelScene's devLevel). */
-export const DEV_SANDBOXES = ["test", "nest", "powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon"] as const;
+export const DEV_SANDBOXES = ["test", "nest", "powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides"] as const;
 export type DevSandbox = (typeof DEV_SANDBOXES)[number];
 
 /** Sandboxes for Arni 2 mechanics: their art only loads with the preview on. */
-export const PREVIEW_SANDBOXES: readonly DevSandbox[] = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon"];
+export const PREVIEW_SANDBOXES: readonly DevSandbox[] = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides"];
 
 export function isDevSandbox(s: string): s is DevSandbox {
   return (DEV_SANDBOXES as readonly string[]).indexOf(s) >= 0;

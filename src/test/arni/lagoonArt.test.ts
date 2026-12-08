@@ -75,8 +75,11 @@ describe("Lagoon art", () => {
     expect(b.farHeight).toBe(420);
   });
 
-  it("adds no goat-mode art of its own (it has no characters): goatified leaves it alone", () => {
-    for (const a of list) expect(goatified(a.key, true), a.key).toBe(a.key);
+  it("terrain and decoration have no goat art (goatified leaves them alone); only the minions' frames do", () => {
+    for (const a of list) {
+      if (/shark|puffnana/.test(a.key)) expect(goatified(a.key, true), a.key).not.toBe(a.key);
+      else expect(goatified(a.key, true), a.key).toBe(a.key);
+    }
   });
 });
 

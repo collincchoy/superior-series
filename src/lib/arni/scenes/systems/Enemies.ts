@@ -28,6 +28,8 @@ import {
 import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js";
 import { POWER } from "../../powerups.js";
 import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
+import { lagoonAssetList } from "../../lagoonArt.js";
+import { isLagoonMinion, lagoonMinionTexture } from "../../lagoonMinions.js";
 import { PEAKS_ART, peaksAssetList } from "../../peaksArt.js";
 import { newSnowball, snowballLandingDx, snowballRect, stepSnowball, type Snowball } from "../../snowball.js";
 import { onSlipperyGround } from "../../ice.js";
@@ -165,6 +167,11 @@ function artFor(kind: MinionKind): { key: string; width: number; height: number 
     const a = peaksAssetList().filter((p) => p.key === key)[0];
     return { key, width: a.width, height: a.height };
   }
+  if (isLagoonMinion(kind)) {
+    const key = spawnTextureKey(kind);
+    const a = lagoonAssetList().filter((l) => l.key === key)[0];
+    return { key, width: a.width, height: a.height };
+  }
   const key: AssetKey = kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
   return { key, width: ASSETS[key].width, height: ASSETS[key].height };
 }
@@ -227,8 +234,8 @@ export class Enemies {
     const h = a.height * 0.86;
     const body = scene.physics.add.body(x - w / 2, feetY - h, w, h);
     body.enable = active;
-    if (kind === "crownie") {
-      // Flying: hovers in place with no gravity and passes over terrain.
+    if (kind === "crownie" || kind === "peelShark") {
+      // Flying, or swimming: no gravity until a shark is stranded (update() turns it on then).
       body.setAllowGravity(false);
     } else {
       body.setGravityY(GRAVITY).setMaxVelocityY(1000);
@@ -308,6 +315,7 @@ export class Enemies {
           groundAhead: groundAhead(level, b.center.x, b.bottom, facing, halfW),
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,
+          ...(m.kind === "peelShark" ? this.swimSense(m, arni) : {}),
           onIce: m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRect(b)),
           grazing: m.kind === "fainter" && b.blocked.down && grazesOn(floorUnder(level, b.center.x, b.bottom)),
         },
@@ -317,6 +325,12 @@ export class Enemies {
       // Knocked aside by the Goat King's charge: flying until it lands.
       if (m.tossed && b.blocked.down && b.velocity.y >= 0) m.tossed = false;
       if (!m.tossed) b.setVelocityX(out.vx);
+      if (m.kind === "peelShark") {
+        // A swimmer drifts level under the water; stranded, gravity takes it and it flops.
+        b.setAllowGravity(m.ai.mode === "flop");
+        if (out.vy !== undefined) b.setVelocityY(out.vy);
+        if (m.ai.mode === "flop") b.setVelocityX(0);
+      }
       if (out.hopVy > 0) b.setVelocityY(-out.hopVy);
       if (arniLanded && m.kind === "fainter" && startledByLanding(centerX(arni) - b.center.x, arni.bottom - b.bottom)) this.startle(m);
       if (m.fainted) this.updateFainted(m);
@@ -338,6 +352,19 @@ export class Enemies {
     this.updateGoo(dtMs);
   }
 
+  /** A swimmer's senses of the water: how wet it is, whether the water goes on ahead, and whether Arni is in it. */
+  private swimSense(m: Minion, arni: Rect): { submerged: number; waterAhead: boolean; arniInWater: boolean } {
+    const b = m.body;
+    const r = bodyRect(b);
+    const step = b.width / 2 + 8;
+    const dx = m.ai.facing * step;
+    return {
+      submerged: this.ctx.waterAt(r).submerged,
+      waterAhead: this.ctx.waterAt({ left: r.left + dx, right: r.right + dx, top: r.top, bottom: r.bottom }).inWater,
+      arniInWater: this.ctx.waterAt(arni).inWater,
+    };
+  }
+
   syncViews(): void {
     const now = this.ctx.host.time.now;
     for (const m of this.minions) {
@@ -348,6 +375,8 @@ export class Enemies {
       m.view.setFlipX(m.ai.facing > 0);
       const goat = m.frozen ? null : goatTexture(m.kind, m.ai.mode, !m.body.blocked.down && m.body.enable);
       if (goat && m.view.texture.key !== goat) m.view.setTexture(goat);
+      const lagoon = m.frozen ? null : lagoonMinionTexture(m.kind, m.ai.mode);
+      if (lagoon && m.view.texture.key !== lagoon) m.view.setTexture(lagoon);
     }
     for (const p of this.peels) p.img.setPosition(p.body.center.x, p.body.center.y);
   }
@@ -433,6 +462,7 @@ export class Enemies {
         const stomp = stompEffect(m.kind, m.ai.mode);
         if (stomp.effect === "startle") this.startle(m);
         else if (stomp.effect === "hit" && outcome === "none") this.hit(m, "stomp");
+        else if (stomp.effect === "hurt") this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1);
         if (stomp.bounce) outcome = "stomp";
       } else if (result === "hurt" && contactHurts(m.kind, m.ai.mode)) {
         this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1, contactKnock(m.kind, m.ai.mode));
@@ -967,7 +997,20 @@ export class Enemies {
         case "wake":
           this.popText(m, "!", "#ffd36a");
           break;
+        case "charge":
+          if (m.kind === "peelShark") {
+            sound(scene).play("sharkLunge");
+            this.ctx.sparks(m.body.center.x - m.ai.facing * 30, m.body.center.y, 5);
+          } else this.ctx.dust(m.body.center.x, m.body.bottom, 6);
+          break;
         case "aim":
+          if (m.kind === "puffnana") {
+            // Telegraph: it shivers and swells before the spikes come out.
+            sound(scene).play("minionAlert");
+            this.popText(m, "!", "#ffd36a");
+            scene.tweens.add({ targets: m.view, angle: { from: -7, to: 7 }, duration: 55, yoyo: true, repeat: 4, onComplete: () => m.view.setAngle(0) });
+            break;
+          }
           sound(scene).play("crownAim");
           // Telegraph: the crown glows red and shivers before it fires.
           m.view.setTint(0xff6b6b);
@@ -975,8 +1018,19 @@ export class Enemies {
           this.popText(m, "!", "#ff7a7a");
           scene.time.delayedCall(AI.crownie.aimMs, () => m.view.clearTint());
           break;
-        case "charge":
-          this.ctx.dust(m.body.center.x, m.body.bottom, 6);
+        case "puff":
+          sound(scene).play("puff");
+          this.ctx.sparks(m.body.center.x, m.body.center.y, 8);
+          break;
+        case "deflate":
+          this.ctx.dust(m.body.center.x, m.body.center.y, 4);
+          break;
+        case "strand":
+          this.popText(m, "!?", "#9fdcff");
+          this.ctx.dust(m.body.center.x, m.body.bottom, 4);
+          break;
+        case "hop":
+          if (m.kind === "peelShark") scene.tweens.add({ targets: m.view, angle: { from: -14, to: 0 }, duration: 260, ease: "Back.out" });
           break;
         case "dizzy":
           this.popText(m, "@_@", "#ffffff");

@@ -49,6 +49,7 @@ import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
+import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
@@ -180,14 +181,15 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   cutie: CUTIE_TEST_LEVEL,
   water: WATER_TEST_LEVEL,
   lagoon: LAGOON_TEST_LEVEL,
+  tides: TIDES_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
 const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF };
 /** Sandboxes with water. */
-const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF };
+const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon" };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;

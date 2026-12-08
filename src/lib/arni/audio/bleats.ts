@@ -73,6 +73,8 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   crownAim: "meh",
   magicShot: "meh",
   minionAlert: "tiny",
+  sharkLunge: "grunt",
+  puff: "meh",
   // The boss
   rexTaunt: "bellow",
   rexCharge: "bellow",

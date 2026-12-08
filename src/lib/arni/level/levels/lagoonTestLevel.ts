@@ -11,7 +11,11 @@ import type { WaterDef } from "../../water.js";
  * coin: dig claws (the amber on the left beach) clear it. Fins are in the
  * next amber, and Baby Arni ("rompers", r) in the one after: as a baby he
  * swims through the mouse hole (O) in the right beach's wall into a small
- * room of coins. Nothing here needs any of them.
+ * room of coins. Nothing here needs any of them. Peel Sharks (T) patrol
+ * the water: swim ahead of one and it telegraphs, then lunges (stomp it
+ * from above while it's tired). Puffnanas (z) wait on the beaches and puff
+ * into spikes when you get close: stomping a spiky one hurts, so wait it out
+ * or whip it.
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  */
 export const LAGOON_TEST_LEVEL: readonly string[] = [
@@ -22,13 +26,13 @@ export const LAGOON_TEST_LEVEL: readonly string[] = [
   ".....l.d.r..............................................",
   "........................................................",
   "............................ooooo.......................",
-  "..P.........................=====...................N...",
+  "..P.......z.................=====...............z...N...",
   "############................................##J#########",
   "############.............]].................############",
-  "############..}}}}}}}}}..]].......{{{{{{{{..#.ooo.######",
+  "############..}}}}}}}}}..]]....T..{{{{{{{{..#.ooo.######",
   "############..}}}}}}}}}..]].......{{{{{{{{..Oo...o######",
   "############..}}}}}}}}}..]].......{{{{{{{{::############",
-  "############...o.o.o.o...]]...J....o.o.o..:o############",
+  "############...oTo.o.o...]]...J..T.o.o.o..:o############",
   "########################################################",
   "########################################################",
 ];
