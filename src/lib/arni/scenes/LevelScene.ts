@@ -644,7 +644,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.checkCheckpoints();
       this.cutie?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
       this.keepDoor?.update(this.time.now, this.cutie, this.player.grounded);
-      this.cutieScout?.update(dt, this.body.center.x, this.chase ? this.chase.stopped : true);
+      this.cutieScout?.update(dt, this.body.center.x);
     }
     this.specialHeld = input.special;
 

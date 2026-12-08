@@ -13,8 +13,8 @@ const WAVE_MS = 240;
 const HOP_ARC = 90;
 
 /**
- * Cutie the scout (cutieScout.ts) in Avalanche Pass: bleats "this way!" once
- * the avalanche has stopped, then hops up the hidden ledges ahead of Arni
+ * Cutie the scout (cutieScout.ts) in Avalanche Pass: bleats "this way!" when
+ * Arni walks up to her, then hops up the hidden ledges ahead of Arni
  * and into the cave. All the timing is the pure state machine; this draws.
  */
 export class CutieScout {
@@ -40,8 +40,8 @@ export class CutieScout {
     return this.state;
   }
 
-  update(dtMs: number, arniX: number, stopped: boolean): void {
-    const r = stepScout(this.state, this.path, { arniX, stopped, dtMs });
+  update(dtMs: number, arniX: number): void {
+    const r = stepScout(this.state, this.path, { arniX, dtMs });
     this.state = r.state;
     if (this.state.phase === "calling" && this.state.at < this.path.length) this.wave(dtMs, arniX);
     if (this.bubble) this.bubble.setPosition(this.img.x, this.img.y - CUTIE.size - 22);

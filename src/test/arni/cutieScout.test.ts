@@ -19,11 +19,11 @@ const cave = { tx: 20, ty: 0 };
 const path = scoutPath(def, cave);
 
 /** Step with Arni at `arniX` for `ms`; collect the events. */
-function run(s: ScoutState, arniX: number, ms: number, stopped = true): { s: ScoutState; events: string[] } {
+function run(s: ScoutState, arniX: number, ms: number): { s: ScoutState; events: string[] } {
   const events: string[] = [];
   let cur = s;
   for (let t = 0; t < ms; t += 16) {
-    const r = stepScout(cur, path, { arniX, stopped, dtMs: 16 });
+    const r = stepScout(cur, path, { arniX, dtMs: 16 });
     cur = r.state;
     if (r.event) events.push(r.event);
   }
@@ -48,20 +48,21 @@ describe("the scout's path", () => {
 });
 
 describe("the scout's state machine", () => {
-  it("waits quietly while the avalanche is still coming", () => {
-    const r = run(startScout(), 10 * T, 2000, false);
+  it("waits quietly while Arni is far away (more than 8 tiles)", () => {
+    const r = run(startScout(), path[0].x - 10 * T, 2000);
     expect(r.s.phase).toBe("waiting");
     expect(r.events).toEqual([]);
   });
 
-  it("starts calling the moment the avalanche stops, even with Arni far away", () => {
-    const r = run(startScout(), 0, 100, true);
+  it("starts calling when Arni walks up within 8 tiles, with no regard for the avalanche", () => {
+    const r = run(startScout(), path[0].x - 7 * T, 100);
     expect(r.s.phase).toBe("calling");
     expect(r.events[0]).toBe("call");
+    expect(SCOUT.noticePx).toBe(8 * T);
   });
 
   it("keeps bleating every so often while she calls", () => {
-    const r = run(startScout(), 0, SCOUT.callEveryMs * 3 + 100);
+    const r = run(startScout(), path[0].x - 6 * T, SCOUT.callEveryMs * 3 + 100);
     expect(r.events.filter((e) => e === "call").length).toBeGreaterThanOrEqual(3);
     expect(r.s.at).toBe(0);
   });
@@ -114,9 +115,21 @@ describe("the scout's state machine", () => {
     expect(run(s, path[0].x, 3000).events).toEqual([]);
   });
 
-  it("with no chase (stopped from the start) she still waits for Arni to come close", () => {
-    const r = run(startScout(), path[0].x - 8 * T, 2000, true);
-    expect(r.s).toMatchObject({ phase: "calling", at: 0 });
+  it("a sprint straight past her still sets her off, and she leads him up to the cave", () => {
+    // Arni runs right at full speed from 12 tiles away, never slowing or stopping.
+    let cur = startScout();
+    const events: string[] = [];
+    const speed = 340; // px/s, his run speed
+    for (let t = 0; t < 6000; t += 16) {
+      const x = path[0].x - 12 * T + (speed * t) / 1000;
+      const r = stepScout(cur, path, { arniX: x, dtMs: 16 });
+      cur = r.state;
+      if (r.event) events.push(r.event);
+    }
+    expect(events).toContain("call");
+    expect(events).toContain("hop");
+    expect(events[events.length - 1]).toBe("enter");
+    expect(cur.phase).toBe("gone");
   });
 });
 

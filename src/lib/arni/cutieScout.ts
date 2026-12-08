@@ -1,10 +1,12 @@
 /**
  * Cutie the scout (Arni 2 preview, Avalanche Pass w3-4): she isn't a follower
  * (cutie.ts) but a guide to the secret trail. She waits on the safe ground
- * after the chase stops, bleating "this way!" from the moment the avalanche
- * stops. When Arni comes within about 4 tiles she hops up the hidden scaffold
- * ledges, waiting on each until Arni is close to it, and finally goes into
- * the cave mouth (`@`, the level's secret exit). She never goes back left.
+ * and starts bleating "this way!" when Arni walks up to her (within about 8
+ * tiles), whether or not the avalanche has stopped, so running past can't
+ * skip her. When Arni comes within about 4 tiles she hops up the hidden
+ * scaffold ledges, waiting on each until Arni is close to it, and finally
+ * goes into the cave mouth (`@`, the level's secret exit). She never goes
+ * back left.
  *
  * A level has her through `LevelDef.cutieScout` (not a `u`, which means a
  * follower and needs a main door M); the cave is the level's secret exit.
@@ -31,6 +33,8 @@ export interface ScoutDef {
 }
 
 export const SCOUT = {
+  /** She notices Arni, and starts calling, once he's this close (px, horizontally). */
+  noticePx: 8 * T,
   /** She hops once Arni is this close (px, horizontally) to where she's standing. */
   closePx: 4 * T,
   /** A hop from one stop to the next. */
@@ -67,15 +71,16 @@ export function startScout(): ScoutState {
 export interface ScoutInput {
   /** Arni's x (px). */
   arniX: number;
-  /** The avalanche has stopped (true from the start in a level without a chase). */
-  stopped: boolean;
   dtMs: number;
 }
 
 /** One step; at most one event (call: bleat and bubble; hop: leaves for the next stop; land: on a ledge; enter: into the cave, gone). */
 export function stepScout(s: ScoutState, path: readonly { x: number; y: number }[], input: ScoutInput): { state: ScoutState; event?: ScoutEvent } {
   if (s.phase === "gone") return { state: s };
-  if (s.phase === "waiting") return input.stopped ? { state: { ...s, phase: "calling", callMs: 0 }, event: "call" } : { state: s };
+  if (s.phase === "waiting") {
+    const near = Math.abs(input.arniX - path[s.at].x) <= SCOUT.noticePx;
+    return near ? { state: { ...s, phase: "calling", callMs: 0 }, event: "call" } : { state: s };
+  }
   if (s.phase === "hopping") {
     const hopMs = s.hopMs + input.dtMs;
     if (hopMs < SCOUT.hopMs) return { state: { ...s, hopMs } };

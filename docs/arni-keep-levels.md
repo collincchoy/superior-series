@@ -104,7 +104,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 1. **Teaser, during the chase** (optional; art and script only, no level change). As Arni passes the egg ledge `====` at x 158–161, Cutie peeks over the ridge above it, bleats, and darts off to the right. There's no detour, so the chase's fairness is untouched.
 2. **The find, on the safe ground.** Cutie (`u`) waits at **x 173**, the first safe column, 5 tiles before the nest.
-   - She starts bleating and hoof-waving the moment the avalanche stops ("this way!", a one-line bubble), so she's calling while Arni is still running in.
+   - She starts bleating and hoof-waving ("this way!", a one-line bubble) as soon as Arni walks up to her (within about 8 tiles), whether or not the avalanche has stopped, so a kid who outruns it still sets her off.
    - When he comes within about 4 tiles she hops up two hidden scaffold ledges to a cave mouth in a new rock face right of the nest. She waits on each ledge until Arni is close, and never goes back left.
    - The camera's look-ahead puts her on screen well before the nest. Even so, a kid sprinting right can still touch the nest first; that's the nature of a secret.
 3. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w3b-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
@@ -629,7 +629,7 @@ The Keep is **its own secret world**, not a row on World 3's list.
   - K3's Screamer now sits mid-stair, so its rings reach the middle hops.
   - K1's egg 3 is described as the easy bonus it is.
   - K3's glide gap is 8 columns, with a 5-row door slot.
-  - Cutie waits at x 173 and bleats from the moment the avalanche stops.
+  - Cutie waits at x 173 and bleats as soon as Arni comes within about 8 tiles (not when the avalanche stops).
 
 ## 8. Reachability check (re-run with #55's model)
 
