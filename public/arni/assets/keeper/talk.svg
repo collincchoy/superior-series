@@ -46,7 +46,7 @@
     <circle cx="49" cy="112" r="1.8" fill="#8fd18a" stroke="none"/><circle cx="55" cy="118" r="1.5" fill="#8fd18a" stroke="none"/>
         <path d="M36 124 L72 124 L74 140 Q55 145 34 140 Z" fill="#ffd6df" stroke-width="2.5"/>
     <path d="M36 131 h38" fill="none" stroke="#fff6e0" stroke-width="2"/>
-    <polyline points="74 104 98 112 116 108" fill="none" stroke="#7a3b2a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><polyline points="74 104 98 112 116 108" fill="none" stroke="#f0976f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="119" cy="103" r="7" fill="#f0976f" stroke="#7a3b2a" stroke-width="2.5"/><path d="M115 98 l-2 -5 M119 96 l0 -6 M123 98 l2 -5" stroke="#7a3b2a" stroke-width="3.4" stroke-linecap="round"/>
+    <polyline points="72 104 84 114 86 104" fill="none" stroke="#7a3b2a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><polyline points="72 104 84 114 86 104" fill="none" stroke="#f0976f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="86" cy="101" r="7" fill="#f0976f" stroke="#7a3b2a" stroke-width="2.5"/><path d="M82 96 l-2 -4 M86 94 l0 -5 M90 96 l2 -4" stroke="#7a3b2a" stroke-width="3.4" stroke-linecap="round"/>
   </g>
   <!-- face -->
   <ellipse cx="90" cy="60" rx="8" ry="9" fill="#fff"/><circle cx="92.5" cy="60" r="5.2" fill="#2a1a16"/><circle cx="94.3" cy="57.6" r="2" fill="#fff"/><circle cx="90.8" cy="63" r="1" fill="#fff"/>
