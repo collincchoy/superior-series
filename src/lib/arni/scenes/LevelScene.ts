@@ -72,7 +72,7 @@ import {
   type PlayerState,
   type Pose,
 } from "../player.js";
-import { activateCheckpoint, firstLight, initialProgress, respawnTile, type Progress } from "../progress.js";
+import { activateCheckpoint, initialProgress, respawnTile, type Progress } from "../progress.js";
 import { COIN_TROPHY, trophies } from "../victory.js";
 import type { VictoryData } from "./VictoryScene.js";
 import { songForLevel } from "../audio/music.js";
@@ -95,7 +95,7 @@ import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import type { Rarity } from "../babies.js";
-import { currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perkAtCheckpoint, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -1145,17 +1145,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       for (const other of this.checkpoints) other.img.setTexture("checkpoint");
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
-      const light = firstLight(this.lit, c.pos);
-      this.lit = light.seen;
-      const perk = light.first ? perkAtCheckpoint(this.perks, this.health) : { state: this.perks, health: this.health };
-      if (perk.state !== this.perks || perk.health !== this.health) {
-        this.perks = perk.state;
-        if (perk.health !== this.health) {
-          this.health = perk.health;
-          this.registry.set(HUD_KEYS.hearts, this.health.hearts);
-        }
-        this.buddy?.cheer();
+      const perk = checkpointPerks(this.lit, c.pos, this.perks, this.health);
+      this.lit = perk.lit;
+      this.perks = perk.state;
+      if (perk.health !== this.health) {
+        this.health = perk.health;
+        this.registry.set(HUD_KEYS.hearts, this.health.hearts);
       }
+      if (perk.cheer) this.buddy?.cheer();
       this.sparks(centerX(c.rect), c.rect.top + 20, 24);
       this.tweens.add({ targets: c.img, scaleY: { from: 1.25, to: 1 }, duration: 350, ease: "Back.out" });
     }
