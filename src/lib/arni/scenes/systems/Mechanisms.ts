@@ -10,6 +10,8 @@ import type { LevelContext } from "../context.js";
 import type { Blocks } from "./Blocks.js";
 
 interface KeyPickup {
+  tx: number;
+  ty: number;
   img: Phaser.GameObjects.Image;
   rect: Rect;
   taken: boolean;
@@ -43,7 +45,7 @@ export class Mechanisms {
         const { x, y } = tileCenter(s.tx, s.ty);
         const img = scene.add.image(x, y, MECH_ART.key).setDepth(6);
         scene.tweens.add({ targets: img, y: y - 8, angle: 8, duration: 700, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-        this.keys.push({ img, rect: { left: x - 22, right: x + 22, top: y - 22, bottom: y + 22 }, taken: false });
+        this.keys.push({ tx: s.tx, ty: s.ty, img, rect: { left: x - 22, right: x + 22, top: y - 22, bottom: y + 22 }, taken: false });
       } else if (s.kind === "switch") {
         const { x, y } = spawnPoint(s.tx, s.ty);
         this.switches.set(`${s.tx},${s.ty}`, scene.add.image(x, y, MECH_ART.switchOff).setOrigin(0.5, 1).setDepth(6));
@@ -51,6 +53,12 @@ export class Mechanisms {
     }
     scene.registry.set(HUD_KEYS.keys, hasKeys ? 0 : -1);
     blocks.onDoorBump = (tx, ty) => this.bumpDoor(tx, ty);
+  }
+
+  /** The key that started at (tx, ty) has been picked up (true if there's no key there). */
+  keyTaken(tx: number, ty: number): boolean {
+    const k = this.keys.filter((k) => k.tx === tx && k.ty === ty)[0];
+    return !k || k.taken;
   }
 
   update(whip: Rect | null): void {
