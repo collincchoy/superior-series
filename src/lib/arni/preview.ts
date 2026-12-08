@@ -6,6 +6,8 @@
  *   /arni/?preview=on   turn it on (remembered on this device)
  *   /arni/?preview=off  turn it off again
  *
+ * or with the dev panel's switch (devPanel.ts), which an installed app can reach.
+ *
  * At release: make it default to on, then delete the checks.
  */
 export const PREVIEW_KEY = "arni-preview";
@@ -36,4 +38,14 @@ export function resolvePreview(search: string, storage: FlagStorage): boolean {
 /** Is unreleased Arni 2 content visible? */
 export function isPreview(): boolean {
   return current;
+}
+
+/** Turn the preview on or off on this device (the dev panel). Takes effect at the next boot. */
+export function setPreview(storage: FlagStorage, on: boolean): void {
+  try {
+    if (on) storage.setItem(PREVIEW_KEY, "on");
+    else storage.removeItem(PREVIEW_KEY);
+  } catch {
+    // Storage blocked: nothing to remember it in.
+  }
 }

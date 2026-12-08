@@ -41,3 +41,11 @@ export function gameStorage(): KeyValueStorage {
   if (!shared) shared = safeStorage();
   return shared;
 }
+
+let session: KeyValueStorage | null = null;
+
+/** sessionStorage (one visit: cleared when the app or tab closes), or memory when blocked. For dev-panel switches. */
+export function sessionStore(): KeyValueStorage {
+  if (!session) session = safeStorage(() => window.sessionStorage);
+  return session;
+}

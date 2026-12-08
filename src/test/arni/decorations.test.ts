@@ -159,9 +159,10 @@ describe("the jukebox", () => {
 
 describe("dev preview ?dev=decor", () => {
   it("shows every decoration (and every song in the jukebox) without touching the save", () => {
-    expect(showsAllDecor("?preview=on&dev=decor")).toBe(true);
-    expect(showsAllDecor("?dev=decor&preview=on")).toBe(true);
-    expect(showsAllDecor("?preview=on")).toBe(false);
-    expect(showsAllDecor("?dev=decorations")).toBe(false);
+    const none = { getItem: () => null };
+    expect(showsAllDecor("?preview=on&dev=decor", none)).toBe(true);
+    expect(showsAllDecor("?dev=decor&preview=on", none)).toBe(true);
+    expect(showsAllDecor("?preview=on", none)).toBe(false);
+    expect(showsAllDecor("?dev=decorations", none)).toBe(false);
   });
 });

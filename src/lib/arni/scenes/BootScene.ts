@@ -17,6 +17,7 @@ import { keepExtraAssetList } from "../keepExtraArt.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
+import { PREVIEW_SANDBOXES, parseLevelJump } from "../devTools.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -24,11 +25,12 @@ import type { SelectStartData } from "./LevelSelectScene.js";
 import { soundBank } from "./sound.js";
 
 /** Loads every asset in the manifest, then starts the level. */
-/** Dev sandboxes for Arni 2 mechanics (?level=…): they need the preview flag for their art. */
-const PREVIEW_SANDBOXES = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie"];
-
 export class BootScene extends Phaser.Scene {
-  constructor(private readonly baseUrl: string) {
+  /** `jump`: start in this level or sandbox instead (the dev panel, or `?level=` on the dev server). */
+  constructor(
+    private readonly baseUrl: string,
+    private readonly jump: string | null = null,
+  ) {
     super("boot");
   }
 
@@ -92,19 +94,13 @@ export class BootScene extends Phaser.Scene {
     const bank = soundBank(this);
     if (bank) bank.goat = this.goat;
     this.registry.set(GOAT_SKIN_KEY, this.goat);
-    // Dev shortcut: ?level=3 jumps straight into level 3; ?level=test / nest / powers / tall / keys / special / ice / wind / breath / frost / chase / goats / cutie into a sandbox level.
-    const param = import.meta.env.DEV && !this.reskin ? new URLSearchParams(location.search).get("level") : null;
-    if (param && PREVIEW_SANDBOXES.indexOf(param) >= 0 && !isPreview()) {
+    // Dev jump (devTools.parseLevelJump): "3" into level 3 (Goat Keep's too, found or not), "ice" into a sandbox.
+    const jump = this.jump && !this.reskin ? parseLevelJump(this.jump, levelsInPlay(isPreview(), true).length) : null;
+    if (jump && jump.devLevel && PREVIEW_SANDBOXES.indexOf(jump.devLevel) >= 0 && !isPreview()) {
       // Its art only loads with the preview on; start normally rather than show missing textures.
-      console.warn(`?level=${param} is an Arni 2 sandbox: add ?preview=on`);
-    } else if (param) {
-      if (param === "test" || param === "nest" || param === "powers" || param === "tall" || param === "keys" || param === "special" || param === "ice" || param === "wind" || param === "breath" || param === "frost" || param === "chase" || param === "goats" || param === "cutie") {
-        this.scene.start("level", { levelIndex: -1, devLevel: param } satisfies LevelStartData);
-        return;
-      }
-      // Dev shortcut: Goat Keep's levels too, found or not.
-      const levelIndex = Phaser.Math.Clamp(Number(param) - 1, 0, levelsInPlay(isPreview(), true).length - 1);
-      this.scene.start("level", { levelIndex } satisfies LevelStartData);
+      console.warn(`The ${jump.devLevel} sandbox is Arni 2's: turn the preview on`);
+    } else if (jump) {
+      this.scene.start("level", jump satisfies LevelStartData);
       return;
     }
     // Arni 2 preview: once moved into Nest Valley, the hub is home (after the intro, once).
@@ -133,7 +129,7 @@ interface ReskinData {
  * After goat mode is switched (the hub's goat statue, a reset save): stop
  * every scene and boot again, which reloads just the textures that have a
  * goat in the new skin (everything else is still loaded) and returns to the
- * start screen (never a `?level=` dev shortcut). Use goatArt.needsReskin to
+ * start screen (never a dev jump). Use goatArt.needsReskin to
  * decide; whatever changes goatModeOn must end with the skin matching the save.
  */
 export function reloadSkins(scene: Phaser.Scene, notice?: string): void {
