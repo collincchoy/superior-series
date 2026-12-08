@@ -41,6 +41,10 @@
 <p class="note">Arni next to Baby Arni (his body is 30×48 against 44×78) and the baby goat kid for goat mode; each with the head-top hat anchor from <code>cosmetics.ts</code> (a red dot; the crown sits there at 70%). The mouse hole is a 64×64 wall tile: solid for everyone but Baby Arni.</p>
 <div class="gallery" id="baby"></div>
 
+<h2>Lagoon minions: Peel Shark and Puffnana (2×)</h2>
+<p class="note">The Peel Shark is a ripe yellow banana-peel shark (96×56): swimming, alert (the telegraph and the lunge) and flop (stranded when the tide drops, or worn out after a lunge). The Puffnana is a green, unripe banana (64×72): calm, then puffed up with its spikes out (the only time a stomp hurts Arni). Each has a goat-mode version, the same size, coloured by ripeness like the v1 minions: a yellow goat with a shark fin, a green goat that puffs into a spiky fluffball. Sources are <code>public/arni/assets/lagoon/</code> and <code>goat/</code>; keys in <code>lagoonArt.ts</code> and <code>goatArt.ts</code>.</p>
+<div class="gallery" id="minions"></div>
+
 <script>
   var A = "../public/arni/assets/";
   var P = A + "lagoon/", Tt = A + "lagoon-terrain/";
@@ -138,6 +142,15 @@
   var icon = document.createElement("div"); icon.className = "card";
   icon.innerHTML = '<div class="pair"><img src="' + A + 'powerup-baby.svg" width="96" height="96"></div><b>powerup-baby</b><small>48×48 · 2×</small>';
   bg.appendChild(icon);
+
+  var mg = document.getElementById("minions");
+  [["peel-shark", 96, 56], ["peel-shark-alert", 96, 56], ["peel-shark-flop", 96, 56], ["puffnana", 64, 72], ["puffnana-puffed", 64, 72]].forEach(function (m) {
+    [["lagoon/", "lagoon-"], ["goat/", "goat-"]].forEach(function (d) {
+      var card = document.createElement("div"); card.className = "card";
+      card.innerHTML = '<div class="pair"><img src="' + A + d[0] + m[0] + '.svg" width="' + m[1] * 2 + '" height="' + m[2] * 2 + '"></div><b>' + d[1] + m[0] + '</b><small>' + m[1] + "×" + m[2] + " · 2×</small>";
+      mg.appendChild(card);
+    });
+  });
 </script>
 </body>
 </html>

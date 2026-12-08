@@ -36,6 +36,7 @@ Status: `planned` → `building` → `done`
 - `building` Water currents: streams of water that push a swimmer along (only underwater). Swim fins can swim against one; the doggy-paddle can barely hold its own. Works in the preview sandbox; the Lagoon levels that use them are `planned`.
 - `building` Bouncy jellyfish: harmless, and a big bounce when you land on one, in or out of the water. Works in the preview sandbox.
 - `building` The Lagoon's look: sandy ground, coral shelves, seaweed and coral, loose sand dig claws clear, sparkly air bubbles and an underwater backdrop (preview sandbox only for now).
+- `done` Lagoon minions: Peel Sharks swim back and forth in the water, then lift a fin, open wide and lunge at you (stomp one while it is worn out, or whip it); if the tide drops they are stranded and flop about on the sand, harmless. Puffnanas puff up into spikes when you get close, so wait it out or whip them (stomping a spiky one hurts), then they deflate. Ice breath freezes them like other minions. (Preview sandboxes only for now; the Lagoon levels are `planned`.)
 - `planned` Swimming levels (World 4).
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
 - `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
