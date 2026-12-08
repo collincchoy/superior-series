@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { finishTour, tourStep } from "../../lib/arni/tour.js";
+import { eggsLeftToHatch, finishTour, tourStep } from "../../lib/arni/tour.js";
 import { emptySave, loadSave, recordWin, storeSave, type SaveData } from "../../lib/arni/save.js";
 import { hatchNext } from "../../lib/arni/nest.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
@@ -12,9 +12,20 @@ describe("Nest Valley's first-visit tour", () => {
     expect(tourStep(movedIn(all))).toBe("nest");
   });
 
-  it("once a baby has hatched, points to the World 1 door", () => {
+  it("after the first hatch, with eggs still waiting, comes back to the keeper for the rest", () => {
     const hatched = hatchNext(movedIn(all), 0.5)!.save;
-    expect(tourStep(hatched)).toBe("door");
+    expect(tourStep(hatched)).toBe("more");
+  });
+
+  it("once every egg has hatched, points to the World 1 door", () => {
+    const one = hatchNext(movedIn(all), 0.5)!.save;
+    const two = hatchNext(one, 0.5)!.save;
+    expect(tourStep(two)).toBe("door");
+  });
+
+  it("counts the eggs still to hatch", () => {
+    expect(eggsLeftToHatch(movedIn(all))).toBe(2);
+    expect(eggsLeftToHatch(hatchNext(movedIn(all), 0.5)!.save)).toBe(1);
   });
 
   it("with no eggs to hatch, goes straight to the door", () => {

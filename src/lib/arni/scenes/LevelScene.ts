@@ -52,7 +52,8 @@ import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { findGoatKeep, hubDoors, totalEggs } from "../hub.js";
-import { finishTour, tourStep } from "../tour.js";
+import { eggsLeftToHatch, finishTour, tourStep } from "../tour.js";
+import type { HatchStartData } from "./HatchScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
@@ -534,14 +535,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const save = loadPreviewSave(gameStorage());
       this.doors = new Doors(this, save);
       this.doors.onEnter = (world) => this.enterWorld(world);
-      this.babyNest = new BabyNest(this, save);
-      this.babyNest.onHatch = () => this.openOverlay("hatch");
+      const step = tourStep(save);
+      this.babyNest = new BabyNest(this, save, step);
+      this.babyNest.onHatch = () => this.openOverlay("hatch", step === "nest" || step === "more" ? ({ tour: step } satisfies HatchStartData) : undefined);
       this.babyNest.onBook = () => this.openOverlay("book");
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
-      const step = tourStep(save);
-      if (step) new TourGuide(this, step);
+      if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
@@ -796,11 +797,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop"): void {
+  private openOverlay(key: "hatch" | "book" | "shop", data?: HatchStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
-    this.scene.launch(key);
+    this.scene.launch(key, data);
   }
 
   openPause(): void {

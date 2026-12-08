@@ -6,6 +6,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { areaProgress, hatchEgg, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
+import { NEST_KEEPER_NAME, buddyStepLine } from "../nestKeeper.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
@@ -14,6 +15,8 @@ import { sound } from "./sound.js";
 interface ButtonSpec {
   label: string;
   go: () => void;
+  /** Greyed out and dead until something else unlocks it (the walkthrough's Continue, after Make buddy). */
+  locked?: boolean;
   /** A one-time button: its label once pressed, after which it switches off. */
   done?: string;
 }
@@ -23,6 +26,7 @@ interface HatchButton {
   rect: Phaser.GameObjects.Rectangle;
   label: Phaser.GameObjects.Text;
   used: boolean;
+  locked: boolean;
 }
 
 /** Babies in the "Hatch them all" group photo (3 rows of 9). */
@@ -30,6 +34,12 @@ const PHOTO_MAX = 27;
 /** Started from the end screen with the eggs just earned (their save keys, in order). Without it: Nest Valley's nest. */
 export interface HatchStartData {
   eggs?: string[];
+  /**
+   * The nest keeper's walkthrough (tour.ts). "nest": hatch the first egg and
+   * make the baby the buddy (required), then the perk line. "more": the rest,
+   * with "Hatch them all!" up front.
+   */
+  tour?: "nest" | "more";
 }
 
 const FONT = "system-ui, sans-serif";
@@ -72,6 +82,10 @@ export class HatchScene extends Phaser.Scene {
   private queue: string[] | null = null;
   /** The current baby is in the save (on the end screen that happens at the pop). */
   private committed = false;
+  /** The nest keeper's walkthrough step, if it's on. */
+  private tour: "nest" | "more" | null = null;
+  /** Walkthrough: Arni has tapped Make buddy (until then the hatch can't be closed). */
+  private tourBuddyDone = false;
 
   constructor() {
     super("hatch");
@@ -79,6 +93,8 @@ export class HatchScene extends Phaser.Scene {
 
   init(data?: HatchStartData): void {
     this.queue = data?.eggs ? data.eggs.slice() : null;
+    this.tour = this.queue ? null : (data?.tour ?? null);
+    this.tourBuddyDone = false;
   }
 
   create(): void {
@@ -96,13 +112,19 @@ export class HatchScene extends Phaser.Scene {
     // Fresh presses only: holding Enter mustn't race through babies.
     kb?.on("keydown-ENTER", freshPress(confirm));
     kb?.on("keydown-SPACE", freshPress(confirm));
-    kb?.on("keydown-ESC", freshPress(() => this.close()));
+    kb?.on("keydown-ESC", freshPress(() => (this.tourLocked() ? undefined : this.close())));
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.input.off("pointerdown", this.onTap, this);
       kb?.removeAllListeners();
       this.clearTimers();
     });
-    this.hatchOne();
+    if (this.tour === "more") this.showTourMore();
+    else this.hatchOne();
+  }
+
+  /** Walkthrough: the baby can't be left until Arni has made it his buddy. */
+  private tourLocked(): boolean {
+    return this.tour === "nest" && !this.tourBuddyDone;
   }
 
   private onTap(_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
@@ -145,7 +167,8 @@ export class HatchScene extends Phaser.Scene {
   private commit(out: Hatch): void {
     if (this.committed) return;
     this.committed = true;
-    const save = claimFirstBuddy(out.save, out.baby.id);
+    // The walkthrough asks Arni to pick (Make buddy), so nothing is chosen for him.
+    const save = this.tour ? out.save : claimFirstBuddy(out.save, out.baby.id);
     this.firstBuddy = !out.save.buddy && save.buddy === out.baby.id;
     updatePreviewSave(gameStorage(), () => save);
   }
@@ -319,15 +342,36 @@ export class HatchScene extends Phaser.Scene {
     const pill = this.add.text(0, -16, rs.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: rs.text, backgroundColor: rs.bg, padding: { x: 10, y: 3 } }).setOrigin(0.5);
     card.add(pill);
     card.add(this.add.text(0, 22, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0.5));
-    const about = this.firstBuddy
+    const about = this.tour === "nest"
+      ? `${NEST_KEEPER_NAME}: "Tap Make buddy and ${b.name} will come along with you!"`
+      : this.firstBuddy
       ? `${b.name} is your buddy and will follow you into the levels!\n${SPECIES_LABEL[b.species]} buddy: ${perkDescription(b)}`
       : b.personality;
-    card.add(this.add.text(0, 70, about, { fontFamily: FONT, fontSize: "22px", fontStyle: this.firstBuddy ? "bold" : "normal", color: this.firstBuddy ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 720 } }).setOrigin(0.5));
+    const aboutText = this.add.text(0, 70, about, { fontFamily: FONT, fontSize: "22px", fontStyle: this.firstBuddy || this.tour ? "bold" : "normal", color: this.firstBuddy || this.tour ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 720 } }).setOrigin(0.5);
+    card.add(aboutText);
     card.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
 
     // Buttons under the baby
     const buttons: ButtonSpec[] = [];
+    if (this.tour === "nest") {
+      // Guided: Make buddy is the highlighted button and the only way on; then the perk line and Continue.
+      buttons.push({
+        label: "Make buddy",
+        done: `${b.name} is your buddy ★`,
+        go: () => {
+          updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
+          this.tourBuddyDone = true;
+          sound(this).play("hatchFanfare");
+          aboutText.setText(`${NEST_KEEPER_NAME}: "${buddyStepLine(b)}"`);
+          this.unlock(1);
+        },
+      });
+      buttons.push({ label: "Continue", locked: true, go: () => this.close() });
+      this.addButtons(box, buttons, VIEW_HEIGHT - 90);
+      this.pulse(0);
+      return;
+    }
     const more = waiting > 0;
     buttons.push({ label: `Hi, ${b.name}!`, go: () => (more ? this.nextEgg(waiting) : this.close()) });
     if (canBeBuddy(save, b.id) && save.buddy !== b.id) {
@@ -345,14 +389,32 @@ export class HatchScene extends Phaser.Scene {
     this.addButtons(box, buttons, VIEW_HEIGHT - 90);
   }
 
+  /** Walkthrough: unlock a locked button and move the highlight to it. */
+  private unlock(i: number): void {
+    const b = this.buttons[i];
+    if (!b) return;
+    b.locked = false;
+    b.rect.setInteractive({ useHandCursor: true });
+    this.focus = i;
+    this.paintButtons();
+    this.pulse(i);
+  }
+
+  /** Walkthrough: a gentle pulse on the button Arni should tap. */
+  private pulse(i: number): void {
+    const b = this.buttons[i];
+    if (b) this.tweens.add({ targets: [b.rect, b.label], scale: { from: 1, to: 1.08 }, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  }
+
   private addButtons(box: Phaser.GameObjects.Container, specs: ButtonSpec[], y: number): void {
     const w = 300;
     this.buttons = specs.map((spec, i) => {
       const x = CX + (i - (specs.length - 1) / 2) * (w + 20);
-      const rect = this.add.rectangle(x, y, w, 64, 0x4b3e74).setStrokeStyle(4, 0xffffff).setInteractive({ useHandCursor: true });
+      const rect = this.add.rectangle(x, y, w, 64, 0x4b3e74).setStrokeStyle(4, 0xffffff);
+      if (!spec.locked) rect.setInteractive({ useHandCursor: true });
       const label = this.add.text(x, y, spec.label, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
       box.add([rect, label]);
-      const btn: HatchButton = { spec, rect, label, used: false };
+      const btn: HatchButton = { spec, rect, label, used: false, locked: !!spec.locked };
       rect.on("pointerdown", () => this.press(btn));
       return btn;
     });
@@ -363,9 +425,9 @@ export class HatchScene extends Phaser.Scene {
   /** The highlighted button is gold; a used one (Make buddy) is greyed out. */
   private paintButtons(): void {
     this.buttons.forEach((b, i) => {
-      const on = i === this.focus && !b.used;
-      b.rect.setFillStyle(b.used ? 0x6fbf4a : on ? 0xffd36a : 0x4b3e74);
-      b.label.setColor(on ? "#271f40" : "#ffffff");
+      const on = i === this.focus && !b.used && !b.locked;
+      b.rect.setFillStyle(b.locked ? 0x2c2548 : b.used ? 0x6fbf4a : on ? 0xffd36a : 0x4b3e74);
+      b.label.setColor(on ? "#271f40" : b.locked ? "#7d74a6" : "#ffffff");
     });
   }
 
@@ -373,7 +435,7 @@ export class HatchScene extends Phaser.Scene {
     if (!this.settled) return;
     const n = this.buttons.length;
     for (let i = this.focus + d; i >= 0 && i < n; i += d) {
-      if (this.buttons[i].used) continue;
+      if (this.buttons[i].used || this.buttons[i].locked) continue;
       this.focus = i;
       sound(this).play("menuMove");
       this.paintButtons();
@@ -387,7 +449,7 @@ export class HatchScene extends Phaser.Scene {
   }
 
   private press(btn: HatchButton): void {
-    if (btn.used) return;
+    if (btn.used || btn.locked) return;
     sound(this).play("menuSelect");
     if (btn.spec.done) {
       // A one-time button (Make buddy): it says so and switches off; the highlight goes back to "Hi".
@@ -396,6 +458,9 @@ export class HatchScene extends Phaser.Scene {
       btn.label.setText(btn.spec.done);
       this.focus = 0;
       this.paintButtons();
+      this.tweens.killTweensOf([btn.rect, btn.label]);
+      btn.rect.setScale(1);
+      btn.label.setScale(1);
     }
     btn.spec.go();
   }
@@ -418,6 +483,21 @@ export class HatchScene extends Phaser.Scene {
     box.add(t);
     this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: "Back.out" });
     this.later(900, () => this.hatchOne());
+  }
+
+  /** Walkthrough, after the first baby: "You've got N more eggs!" and the Hatch them all! button. */
+  private showTourMore(): void {
+    const left = waitingEggs(loadPreviewSave(gameStorage())).length;
+    const box = this.newStage();
+    this.settled = true;
+    box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
+    const t = this.add
+      .text(CX, 220, left === 1 ? "1 more egg!" : `${left} more eggs!`, { fontFamily: FONT, fontSize: "64px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 10 })
+      .setOrigin(0.5);
+    box.add(t);
+    this.tweens.add({ targets: t, scale: { from: 0.6, to: 1 }, duration: 300, ease: "Back.out" });
+    this.addButtons(box, [{ label: `Hatch them all! (${left})`, go: () => this.hatchAll() }], VIEW_HEIGHT - 90);
+    this.pulse(0);
   }
 
   /** Hatch every waiting egg at once, then pop them into a group photo. */

@@ -2,9 +2,8 @@ import Phaser from "phaser";
 import { ASSETS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { introCards, type IntroCard } from "../intro.js";
-import { waitingEggs } from "../nest.js";
 import { freshPress } from "../input.js";
-import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
+import { updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
@@ -13,8 +12,10 @@ const FONT = "system-ui, sans-serif";
 
 /**
  * The "Rex escaped!" title cards (Arni 2 preview), played once when Arni
- * moves into Nest Valley. Tap, Enter or Space for the next card; Skip ends it.
- * Then Nest Valley opens and the save remembers the intro was seen.
+ * moves into Nest Valley: Rex escaped, with the whole clutch, the eggs
+ * scattered, bring them home. Tap, Enter or Space for the next card; Skip ends
+ * it. Then Nest Valley opens, the nest keeper leads the walkthrough (tour.ts),
+ * and the save remembers the intro was seen.
  */
 export class IntroScene extends Phaser.Scene {
   private index = 0;
@@ -30,8 +31,7 @@ export class IntroScene extends Phaser.Scene {
     this.index = 0;
     this.card = null;
     this.done = false;
-    // The eggs Arni held onto when moving in (hub.ts moveIn), all still to hatch.
-    this.cards = introCards(waitingEggs(loadPreviewSave(gameStorage())).length);
+    this.cards = introCards();
     sound(this).playMusic("volcano");
     this.show(this.cards[0]);
 
@@ -77,6 +77,7 @@ export class IntroScene extends Phaser.Scene {
       box.add(img);
       if (p.bob) this.tweens.add({ targets: img, y: p.y - 14, duration: 500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     }
+    this.addExtras(box, c);
     box.add(
       this.add
         .text(VIEW_WIDTH / 2, 110, c.title, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 10, align: "center" })
@@ -95,6 +96,41 @@ export class IntroScene extends Phaser.Scene {
     );
     this.tweens.add({ targets: box, alpha: 1, duration: 300 });
     this.card = box;
+  }
+
+  /** Card 3's scattering silhouettes and "?", and card 4's three egg slots lighting up one by one. */
+  private addExtras(box: Phaser.GameObjects.Container, c: IntroCard): void {
+    c.silhouettes?.forEach((s, i) => {
+      const img = this.add.image(s.x, -80, `silhouette-${s.species}`).setOrigin(0.5, 1).setScale(s.scale).setAngle(s.angle - 40).setAlpha(0.85);
+      box.add(img);
+      // Tumble down and settle, one after another.
+      this.tweens.add({ targets: img, y: s.y, angle: s.angle, duration: 700, delay: 250 + i * 220, ease: "Bounce.out" });
+    });
+    if (c.mystery) {
+      const q = this.add.text(c.mystery.x, -80, "?", { fontFamily: FONT, fontSize: "150px", fontStyle: "bold", color: "#3a2f66", stroke: "#d6ccff", strokeThickness: 8 }).setOrigin(0.5, 1);
+      box.add(q);
+      this.tweens.add({ targets: q, y: c.mystery.y, duration: 700, delay: 250 + (c.silhouettes?.length ?? 0) * 220, ease: "Bounce.out" });
+    }
+    c.slots?.forEach((label, i) => {
+      const x = 560 + i * 250;
+      const y = 330;
+      const slot = this.add.ellipse(x, y, 120, 150, 0x1b1433, 0.6).setStrokeStyle(5, 0x6b5fa0);
+      const egg = this.add.image(x, y + 50, "egg").setOrigin(0.5, 1).setScale(1.5).setAlpha(0);
+      const name = this.add.text(x, y + 100, label, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#271f40", stroke: "#ffffff", strokeThickness: 4, align: "center", wordWrap: { width: 220 } }).setOrigin(0.5, 0).setAlpha(0.5);
+      box.add([slot, egg, name]);
+      this.tweens.add({
+        targets: egg,
+        alpha: 1,
+        scale: { from: 0.4, to: 1.5 },
+        delay: 500 + i * 700,
+        duration: 350,
+        ease: "Back.out",
+        onStart: () => {
+          slot.setStrokeStyle(5, 0xffd36a);
+          name.setAlpha(1);
+        },
+      });
+    });
   }
 
   private next(): void {

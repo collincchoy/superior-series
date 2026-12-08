@@ -2,10 +2,13 @@ import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { overlaps, type Rect } from "../../combat.js";
+import { isPreview } from "../../preview.js";
 import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint } from "../../level/parseLevel.js";
+import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperGreeting, keeperSpot, keeperTalks } from "../../nestKeeper.js";
 import { nestCrowd, waitingEggs } from "../../nest.js";
 import type { SaveData } from "../../save.js";
+import type { TourStep } from "../../tour.js";
 import type { LevelContext } from "../context.js";
 
 const FONT = "system-ui, sans-serif";
@@ -17,9 +20,10 @@ const BABY_SCALE = 64 / BABY_LOAD_SIZE;
 const ROAM = 4 * TILE_SIZE;
 
 /**
- * The babies' nest in Nest Valley. Rescued eggs wait here (a bouncing
- * "3 eggs!" bubble); stand at the nest and press JUMP (or ↑) to hatch them.
- * Hatched babies wander and hop around it.
+ * The babies' nest in Nest Valley, with the nest keeper beside it. Rescued eggs
+ * wait here (a bouncing "3 eggs!" bubble); stand at the nest or by her and
+ * press JUMP (or ↑) to hatch them, or to open the Nest Book. Hatched babies
+ * wander and hop around it. She chats (a one-line bubble) when Arni walks up.
  */
 export class BabyNest {
   private rect: Rect | null = null;
@@ -31,11 +35,19 @@ export class BabyNest {
   /** …or with none waiting: open the Nest Book. */
   onBook: (() => void) | null = null;
   private hasBabies = false;
+  private keeper: Phaser.GameObjects.Image | null = null;
+  private keeperBubble: Phaser.GameObjects.Text | null = null;
+  private keeperTalking = false;
+  private nearKeeper = false;
+  /** Who's chatting this frame (Arni near her, or the walkthrough is on). */
+  private readonly step: TourStep | null;
 
   constructor(
     private ctx: LevelContext,
     save: SaveData,
+    step: TourStep | null = null,
   ) {
+    this.step = step;
     this.waiting = waitingEggs(save).length;
     const spot = ctx.level.spawns.filter((s) => s.kind === "babyNest")[0];
     if (!spot) return;
@@ -44,9 +56,20 @@ export class BabyNest {
     const a = ASSETS["hub-nest"];
     scene.add.image(x, y, "hub-nest").setOrigin(a.originX, a.originY).setDepth(4);
     this.rect = { left: x - a.width / 2, right: x + a.width / 2, top: y - a.height - 40, bottom: y };
+    this.hasBabies = Object.keys(save.hatched).length > 0;
+    if (isPreview()) {
+      // The keeper: talking to her is the same as using the nest.
+      const k = keeperSpot({ x, y });
+      this.keeper = scene.add.image(k.x, k.y, NEST_KEEPER_ART.idle).setOrigin(0.5, 1).setDepth(5);
+      this.rect = { ...this.rect, right: k.x + NEST_KEEPER_SIZE.width / 2 };
+      this.keeperBubble = scene.add
+        .text(k.x, k.y - NEST_KEEPER_SIZE.height - 70, `${NEST_KEEPER_NAME}: ${keeperGreeting(this.waiting, this.hasBabies)}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 12, y: 6 }, align: "center", wordWrap: { width: 300 } })
+        .setOrigin(0.5, 1)
+        .setDepth(31)
+        .setVisible(false);
+    }
 
     const crowd = nestCrowd(save, MAX_BABIES, Math.random);
-    this.hasBabies = Object.keys(save.hatched).length > 0;
     for (const b of crowd) this.addBaby(babyKey(b.id), x, y);
 
     if (this.waiting > 0) {
@@ -89,8 +112,24 @@ export class BabyNest {
     this.wasPressed = pressed;
     const here = overlaps(this.ctx.arniRect(), this.rect);
     this.prompt?.setVisible(here);
+    this.chat(here);
     if (!here || !fresh) return;
     if (this.waiting > 0) this.onHatch?.();
     else if (this.hasBabies) this.onBook?.();
+  }
+
+  /** The keeper's bubble and pose; only touches the scene when something changes. */
+  private chat(here: boolean): void {
+    if (!this.keeper || !this.keeperBubble) return;
+    if (here !== this.nearKeeper) {
+      this.nearKeeper = here;
+      // The walkthrough's own bubble (pinned to the top) does the talking while it's on.
+      this.keeperBubble.setVisible(here && this.step !== "nest" && this.step !== "more");
+    }
+    const talks = keeperTalks(this.step, here);
+    if (talks !== this.keeperTalking) {
+      this.keeperTalking = talks;
+      this.keeper.setTexture(talks ? NEST_KEEPER_ART.talk : NEST_KEEPER_ART.idle);
+    }
   }
 }
