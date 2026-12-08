@@ -73,3 +73,15 @@ export function endSlots(save: SaveData, levelId: string, hatching: readonly Acc
     return { accolade, key, state: "egg", hatching: hatching.indexOf(accolade) >= 0 };
   });
 }
+
+/**
+ * The hatch scene's mode from its start data: the eggs to hatch on the end
+ * screen, or null for the nest. Only an explicit non-empty list of egg keys
+ * counts, so stale data (Phaser keeps a scene's old data when it is launched
+ * again without any) can never leave the nest in end-screen mode.
+ */
+export function hatchQueue(data: unknown): string[] | null {
+  const eggs = typeof data === "object" && data !== null ? (data as { eggs?: unknown }).eggs : undefined;
+  if (!Array.isArray(eggs) || eggs.length === 0 || !eggs.every((k) => typeof k === "string")) return null;
+  return eggs.slice() as string[];
+}

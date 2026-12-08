@@ -3,6 +3,7 @@ import { AREA_LABEL, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { hatchQueue } from "../endHatch.js";
 import { areaProgress, hatchEgg, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
@@ -78,7 +79,7 @@ export class HatchScene extends Phaser.Scene {
   }
 
   init(data?: HatchStartData): void {
-    this.queue = data?.eggs ? data.eggs.slice() : null;
+    this.queue = hatchQueue(data);
   }
 
   create(): void {
@@ -467,6 +468,7 @@ export class HatchScene extends Phaser.Scene {
     if (this.queue) {
       // Back to the end screen, which shows who hatched.
       this.scene.get("victory").events.emit("hatch-done");
+      this.sys.settings.data = {}; // Phaser keeps a scene's data between launches: don't leave this one for the nest
       this.scene.stop();
       return;
     }
