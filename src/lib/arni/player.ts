@@ -379,8 +379,8 @@ export function stepPlayer(
     events.push("stand");
   }
 
-  // Charge (crouched, grounded, not crawling)
-  if (s.pose === "crouch" && s.grounded && dir === 0) {
+  // Charge (crouched, grounded). Crawling doesn't cancel it, so a super jump can start with a heading.
+  if (s.pose === "crouch" && s.grounded) {
     const before = s.chargeMs;
     s.chargeMs = Math.min(T.chargeMaxMs, s.chargeMs + dtMs);
     if (before < T.chargeMinMs && s.chargeMs >= T.chargeMinMs) events.push("chargeReady");
