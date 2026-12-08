@@ -55,3 +55,19 @@ export function startBanner(save: SaveData, levelId: string): string | null {
   const goal = def.goal === "boss" ? `beat ${BOSS_INFO[def.boss ?? "rex"].title}` : "reach the gate";
   return `Earn 3 eggs: ${goal} · find all ${eggsExpected(def)} eggs · beat every banana`;
 }
+
+/**
+ * The level list's one-line summary of a beaten level, worded from its 3
+ * slots. Null until the level is beaten, and on levels with no slots.
+ */
+export function slotSummary(save: SaveData, levelId: string): string | null {
+  const def = levelById(levelId);
+  const slots = levelSlots(save, levelId);
+  if (!def || !slots || !save.levels[levelId]) return null;
+  const label: Record<Accolade, string> = {
+    goal: def.goal === "boss" ? `Beat ${BOSS_INFO[def.boss ?? "rex"].title}` : "Reach the gate",
+    clutch: `All ${eggsExpected(def)} eggs in one run`,
+    enemies: "Every banana",
+  };
+  return slots.map((s) => `${label[s.accolade]} ${s.state === "empty" ? "✗" : "✓"}`).join(" · ");
+}
