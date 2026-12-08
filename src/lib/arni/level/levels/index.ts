@@ -20,6 +20,7 @@ export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
 import type { BossId } from "../../bossDef.js";
 import type { ChaseDef } from "../../chase.js";
+import type { ScoutDef } from "../../cutieScout.js";
 import type { BackdropId } from "../../backdrop.js";
 import { LEVEL_W3_1 } from "./w3-1.js";
 import { LEVEL_W3_2 } from "./w3-2.js";
@@ -99,6 +100,8 @@ export interface LevelDef {
   chase?: ChaseDef;
   /** A second way out (`@`, a cave mouth): beats the level, and leads on to this level instead. */
   secretExit?: { to: string };
+  /** Cutie the scout (Arni 2 preview): waits, calls, and hops the ledges to the secret exit. See cutieScout.ts. */
+  cutieScout?: ScoutDef;
   rows: readonly string[];
 }
 
@@ -159,6 +162,14 @@ export const LEVELS: readonly LevelDef[] = [
     chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
     // Past the nest, up two hidden ledges: the cave to Goat Keep.
     secretExit: { to: "w3b-1" },
+    // Cutie waits at 173, the first safe column, and hops the two hidden ledges to the cave.
+    cutieScout: {
+      at: { tx: 173, ty: 11 },
+      ledges: [
+        { tx: 173, ty: 10, w: 2 },
+        { tx: 176, ty: 8, w: 2 },
+      ],
+    },
   }),
   // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
