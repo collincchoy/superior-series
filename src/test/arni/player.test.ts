@@ -233,11 +233,25 @@ describe("crouch-charged jump", () => {
     expect(sim.events).not.toContain("chargedJump");
   });
 
-  it("crawling resets the charge", () => {
+  it("crawling keeps the charge instead of resetting it", () => {
     const sim = new Sim()
       .step(input({ down: true }), Math.ceil(T.chargeMaxMs / DT))
       .step(input({ down: true, right: true }), 1);
-    expect(sim.state.chargeMs).toBe(0);
+    expect(sim.state.chargeMs).toBe(T.chargeMaxMs);
+  });
+
+  it("a charge keeps building while crawling", () => {
+    const sim = new Sim().step(input({ down: true, right: true }), Math.ceil(T.chargeMinMs / DT) + 1);
+    expect(sim.state.chargeMs).toBeGreaterThanOrEqual(T.chargeMinMs);
+    expect(sim.events).toContain("chargeReady");
+  });
+
+  it("jumps charged and sideways when jump is pressed while holding a direction", () => {
+    const sim = new Sim()
+      .step(input({ down: true }), Math.ceil(T.chargeMaxMs / DT) + 2)
+      .step(input({ down: true, right: true, jump: true }), 1);
+    expect(sim.events).toContain("chargedJump");
+    expect(sim.state.vx).toBeGreaterThan(0);
   });
 });
 
