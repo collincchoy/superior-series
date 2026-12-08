@@ -7,7 +7,7 @@
  */
 import { AREA_LABEL, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
-import { hasBonusHeart, initialHealth, isInvulnerable, type Health } from "./health.js";
+import { initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
@@ -159,7 +159,7 @@ export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; 
   const n = PERK_TABLE[st.tier];
   if (st.perk === "fluff" && n.fluffRegrows && st.fluffLeft < n.fluffHits) return { state: { ...st, fluffLeft: n.fluffHits }, health: h };
   if (st.perk === "catch" && n.catchRegrows && st.catchLeft < n.catchFalls) return { state: { ...st, catchLeft: n.catchFalls }, health: h };
-  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts > 0 && !hasBonusHeart(h)) {
+  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts === h.maxHearts) {
     return { state: { ...st, heartBackLeft: st.heartBackLeft - 1 }, health: { ...h, hearts: h.maxHearts + 1 } };
   }
   return { state: st, health: h };

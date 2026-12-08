@@ -72,7 +72,7 @@ import {
   type PlayerState,
   type Pose,
 } from "../player.js";
-import { activateCheckpoint, initialProgress, respawnTile, type Progress } from "../progress.js";
+import { activateCheckpoint, firstLight, initialProgress, respawnTile, type Progress } from "../progress.js";
 import { COIN_TROPHY, trophies } from "../victory.js";
 import type { VictoryData } from "./VictoryScene.js";
 import { songForLevel } from "../audio/music.js";
@@ -225,6 +225,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private progress: Progress = initialProgress();
   private score!: Score;
   private checkpoints: CheckpointEntity[] = [];
+  /** Checkpoints already lit this run (perks regrow only on a first light). */
+  private lit: string[] = [];
   private blocks!: Blocks;
   private pickups!: Pickups;
   private mechanisms!: Mechanisms;
@@ -467,6 +469,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.progress = initialProgress();
     this.score = initialScore(this.level);
     this.checkpoints = [];
+    this.lit = [];
     this.dying = false;
     // Per-run state must be reset here: scene.restart() reuses this instance,
     // and old Key objects die with the previous run's keyboard plugin.
@@ -1142,7 +1145,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       for (const other of this.checkpoints) other.img.setTexture("checkpoint");
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
-      const perk = perkAtCheckpoint(this.perks, this.health);
+      const light = firstLight(this.lit, c.pos);
+      this.lit = light.seen;
+      const perk = light.first ? perkAtCheckpoint(this.perks, this.health) : { state: this.perks, health: this.health };
       if (perk.state !== this.perks || perk.health !== this.health) {
         this.perks = perk.state;
         if (perk.health !== this.health) {
