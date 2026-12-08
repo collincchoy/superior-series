@@ -55,7 +55,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
-import { gameStorage } from "../storage.js";
+import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
 import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
 import {
@@ -89,6 +89,7 @@ import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
+import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
@@ -151,7 +152,7 @@ export interface LevelStartData {
   hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean };
 }
 
-export type DevLevel = "test" | "nest" | "powers" | "tall" | "keys" | "special" | "ice" | "wind" | "breath" | "frost" | "chase" | "goats" | "cutie";
+export type DevLevel = DevSandbox;
 const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   test: TEST_LEVEL,
   nest: NEST_TEST_LEVEL,
@@ -508,7 +509,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest = new BabyNest(this, save);
       this.babyNest.onHatch = () => this.openOverlay("hatch");
       this.babyNest.onBook = () => this.openOverlay("book");
-      this.decorations = new Decorations(this, save, showsAllDecor(location.search));
+      this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
       this.shopStall = new ShopStall(this);
       this.shopStall.onOpen = () => this.openOverlay("shop");
       const step = tourStep(save);

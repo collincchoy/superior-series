@@ -8,6 +8,7 @@
  * bosses' statues, the goat statues, the woolly/plesiosaur/pterodactyl/goat
  * set rewards, and the night sky after hard mode.
  */
+import { DEV_DECOR_KEY } from "./devTools.js";
 import { BABIES, type BabyArea } from "./babies.js";
 import { songForLevel, type SongId } from "./audio/music.js";
 import type { BossId } from "./bossDef.js";
@@ -119,7 +120,16 @@ export function nextSong(songs: readonly SongId[], current: SongId | null): Song
   return songs[(i + 1) % songs.length];
 }
 
-/** `?dev=decor` (preview only): the hub shows every decoration and the jukebox every song, to look at them. The save isn't touched. */
-export function showsAllDecor(search: string): boolean {
-  return /[?&]dev=decor(?:&|$)/.test(search);
+/**
+ * The hub shows every decoration and the jukebox every song, to look at them
+ * (preview only; the save isn't touched). Switched in the dev panel for this
+ * visit (`session`), or `?dev=decor`.
+ */
+export function showsAllDecor(search: string, session: { getItem(key: string): string | null }): boolean {
+  if (/[?&]dev=decor(?:&|$)/.test(search)) return true;
+  try {
+    return session.getItem(DEV_DECOR_KEY) === "on";
+  } catch {
+    return false;
+  }
 }

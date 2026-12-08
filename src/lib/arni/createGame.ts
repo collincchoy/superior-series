@@ -9,7 +9,9 @@ import { IntroScene } from "./scenes/IntroScene.js";
 import { HatchScene } from "./scenes/HatchScene.js";
 import { BookScene } from "./scenes/BookScene.js";
 import { ShopScene } from "./scenes/ShopScene.js";
-import { gameStorage } from "./storage.js";
+import { gameStorage, sessionStore } from "./storage.js";
+import { installDevPanel } from "./devPanel.js";
+import { takeLevelJump } from "./devTools.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY } from "./scenes/HudScene.js";
 import { LevelScene } from "./scenes/LevelScene.js";
@@ -20,12 +22,10 @@ import { VictoryScene } from "./scenes/VictoryScene.js";
 
 /** Boot the Arni game into `parent`. `baseUrl` is the site's BASE_URL. */
 export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
-  // Unreleased Arni 2 content shows only with ?preview=on (see preview.ts).
+  // Unreleased Arni 2 content shows only with the preview on (see preview.ts).
   const preview = resolvePreview(location.search, gameStorage());
-  // Preview-only testing shortcuts, in the *preview* save: ?preview=on&dev=beat10
-  // marks the 10 levels beaten, so "Move into Nest Valley" shows up;
-  // ?dev=goat / ?dev=nogoat switch goat mode on / off; ?dev=keep / ?dev=nokeep find or forget Goat Keep;
-  // ?dev=goatking finds it and unlocks goat mode.
+  // QA shortcuts live in the dev panel (devPanel.ts: hold the top-left corner, or press `).
+  // The old ?dev= params still work, in the *preview* save: beat10 / goat / nogoat / keep / nokeep / goatking.
   const dev = preview ? devAction(location.search) : null;
   if (dev) {
     updatePreviewSave(gameStorage(), (s) => applyDevAction(s, dev));
@@ -58,7 +58,7 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [new BootScene(baseUrl), LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, BookScene, ShopScene],
+    scene: [new BootScene(baseUrl, levelJump()), LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, BookScene, ShopScene],
   });
 
   // Touch devices (phones/tablets) get on-screen controls from the start;
@@ -70,6 +70,8 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   game.registry.set(SOUND_KEY, sounds);
   game.events.once(Phaser.Core.Events.DESTROY, () => sounds.destroy());
 
+  installDevPanel(game, parent);
+
   if (import.meta.env.DEV) {
     // Dev-only handle for poking at the game from the browser console:
     //   __arni.level().debugState()  /  __arni.level().debugTeleport(tx, ty)
@@ -79,4 +81,9 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
     };
   }
   return game;
+}
+
+/** Where to start instead of the start screen: the dev panel's jump, or ?level= on the dev server. */
+function levelJump(): string | null {
+  return takeLevelJump(sessionStore()) ?? (import.meta.env.DEV ? new URLSearchParams(location.search).get("level") : null);
 }
