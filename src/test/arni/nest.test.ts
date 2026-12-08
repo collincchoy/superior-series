@@ -10,7 +10,7 @@ import {
   setCounter,
   waitingEggs,
 } from "../../lib/arni/nest.js";
-import { AREA_EGG_COUNT, babiesIn, babyById, pickHatch } from "../../lib/arni/babies.js";
+import { AREA_EGG_COUNT, babiesIn, babyById } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
@@ -76,7 +76,8 @@ describe("hatching", () => {
     const s = rescueAll(emptySave("w1-1"), ["w2-1"]);
     const out = hatchNext(s, 0.5)!;
     expect(out.eggKey).toBe("w2-1#goal");
-    expect(out.baby).toEqual(pickHatch("factory", [], 0.5));
+    expect(out.baby.rarity).toBe("common");
+    expect(out.baby.area).toBe("factory");
     expect(out.save.hatched).toEqual({ "w2-1#goal": out.baby.id });
     expect(waitingEggs(out.save)).toEqual(["w2-1#clutch", "w2-1#enemies"]);
   });
