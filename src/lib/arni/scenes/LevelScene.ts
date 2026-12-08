@@ -350,6 +350,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.banner(POWER_UP_LABELS[kind], at);
   }
 
+  /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
+  private gateInfo(): { triggerX: number | null; gateRightX: number; closedX: number | null } | null {
+    const gateRightX = this.boss.gateRightX;
+    if (this.goal !== "boss" || gateRightX === null) return null;
+    return { triggerX: this.boss.triggerX, gateRightX, closedX: this.boss.closedGateRightX };
+  }
+
   /** Big friendly text that names a pickup and teaches its button. */
   private banner(text: string, at: { x: number; y: number }): void {
     const t = this.add
@@ -553,7 +560,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
-    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null)) : null;
+    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));

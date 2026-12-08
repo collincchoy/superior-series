@@ -162,5 +162,10 @@ describe("converted old saves: leftovers and early rares", () => {
     const all = Object.keys(save.hatched).map((k) => save.hatched[k]);
     expect(new Set(all).size).toBe(all.length);
     expect(waitingEggs(save)).toEqual([]);
+    // The old keys are normalized onto the earned accolades: a level never yields more than 3 babies.
+    for (const id of ["w1-1", "w1-2"]) expect(Object.keys(save.hatched).filter((k) => k.indexOf(id + "#") === 0).length).toBeLessThanOrEqual(3);
+    expect(all.length).toBe(6);
+    expect(save.hatched["w1-1#goal"]).toBe("pip");
+    expect(save.hatched["w1-1#clutch"]).toBe("prismo");
   });
 });

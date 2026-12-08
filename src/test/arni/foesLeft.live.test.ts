@@ -8,6 +8,7 @@ import { describe, it, expect } from "vitest";
 import { radarTarget } from "../../lib/arni/buddy.js";
 import { withBoss } from "../../lib/arni/accolades.js";
 import { COIN_TROPHY, trophies } from "../../lib/arni/victory.js";
+import { arenaTriggerX } from "../../lib/arni/arena.js";
 import { SFX_IDS } from "../../lib/arni/audio/sfx.js";
 
 describe("preview off is unchanged (foes left)", () => {
@@ -33,5 +34,11 @@ describe("preview off is unchanged (foes left)", () => {
 
   it("every sound that existed before keeps its name", () => {
     for (const id of ["jump", "enemyDefeat", "victory", "chirpBolt", "hatchFanfare"] as const) expect(SFX_IDS).toContain(id);
+  });
+
+  it("the boss gate rises at the same place as before", () => {
+    // Golden: the old inline formula was (leftTx + 1.5) * 64.
+    expect(arenaTriggerX({ gateTx: 19, leftTx: 20, rightTx: 40, floorTy: 10, rex: { tx: 30, ty: 10 } })).toBe(1376);
+    expect(arenaTriggerX({ gateTx: 3, leftTx: 4, rightTx: 20, floorTy: 8, rex: { tx: 12, ty: 8 } })).toBe(352);
   });
 });

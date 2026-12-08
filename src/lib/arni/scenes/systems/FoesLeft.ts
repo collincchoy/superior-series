@@ -1,8 +1,8 @@
 import type Phaser from "phaser";
 import { withBoss } from "../../accolades.js";
-import { foesLeftCue, foesLeftText } from "../../foesLeft.js";
+import { behindGate, foesLeftCue, foesLeftText, leftBehindText, reachable, stepGateWarning } from "../../foesLeft.js";
 import { VIEW_WIDTH } from "../../constants.js";
-import type { LevelContext } from "../context.js";
+import { centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import type { Enemies } from "./Enemies.js";
 
@@ -17,11 +17,14 @@ const STYLE = { fontFamily: "system-ui, sans-serif", fontStyle: "bold", color: "
 export class FoesLeft {
   private prev: number;
   private marker: Phaser.GameObjects.Text | null = null;
+  private warned = false;
 
   constructor(
     private ctx: LevelContext,
     private enemies: Enemies,
     private bossStanding: () => boolean | null,
+    /** The boss arena's gate (boss levels): where it starts to rise and, once closed, its right edge. */
+    private gate: () => { triggerX: number | null; gateRightX: number; closedX: number | null } | null = () => null,
   ) {
     this.prev = this.count().left;
   }
@@ -34,7 +37,9 @@ export class FoesLeft {
 
   /** The last standing minion, if the boss isn't still to beat. */
   get lastMinion(): { x: number; y: number } | null {
-    return this.bossStanding() ? null : this.enemies.lastStanding();
+    if (this.bossStanding()) return null;
+    const last = this.enemies.lastStanding();
+    return last && reachable(last, this.gate()?.closedX ?? null) ? last : null;
   }
 
   update(): void {
@@ -44,7 +49,18 @@ export class FoesLeft {
       this.prev = left;
       if (cue) this.flash(foesLeftText(cue), cue === "last");
     }
+    this.warnAtGate();
     this.moveMarker(this.lastMinion);
+  }
+
+  /** Before the boss gate can rise, say how many bananas it would shut out. */
+  private warnAtGate(): void {
+    const g = this.gate();
+    if (!g || g.triggerX === null) return;
+    const outside = behindGate(this.enemies.standingFoes(), g.gateRightX);
+    const step = stepGateWarning(this.warned, centerX(this.ctx.arniRect()), g.triggerX, outside);
+    this.warned = step.warned;
+    if (step.warn) this.flash(leftBehindText(outside), true);
   }
 
   private flash(text: string, last: boolean): void {
