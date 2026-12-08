@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Bouncy jellyfish (harmless): land on its bell to spring high, in or out of the water. -->
+  <path d="M14 62 Q12 50 17 42 M25 62 Q28 52 24 44 M38 62 Q35 52 40 44 M50 62 Q52 50 47 42" fill="none" stroke="#ff9ed0" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14 62 Q12 50 17 42 M25 62 Q28 52 24 44 M38 62 Q35 52 40 44 M50 62 Q52 50 47 42" fill="none" stroke="#ffd6ec" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+  <path d="M3 44 Q3 6 32 6 Q61 6 61 44 Q50 50 42 44 Q37 50 32 44 Q27 50 22 44 Q14 50 3 44 Z" fill="#ff7fc4" stroke="#8a2a6a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M10 28 Q13 12 30 10" fill="none" stroke="#ffd6ec" stroke-width="4" stroke-linecap="round"/>
+  <g fill="#ffd0e8" stroke="#8a2a6a" stroke-width="1.5"><circle cx="18" cy="34" r="3.5"/><circle cx="44" cy="22" r="3"/><circle cx="50" cy="36" r="2.5"/></g>
+  <g fill="#3a1a3a"><circle cx="25" cy="30" r="2.6"/><circle cx="39" cy="30" r="2.6"/></g>
+  <path d="M28 36 q4 3 8 0" fill="none" stroke="#3a1a3a" stroke-width="2" stroke-linecap="round"/>
+</svg>

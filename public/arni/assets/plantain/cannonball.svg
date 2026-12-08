@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- A banana cannonball: iron ball with a yellow banana-peel stripe and a lit fuse. -->
+  <circle cx="16" cy="17" r="12" fill="#3a3a46" stroke="#14141c" stroke-width="3"/>
+  <path d="M8 12 Q16 8 24 14 Q16 12 8 12 Z" fill="#ffe14d" stroke="#9a7a00" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M9 22 Q16 27 23 22" fill="none" stroke="#ffe14d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M20 6 q4 -4 7 -2" fill="none" stroke="#a8743a" stroke-width="2.4" stroke-linecap="round"/><circle cx="28" cy="3.6" r="2.6" fill="#ff9a2e"/>
+</svg>

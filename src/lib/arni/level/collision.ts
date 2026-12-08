@@ -5,12 +5,16 @@ import type { Level } from "./parseLevel.js";
 /**
  * Does this tile block movement from every side?
  * Off the left/right edge counts as a wall; above/below the level is open.
+ * `baby`: Baby Arni's form, which mouse holes let through.
  */
-export function isSolidTile(level: Level, tx: number, ty: number): boolean {
+export function isSolidTile(level: Level, tx: number, ty: number, baby = false): boolean {
   if (tx < 0 || tx >= level.width) return true;
   if (ty < 0 || ty >= level.height) return false;
   const kind = level.tiles[ty][tx];
-  return kind !== null && TILE_PROPS[kind].solid;
+  if (kind === null) return false;
+  const props = TILE_PROPS[kind];
+  // A mouse hole is a wall to everyone but Baby Arni.
+  return props.solid && !(baby && props.babyPass);
 }
 
 /** How far past its body edge a walker looks for a ledge or wall. */
@@ -46,6 +50,7 @@ export function rectHitsSolid(
   top: number,
   right: number,
   bottom: number,
+  baby = false,
 ): boolean {
   const tx0 = Math.floor(left / TILE_SIZE);
   const tx1 = Math.ceil(right / TILE_SIZE) - 1;
@@ -53,7 +58,7 @@ export function rectHitsSolid(
   const ty1 = Math.ceil(bottom / TILE_SIZE) - 1;
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
-      if (isSolidTile(level, tx, ty)) return true;
+      if (isSolidTile(level, tx, ty, baby)) return true;
     }
   }
   return false;
@@ -68,7 +73,7 @@ const CLAW_REACH = 3;
  * climbed, and neither can the level's invisible side edges. Checking only
  * the upper half means the wall "ends" once his head and shoulders clear it.
  */
-export function climbableWall(level: Level, left: number, top: number, right: number, bottom: number, side: -1 | 1): boolean {
+export function climbableWall(level: Level, left: number, top: number, right: number, bottom: number, side: -1 | 1, baby = false): boolean {
   const x0 = side < 0 ? left - CLAW_REACH : right;
   const x1 = side < 0 ? left : right + CLAW_REACH;
   const y0 = top + 4;
@@ -80,7 +85,7 @@ export function climbableWall(level: Level, left: number, top: number, right: nu
   for (let ty = Math.max(0, ty0); ty <= Math.min(level.height - 1, ty1); ty++) {
     for (let tx = Math.max(0, tx0); tx <= Math.min(level.width - 1, tx1); tx++) {
       const kind = level.tiles[ty][tx];
-      if (kind !== null && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard) return true;
+      if (kind !== null && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard && !(baby && TILE_PROPS[kind].babyPass)) return true;
     }
   }
   return false;
@@ -93,10 +98,13 @@ export interface Faces {
   right: boolean;
 }
 
-/** A plain solid block (not a hazard, a one-way branch or an open gate): it covers its neighbour's face. */
+/**
+ * A plain solid block (not a hazard, a one-way branch, an open gate or a mouse hole, which Baby Arni
+ * passes: the block beside it keeps its face, so he can't slip through it): it covers its neighbour's face.
+ */
 function covers(level: Level, tx: number, ty: number): boolean {
   const kind = level.tiles[ty]?.[tx];
-  return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard;
+  return !!kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard && !TILE_PROPS[kind].babyPass;
 }
 
 /**

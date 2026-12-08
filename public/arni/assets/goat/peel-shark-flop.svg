@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="56" viewBox="0 0 96 56">
+  <!-- Goat Peel Shark, stranded or worn out, flat on its side. A ripe yellow goat with a shark fin. Faces left; sits on the bottom edge. -->
+  <g stroke="#4a3a12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M76 40 L93 26 Q89 40 93 52 Z" fill="#e8b92a"/>
+    <ellipse cx="50" cy="44" rx="30" ry="9" fill="#ffd84a"/>
+    <path d="M26 48 Q50 54 74 48" fill="none" stroke="#fff3a0" stroke-width="3"/>
+    <path d="M46 36 L54 26 L62 38 Z" fill="#8a5d33"/>
+    <ellipse cx="22" cy="40" rx="14" ry="10" fill="#ffd84a"/>
+    <path d="M14 33 Q10 22 18 20 Q16 27 20 32 Z M24 32 Q26 21 34 22 Q29 27 29 34 Z" fill="#6b4a2b"/>
+    <ellipse cx="9" cy="46" rx="5" ry="3.5" fill="#fff3a0"/>
+  </g>
+  <path d="M14 36 l7 6 M21 36 l-7 6" stroke="#24476b" stroke-width="2.8" stroke-linecap="round"/>
+  <path d="M6 47 q6 4 12 0" fill="none" stroke="#24476b" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="34" cy="22" r="1.8" fill="#9fdcff"/><circle cx="84" cy="14" r="1.8" fill="#9fdcff"/>
+</svg>

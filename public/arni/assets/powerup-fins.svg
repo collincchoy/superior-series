@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+  <!-- Swim fins power-up: a pair of flippers in a water bubble. -->
+  <circle cx="24" cy="24" r="22" fill="#c8ecff" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
+  <path d="M12 12 L19 11 L23 24 C27 31 30 37 24 39 C17 40 11 36 11 28 Z" fill="#2fc7b8" stroke="#10695f" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M25 14 L32 13 L36 24 C40 31 43 36 37 38 C30 39 25 35 24 28 Z" fill="#2fc7b8" stroke="#10695f" stroke-width="2.4" stroke-linejoin="round"/>
+  <path d="M16 20 C16 27 17 31 20 35 M30 21 C30 27 31 31 34 34" fill="none" stroke="#a6f0e6" stroke-width="2" stroke-linecap="round"/>
+  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+</svg>

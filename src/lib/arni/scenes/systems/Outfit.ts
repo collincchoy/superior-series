@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { HATS, TRAILS, TRAIL_FX, arniTexture, hatAnchor, hatKey, trailAnchor, trailKey, type Hat, type Trail } from "../../cosmetics.js";
+import { HATS, TRAILS, TRAIL_FX, arniTexture, hatAnchor, hatKey, hatScale, trailAnchor, trailKey, type Hat, type Trail } from "../../cosmetics.js";
 import { goatLook, plainArniKey } from "../../goatArt.js";
 import type { SaveData } from "../../save.js";
 import { cosmeticId, equippedItem } from "../../shop.js";
@@ -68,20 +68,21 @@ export class Outfit {
     return arniTexture(this.color, pose);
   }
 
-  /** Call after Arni's view is placed for the frame. `moving`: running or in the air (the trail shows). */
-  sync(view: Phaser.GameObjects.Image, pose: "stand" | "crouch", facing: 1 | -1, moving: boolean, dying: boolean): void {
+  /** Call after Arni's view is placed for the frame. `moving`: running or in the air (the trail shows). `baby`: Baby Arni (his own anchors, a smaller hat). */
+  sync(view: Phaser.GameObjects.Image, pose: "stand" | "crouch", facing: 1 | -1, moving: boolean, dying: boolean, baby = false): void {
     if (this.hat && this.hatDef) {
-      const a = hatAnchor(this.hatDef.anchor, pose, facing, view.angle);
+      const a = hatAnchor(this.hatDef.anchor, pose, facing, view.angle, baby);
+      const hs = hatScale(baby);
       this.hat
         .setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY)
         .setFlipX(a.flip)
         .setAngle(a.angle)
-        .setScale(view.scaleX, view.scaleY)
+        .setScale(view.scaleX * hs, view.scaleY * hs)
         .setAlpha(view.alpha)
         .setVisible(view.visible);
     }
     if (this.trail) {
-      const a = trailAnchor(pose, facing);
+      const a = trailAnchor(pose, facing, baby);
       this.trail.setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY);
       this.trail.gravityX = -facing * TRAIL_FX.driftBack;
       this.trail.emitting = moving && !dying && view.visible;

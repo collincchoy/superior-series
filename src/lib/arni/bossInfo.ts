@@ -7,6 +7,7 @@
 import type { BossId } from "./bossDef.js";
 import { KEEP_ART } from "./keepArt.js";
 import { PEAKS_ART } from "./peaksArt.js";
+import { PLANTAIN_ART } from "./plantainArt.js";
 
 export interface BossInfo {
   /** Over the boss's health bar. */
@@ -45,5 +46,12 @@ export const BOSS_INFO: Record<BossId, BossInfo> = {
     icon: KEEP_ART.goatKing,
     victoryBlurb: "Crown off!\nThe goats cheer!",
     victoryArt: { texture: KEEP_ART.goatKing, scale: 0.55 },
+  },
+  plantain: {
+    name: "CAPTAIN PLANTAIN",
+    title: "Captain Plantain",
+    icon: PLANTAIN_ART.idle,
+    victoryBlurb: "Shiver me timbers!\nThe ship is yours!",
+    victoryArt: { texture: PLANTAIN_ART.defeated, scale: 0.55 },
   },
 };

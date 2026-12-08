@@ -7,7 +7,7 @@
  * arcs are fully controlled and testable.
  */
 import type { PlayerInput } from "./input.js";
-import { TUNING as T } from "./tuning.js";
+import { BABY, CURRENT, SWIM, TUNING as T } from "./tuning.js";
 
 export type Pose = "stand" | "crouch" | "slide";
 export type Facing = 1 | -1;
@@ -48,6 +48,12 @@ export interface PlayerState {
   kickLockMs: number;
   /** Flying on the jet pack's thrust. */
   jetting: boolean;
+  /** Swimming: enough of Arni is under water (see SWIM). */
+  swimming: boolean;
+  /** In the water at all (swimming, or thrusting through it): drives the splashes. */
+  wet: boolean;
+  /** Wait before the next paddle stroke (or fin kick). */
+  strokeMs: number;
 }
 
 export interface PlayerEnv {
@@ -71,6 +77,14 @@ export interface PlayerEnv {
   thrust?: boolean;
   /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
   wind?: { x: number; y: number };
+  /** Has swim fins: fast swimming in any direction. */
+  canSwim?: boolean;
+  /** How Arni sits in water (preview only; none when dry): the fraction of him under, and the surface's own vertical speed (px/s, negative = rising). */
+  water?: { submerged: number; surfaceVy?: number };
+  /** Baby Arni: a smaller body and a floaty jump (BABY). */
+  baby?: boolean;
+  /** The water current where Arni is (a unit vector; Lagoon, preview only): pushes a swimmer, scaled by CURRENT.push. */
+  current?: { x: number; y: number };
   vx: number;
   vy: number;
 }
@@ -94,7 +108,12 @@ export type PlayerEvent =
   | "ledgePop"
   | "clawsTired"
   | "jetStart"
-  | "jetEnd";
+  | "jetEnd"
+  | "splashIn"
+  | "splashOut"
+  | "stroke"
+  | "finKick"
+  | "surfaceHop";
 
 export interface StepResult {
   state: PlayerState;
@@ -107,10 +126,33 @@ const BODIES: Record<Pose, { width: number; height: number }> = {
   slide: { width: 60, height: 40 },
 };
 
-/** Collision box for a pose. Feet stay at the bottom of the sprite. */
-export function bodyFor(pose: Pose): { width: number; height: number } {
-  return BODIES[pose];
+/** Collision box for a pose (Baby Arni's, if `baby`). Feet stay at the bottom of the sprite. */
+export function bodyFor(pose: Pose, baby = false): { width: number; height: number } {
+  return baby ? BABY.bodies[pose] : BODIES[pose];
 }
+
+const LAUNCH_SCALE = Math.sqrt(BABY.gravity / T.gravity);
+
+type Tuning = { readonly [K in keyof typeof T]: number };
+
+/** TUNING with Baby Arni's own run, jump and fall (what stepPlayer uses while `env.baby`). */
+const BABY_TUNING: Tuning = {
+  ...T,
+  // Launches (wall kick, ledge hop, springs, stomp bounces) are scaled by √(gravity ratio), so he rises exactly as high as Arni does, just slower.
+  wallKickY: T.wallKickY * LAUNCH_SCALE,
+  ledgePop: T.ledgePop * LAUNCH_SCALE,
+  springVelocity: T.springVelocity * LAUNCH_SCALE,
+  springVelocityHigh: T.springVelocityHigh * LAUNCH_SCALE,
+  stompBounce: T.stompBounce * LAUNCH_SCALE,
+  stompBounceHigh: T.stompBounceHigh * LAUNCH_SCALE,
+  runSpeed: BABY.runSpeed,
+  crawlSpeed: BABY.crawlSpeed,
+  jumpVelocity: BABY.jumpVelocity,
+  chargedJumpVelocity: BABY.chargedJumpVelocity,
+  gravity: BABY.gravity,
+  fallGravityMult: BABY.fallGravityMult,
+  maxFallSpeed: BABY.maxFallSpeed,
+};
 
 export function initialPlayer(): PlayerState {
   return {
@@ -137,6 +179,9 @@ export function initialPlayer(): PlayerState {
     wallSide: 0,
     kickLockMs: 0,
     jetting: false,
+    swimming: false,
+    wet: false,
+    strokeMs: 0,
   };
 }
 
@@ -194,10 +239,11 @@ export function applyShove(s: PlayerState, dir: -1 | 1, power = 1): PlayerState 
 }
 
 /** Launch off a bounce mushroom. Holding jump goes even higher. */
-export function applySpring(s: PlayerState, jumpHeld: boolean): PlayerState {
+export function applySpring(s: PlayerState, jumpHeld: boolean, baby = false): PlayerState {
+  const tune: Tuning = baby ? BABY_TUNING : T;
   return {
     ...s,
-    vy: -(jumpHeld ? T.springVelocityHigh : T.springVelocity),
+    vy: -(jumpHeld ? tune.springVelocityHigh : tune.springVelocity),
     grounded: false,
     rising: false, // springs can't be cut short — the fun is the big launch
     clinging: 0,
@@ -210,10 +256,11 @@ export function applySpring(s: PlayerState, jumpHeld: boolean): PlayerState {
 }
 
 /** Bounce off a stomped enemy. Holding jump bounces higher (and can still be cut short). */
-export function applyBounce(s: PlayerState, jumpHeld: boolean): PlayerState {
+export function applyBounce(s: PlayerState, jumpHeld: boolean, baby = false): PlayerState {
+  const tune: Tuning = baby ? BABY_TUNING : T;
   return {
     ...s,
-    vy: -(jumpHeld ? T.stompBounceHigh : T.stompBounce),
+    vy: -(jumpHeld ? tune.stompBounceHigh : tune.stompBounce),
     grounded: false,
     rising: jumpHeld,
     clinging: 0,
@@ -230,12 +277,89 @@ function approach(value: number, target: number, delta: number): number {
     : Math.max(value - delta, target);
 }
 
+/**
+ * Swimming (SWIM): water takes over from gravity and the ground moves. No
+ * fins: a slow paddle, gentle sinking, and a weak JUMP stroke that repeats
+ * (a hop out at the surface), so Arni can always get out. Fins: fast, any
+ * direction, hovering when nothing is pressed. A tide carries a swimmer
+ * when nothing is pressed. Mutates `s`.
+ */
+function swimStep(
+  s: PlayerState,
+  prev: PlayerState,
+  input: PlayerInput,
+  env: PlayerEnv,
+  dtMs: number,
+  ctx: { stunned: boolean; dir: number; events: PlayerEvent[] },
+): void {
+  const dt = dtMs / 1000;
+  const { stunned, dir, events } = ctx;
+  const fins = !!env.canSwim;
+  const up = !stunned && (input.up || input.jump);
+  const down = !stunned && input.down;
+  const surfaceVy = env.water?.surfaceVy ?? 0;
+  const atSurface = (env.water?.submerged ?? 1) < SWIM.surfaceFraction;
+
+  // Swimming isn't a pose: no crouch, slide, charge, glide or climb.
+  if (prev.gliding) events.push("glideEnd");
+  s.gliding = false;
+  s.rising = false;
+  s.chargeMs = 0;
+  s.jetting = false;
+  if (s.pose !== "stand") {
+    if (s.pose === "slide") events.push("slideEnd");
+    s.slideMs = 0;
+    if (env.canStand) {
+      s.pose = "stand";
+      events.push("stand");
+    } else s.pose = "crouch";
+  }
+  s.strokeMs = Math.max(0, prev.strokeMs - dtMs);
+
+  // Sideways
+  const topSpeed = fins ? SWIM.finSpeed : SWIM.paddleSpeed;
+  const flowX = env.current ? env.current.x * CURRENT.push : 0;
+  const flowY = env.current ? env.current.y * CURRENT.push : 0;
+  s.vx = approach(s.vx, dir * topSpeed + flowX, (fins ? SWIM.finAccel : SWIM.paddleAccel) * dt);
+
+  // Up and down
+  // A tide carries him with it either way (a falling one can outrun the sinking drift).
+  const drift = surfaceVy < 0 ? surfaceVy : Math.max(surfaceVy, fins ? 0 : SWIM.sinkSpeed);
+  let target = drift;
+  if (fins) target = up ? -SWIM.finVertSpeed : down ? SWIM.finVertSpeed : drift;
+  else if (down) target = SWIM.diveSpeed;
+  target += flowY; // a current carries him on top of whatever he does
+  // Water brakes a fall hard (a dive in, a ground pound); everything else eases.
+  const accel = fins ? SWIM.finAccel : s.vy > target ? SWIM.fallBrake : SWIM.vertAccel;
+  s.vy = approach(s.vy, target, accel * dt);
+
+  // A press (or JUMP held, once the last stroke is done) swims up: a stroke, or at the surface a hop out.
+  const wantsUp = !stunned && (s.jumpBufferMs > 0 || (s.jumpHeld && s.strokeMs === 0));
+  if (wantsUp && atSurface) {
+    // Out of the water onto the ledge.
+    s.vy = -SWIM.hopSpeed;
+    s.rising = true;
+    s.strokeMs = SWIM.strokeRepeatMs;
+    events.push("surfaceHop");
+  } else if (wantsUp && !fins) {
+    s.vy = -SWIM.strokeSpeed;
+    s.strokeMs = SWIM.strokeRepeatMs;
+    s.jumpBufferMs = 0;
+    events.push("stroke");
+  } else if (fins && s.strokeMs === 0 && (dir !== 0 || up || down)) {
+    s.strokeMs = SWIM.finKickMs;
+    events.push("finKick");
+  }
+  s.jumpBufferMs = 0;
+}
+
 export function stepPlayer(
   prev: PlayerState,
   input: PlayerInput,
   env: PlayerEnv,
   dtMs: number,
 ): StepResult {
+  const tune: Tuning = env.baby ? BABY_TUNING : T;
   const dt = dtMs / 1000;
   const events: PlayerEvent[] = [];
   const s: PlayerState = { ...prev, vx: env.vx, vy: env.vy, grounded: env.grounded };
@@ -251,7 +375,7 @@ export function stepPlayer(
     s.wallSide = 0;
   }
   s.kickLockMs = Math.max(0, s.kickLockMs - dtMs);
-  s.coyoteMs = s.grounded ? T.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
+  s.coyoteMs = s.grounded ? tune.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
 
   // Knockback stun: no steering, jumping or attacking
   const stunned = prev.stunMs > 0;
@@ -260,7 +384,7 @@ export function stepPlayer(
   // Jump press + buffer
   const jumpNow = input.jump || input.up;
   const jumpPressed = jumpNow && !prev.jumpHeld && !stunned;
-  s.jumpBufferMs = jumpPressed ? T.jumpBufferMs : Math.max(0, s.jumpBufferMs - dtMs);
+  s.jumpBufferMs = jumpPressed ? tune.jumpBufferMs : Math.max(0, s.jumpBufferMs - dtMs);
   s.jumpHeld = jumpNow;
 
   // Tail whip
@@ -269,18 +393,28 @@ export function stepPlayer(
   const attackPressed = input.attack && !prev.attackHeld;
   s.attackHeld = input.attack;
   if (attackPressed && !stunned && s.attackCooldownMs === 0 && s.pose !== "slide") {
-    s.attackMs = T.whipMs;
-    s.attackCooldownMs = T.whipCooldownMs;
+    s.attackMs = tune.whipMs;
+    s.attackCooldownMs = tune.whipCooldownMs;
     events.push("whip");
   }
 
   // Ground pound (power-up): Down in mid-air slams straight down until landing.
   const downPressed = input.down && !prev.downHeld;
   s.downHeld = input.down;
-  if (prev.pounding && s.grounded) {
+  // Swimming (water.ts): enters at `enterFraction` under, and stays until under `leaveFraction`.
+  const under = env.water ? env.water.submerged : 0;
+  // `wet` is whether he's in the water (it fires the splashes); thrust only turns the swim physics off.
+  const wet = under >= (prev.wet ? SWIM.leaveFraction : SWIM.enterFraction);
+  const swimming = wet && !env.thrust;
+  if (wet && !prev.wet) events.push("splashIn");
+  else if (!wet && prev.wet) events.push("splashOut");
+  s.wet = wet;
+  s.swimming = swimming;
+  if (swimming) s.pounding = false; // a slam ends in the water, and can't start there
+  if (prev.pounding && s.grounded && !swimming) {
     s.pounding = false;
     events.push("poundLand");
-  } else if (!s.pounding && !s.grounded && downPressed && env.canPound && !stunned && s.clinging === 0) {
+  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0) {
     s.pounding = true;
     s.rising = false;
     s.chargeMs = 0;
@@ -290,13 +424,13 @@ export function stepPlayer(
     if (prev.gliding) events.push("glideEnd");
     s.gliding = false;
     s.vx = 0;
-    s.vy = T.poundSpeed;
+    s.vy = tune.poundSpeed;
     s.jumpBufferMs = 0;
     return { state: s, events };
   }
 
   const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (stunned) s.clinging = 0;
+  if (stunned || swimming) s.clinging = 0;
   const jet = !!env.thrust && !stunned;
   if (jet) s.clinging = 0; // thrust pulls Arni off a wall
 
@@ -307,10 +441,10 @@ export function stepPlayer(
     if (jumpPressed) {
       s.clinging = 0;
       s.facing = -side as Facing;
-      s.vx = -side * T.wallKickX;
-      s.vy = -T.wallKickY;
+      s.vx = -side * tune.wallKickX;
+      s.vy = -tune.wallKickY;
       s.rising = true;
-      s.kickLockMs = T.wallKickLockMs;
+      s.kickLockMs = tune.wallKickLockMs;
       s.jumpBufferMs = 0;
       s.coyoteMs = 0;
       events.push("wallKick");
@@ -322,23 +456,23 @@ export function stepPlayer(
       s.clinging = 0;
       if (dir === side && prev.vy < 0) {
         // Climbed over the top: hop up onto the ledge.
-        s.vx = side * T.crawlSpeed;
-        s.vy = -T.ledgePop;
+        s.vx = side * tune.crawlSpeed;
+        s.vy = -tune.ledgePop;
         events.push("ledgePop");
         return { state: s, events };
       }
     } else {
       s.facing = side;
       s.vx = 0;
-      const wasTired = s.climbMs >= T.climbTireMs;
+      const wasTired = s.climbMs >= tune.climbTireMs;
       if (!wasTired && dir === side && !input.down) s.climbMs += dtMs;
-      const tired = s.climbMs >= T.climbTireMs;
+      const tired = s.climbMs >= tune.climbTireMs;
       if (tired && !wasTired) events.push("clawsTired");
-      s.vy = input.down ? T.wallSlideSpeed : tired ? T.tiredSlideSpeed : dir === side ? -T.climbSpeed : 0;
+      s.vy = input.down ? tune.wallSlideSpeed : tired ? tune.tiredSlideSpeed : dir === side ? -tune.climbSpeed : 0;
       s.jumpBufferMs = 0;
       return { state: s, events };
     }
-  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet) {
+  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet && !swimming) {
     // A wall on the other side rests the claws (zig-zag up a shaft); the same wall again doesn't.
     if (s.wallSide !== dir) s.climbMs = 0;
     s.wallSide = dir as Facing;
@@ -356,19 +490,25 @@ export function stepPlayer(
 
   if (dir !== 0 && s.pose !== "slide") s.facing = dir as Facing;
 
+  if (swimming) {
+    swimStep(s, prev, input, env, dtMs, { stunned, dir, events });
+    return { state: s, events };
+  }
+  s.strokeMs = 0;
+
   // Pose transitions
   if (s.pose === "slide") {
     s.slideMs -= dtMs;
-    if (s.slideMs <= 0 || Math.abs(s.vx) < T.crawlSpeed) {
+    if (s.slideMs <= 0 || Math.abs(s.vx) < tune.crawlSpeed) {
       s.pose = input.down || !env.canStand ? "crouch" : "stand";
       s.slideMs = 0;
       events.push("slideEnd");
     }
   } else if (s.pose === "stand" && s.grounded && input.down) {
-    if (Math.abs(s.vx) >= T.slideMinSpeed) {
+    if (Math.abs(s.vx) >= tune.slideMinSpeed) {
       s.pose = "slide";
-      s.slideMs = T.slideMs;
-      s.vx = s.facing * T.slideSpeed;
+      s.slideMs = tune.slideMs;
+      s.vx = s.facing * tune.slideSpeed;
       events.push("slideStart");
     } else {
       s.pose = "crouch";
@@ -382,42 +522,42 @@ export function stepPlayer(
   // Charge (crouched, grounded). Crawling doesn't cancel it, so a super jump can start with a heading.
   if (s.pose === "crouch" && s.grounded) {
     const before = s.chargeMs;
-    s.chargeMs = Math.min(T.chargeMaxMs, s.chargeMs + dtMs);
-    if (before < T.chargeMinMs && s.chargeMs >= T.chargeMinMs) events.push("chargeReady");
+    s.chargeMs = Math.min(tune.chargeMaxMs, s.chargeMs + dtMs);
+    if (before < tune.chargeMinMs && s.chargeMs >= tune.chargeMinMs) events.push("chargeReady");
   } else if (!(s.pose === "crouch" && s.grounded && s.jumpBufferMs > 0)) {
     s.chargeMs = 0;
   }
 
   // Horizontal
   if (s.pose === "slide") {
-    s.vx = approach(s.vx, 0, T.slideFriction * dt);
+    s.vx = approach(s.vx, 0, tune.slideFriction * dt);
   } else if (stunned) {
-    s.vx = approach(s.vx, 0, T.airDecel * dt);
+    s.vx = approach(s.vx, 0, tune.airDecel * dt);
   } else if (s.kickLockMs > 0) {
     // Kicked off a wall: keep flying away from it for a moment.
   } else {
-    const max = s.pose === "crouch" ? T.crawlSpeed : T.runSpeed;
+    const max = s.pose === "crouch" ? tune.crawlSpeed : tune.runSpeed;
     const icy = s.grounded && !!env.icy;
-    const target = dir * max * (icy ? T.iceSpeedMult : 1) + (env.wind ? env.wind.x * T.windSpeed : 0);
+    const target = dir * max * (icy ? tune.iceSpeedMult : 1) + (env.wind ? env.wind.x * tune.windSpeed : 0);
     let accel = s.grounded
-      ? dir !== 0 ? T.groundAccel : T.groundDecel
-      : dir !== 0 ? T.airAccel : T.airDecel;
-    if (dir !== 0 && s.vx !== 0 && Math.sign(s.vx) !== dir) accel *= T.turnMult;
-    if (icy) accel *= dir !== 0 ? T.iceAccelMult : T.iceDecelMult;
-    else if (s.grounded && env.slippery) accel *= dir !== 0 ? T.gooAccelMult : T.gooDecelMult;
+      ? dir !== 0 ? tune.groundAccel : tune.groundDecel
+      : dir !== 0 ? tune.airAccel : tune.airDecel;
+    if (dir !== 0 && s.vx !== 0 && Math.sign(s.vx) !== dir) accel *= tune.turnMult;
+    if (icy) accel *= dir !== 0 ? tune.iceAccelMult : tune.iceDecelMult;
+    else if (s.grounded && env.slippery) accel *= dir !== 0 ? tune.gooAccelMult : tune.gooDecelMult;
     s.vx = approach(s.vx, target, accel * dt);
   }
 
   // Jump
   let jumped = false;
   if (s.jumpBufferMs > 0 && (s.grounded || s.coyoteMs > 0)) {
-    const charged = s.pose === "crouch" && s.chargeMs >= T.chargeMinMs;
+    const charged = s.pose === "crouch" && s.chargeMs >= tune.chargeMinMs;
     if (charged) {
-      const t = (s.chargeMs - T.chargeMinMs) / (T.chargeMaxMs - T.chargeMinMs);
-      s.vy = -(T.jumpVelocity + (T.chargedJumpVelocity - T.jumpVelocity) * t);
+      const t = (s.chargeMs - tune.chargeMinMs) / (tune.chargeMaxMs - tune.chargeMinMs);
+      s.vy = -(tune.jumpVelocity + (tune.chargedJumpVelocity - tune.jumpVelocity) * t);
       events.push("chargedJump");
     } else {
-      s.vy = -T.jumpVelocity;
+      s.vy = -tune.jumpVelocity;
       events.push("jump");
     }
     if (s.pose !== "stand" && env.canStand) s.pose = "stand";
@@ -436,7 +576,7 @@ export function stepPlayer(
     s.jetting = true;
     s.grounded = false;
     s.rising = false;
-    s.vy = Math.max(-T.jetMaxRise, s.vy - T.jetAccel * dt);
+    s.vy = Math.max(-tune.jetMaxRise, s.vy - tune.jetAccel * dt);
     if (s.gliding) events.push("glideEnd");
     s.gliding = false;
     return { state: s, events };
@@ -449,7 +589,7 @@ export function stepPlayer(
     if (s.vy >= 0) {
       s.rising = false;
     } else if (!jumpNow) {
-      s.vy *= T.jumpCutMult;
+      s.vy *= tune.jumpCutMult;
       s.rising = false;
     }
   }
@@ -457,24 +597,24 @@ export function stepPlayer(
   // Gravity
   if (!jumped) {
     if (s.grounded) {
-      s.vy = T.groundStick;
+      s.vy = tune.groundStick;
     } else {
-      const g = s.vy > 0 ? T.gravity * T.fallGravityMult : T.gravity;
-      s.vy = Math.min(T.maxFallSpeed, s.vy + g * dt);
+      const g = s.vy > 0 ? tune.gravity * tune.fallGravityMult : tune.gravity;
+      s.vy = Math.min(tune.maxFallSpeed, s.vy + g * dt);
     }
   }
 
   // Updraft: lifts Arni (off the ground, too) up to a top speed.
   if (env.wind && env.wind.y < 0) {
     const from = s.grounded ? 0 : s.vy; // no "stick to the ground" pull against the lift
-    s.vy = Math.max(-T.windMaxRise, from + env.wind.y * T.windLift * dt);
+    s.vy = Math.max(-tune.windMaxRise, from + env.wind.y * tune.windLift * dt);
     if (s.vy < 0) s.grounded = false;
   }
 
   // Wings (power-up): holding JUMP on the way down glides.
   const glide = !!env.canGlide && !s.grounded && jumpNow && s.vy > 0 && !s.rising && !stunned;
   if (glide) {
-    s.vy = s.vy > T.glideFallSpeed ? approach(s.vy, T.glideFallSpeed, T.glideBrake * dt) : s.vy;
+    s.vy = s.vy > tune.glideFallSpeed ? approach(s.vy, tune.glideFallSpeed, tune.glideBrake * dt) : s.vy;
     if (!prev.gliding) events.push("glideStart");
   } else if (prev.gliding) {
     events.push("glideEnd");

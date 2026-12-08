@@ -38,6 +38,12 @@ export const SFX = {
   glide: { wave: "noise", freq: 0, ms: 280, volume: 0.1, layers: [{ wave: "sine", freq: 520, freqEnd: 760, ms: 280, volume: 0.14 }] },
   cling: { wave: "noise", freq: 0, ms: 80, volume: 0.22, layers: [{ wave: "square", freq: 1400, freqEnd: 900, ms: 60, volume: 0.08, duty: 0.2 }] },
   jet: { wave: "noise", freq: 0, ms: 380, volume: 0.22, layers: [{ wave: "saw", freq: 90, freqEnd: 180, ms: 380, volume: 0.14 }] },
+  fins: { wave: "noise", freq: 0, ms: 200, volume: 0.14, layers: [{ wave: "sine", freq: 300, freqEnd: 620, ms: 200, volume: 0.16, vibrato: { hz: 14, depth: 0.08 } }] },
+  splash: { wave: "noise", freq: 0, ms: 260, volume: 0.3, layers: [{ wave: "sine", freq: 700, freqEnd: 180, ms: 220, volume: 0.18 }] },
+  stroke: { wave: "noise", freq: 0, ms: 110, volume: 0.12, layers: [{ wave: "sine", freq: 260, freqEnd: 420, ms: 100, volume: 0.1 }] },
+  // Baby Arni: a rising twinkle for the change, a bubbly pop when a hit turns him back
+  transform: { wave: "sine", freq: 520, freqEnd: 1320, ms: 260, volume: 0.3, vibrato: { hz: 16, depth: 0.05 }, layers: [{ wave: "triangle", freq: 1040, freqEnd: 1980, ms: 220, volume: 0.14 }] },
+  popBack: { wave: "sine", freq: 1000, freqEnd: 180, ms: 130, volume: 0.36, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.28 }] },
   dig: { wave: "noise", freq: 0, ms: 140, volume: 0.3, layers: [{ wave: "triangle", freq: 220, freqEnd: 110, ms: 120, volume: 0.25 }] },
   key: { wave: "triangle", freq: 880, ms: 260, volume: 0.32, arp: [0, 7, 12, 19] },
   unlock: { wave: "square", freq: 330, ms: 360, volume: 0.24, arp: [0, 4, 7, 12], duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.25 }] },
@@ -82,6 +88,13 @@ export const SFX = {
   peelThrow: { wave: "noise", freq: 0, ms: 90, volume: 0.16, layers: [{ wave: "sine", freq: 820, freqEnd: 420, ms: 90, volume: 0.2 }] },
   crownAim: { wave: "sine", freq: 400, freqEnd: 950, ms: 460, volume: 0.18, vibrato: { hz: 14, depth: 0.04 } },
   magicShot: { wave: "sine", freq: 700, freqEnd: 1400, ms: 230, volume: 0.24, vibrato: { hz: 25, depth: 0.1 } },
+  // Lagoon minions: the shark's lunge is a quick rising whoosh with a chomp; the Puffnana inflates with a squeaky swell
+  sharkLunge: { wave: "noise", freq: 0, ms: 240, volume: 0.24, layers: [{ wave: "saw", freq: 160, freqEnd: 420, ms: 220, volume: 0.16 }, { wave: "square", freq: 220, freqEnd: 90, ms: 70, volume: 0.2, duty: 0.3 }] },
+  puff: { wave: "sine", freq: 300, freqEnd: 760, ms: 300, volume: 0.26, vibrato: { hz: 22, depth: 0.07 }, layers: [{ wave: "noise", freq: 0, ms: 120, volume: 0.12 }] },
+  // A stranded shark's wet slap, the Puffnana letting its air out, a cannonball plunking under
+  flop: { wave: "noise", freq: 0, ms: 110, volume: 0.2, layers: [{ wave: "sine", freq: 200, freqEnd: 90, ms: 100, volume: 0.3 }] },
+  deflate: { wave: "sine", freq: 700, freqEnd: 240, ms: 280, volume: 0.22, vibrato: { hz: 26, depth: 0.08 } },
+  plunk: { wave: "sine", freq: 520, freqEnd: 150, ms: 180, volume: 0.28, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.14 }] },
   minionAlert: { wave: "square", freq: 880, ms: 90, volume: 0.18, arp: [0, 5], duty: 0.2 },
   // Goat Keep: the Screamer's huge, wobbly "MAAAAAHHH" (a rising then cracking bleat)
   goatScream: {
@@ -116,6 +129,11 @@ export const SFX = {
   rexSlam: { wave: "sine", freq: 120, freqEnd: 35, ms: 420, volume: 0.7, layers: [{ wave: "noise", freq: 0, ms: 300, volume: 0.4 }] },
   rexHit: { wave: "square", freq: 220, freqEnd: 80, ms: 320, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 150, volume: 0.3 }] },
   rexDefeat: { wave: "square", freq: 420, freqEnd: 60, ms: 1300, volume: 0.3, vibrato: { hz: 8, depth: 0.08 }, duty: 0.3 },
+  // Captain Plantain: the cannon's boom, a ball whipped back, the low rumble of a flood or an incoming tide (one recipe for both), and his hit
+  cannon: { wave: "sine", freq: 150, freqEnd: 45, ms: 380, volume: 0.6, layers: [{ wave: "noise", freq: 0, ms: 260, volume: 0.4 }] },
+  reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
+  floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
+  plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
   gateClose: { wave: "noise", freq: 0, ms: 650, volume: 0.32, layers: [{ wave: "square", freq: 72, freqEnd: 50, ms: 650, volume: 0.22 }] },
 
   // Menus & results

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="56" viewBox="0 0 96 56">
+  <!-- Goat Peel Shark, telegraphing a lunge: fin up, mouth wide, bleating. A ripe yellow goat with a shark fin. Faces left; sits on the bottom edge. -->
+  <g stroke="#4a3a12" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M78 28 L94 14 Q89 28 94 42 Z" fill="#e8b92a"/>
+    <ellipse cx="52" cy="32" rx="28" ry="14" fill="#ffd84a"/>
+    <path d="M30 40 C42 48 62 48 74 38" fill="none" stroke="#fff3a0" stroke-width="3"/>
+    <path d="M44 20 L54 2 L64 22 Z" fill="#8a5d33"/>
+    <path d="M44 42 Q52 54 64 46 Q56 42 50 38 Z" fill="#ffe97a"/>
+    <ellipse cx="26" cy="30" rx="18" ry="13" fill="#ffd84a"/>
+    <path d="M12 21 Q8 8 18 6 Q15 14 19 20 Z M26 18 Q28 6 37 8 Q32 13 31 20 Z" fill="#6b4a2b"/>
+    <ellipse cx="9" cy="35" rx="7" ry="5" fill="#fff3a0"/>
+    <path d="M9 41 Q7 49 11 51 Q13 46 13 41 Z" fill="#fff"/>
+    <path d="M2 34 L16 36 L14 44 Z" fill="#7a1f2b"/>
+  </g>
+  <circle cx="24" cy="26" r="5.5" fill="#ff4f4f" stroke="#24476b" stroke-width="2"/>
+  <rect x="21" y="25" width="6" height="2" rx="1" fill="#1b1b1b"/>
+  <path d="M17 18 l12 4" stroke="#24476b" stroke-width="3" stroke-linecap="round"/>
+</svg>

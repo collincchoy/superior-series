@@ -2,8 +2,9 @@ import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { isSolidTile } from "../../level/collision.js";
-import { tideWarning, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
+import { tideWarning, tideWarningStarted, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
 import type { LevelContext } from "../context.js";
+import { sound } from "../sound.js";
 
 /** A translucent overlay: over the world, under the HUD (its own scene). */
 const DEPTH = 12;
@@ -26,8 +27,11 @@ export class Water {
   private t = 0;
   private step = 0;
   private surface: number;
+  private vy = 0;
   /** Where the line was (rows) when the flood last advanced; undefined before any move. */
   private fromRow: number | undefined;
+  /** A boss's flood is about to move: the surface pulses (a tide's own warning is in its program). */
+  private warning = false;
 
   constructor(
     private ctx: LevelContext,
@@ -42,6 +46,11 @@ export class Water {
     return this.surface;
   }
 
+  /** How fast the surface is moving (px/s, negative = rising): a tide carries swimmers. */
+  surfaceVelocity(): number {
+    return this.vy;
+  }
+
   /** How a body sits in the water right now. */
   at(r: Rect): WaterContact {
     return waterContact(this.ctx.level, this.surface, r);
@@ -51,13 +60,24 @@ export class Water {
   advance(): void {
     if (this.def.kind !== "steps" || this.step >= this.def.surfaces.length - 1) return;
     this.fromRow = this.surface / TILE_SIZE;
+    this.warning = false;
     this.step++;
     this.t = 0;
   }
 
+  /** The surface pulses until the flood advances. */
+  warn(): void {
+    this.warning = true;
+  }
+
   update(dtMs: number): void {
+    const prevT = this.t;
     this.t += dtMs;
+    // The tide's warning rumbles once as it starts (the boss flood's own rumble is the boss runtime's).
+    if (tideWarningStarted(this.def, prevT, this.t)) sound(this.ctx.host).play("floodRumble");
+    const before = this.surface;
     this.surface = waterSurfaceY(this.def, this.t, this.step, this.fromRow);
+    this.vy = dtMs > 0 ? ((this.surface - before) * 1000) / dtMs : 0;
     this.draw();
   }
 
@@ -91,7 +111,7 @@ export class Water {
     // The surface line, over open cells only; it brightens as the tide is about to come in.
     const surfaceRow = Math.floor(s / TILE_SIZE);
     if (s < view.y - WAVE_PX || surfaceRow >= level.height) return;
-    const warn = tideWarning(this.def, this.t);
+    const warn = this.warning || tideWarning(this.def, this.t);
     g.lineStyle(4, LINE, warn ? 0.6 + 0.4 * Math.abs(Math.sin(this.t / 120)) : LINE_ALPHA);
     const seg = TILE_SIZE / 4;
     for (let tx = tx0; tx <= tx1; tx++) {

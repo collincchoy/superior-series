@@ -20,7 +20,10 @@ export type MinionKind =
   | "billyRam" // paws, then charges; only hurt while stunned against a wall
   | "screamer" // screams shockwave rings that shove Arni
   | "fainter" // startled, it faints stiff: a platform for a few seconds
-  | "kid"; // tiny, hops in herds
+  | "kid" // tiny, hops in herds
+  // World 4, the Lagoon (Arni 2 preview only)
+  | "peelShark" // swims, telegraphs, lunges; flops when the tide leaves it
+  | "puffnana"; // puffs up into spikes when Arni gets close
 export type Facing = 1 | -1;
 export type AiMode =
   | "walk"
@@ -38,7 +41,11 @@ export type AiMode =
   | "skid" // billy ram: braked at a ledge
   | "scream" // screamer
   | "stiff" // fainting goat: frozen in fright, about to topple
-  | "fainted";
+  | "fainted"
+  | "lunge" // peel shark: the dash at Arni
+  | "flop" // peel shark: stranded out of the water
+  | "puffed" // puffnana: spikes out
+  | "deflate"; // puffnana: spikes going down again
 
 export const AI = {
   bunchling: { speed: 90, decideMs: 700, panicChance: 0.35, panicMs: 450 },
@@ -75,6 +82,27 @@ export const AI = {
   fainter: { walkSpeed: 35, stiffMs: 350, faintMs: 4000, wakeWarnMs: 900, getUpGraceMs: 800 },
   /** Kids in a row hop `waveStepMs` apart (goats.ts kidHopPhase), so a herd ripples. */
   kid: { speed: 85, hopEveryMs: 1000, hopVy: 520, waveStepMs: 160 },
+  /**
+   * A swimmer: sees Arni ahead in the water within `sightTiles` x `sightDyTiles`, telegraphs, then
+   * lunges (a straight dash, tilted at most `maxTilt` of its speed up or down) and tires. Out of
+   * the water (below `swimMin` submerged) it flops and hops, harmless, until the water returns.
+   */
+  peelShark: {
+    swimSpeed: 70,
+    sinkSpeed: 90,
+    sightTiles: 7,
+    sightDyTiles: 3,
+    windupMs: 450,
+    lungeSpeed: 420,
+    maxTilt: 0.55,
+    lungeMs: 700,
+    tiredMs: 1000,
+    swimMin: 0.5,
+    flopHopMs: 800,
+    flopHopVy: 300,
+  },
+  /** Puffs when Arni is within `triggerTiles` across and `triggerDyTiles` up or down; spiky only while `puffed`. */
+  puffnana: { walkSpeed: 40, triggerTiles: 3, triggerDyTiles: 2, windupMs: 500, puffedMs: 2200, deflateMs: 500, restMs: 1500 },
   miniMush: { speed: 85 },
   crownie: {
     speed: 70,
@@ -99,8 +127,10 @@ export interface AiState {
   throwMs: number;
   /** Mush: distance crawled since the last goo blob. */
   gooDist: number;
-  /** Frostling: its own sliding speed (it carries momentum). */
+  /** Frostling: its own sliding speed (it carries momentum). Peel shark: the lunge's. */
   vx: number;
+  /** Peel shark: the lunge's vertical speed. */
+  vy: number;
 }
 
 export interface AiSense {
@@ -116,6 +146,12 @@ export interface AiSense {
   onIce?: boolean;
   /** Standing on brambles (a fainting goat grazes there: goats.ts grazesOn). */
   grazing?: boolean;
+  /** Swimmers: how much of its own body is under water (0…1). Missing means none: dry. */
+  submerged?: number;
+  /** Swimmers: is the water still there one step ahead (the way it faces)? */
+  waterAhead?: boolean;
+  /** Swimmers: is Arni in the water? */
+  arniInWater?: boolean;
 }
 
 export type AiEvent =
@@ -135,7 +171,11 @@ export type AiEvent =
   | "scream"
   | "faint"
   | "getup"
-  | "hop";
+  | "hop"
+  | "strand" // a swimmer left out of the water
+  | "refloat" // …and the water came back
+  | "puff" // a puffnana's spikes come out
+  | "deflate"; // …and go down again
 
 export interface AiOutput {
   state: AiState;
@@ -147,6 +187,8 @@ export interface AiOutput {
   dropGoo: boolean;
   /** Kid goats: jump up at this speed (px/s, 0 = no hop). */
   hopVy: number;
+  /** Swimmers: vertical velocity to set (px/s, down is positive); other minions leave it to gravity. */
+  vy?: number;
   events: AiEvent[];
 }
 
@@ -158,7 +200,7 @@ export function initialAi(kind: MinionKind, facing: Facing = -1, phaseMs = 0): A
   const timerMs =
     kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : kind === "kid" ? AI.kid.hopEveryMs / 2 + phaseMs : 0;
   const throwMs = kind === "crownie" ? AI.crownie.firstShotMs : 0;
-  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0 };
+  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0, vy: 0 };
 }
 
 /** React to being hit but not defeated. */
@@ -314,6 +356,104 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
     case "miniMush":
       patrol(AI.miniMush.speed, true);
       break;
+
+    case "peelShark": {
+      const A = AI.peelShark;
+      const sub = sense.submerged ?? 0;
+      if (sub < A.swimMin) {
+        // Stranded: flops on the sand until the water comes back.
+        if (s.mode !== "flop") {
+          s.mode = "flop";
+          s.timerMs = A.flopHopMs;
+          out.events.push("strand");
+        }
+        if (sense.grounded && s.timerMs <= EPS) {
+          s.timerMs = A.flopHopMs;
+          out.hopVy = A.flopHopVy;
+          out.events.push("hop");
+        }
+        break;
+      }
+      if (s.mode === "flop") {
+        s.mode = "walk";
+        out.events.push("refloat");
+      }
+      // Stays under the surface: drifting up through it, it sinks back.
+      const keepUnder = sub < 0.999 ? A.sinkSpeed : 0;
+      out.vy = keepUnder;
+      if (s.mode === "walk") {
+        const ahead = Math.sign(sense.arniDx) === s.facing && Math.abs(sense.arniDx) <= A.sightTiles * T;
+        if (ahead && Math.abs(sense.arniDy) <= A.sightDyTiles * T && sense.arniInWater) {
+          s.mode = "windup";
+          s.timerMs = A.windupMs;
+          out.events.push("spotted");
+          break;
+        }
+        if (sense.wallAhead || sense.waterAhead === false) turn();
+        out.vx = s.facing * A.swimSpeed;
+      } else if (s.mode === "windup") {
+        if (sense.arniDx !== 0) s.facing = Math.sign(sense.arniDx) as Facing;
+        if (s.timerMs <= EPS) {
+          // Aim once, here: the dash is a straight line, tilted by at most maxTilt.
+          const len = Math.hypot(sense.arniDx, sense.arniDy) || 1;
+          const uy = Math.max(-A.maxTilt, Math.min(A.maxTilt, sense.arniDy / len));
+          const ux = s.facing * Math.sqrt(1 - uy * uy);
+          s.vx = ux * A.lungeSpeed;
+          s.vy = uy * A.lungeSpeed;
+          s.mode = "lunge";
+          s.timerMs = A.lungeMs;
+          out.events.push("charge");
+          out.vx = s.vx;
+          out.vy = keepUnder || (s.vy < 0 && sub < 0.999 ? 0 : s.vy);
+        }
+      } else if (s.mode === "lunge") {
+        if (s.timerMs <= EPS || sense.wallAhead || sense.waterAhead === false) {
+          s.mode = "dizzy";
+          s.timerMs = A.tiredMs;
+          s.vx = 0;
+          s.vy = 0;
+          out.events.push("dizzy");
+        } else {
+          out.vx = s.vx;
+          // Never up through the surface: slide along under it.
+          out.vy = s.vy < 0 && sub < 0.999 ? 0 : s.vy;
+        }
+      } else if (s.mode === "dizzy" && s.timerMs <= EPS) {
+        s.mode = "walk";
+      }
+      break;
+    }
+
+    case "puffnana": {
+      const A = AI.puffnana;
+      if (s.mode === "walk") {
+        s.throwMs -= dtMs;
+        const near = Math.abs(sense.arniDx) <= A.triggerTiles * T && Math.abs(sense.arniDy) <= A.triggerDyTiles * T;
+        if (near && s.throwMs <= EPS) {
+          s.mode = "windup";
+          s.timerMs = A.windupMs;
+          out.events.push("aim");
+          break;
+        }
+        patrol(A.walkSpeed, true);
+      } else if (s.mode === "windup") {
+        if (s.timerMs <= EPS) {
+          s.mode = "puffed";
+          s.timerMs = A.puffedMs;
+          out.events.push("puff");
+        }
+      } else if (s.mode === "puffed") {
+        if (s.timerMs <= EPS) {
+          s.mode = "deflate";
+          s.timerMs = A.deflateMs;
+          out.events.push("deflate");
+        }
+      } else if (s.mode === "deflate" && s.timerMs <= EPS) {
+        s.mode = "walk";
+        s.throwMs = A.restMs;
+      }
+      break;
+    }
 
     case "frostling": {
       const A = AI.frostling;

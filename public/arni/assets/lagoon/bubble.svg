@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- An air bubble (decoration only). -->
+  <circle cx="8" cy="8" r="6.5" fill="#d8f8ff" fill-opacity="0.35" stroke="#e8fcff" stroke-width="1.5"/>
+  <path d="M4.5 6 Q5.5 3.8 8 3.6" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

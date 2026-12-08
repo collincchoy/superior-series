@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Loose Lagoon sand: pale, solid, but dig claws clear it. Ripples, shells and speckles. -->
+  <rect x="0" y="0" width="64" height="64" fill="#f7e2a8" stroke="#b8893f" stroke-width="2.5"/>
+  <path d="M4 16 q10 -6 20 0 t20 0 t20 0 M0 36 q10 -6 20 0 t20 0 t20 0 M4 54 q10 -6 20 0 t20 0" fill="none" stroke="#e5c273" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#c99a52"><circle cx="12" cy="26" r="1.8"/><circle cx="40" cy="24" r="1.5"/><circle cx="52" cy="46" r="1.8"/><circle cx="26" cy="46" r="1.5"/></g>
+  <path d="M40 9 q5 -6 10 0 q-5 3 -10 0 Z" fill="#ffb3c1" stroke="#a8425a" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M45 4 V10 M42 6 L45 10 L48 6" fill="none" stroke="#a8425a" stroke-width="1"/>
+</svg>

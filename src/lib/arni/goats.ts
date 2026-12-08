@@ -7,6 +7,7 @@
 import type { Rect } from "./combat.js";
 import { TILE_SIZE as T } from "./constants.js";
 import { AI, type AiMode, type MinionKind } from "./enemyAi.js";
+import { isLagoonMinion, lagoonContactHurts, lagoonStomp } from "./lagoonMinions.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
 import { isSolidTile, rectHitsSolid } from "./level/collision.js";
 import type { Level, Spawn } from "./level/parseLevel.js";
@@ -45,6 +46,7 @@ export function goatArmored(kind: MinionKind, mode: AiMode): boolean {
 
 /** Does walking into it hurt? Not the fainting goat (a puzzle prop), nor a dazed ram. */
 export function contactHurts(kind: MinionKind, mode: AiMode): boolean {
+  if (isLagoonMinion(kind)) return lagoonContactHurts(kind, mode);
   if (kind === "fainter") return false;
   if (kind === "billyRam") return mode !== "stunned";
   return true;
@@ -56,7 +58,8 @@ export function contactHurts(kind: MinionKind, mode: AiMode): boolean {
  * the air through its stiff beat, so he comes down on its fainted back (not
  * in the brambles it grazes on). Stiff or down, it's scenery and its back a platform.
  */
-export function stompEffect(kind: MinionKind, mode: AiMode): { bounce: boolean; effect: "hit" | "startle" | "none" } {
+export function stompEffect(kind: MinionKind, mode: AiMode): { bounce: boolean; effect: "hit" | "startle" | "hurt" | "none" } {
+  if (isLagoonMinion(kind)) return lagoonStomp(kind, mode);
   if (kind !== "fainter") return { bounce: true, effect: "hit" };
   return mode === "walk" ? { bounce: true, effect: "startle" } : { bounce: false, effect: "none" };
 }

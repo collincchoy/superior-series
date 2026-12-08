@@ -9,6 +9,10 @@ import { blockedByObstacle } from "../../goats.js";
 import { summonSpots } from "../../bossSummons.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
+import { Cannonballs } from "./Cannonballs.js";
+import { plantainConfig } from "../../plantain.js";
+import { DepthBananas } from "./DepthBananas.js";
+import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
@@ -39,6 +43,10 @@ export class Boss {
   private partViews: Phaser.GameObjects.Image[] = [];
   /** Where the boss started (its throne): x of its middle. */
   private homeX = 0;
+  /** Captain Plantain's cannonballs (only in his fight). */
+  private balls: Cannonballs | null = null;
+  /** Phase 3's sinking bananas. */
+  private depth: DepthBananas | null = null;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -52,9 +60,11 @@ export class Boss {
     private enemies: Enemies,
     bossId: BossId = "rex",
     /** 1–10: how tough the boss is in this level. */
-    difficulty = 3,
+    private difficulty = 3,
     /** The boss starts on a throne behind the arena's guards. */
     throne = false,
+    /** The level's water, for a boss that floods it (Captain Plantain). */
+    private water: Water | null = null,
   ) {
     this.boss = BOSSES[bossId](difficulty, { throne });
     this.voice = BOSS_VOICES[bossId]();
@@ -80,6 +90,8 @@ export class Boss {
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
+    if (bossId === "plantain") this.depth = new DepthBananas(ctx);
+    if (bossId === "plantain") this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     // The gate: a column of carved blocks, hidden below the floor until the fight starts.
     for (let ty = 0; ty <= a.floorTy; ty++) {
@@ -139,7 +151,12 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
-    if (boss.defeated()) return;
+    if (boss.defeated()) {
+      // Balls still in the air pop (they would otherwise hang frozen through the victory).
+      this.balls?.clear();
+      this.depth?.clear();
+      return;
+    }
 
     // Throne: once every guard in the arena is beaten, the boss joins the fight.
     if (boss.waitingForGuards() && this.enemies.aliveBetween(a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE) === 0) {
@@ -188,6 +205,20 @@ export class Boss {
         if (act.startleAll) this.enemies.startleBetween(edgeLeft, edgeRight);
       } else if (act.kind === "barge") {
         this.enemies.barge(this.bossRect(), boss.facing());
+      } else if (act.kind === "cannon") {
+        // From his cannon, at Arni's middle (relative to his feet).
+        this.balls?.fire({ x: b.center.x + boss.facing() * 60, y: b.bottom - 44 }, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
+      } else if (act.kind === "flood") {
+        if (act.step === "warn") this.water?.warn();
+        else this.water?.advance();
+      } else if (act.kind === "depthBanana") {
+        const cfg = plantainConfig(this.difficulty);
+        if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
+      } else if (act.kind === "perch") {
+        b.x += act.dx;
+        b.y -= act.rise;
+        b.setVelocity(0, 0);
+        this.ctx.sparks(b.center.x, b.center.y, 20);
       } else {
         // Minions dropped in where the boss calls them (a kid herd comes in side by side, rippling).
         summonSpots(this.ctx.level, a, act.at, act.count).forEach((p, i) => {
@@ -196,6 +227,8 @@ export class Boss {
       }
     }
     this.voice.onEvents(out.events, this.voiceApi);
+    this.balls?.update(dtMs);
+    this.depth?.update(dtMs);
   }
 
   syncView(): void {
@@ -242,6 +275,7 @@ export class Boss {
   /** Resolve Arni vs the boss this frame. Stomping it while it's not vulnerable just bounces Arni off — no damage. */
   contact(whip: Rect | null, prevBottom: number): BossContact {
     if (!this.active || !this.body) return "none";
+    this.balls?.whip(whip);
     const parts = this.boss.parts();
     if (parts.length) return this.partsContact(parts, whip, prevBottom);
     const foe = this.bossRect();
@@ -363,14 +397,14 @@ export class Boss {
   }
 
   /** Hit the boss, or one of its parts. */
-  private tryHit(part?: number, how?: HitHow): void {
+  private tryHit(part?: number, how?: HitHow): "hit" | "immune" | "defeated" {
     const wasMode = this.boss.mode();
     const result = part === undefined ? this.boss.hit(how) : this.boss.hitPart(part);
     const { host: scene } = this.ctx;
     const v = part === undefined ? this.view! : this.partViews[part];
     if (result === "immune") {
       this.voice.onImmune(wasMode, this.voiceApi);
-      return;
+      return result;
     }
     const hitsLeft = this.boss.hitsLeft();
     this.onHits?.(hitsLeft);
@@ -380,10 +414,11 @@ export class Boss {
     scene.time.delayedCall(120, () => v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
     if (result === "hit") {
       sound(scene).play(this.voice.hitSound);
-      this.voice.onHit(hitsLeft, this.voiceApi);
-      return;
+      this.voice.onHit(hitsLeft, this.voiceApi, how);
+      return result;
     }
     this.defeat();
+    return result;
   }
 
   private defeat(): void {

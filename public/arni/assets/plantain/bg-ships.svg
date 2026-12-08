@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420">
+  <!-- Far strip: distant pirate ships and sails on the dark sea. -->
+  <g fill="#24204a" stroke="#14123a" stroke-width="3" stroke-linejoin="round">
+    <path d="M140 380 h200 l-24 -34 h-152 Z"/><path d="M240 346 V150 M240 160 L320 330 H240 Z M240 190 L170 330 H240 Z"/>
+    <path d="M760 380 h260 l-30 -40 h-200 Z"/><path d="M880 340 V120 M880 130 L980 320 H880 Z M880 170 L790 320 H880 Z"/>
+  </g>
+  <path d="M0 400 Q160 384 320 400 T640 400 T960 400 T1280 400 V420 H0 Z" fill="#1a2d56"/>
+</svg>

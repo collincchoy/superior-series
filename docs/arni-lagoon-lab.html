@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Lagoon art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #eaf6f7; color: #123a4a; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #4a6f7c; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #123a4a; border-radius: 8px;
+    background: url(../public/arni/assets/lagoon/bg-reef.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/lagoon/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .water { position: absolute; left: 0; right: 0; background: rgba(29,111,196,.45); border-top: 3px solid #d8f4ff; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #c4dde2; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e0eef0 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #6f8e99; font-size: 11px; }
+  .strip { height: 210px; background: url(../public/arni/assets/lagoon/bg-reef.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/lagoon/bg-sky.svg) center / cover; border: 3px solid #123a4a; border-radius: 8px; position: relative; }
+</style>
+</head>
+<body>
+<h1>Lagoon art lab (World 4)</h1>
+<p class="note">Preview only. Tiles in <code>public/arni/assets/lagoon-terrain/</code>, the rest in <code>public/arni/assets/lagoon/</code>; texture keys in <code>src/lib/arni/lagoonArt.ts</code>. Tiles are 64×64.</p>
+
+<h2>Sample level (1×)</h2>
+<p class="note">A sand beach with coral shelves, the water line, urchins, a jellyfish, loose sand, seaweed and coral, a current streak and bubbles.</p>
+<div class="scene" id="scene" style="width:1024px;height:448px"></div>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Backdrop (reef repeats-x at 50% over the sky; the dashed line marks the tile seam)</h2>
+<div class="strip"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+
+<h2>Baby Arni and the mouse hole (96×96 frames, feet on the line; 2×)</h2>
+<p class="note">Arni next to Baby Arni (his body is 30×48 against 44×78) and the baby goat kid for goat mode; each with the head-top hat anchor from <code>cosmetics.ts</code> (a red dot; the crown sits there at 70%). The mouse hole is a 64×64 wall tile: solid for everyone but Baby Arni.</p>
+<div class="gallery" id="baby"></div>
+
+<h2>Lagoon minions: Peel Shark and Puffnana (2×)</h2>
+<p class="note">The Peel Shark is a ripe yellow banana-peel shark (96×56): swimming, alert (the telegraph and the lunge) and flop (stranded when the tide drops, or worn out after a lunge). The Puffnana is a green, unripe banana (64×72): calm, then puffed up with its spikes out (the only time a stomp hurts Arni). Each has a goat-mode version, the same size, coloured by ripeness like the v1 minions: a yellow goat with a shark fin, a green goat that puffs into a spiky fluffball. Sources are <code>public/arni/assets/lagoon/</code> and <code>goat/</code>; keys in <code>lagoonArt.ts</code> and <code>goatArt.ts</code>.</p>
+<div class="gallery" id="minions"></div>
+
+<h2>Captain Plantain and his ship (boss; 1&times;, tiles 2&times;)</h2>
+<p class="note">A pirate banana (128&times;160, faces left) in idle, fire (the cannon smokes), stunned (open to a hit), hurt, crow's nest (phase 3) and defeated, each with a pirate-goat twin in <code>goat/</code>. The cannonball is 32&times;32. Ship tiles (<code>plantain-terrain/</code>) replace the ground and one-way ledges in a <code>ship</code> level; keys in <code>src/lib/arni/plantainArt.ts</code>.</p>
+<div class="gallery" id="plantain"></div>
+
+<script>
+  var A = "../public/arni/assets/";
+  var P = A + "lagoon/", Tt = A + "lagoon-terrain/";
+  var list = [
+    ["t", "ground-top"], ["t", "ground-top-left"], ["t", "ground-top-right"], ["t", "ground-top-solo"], ["t", "ground-fill"],
+    ["t", "ledge-mid"], ["t", "ledge-left"], ["t", "ledge-right"], ["t", "ledge-solo"], ["t", "rock"], ["t", "spikes"], ["t", "sand"], ["t", "jelly"],
+    ["d", "seaweed", 64, 96], ["d", "coral", 64, 64], ["d", "current-streak", 160, 32], ["d", "bubble", 16, 16],
+    ["d", "bg-sky", 1280, 720], ["d", "bg-reef", 1280, 420]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var w = a[2] || 64, h = a[3] || 64, big = w > 400;
+    var card = document.createElement("div");
+    card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair";
+    [1, 2].forEach(function (s) {
+      if (big && s === 2) return;
+      var img = document.createElement("img");
+      img.src = (a[0] === "t" ? Tt : P) + a[1] + ".svg";
+      img.width = w * s; img.height = h * s;
+      if (big) { img.style.maxWidth = "100%"; img.style.height = "auto"; }
+      pair.appendChild(img);
+    });
+    card.appendChild(pair);
+    card.insertAdjacentHTML("beforeend", "<b>lagoon-" + (a[0] === "t" ? "t-" : "") + a[1] + "</b><small>" + w + "×" + h + (big ? " (1× shown)" : " · 1× and 2×") + "</small>");
+    if (big) card.style.flexBasis = "100%";
+    g.appendChild(card);
+  });
+
+  var T = 64, s = document.getElementById("scene");
+  function put(file, x, y, w, h, style) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    if (style) img.style.cssText += style;
+    s.appendChild(img);
+  }
+  var map = [
+    "................",
+    "................",
+    "..=lr...........",
+    "................",
+    "................",
+    "ltr.............",
+    "FFFFFlttttttrFFF"
+  ];
+  // Water line at row 3.
+  var wd = document.createElement("div"); wd.className = "water"; wd.style.top = (3 * T) + "px"; wd.style.height = (4 * T) + "px"; s.appendChild(wd);
+  var tiles = { l: "ground-top-left", t: "ground-top", r: "ground-top-right", F: "ground-fill", "=": "ledge-left", "m": "ledge-mid" };
+  map.forEach(function (row, y) { row.split("").forEach(function (ch, x) { if (tiles[ch]) put(Tt + tiles[ch] + ".svg", x * T, y * T); }); });
+  put(Tt + "ledge-solo.svg", 3 * T, 2 * T);
+  put(Tt + "spikes.svg", 8 * T, 5 * T);
+  put(Tt + "jelly.svg", 10 * T, 5 * T);
+  put(Tt + "sand.svg", 12 * T, 5 * T);
+  put(Tt + "rock.svg", 13 * T, 5 * T);
+  put(P + "seaweed.svg", 5 * T, 5 * T - 32, 64, 96);
+  put(P + "coral.svg", 6 * T + 16, 5 * T);
+  put(P + "current-streak.svg", 330, 220, 160, 32);
+  put(P + "current-streak.svg", 460, 270, 160, 32);
+  [[200, 300], [230, 250], [700, 200], [740, 260], [900, 240]].forEach(function (b) { put(P + "bubble.svg", b[0], b[1], 16, 16); });
+  put(A + "arni-idle.svg", 96, 5 * T - 96, 96, 96);
+  put(A + "arni-fins.svg", 560, 220, 96, 96);
+
+  // Baby Arni: pose cards with the head-top anchors (x from the frame's centre, y from the feet).
+  var B = A + "baby-arni/", bg = document.getElementById("baby");
+  var cards = [
+    ["arni-idle (Arni)", A + "arni-idle.svg", 26, -79, 1],
+    ["baby idle", B + "idle.svg", 16, -51, 0.7],
+    ["baby crouch", B + "crouch.svg", 18, -31, 0.7],
+    ["goat kid idle", A + "goat/arni-baby-idle.svg", 16, -51, 0.7],
+    ["goat kid crouch", A + "goat/arni-baby-crouch.svg", 18, -31, 0.7]
+  ];
+  cards.forEach(function (c) {
+    var card = document.createElement("div"); card.className = "card";
+    var box = document.createElement("div"); box.className = "pair"; box.style.cssText += "position:relative;width:192px;height:192px;padding:0";
+    var img = document.createElement("img"); img.src = c[1]; img.width = 192; img.height = 192; img.style.cssText = "position:absolute;left:0;top:0";
+    box.appendChild(img);
+    var crown = document.createElement("img"); crown.src = A + "cosmetics/hat-crown.svg";
+    var hw = 48 * 2 * c[4], hh = 36 * 2 * c[4];
+    crown.width = hw; crown.height = hh;
+    var ax = 96 + c[2] * 2, ay = 192 + c[3] * 2;
+    crown.style.cssText = "position:absolute;left:" + (ax - hw / 2) + "px;top:" + (ay - hh * 0.9) + "px";
+    box.appendChild(crown);
+    var dot = document.createElement("div");
+    dot.style.cssText = "position:absolute;width:6px;height:6px;border-radius:3px;background:#e2483d;left:" + (ax - 3) + "px;top:" + (ay - 3) + "px";
+    box.appendChild(dot);
+    card.appendChild(box);
+    card.insertAdjacentHTML("beforeend", "<b>" + c[0] + "</b><small>hat anchor (" + c[2] + ", " + c[3] + ")</small>");
+    bg.appendChild(card);
+  });
+  var hole = document.createElement("div"); hole.className = "card";
+  hole.innerHTML = '<div class="pair"><img src="' + B + 'mousehole.svg" width="128" height="128"></div><b>baby-t-mousehole</b><small>64×64 · 2×</small>';
+  bg.appendChild(hole);
+  var icon = document.createElement("div"); icon.className = "card";
+  icon.innerHTML = '<div class="pair"><img src="' + A + 'powerup-baby.svg" width="96" height="96"></div><b>powerup-baby</b><small>48×48 · 2×</small>';
+  bg.appendChild(icon);
+
+  var mg = document.getElementById("minions");
+  [["peel-shark", 96, 56], ["peel-shark-alert", 96, 56], ["peel-shark-flop", 96, 56], ["puffnana", 64, 72], ["puffnana-puffed", 64, 72]].forEach(function (m) {
+    [["lagoon/", "lagoon-"], ["goat/", "goat-"]].forEach(function (d) {
+      var card = document.createElement("div"); card.className = "card";
+      card.innerHTML = '<div class="pair"><img src="' + A + d[0] + m[0] + '.svg" width="' + m[1] * 2 + '" height="' + m[2] * 2 + '"></div><b>' + d[1] + m[0] + '</b><small>' + m[1] + "×" + m[2] + " · 2×</small>";
+      mg.appendChild(card);
+    });
+  });
+
+  var pg = document.getElementById("plantain");
+  [["idle", 128, 160], ["fire", 128, 160], ["stunned", 128, 160], ["hurt", 128, 160], ["nest", 128, 160], ["defeated", 128, 160], ["cannonball", 32, 32]].forEach(function (m) {
+    [["plantain/", "plantain-"], ["goat/", "goat-plantain-"]].forEach(function (d) {
+      var name = d[0] === "goat/" ? (m[0] === "idle" ? "plantain" : "plantain-" + m[0]) : m[0];
+      if (d[0] === "goat/" && m[0] === "cannonball") return;
+      var card = document.createElement("div"); card.className = "card";
+      card.innerHTML = '<div class="pair"><img src="' + A + d[0] + name + '.svg" width="' + m[1] + '" height="' + m[2] + '"></div><b>' + (d[0] === "goat/" ? "goat-" + name : "plantain-" + m[0]) + '</b><small>' + m[1] + "&times;" + m[2] + "</small>";
+      pg.appendChild(card);
+    });
+  });
+  [["deck-top", "plantain-terrain/"], ["deck-top-left", "plantain-terrain/"], ["deck-top-right", "plantain-terrain/"], ["deck-fill", "plantain-terrain/"], ["plank-mid", "plantain-terrain/"], ["plank-left", "plantain-terrain/"], ["plank-right", "plantain-terrain/"], ["plank-solo", "plantain-terrain/"]].forEach(function (t) {
+    var card = document.createElement("div"); card.className = "card";
+    card.innerHTML = '<div class="pair"><img src="' + A + t[1] + t[0] + '.svg" width="128" height="128"></div><b>plantain-t-' + t[0] + '</b><small>64&times;64 &middot; 2&times;</small>';
+    pg.appendChild(card);
+  });
+  var bgc = document.createElement("div"); bgc.className = "card";
+  bgc.innerHTML = '<div class="pair"><img src="' + A + 'plantain/bg-sky.svg" width="320" height="180"><img src="' + A + 'plantain/bg-ships.svg" width="320" height="105"></div><b>plantain-bg-sky + bg-ships</b><small>backdrop</small>';
+  pg.appendChild(bgc);
+</script>
+</body>
+</html>

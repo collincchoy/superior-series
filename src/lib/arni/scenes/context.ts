@@ -20,6 +20,8 @@ export interface LevelContext {
   arniRect(): Rect;
   player: PlayerState;
   jumpHeld(): boolean;
+  /** Arni is Baby Arni right now (mouse holes let him through). */
+  isBaby(): boolean;
   /** `knock` scales the knockback (a charging Billy Ram hits hard). */
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): void;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */

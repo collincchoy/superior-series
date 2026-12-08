@@ -81,6 +81,12 @@ export function waterSurfaceY(def: WaterDef, ms: number, step = 0, fromRow?: num
   return moment(def, ms, step, fromRow).row * TILE_SIZE;
 }
 
+/** Every surface row a level's reachability must hold at: a tide's low and high water, each step of a flood. */
+export function waterSurfaceRows(def: WaterDef): number[] {
+  const rows = def.kind === "fixed" ? [def.surface] : def.kind === "tide" ? [def.low, def.high] : [...def.surfaces];
+  return rows.filter((r, i) => rows.indexOf(r) === i);
+}
+
 /** The water a level gets: none unless the preview is on (the live game never has any). */
 export function levelWater(levelWater: WaterDef | undefined, sandboxWater: WaterDef | undefined, preview: boolean): WaterDef | undefined {
   return preview ? (levelWater ?? sandboxWater) : undefined;
@@ -96,6 +102,11 @@ export function tideWarning(def: WaterDef, ms: number): boolean {
   if (def.kind !== "tide" || def.warnMs <= 0) return false;
   const p = wrap(ms, tideCycleMs(def));
   return p >= def.lowMs - def.warnMs && p < def.lowMs;
+}
+
+/** The tide's warning began between two clock readings (a rising edge: once per tide, for the rumble). */
+export function tideWarningStarted(def: WaterDef, prevMs: number, nowMs: number): boolean {
+  return !tideWarning(def, prevMs) && tideWarning(def, nowMs);
 }
 
 /** Is this point under water? Strictly below the line, in an open cell inside the map. */
@@ -145,7 +156,7 @@ export function waterProblems(level: Level, def: WaterDef): string[] {
     if (def.high > def.low) out.push(`high tide (row ${def.high}) is below low tide (row ${def.low})`);
     if (!(def.lowMs >= 0 && def.highMs >= 0)) out.push("tide holds can't be negative");
     if (!(def.riseMs > 0 && def.fallMs > 0)) out.push("the tide needs time to rise and fall");
-    if (!(def.warnMs >= 0 && def.warnMs <= def.lowMs)) out.push("the tide's warning must fit in the low hold");
+    if (!(def.warnMs === 0 || (def.warnMs > 0 && def.warnMs < def.lowMs))) out.push("the tide's warning must be shorter than the low hold (or 0)");
   } else {
     if (def.surfaces.length === 0) out.push("a stepped flood needs at least one step");
     def.surfaces.forEach((row, i) => inMap(row, `step ${i}'s`));

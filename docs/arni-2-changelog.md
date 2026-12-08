@@ -31,9 +31,16 @@ Status: `planned` → `building` → `done`
 - `planned` World 4, Lagoon: swimming, tides, a sunken ship and a pirate boss.
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
+- `building` Swimming: in water Arni paddles, strokes up with JUMP and hops out at the surface (you can't drown or get stuck). It works in the preview sandbox; the Lagoon levels that use it are `planned`.
+- `building` Water currents: streams of water that push a swimmer along (only underwater). Swim fins can swim against one; the doggy-paddle can barely hold its own. Works in the preview sandbox; the Lagoon levels that use them are `planned`.
+- `building` Bouncy jellyfish: harmless, and a big bounce when you land on one, in or out of the water. Works in the preview sandbox.
+- `building` The Lagoon's look: sandy ground, coral shelves, seaweed and coral, loose sand dig claws clear, sparkly air bubbles and an underwater backdrop (preview sandbox only for now).
+- `done` Lagoon minions: Peel Sharks swim back and forth in the water, then lift a fin, open wide and lunge at you (stomp one while it is worn out, or whip it); if the tide drops they are stranded and flop about on the sand, harmless. Puffnanas puff up into spikes when you get close, so wait it out or whip them (stomping a spiky one hurts), then they deflate. Ice breath freezes them like other minions. (Preview sandboxes only for now; the Lagoon levels are `planned`.)
+- `building` Lagoon sound: a beachy, bouncy steel-drum tune for the Lagoon (the ship fight keeps the boss music), a low rumble as the tide is about to come in, and little sounds for a stranded shark flopping, a Puffnana letting its air out and a cannonball plunking into the water. In goat mode they are all bleats. (Preview only; the Lagoon levels are `planned`.)
 - `planned` Swimming levels (World 4).
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
-- `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
+- `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. Underwater, he also drops slow, sinking depth bananas to dodge (one heart each); landing in his crow's nest never costs a heart. The fight works in the preview arena; Captain Plantain's level and World 4 are `planned`.
+- `planned` A new boss at the end of the last world: Sky Rex.
 - `planned` New banana minions in every world.
 
 ## Power-ups
@@ -44,8 +51,8 @@ Status: `planned` → `building` → `done`
 - `done` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
 - `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
-- `planned` Swim fins: zoom around underwater.
-- `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.
+- `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. (Found in the Lagoon levels, `planned`.)
+- `done` Baby Arni: tiny Arni in a diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size. (Mouse holes in the real levels are `planned`.)
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards

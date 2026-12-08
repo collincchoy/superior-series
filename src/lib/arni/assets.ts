@@ -16,6 +16,9 @@ import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
+import { BABY_ART } from "./babyArni.js";
+import { LAGOON_ART, LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
+import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
 
@@ -200,7 +203,7 @@ export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtK
  * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
  * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
  */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -225,9 +228,17 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return ICE_TEXTURES[variant];
     case "thinIce":
       return THIN_ICE_TEXTURES.intact;
+    case "jelly":
+      return LAGOON_TERRAIN.jelly;
+    case "mouseHole":
+      return BABY_ART.mouseHole;
     case "windRight":
     case "windLeft":
     case "windUp":
+    case "currentRight":
+    case "currentLeft":
+    case "currentUp":
+    case "currentDown":
       return PEAKS_ART.windGust; // not drawn as a tile: the Wind system draws streaks over each zone
   }
 }
@@ -262,6 +273,8 @@ const SPAWN_TEXTURES = {
   kid: KEEP_ART.kid,
   cutie: KEEP_ART.cutie,
   mainDoor: KEEP_ART.door,
+  peelShark: LAGOON_ART.peelShark,
+  puffnana: LAGOON_ART.puffnana,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
@@ -273,8 +286,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks" | "keep";
+/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4; `ship`: Captain Plantain's ship (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -319,11 +332,46 @@ const KEEP: Partial<Record<AssetKey, KeepArtKey | KeepExtraArtKey>> = {
   "branch-solo": KEEP_ART.ledgeSolo,
 };
 
+/** The Lagoon: sand for ground, coral shelves, a barnacled rock, urchins, and loose sand (lagoonArt.ts). */
+const LAGOON: Partial<Record<string, LagoonArtKey>> = {
+  "ground-top": LAGOON_TERRAIN.groundTop,
+  "ground-top-left": LAGOON_TERRAIN.groundTopLeft,
+  "ground-top-right": LAGOON_TERRAIN.groundTopRight,
+  "ground-top-solo": LAGOON_TERRAIN.groundTopSolo,
+  "ground-fill": LAGOON_TERRAIN.groundFill,
+  "ground-crystal": LAGOON_TERRAIN.groundFill,
+  "ground-crack": LAGOON_TERRAIN.groundFill,
+  "branch-mid": LAGOON_TERRAIN.ledgeMid,
+  "branch-left": LAGOON_TERRAIN.ledgeLeft,
+  "branch-right": LAGOON_TERRAIN.ledgeRight,
+  "branch-solo": LAGOON_TERRAIN.ledgeSolo,
+  boulder: LAGOON_TERRAIN.rock,
+  thorns: LAGOON_TERRAIN.spikes,
+  [MECH_ART.sand]: LAGOON_TERRAIN.sand,
+};
+
+/** Captain Plantain's ship: deck planks for ground, rigging planks for one-way ledges (plantainArt.ts). */
+const SHIP: Partial<Record<string, PlantainArtKey>> = {
+  "ground-top": PLANTAIN_TERRAIN.deckTop,
+  "ground-top-left": PLANTAIN_TERRAIN.deckTopLeft,
+  "ground-top-right": PLANTAIN_TERRAIN.deckTopRight,
+  "ground-top-solo": PLANTAIN_TERRAIN.deckTopSolo,
+  "ground-fill": PLANTAIN_TERRAIN.deckFill,
+  "ground-crystal": PLANTAIN_TERRAIN.deckFill,
+  "ground-crack": PLANTAIN_TERRAIN.deckFill,
+  "branch-mid": PLANTAIN_TERRAIN.plankMid,
+  "branch-left": PLANTAIN_TERRAIN.plankLeft,
+  "branch-right": PLANTAIN_TERRAIN.plankRight,
+  "branch-solo": PLANTAIN_TERRAIN.plankSolo,
+};
+
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;
+  if (theme === "lagoon") return LAGOON[key] ?? key;
+  if (theme === "ship") return SHIP[key] ?? key;
   return key;
 }
 

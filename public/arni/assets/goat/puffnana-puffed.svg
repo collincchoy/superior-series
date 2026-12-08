@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="72" viewBox="0 0 64 72">
+  <!-- Goat Puffnana, puffed up into a spiky fluffball: spikes out, do not stomp. Feet at the bottom edge. -->
+  <g stroke="#2f6b1f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M56.6 37.8 L70.0 42.0 L56.6 46.2 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M56.0 48.9 L66.2 58.5 L52.4 56.5 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M50.7 58.6 L55.7 71.7 L44.1 63.9 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M41.6 65.1 L40.5 79.0 L33.4 67.0 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M30.6 67.0 L23.5 79.0 L22.4 65.1 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M19.9 63.9 L8.3 71.7 L13.3 58.6 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M11.6 56.5 L-2.2 58.5 L8.0 48.9 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M7.4 46.2 L-6.0 42.0 L7.4 37.8 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M8.0 35.1 L-2.2 25.5 L11.6 27.5 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M13.3 25.4 L8.3 12.3 L19.9 20.1 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M22.4 18.9 L23.5 5.0 L30.6 17.0 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M33.4 17.0 L40.5 5.0 L41.6 18.9 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M44.1 20.1 L55.7 12.3 L50.7 25.4 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <path d="M52.4 27.5 L66.2 25.5 L56.0 35.1 Z" fill="#ffe14a" stroke="#7a5a12" stroke-width="2"/>
+    <circle cx="32" cy="42" r="26" fill="#9be05a"/>
+    <path d="M16 52 Q32 66 48 52" fill="none" stroke="#d4f7a0" stroke-width="3"/>
+    <path d="M16 20 Q11 6 22 3 Q19 12 24 19 Z M40 19 Q43 8 52 8 Q47 13 46 20 Z" fill="#6b4a2b" stroke="#3b2a15" stroke-width="2.5"/>
+  </g>
+  <ellipse cx="23" cy="38" rx="5.5" ry="6.5" fill="#fff" stroke="#173d0d" stroke-width="2"/><ellipse cx="41" cy="38" rx="5.5" ry="6.5" fill="#fff" stroke="#173d0d" stroke-width="2"/>
+  <rect x="20" y="37" width="6" height="2" rx="1" fill="#1b1b1b"/><rect x="38" y="37" width="6" height="2" rx="1" fill="#1b1b1b"/>
+  <path d="M15 28 l11 4 M49 28 l-11 4" stroke="#173d0d" stroke-width="3" stroke-linecap="round"/>
+  <path d="M24 52 Q32 46 40 52" fill="none" stroke="#173d0d" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

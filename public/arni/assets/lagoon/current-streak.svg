@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="32" viewBox="0 0 160 32">
+  <!-- A current's flow streak, flowing right: a soft turquoise ribbon with an arrow head. -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 18 Q50 8 96 16 Q120 20 142 14" stroke="#1d8fa8" stroke-width="11" opacity="0.4"/>
+    <path d="M10 18 Q50 8 96 16 Q120 20 142 14" stroke="#9ff0f2" stroke-width="7"/>
+    <path d="M10 18 Q50 8 96 16 Q120 20 142 14" stroke="#ffffff" stroke-width="3.5"/>
+    <path d="M132 5 L148 14 L134 25" stroke="#1d8fa8" stroke-width="9" opacity="0.4"/>
+    <path d="M132 5 L148 14 L134 25" stroke="#c9fbff" stroke-width="5"/>
+  </g>
+</svg>

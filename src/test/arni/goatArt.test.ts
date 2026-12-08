@@ -4,9 +4,12 @@ import { join } from "node:path";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { BABY_AREAS, BABIES } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
+import { babyArniAssetList } from "../../lib/arni/babyArni.js";
 import { cosmeticAssetList, HATS } from "../../lib/arni/cosmetics.js";
 import { decorAssetList } from "../../lib/arni/decorations.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
+import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
+import { plantainAssetList } from "../../lib/arni/plantainArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
@@ -22,9 +25,11 @@ for (const a of [
   ...mechanismAssetList(),
   ...powerAssetList(),
   ...peaksAssetList(),
+  ...lagoonAssetList(), ...plantainAssetList(),
   ...cosmeticAssetList(),
   ...decorAssetList(),
   ...babyAssetList(BABY_AREAS),
+  ...babyArniAssetList(),
 ]) {
   sources.set(a.key, { width: a.width, height: a.height });
 }

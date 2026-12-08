@@ -5,6 +5,7 @@
  * layer at a fixed anchor on Arni's head (or face), so one hat works in every
  * pose. All of it loads only with the preview on (cosmeticAssetList).
  */
+import { BABY } from "./tuning.js";
 
 export interface ArniColor {
   id: string;
@@ -91,11 +92,25 @@ const ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: numb
 };
 
 /**
- * Where to draw a hat relative to Arni's feet, given his pose, facing and the
- * sprite's angle (degrees, as Phaser's `angle`: clockwise, y down).
+ * The same anchors on Baby Arni (and the baby goat kid, drawn on the same
+ * head spots): his head top and eyes in baby-arni/idle.svg and crouch.svg.
  */
-export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number): { x: number; y: number; flip: boolean; angle: number } {
-  const p = ANCHORS[kind][pose];
+const BABY_ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: number }>> = {
+  head: { stand: { x: 16, y: -51 }, crouch: { x: 18, y: -31 } },
+  face: { stand: { x: 25, y: -39 }, crouch: { x: 25, y: -20 } },
+};
+
+/** Hats are drawn smaller on Baby Arni (he has a smaller head). */
+export function hatScale(baby: boolean): number {
+  return baby ? BABY.hatScale : 1;
+}
+
+/**
+ * Where to draw a hat relative to Arni's feet, given his pose, facing and the
+ * sprite's angle (degrees, as Phaser's `angle`: clockwise, y down). `baby`: on Baby Arni.
+ */
+export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number, baby = false): { x: number; y: number; flip: boolean; angle: number } {
+  const p = (baby ? BABY_ANCHORS : ANCHORS)[kind][pose];
   const x = p.x * facing;
   const r = (angleDeg * Math.PI) / 180;
   const cos = Math.cos(r);
@@ -111,9 +126,15 @@ const TRAIL_ANCHORS: Record<"stand" | "crouch", { x: number; y: number }> = {
   crouch: { x: -54, y: -18 },
 };
 
+/** Baby Arni's tail tip is nearer his body. */
+const BABY_TRAIL_ANCHORS: Record<"stand" | "crouch", { x: number; y: number }> = {
+  stand: { x: -40, y: -24 },
+  crouch: { x: -42, y: -13 },
+};
+
 /** Where the trail streams from: behind the tail tip, so the tail doesn't hide it. */
-export function trailAnchor(pose: "stand" | "crouch", facing: 1 | -1): { x: number; y: number } {
-  const p = TRAIL_ANCHORS[pose];
+export function trailAnchor(pose: "stand" | "crouch", facing: 1 | -1, baby = false): { x: number; y: number } {
+  const p = (baby ? BABY_TRAIL_ANCHORS : TRAIL_ANCHORS)[pose];
   return { x: p.x * facing, y: p.y };
 }
 

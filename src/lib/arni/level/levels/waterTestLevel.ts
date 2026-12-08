@@ -1,11 +1,13 @@
 import type { WaterDef } from "../../water.js";
 
 /**
- * Dev sandbox for water (`?preview=on&level=water`; World 4: Lagoon).
- * The tide comes in and goes out on a timer: at low tide only the pool in
- * the middle holds water; at high tide it floods the beach up to the
- * ledges. Swimming comes later: for now water is just the line and its
- * overlay, so Arni walks the pool floor and jumps out as on land.
+ * Dev sandbox for water and swimming (`?preview=on&level=water`; World 4: Lagoon).
+ * The tide comes in and goes out on a timer: at low tide only the two pools
+ * hold water; at high tide it floods the beach up to the ledge. Paddle down
+ * for the coins in the first pool without fins (JUMP strokes up; at the
+ * surface it hops you out). Bonk the amber between the pools for swim fins,
+ * then swim fast in any direction with the arrows: the coin line and the egg
+ * in the second pool come quickly. Nothing needs the fins.
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  */
 export const WATER_TEST_LEVEL: readonly string[] = [
@@ -15,17 +17,19 @@ export const WATER_TEST_LEVEL: readonly string[] = [
   "..................................................",
   "..................................................",
   "..................................................",
-  "............o.o.o.................................",
   "..................................................",
-  "...........######..............######.............",
+  "......ooo.........................................",
+  ".....#####.................l......................",
   "..................................................",
-  "..P..............................................N",
-  "###############............#######################",
-  "###############....o..o....#######################",
+  "..P.............................................N.",
+  "############..........###########............#####",
+  "############..........###########..oooooooo..#####",
+  "############..o.o.o.o.###########............#####",
+  "############..........###########..........E.#####",
   "##################################################",
 ];
 
-/** Low tide fills the pool (rows 11–12); high tide floods the beach up to the ledges (row 8). */
+/** Low tide fills the pools (rows 11–14, level with the beach); high tide floods the beach up to the ledge (row 8). */
 export const WATER_TEST_DEF: WaterDef = {
   kind: "tide",
   low: 11,

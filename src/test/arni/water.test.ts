@@ -11,10 +11,12 @@ import {
   levelWater,
   tideCycleMs,
   tideWarning,
+  tideWarningStarted,
   waterContact,
   waterDepthAt,
   waterMotion,
   waterProblems,
+  waterSurfaceRows,
   waterSurfaceY,
   type WaterDef,
 } from "../../lib/arni/water.js";
@@ -82,6 +84,22 @@ describe("water surface over time", () => {
     expect(tideWarning(TIDE, 13500)).toBe(true);
     expect(tideWarning({ kind: "fixed", surface: 3 }, 3500)).toBe(false);
     expect(tideWarning(STEPS, 3500)).toBe(false);
+  });
+
+  it("the warning's start is a rising edge: once per tide, never per frame, never on fixed water", () => {
+    let starts = 0;
+    let prev = 0;
+    for (let ms = 16; ms <= 3 * 10000; ms += 16) {
+      if (tideWarningStarted(TIDE, prev, ms)) starts++;
+      prev = ms;
+    }
+    expect(starts).toBe(3); // one per 10s cycle, though the warning lasts 1s (~60 frames)
+    expect(tideWarningStarted(TIDE, 2990, 3010)).toBe(true);
+    expect(tideWarningStarted(TIDE, 3010, 3026)).toBe(false); // still warning
+    expect(tideWarningStarted(TIDE, 3990, 4010)).toBe(false); // the warning ending is not a start
+    expect(tideWarningStarted({ kind: "fixed", surface: 3 }, 2990, 3010)).toBe(false);
+    expect(tideWarningStarted(STEPS, 2990, 3010)).toBe(false);
+    expect(tideWarningStarted({ ...TIDE, warnMs: 0 }, 2990, 3010)).toBe(false);
   });
 
   it("a stepped program (the pirate-deck flood) moves to each step when the boss advances it", () => {
@@ -176,6 +194,19 @@ describe("advancing a flood mid-move", () => {
   });
 });
 
+describe("which surface rows a level's reachability must be checked at", () => {
+  it("a fixed surface: just that one", () => {
+    expect(waterSurfaceRows({ kind: "fixed", surface: 4 })).toEqual([4]);
+  });
+  it("a tide: both low and high water", () => {
+    expect(waterSurfaceRows(TIDE)).toEqual([6, 3]);
+  });
+  it("steps: every step, once", () => {
+    expect(waterSurfaceRows(STEPS)).toEqual([7, 5, 2]);
+    expect(waterSurfaceRows({ kind: "steps", surfaces: [5, 5, 2], moveMs: 100 })).toEqual([5, 2]);
+  });
+});
+
 describe("validating a level's water", () => {
   it("accepts surfaces inside the map", () => {
     expect(waterProblems(LEVEL, { kind: "fixed", surface: 0 })).toEqual([]);
@@ -200,6 +231,15 @@ describe("validating a level's water", () => {
     expect(waterProblems(LEVEL, { ...TIDE, riseMs: 0 } as WaterDef)).not.toEqual([]);
     expect(waterProblems(LEVEL, { ...TIDE, lowMs: -1 } as WaterDef)).not.toEqual([]);
     expect(waterProblems(LEVEL, { ...TIDE, warnMs: 5000 } as WaterDef)).not.toEqual([]);
+    // A warning that fills the whole low hold would be missed at the very start (no rising edge): rejected.
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: TIDE.lowMs } as WaterDef)).not.toEqual([]);
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: TIDE.lowMs - 1 } as WaterDef)).toEqual([]);
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: 0 } as WaterDef)).toEqual([]);
+    // ...and every allowed warning is heard on the first cycle too
+    const ok = { ...TIDE, warnMs: TIDE.lowMs - 1 } as WaterDef;
+    let starts = 0;
+    for (let ms = 16; ms < tideCycleMs(ok as Extract<WaterDef, { kind: "tide" }>); ms += 16) if (tideWarningStarted(ok, ms - 16, ms)) starts++;
+    expect(starts).toBe(1);
     expect(waterProblems(LEVEL, { kind: "steps", surfaces: [], moveMs: 1000 })).not.toEqual([]);
     expect(waterProblems(LEVEL, { kind: "steps", surfaces: [3], moveMs: 0 })).not.toEqual([]);
   });

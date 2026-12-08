@@ -14,12 +14,18 @@
  * ANCHORS), so the equipped hat needs no new anchor.
  */
 import { BABIES, type Baby } from "./babies.js";
+import { BABY_ART } from "./babyArni.js";
+import { LAGOON_ART } from "./lagoonArt.js";
+import { PLANTAIN_ART } from "./plantainArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
   // Arni as a goat (96×96, feet at the bottom edge, faces right)
   arniIdle: "goat-arni-idle",
   arniCrouch: "goat-arni-crouch",
+  // Baby Arni as a baby goat kid in a diaper (96×96, same head spots as baby-arni/*.svg)
+  arniBabyIdle: "goat-arni-baby-idle",
+  arniBabyCrouch: "goat-arni-baby-crouch",
   // Minions, coloured by ripeness (feet at the bottom edge, like banana-*.svg)
   bunchling: "goat-bunchling",
   peelback: "goat-peelback",
@@ -30,6 +36,12 @@ export const GOAT_ART = {
   crownie: "goat-crownie",
   frostling: "goat-frostling",
   snowpeel: "goat-snowpeel",
+  // Lagoon minions: the Peel Shark (ripe yellow) and the Puffnana (green, unripe), as goats
+  peelShark: "goat-peel-shark",
+  peelSharkAlert: "goat-peel-shark-alert",
+  peelSharkFlop: "goat-peel-shark-flop",
+  puffnana: "goat-puffnana",
+  puffnanaPuffed: "goat-puffnana-puffed",
   // Bosses: Rex as a crowned billy goat; Banana Split as a frozen goat (whole, then halves)
   rex: "goat-rex",
   rexDizzy: "goat-rex-dizzy",
@@ -37,6 +49,13 @@ export const GOAT_ART = {
   bananaSplit: "goat-banana-split",
   bananaSplitLeft: "goat-banana-split-left",
   bananaSplitRight: "goat-banana-split-right",
+  plantain: "goat-plantain",
+  plantainFire: "goat-plantain-fire",
+  plantainStunned: "goat-plantain-stunned",
+  plantainHurt: "goat-plantain-hurt",
+  plantainNest: "goat-plantain-nest",
+  plantainDefeated: "goat-plantain-defeated",
+  plantainDepthBanana: "goat-plantain-depth-banana",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -71,6 +90,8 @@ export function goatAssetList(): GoatAsset[] {
   const drawn: GoatAsset[] = [
     a(G.arniIdle, 96, 96),
     a(G.arniCrouch, 96, 96),
+    a(G.arniBabyIdle, 96, 96),
+    a(G.arniBabyCrouch, 96, 96),
     a(G.bunchling, 56, 72),
     a(G.peelback, 56, 72),
     a(G.bruiser, 72, 80),
@@ -81,12 +102,24 @@ export function goatAssetList(): GoatAsset[] {
     a(G.crownie, 80, 56),
     a(G.frostling, 56, 72),
     a(G.snowpeel, 56, 72),
+    a(G.peelShark, 96, 56),
+    a(G.peelSharkAlert, 96, 56),
+    a(G.peelSharkFlop, 96, 56),
+    a(G.puffnana, 64, 72),
+    a(G.puffnanaPuffed, 64, 72),
     a(G.rex, 128, 160),
     a(G.rexDizzy, 128, 160),
     a(G.rexDefeated, 128, 160),
     a(G.bananaSplit, 176, 192),
     a(G.bananaSplitLeft, 104, 168),
     a(G.bananaSplitRight, 104, 168),
+    a(G.plantain, 128, 160),
+    a(G.plantainFire, 128, 160),
+    a(G.plantainStunned, 128, 160),
+    a(G.plantainHurt, 128, 160),
+    a(G.plantainNest, 128, 160),
+    a(G.plantainDefeated, 128, 160),
+    a(G.plantainDepthBanana, 32, 32),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -100,6 +133,8 @@ export const GOAT_SKINS: Record<string, string> = (() => {
   const m: Record<string, string> = {
     "arni-idle": G.arniIdle,
     "arni-crouch": G.arniCrouch,
+    [BABY_ART.idle]: G.arniBabyIdle,
+    [BABY_ART.crouch]: G.arniBabyCrouch,
     "banana-bunchling": G.bunchling,
     "banana-peelback": G.peelback,
     "banana-bruiser": G.bruiser,
@@ -109,12 +144,24 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     crownie: G.crownie,
     "peaks-frostling": G.frostling,
     "peaks-snowpeel": G.snowpeel,
+    [LAGOON_ART.peelShark]: G.peelShark,
+    [LAGOON_ART.peelSharkAlert]: G.peelSharkAlert,
+    [LAGOON_ART.peelSharkFlop]: G.peelSharkFlop,
+    [LAGOON_ART.puffnana]: G.puffnana,
+    [LAGOON_ART.puffnanaPuffed]: G.puffnanaPuffed,
     rex: G.rex,
     "rex-dizzy": G.rexDizzy,
     "rex-defeated": G.rexDefeated,
     "peaks-banana-split": G.bananaSplit,
     "peaks-banana-split-left": G.bananaSplitLeft,
     "peaks-banana-split-right": G.bananaSplitRight,
+    [PLANTAIN_ART.idle]: G.plantain,
+    [PLANTAIN_ART.fire]: G.plantainFire,
+    [PLANTAIN_ART.stunned]: G.plantainStunned,
+    [PLANTAIN_ART.hurt]: G.plantainHurt,
+    [PLANTAIN_ART.nest]: G.plantainNest,
+    [PLANTAIN_ART.defeated]: G.plantainDefeated,
+    [PLANTAIN_ART.depthBanana]: G.plantainDepthBanana,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {

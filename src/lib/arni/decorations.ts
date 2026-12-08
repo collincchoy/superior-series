@@ -94,6 +94,8 @@ export const BOSS_SONGS: Record<BossId, SongId> = {
   rex: "boss",
   bananaSplit: "bananaSplit",
   goatKing: "goatKing",
+  // No tune of his own (the plan has none): the ship arena plays Rex's.
+  plantain: "boss",
 };
 
 /**
