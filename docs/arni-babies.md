@@ -24,6 +24,8 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 ## The collection design
 
+> **Reworked 2026-12-08** (Milestone 5.5; the details are in `arni-2-plan.md`, "Eggs → babies → buddies"). Each level awards up to 3 eggs, one per accolade: goal, the clutch (all 3 eggs in one run) and every minion beaten. **Goal and clutch eggs draw a random common**; **each level's enemies egg is pinned** to one rare, and the boss level's to the world's super-rare. Eggs hatch on the end screen (anything skipped waits with the nest keeper). Buddy perks get stronger with rarity. Where the text below says otherwise, the plan wins.
+
 ### Recommendation: a surprise draw from the area's pool, no repeats
 
 **When an egg hatches, its baby is drawn at random from that area's babies not hatched yet, weighted by rarity.** The rule is `pickHatch(area, hatchedIds, Math.random())` in `babies.ts`, and it is tested.
@@ -344,7 +346,7 @@ The quirk text in the roster says what the full version adds (Mango sighs, Clank
 
 ## Decisions for you
 
-1. **Random draw vs fixed babies.** I recommend the random draw described above. If you'd rather have fixed eggs, `pickHatch` becomes a lookup table and the level egg sprite can show its rarity.
+1. ~~**Random draw vs fixed babies.**~~ **Decided 2026-12-08: hybrid.** Commons are a random draw (goal and clutch eggs); rares and super-rares are pinned to each level's enemies egg.
 2. **Rocco and the Golden Egg.** Decided: the Golden Egg is the prize for beating Sky Rex, so everyone who finishes the story meets Rocco (a plush T. rex from real life). He's an 85th "legendary" outside the 84, so 100% stays 84. He's also a buddy, with his own ability: the roar beam (see "Rocco's roar beam" above). Use it as often as you like. It never hurts Arni. Still open: whether enemies can hurt Arni mid-beam, and how it hits bosses.
 3. **Set rewards:** a decoration plus coins (as proposed), and maybe a free species hat?
 4. **The v1 eggs:** switch their sprite to the area shells (`egg-jungle`/`egg-factory`) in levels? I'd say yes, for consistency.
