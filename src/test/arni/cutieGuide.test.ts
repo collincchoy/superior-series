@@ -6,14 +6,16 @@ import { findCutie, cutieProblems } from "../../lib/arni/cutie.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 
-// A little hall: floor on row 5, a hole at x 1–2 (deep at x 1). She sits in the east corner (x 18).
+// A little hall: floor on row 5, a hole at x 1–2 down to a lower floor (row 8). She sits in the
+// east corner (x 18); a key waits on a shelf (14, 1). Her last stop is the hole's bottom (1, 7).
 const def: GuideDef = {
   at: { tx: 18, ty: 4 },
   zone: { tx0: 12, ty0: 0, tx1: 18, ty1: 4 },
+  waitForKey: { tx: 14, ty: 1 },
   stops: [
     { tx: 12, ty: 4 },
     { tx: 6, ty: 4 },
-    { tx: 1, ty: 6 },
+    { tx: 1, ty: 7 },
   ],
 };
 const path = guidePath(def);
@@ -21,12 +23,12 @@ const feet = (tx: number, ty: number) => ({ x: tx * T + T / 2, y: (ty + 1) * T }
 const inZone = feet(16, 4);
 const outside = feet(8, 4);
 
-/** Step with Arni's feet at `arni` for `ms`; collect the events. */
-function run(s: GuideState, arni: { x: number; y: number }, ms: number): { s: GuideState; events: string[] } {
+/** Step with Arni's feet at `arni` for `ms` (the key taken unless `ready` is false); collect the events. */
+function run(s: GuideState, arni: { x: number; y: number }, ms: number, ready = true): { s: GuideState; events: string[] } {
   const events: string[] = [];
   let cur = s;
   for (let t = 0; t < ms; t += 16) {
-    const r = stepGuide(cur, def, path, { arniX: arni.x, arniY: arni.y, dtMs: 16 });
+    const r = stepGuide(cur, def, path, { arniX: arni.x, arniY: arni.y, ready, dtMs: 16 });
     cur = r.state;
     if (r.event) events.push(r.event);
   }
@@ -35,7 +37,7 @@ function run(s: GuideState, arni: { x: number; y: number }, ms: number): { s: Gu
 
 describe("the guide's path", () => {
   it("is her corner, then each stop, feet on the floor under the tile", () => {
-    expect(path).toEqual([feet(18, 4), feet(12, 4), feet(6, 4), feet(1, 6)]);
+    expect(path).toEqual([feet(18, 4), feet(12, 4), feet(6, 4), feet(1, 7)]);
   });
 
   it("counts Arni as here only while his feet are inside the zone", () => {
@@ -65,6 +67,19 @@ describe("the guide's state machine", () => {
     const r = run(startGuide(), inZone, GUIDE.lingerMs + 100);
     expect(r.s.phase).toBe("calling");
     expect(r.events).toEqual(["call"]);
+  });
+
+  it("leaves Arni be while the dead end's key is still there to get, however long he takes", () => {
+    const r = run(startGuide(), inZone, 60000, false);
+    expect(r.s.phase).toBe("sitting");
+    expect(r.events).toEqual([]);
+  });
+
+  it("starts her clock only once he has the key", () => {
+    let s = run(startGuide(), inZone, 20000, false).s;
+    s = run(s, inZone, GUIDE.lingerMs - 500).s;
+    expect(s.phase).toBe("sitting");
+    expect(run(s, inZone, 600).events).toEqual(["call"]);
   });
 
   it("starts the clock over when Arni leaves (he wasn't stuck)", () => {
@@ -120,15 +135,43 @@ describe("the guide's state machine", () => {
     expect(r.events).not.toContain("leave");
   });
 
-  it("leads him stop by stop and drops into the hole at the end, then is gone", () => {
+  it("on the last ledge she stops and shouts (COWABUNGAAAH) before she dives", () => {
+    let s = run(startGuide(), path[0], GUIDE.lingerMs + 100).s;
+    for (const p of path.slice(0, 2)) s = run(s, p, GUIDE.minCallMs + GUIDE.hopMs + 200).s;
+    expect(s).toMatchObject({ phase: "calling", at: 2 });
+    // Arni comes up to her: after her usual call, she shouts instead of hopping.
+    let shouted = s;
+    const seen: string[] = [];
+    for (let t = 0; t < GUIDE.minCallMs + 500 && shouted.phase === "calling"; t += 16) {
+      const r = stepGuide(shouted, def, path, { arniX: path[2].x, arniY: path[2].y, ready: true, dtMs: 16 });
+      shouted = r.state;
+      if (r.event) seen.push(r.event);
+    }
+    expect(seen).toEqual(["shout"]);
+    const shout = { s: shouted };
+    expect(shout.s.phase).toBe("shouting");
+    // She holds the shout even if Arni walks away, then dives.
+    const mid = run(shout.s, path[0], GUIDE.shoutMs - 300);
+    expect(mid.s.phase).toBe("shouting");
+    expect(mid.events).toEqual([]);
+    const dive = run(mid.s, path[0], 400);
+    expect(dive.events).toEqual(["hop"]);
+  });
+
+  it("the dive takes longer than a hop: she goes all the way down before she's gone", () => {
+    expect(GUIDE.diveMs).toBeGreaterThan(GUIDE.hopMs);
+  });
+
+  it("leads him stop by stop and dives into the hole at the end, then is gone", () => {
     let s = run(startGuide(), path[0], GUIDE.lingerMs + 100).s;
     const events: string[] = [];
     for (const p of path) {
-      const r = run(s, p, GUIDE.minCallMs + GUIDE.hopMs + 200);
+      const r = run(s, p, GUIDE.minCallMs + GUIDE.shoutMs + GUIDE.diveMs + 200);
       s = r.s;
       events.push(...r.events);
     }
     expect(events.filter((e) => e === "hop")).toHaveLength(path.length - 1);
+    expect(events.filter((e) => e === "shout")).toHaveLength(1);
     expect(events[events.length - 1]).toBe("enter");
     expect(s.phase).toBe("gone");
     expect(run(s, inZone, 20000).events).toEqual([]);
@@ -138,22 +181,29 @@ describe("the guide's state machine", () => {
 describe("the guide's level lint", () => {
   const lvl = parseLevel([
     "P.................E",
-    "...................",
+    "..............q....",
     "...................",
     "...................",
     "...................",
     "#..################",
     "#..################",
-    "#.#################",
+    "#..################",
+    "###################",
   ]);
 
-  it("is happy with a corner, floor under each stop, and a hole at the end", () => {
+  it("is happy with a corner, floor under each stop, a clear drop to a floor at the end, and the key where she waits for it", () => {
     expect(guideProblems(lvl, def)).toEqual([]);
   });
 
-  it("complains about a stop with no floor, a last stop that isn't a hole, or a corner outside the zone", () => {
-    expect(guideProblems(lvl, { ...def, stops: [{ tx: 1, ty: 4 }, { tx: 6, ty: 4 }] }).length).toBeGreaterThanOrEqual(2);
+  it("complains about a stop with no floor, a drop that's blocked or bottomless, or a corner outside the zone", () => {
+    expect(guideProblems(lvl, { ...def, stops: [{ tx: 1, ty: 4 }, { tx: 6, ty: 4 }] })).toContain("the guide's stop at 1,4 has no floor under it");
+    expect(guideProblems(lvl, { ...def, stops: [{ tx: 6, ty: 4 }, { tx: 1, ty: 6 }] })).toContain("the guide's dive doesn't land on a floor");
+    expect(guideProblems(lvl, { ...def, stops: [{ tx: 6, ty: 4 }, { tx: 3, ty: 7 }] })).toContain("the guide's dive isn't a clear drop");
     expect(guideProblems(lvl, { ...def, zone: { tx0: 0, ty0: 0, tx1: 5, ty1: 4 } })).toContain("the guide's corner isn't in her zone");
+  });
+
+  it("complains when the key she waits for isn't there", () => {
+    expect(guideProblems(lvl, { ...def, waitForKey: { tx: 10, ty: 1 } })).toContain("the guide waits for a key that isn't at 10,1");
   });
 });
 
@@ -171,10 +221,15 @@ describe("The Ram Halls' guide (w3b-2)", () => {
     expect(guide.zone).toEqual({ tx0: 119, ty0: 2, tx1: 129, ty1: 9 });
   });
 
-  it("leads back west along the upper hall and drops into the chute (x 95–97)", () => {
+  it("waits for the key on the shelf (122, 4) before she starts trying to lead him off", () => {
+    expect(guide.waitForKey).toEqual({ tx: 122, ty: 4 });
+  });
+
+  it("leads back west along the upper hall and dives down the chute (x 95–97) to the lower hall's floor", () => {
     const last = guide.stops[guide.stops.length - 1];
     expect(last.tx).toBeGreaterThanOrEqual(95);
     expect(last.tx).toBeLessThanOrEqual(97);
+    expect(last.ty).toBe(27);
     for (let i = 1; i < guide.stops.length; i++) expect(guide.stops[i].tx).toBeLessThan(guide.stops[i - 1].tx);
     expect(guideProblems(level, guide)).toEqual([]);
   });

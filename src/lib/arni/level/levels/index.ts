@@ -180,16 +180,20 @@ export const LEVELS: readonly LevelDef[] = [
   secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
   secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2, {
     // The upper hall's dead end (x 119–129, past the goat step, shelf included): Cutie sits in its
-    // corner, and if Arni hangs about there she leads him back west and drops into the chute.
+    // corner, and if Arni hangs about there (once he has the shelf's key) she leads him back west and
+    // dives down the chute.
     cutieGuide: {
       at: { tx: 129, ty: 9 },
       zone: { tx0: 119, ty0: 2, tx1: 129, ty1: 9 },
+      // Not while the shelf's key is still there: she guides, she doesn't hurry him off.
+      waitForKey: { tx: 122, ty: 4 },
       stops: [
         { tx: 122, ty: 9 },
         { tx: 114, ty: 9 },
         { tx: 106, ty: 9 },
         { tx: 100, ty: 9 },
-        { tx: 96, ty: 11 },
+        // The last ledge is 100: from there she shouts, then dives down the chute to the lower hall's floor.
+        { tx: 96, ty: 27 },
       ],
     },
   }),

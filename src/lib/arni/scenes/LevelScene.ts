@@ -237,6 +237,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private cutie: Cutie | null = null;
   /** Cutie the scout (Avalanche Pass: the way to the secret trail) or guide (The Ram Halls: out of the dead end). */
   private cutieScout: CutieScout | null = null;
+  /** The guide waits until this key (its tile) is picked up, if her level gives her one. */
+  private guideKey: { tx: number; ty: number } | null = null;
   private keepDoor: KeepDoor | null = null;
   private melting = false;
   private won = false;
@@ -525,6 +527,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const cutieAt = isPreview() ? findCutie(this.level) : null;
     this.cutie = cutieAt ? new Cutie(this, cutieAt) : null;
     const scoutCave = isPreview() && def?.cutieScout ? findSecretExit(this.level) : null;
+    this.guideKey = def?.cutieGuide?.waitForKey ?? null;
     this.cutieScout = scoutCave && def?.cutieScout ? CutieScout.scout(this, def.cutieScout, scoutCave) : isPreview() && def?.cutieGuide ? CutieScout.guide(this, def.cutieGuide) : null;
     const doorAt = isPreview() ? mainDoor(this.level) : null;
     this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
@@ -644,7 +647,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.checkCheckpoints();
       this.cutie?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
       this.keepDoor?.update(this.time.now, this.cutie, this.player.grounded);
-      this.cutieScout?.update(dt, { x: this.body.center.x, y: this.body.bottom });
+      const k = this.guideKey;
+      this.cutieScout?.update(dt, { x: this.body.center.x, y: this.body.bottom }, !k || this.mechanisms.keyTaken(k.tx, k.ty));
     }
     this.specialHeld = input.special;
 
