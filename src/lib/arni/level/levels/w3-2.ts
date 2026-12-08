@@ -4,7 +4,9 @@
  * Straight up a frozen cliff to the nest at the top. Claws from the amber
  * near the start: wall-kick up the shaft beside the pillar for an egg. An
  * updraft beside the right wall, thin-ice and icy ledges, icicles under the
- * rocks, a Snowpeel guarding the middle checkpoint. Rocks jut out of the
+ * rocks, a Snowpeel guarding the middle checkpoint. A small step above the
+ * icy ledge makes the way up from the ice a normal jump (ice is slippery,
+ * so a charged jump off it is hard to line up). Rocks jut out of the
  * side walls every few rows, so claws can't just climb one side to the top.
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
@@ -25,7 +27,7 @@ export const LEVEL_W3_2: readonly string[] = [
   "##..................##",
   "##.......o..........##",
   "##.....=====.......###",
-  "##..................##",
+  "##...........==.....##",
   "###............oF...##",
   "##...........IIIIII.##",
   "##..................##",
