@@ -1,11 +1,11 @@
 import Phaser from "phaser";
-import { AREA_LABEL, SPECIES_LABEL, SPECIES_PERK, type Baby, type BabyArea, type Rarity } from "../babies.js";
+import { AREA_LABEL, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from "../babies.js";
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import { canBeBuddy, claimFirstBuddy, setBuddy } from "../buddy.js";
+import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
@@ -277,7 +277,7 @@ export class HatchScene extends Phaser.Scene {
     card.add(pill);
     card.add(this.add.text(0, 22, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0.5));
     const about = this.firstBuddy
-      ? `${b.name} is your buddy and will follow you into the levels!\n${SPECIES_LABEL[b.species]} buddy: ${SPECIES_PERK[b.species]}`
+      ? `${b.name} is your buddy and will follow you into the levels!\n${SPECIES_LABEL[b.species]} buddy: ${perkDescription(b)}`
       : b.personality;
     card.add(this.add.text(0, 70, about, { fontFamily: FONT, fontSize: "22px", fontStyle: this.firstBuddy ? "bold" : "normal", color: this.firstBuddy ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 720 } }).setOrigin(0.5));
     card.setScale(0.6).setAlpha(0);

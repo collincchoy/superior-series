@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
-import { BUDDY_REST_GAP, BUDDY_SIZE } from "../../buddy.js";
+import { BUDDY_REST_GAP, BUDDY_SIZE, radarTarget } from "../../buddy.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
 import { followStep, followTarget, Trail } from "../../follow.js";
@@ -14,7 +14,6 @@ const LAG_MS = 260;
 const BEHIND = BUDDY_REST_GAP;
 /** Arni standing still this long: the buddy plays its quirk. */
 const IDLE_QUIRK_MS = 2200;
-const RADAR_RANGE = 640;
 
 /**
  * The buddy baby that follows Arni (Arni 2 preview). It can't be hurt and
@@ -90,19 +89,11 @@ export class Buddy {
     const g = this.radar;
     if (!g) return;
     g.clear();
-    const cam = this.ctx.host.cameras.main.worldView;
-    let best: { x: number; y: number; id: string } | null = null;
-    let bestD = RADAR_RANGE;
-    for (const e of eggs) {
-      if (e.x < cam.left || e.x > cam.right || e.y < cam.top || e.y > cam.bottom) continue;
-      const d = Math.abs(e.x - this.img.x) + Math.abs(e.y - this.img.y);
-      if (d < bestD) {
-        bestD = d;
-        best = e;
-      }
-    }
-    if (!best) return;
-    if (this.announced.indexOf(best.id) < 0) {
+    const found = radarTarget(this.baby.rarity, eggs, this.ctx.host.cameras.main.worldView, this.img);
+    if (!found) return;
+    const best = found.egg;
+    // Only an egg that's actually on screen gets a chirp; the off-screen pointer is silent.
+    if (found.onScreen && this.announced.indexOf(best.id) < 0) {
       this.announced.push(best.id);
       this.cheer(); // an egg seen for the first time
     }
