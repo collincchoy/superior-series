@@ -6,6 +6,9 @@
  * updraft beside the right wall, thin-ice and icy ledges, icicles under the
  * rocks, a Snowpeel guarding the middle checkpoint. Rocks jut out of the
  * side walls every few rows, so claws can't just climb one side to the top.
+ * Small scaffold steps sit above the icy ledge and above each thin-ice strip:
+ * ice is slippery, and thin ice gives way in 0.8 s (less than a charged jump
+ * takes), so the way up from either is a normal jump, never a charged one.
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
@@ -25,10 +28,10 @@ export const LEVEL_W3_2: readonly string[] = [
   "##..................##",
   "##.......o..........##",
   "##.....=====.......###",
-  "##..................##",
+  "##...........==.....##",
   "###............oF...##",
   "##...........IIIIII.##",
-  "##..................##",
+  "##........==........##",
   "##..........o.......##",
   "##........-----.....##",
   "###.................##",
@@ -57,7 +60,7 @@ export const LEVEL_W3_2: readonly string[] = [
   "##..................##",
   "##...............o..##",
   "##.............====###",
-  "##..................##",
+  "##..........==......##",
   "###..........o......##",
   "##.........-----....##",
   "##..................##",

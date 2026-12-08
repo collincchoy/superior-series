@@ -8,6 +8,8 @@ import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { TUNING } from "../../lib/arni/tuning.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { jumpReach } from "../../lib/arni/level/reachability.js";
 
 const sizeOf = (key: string) =>
   [...peaksAssetList(), ...peaksExtraAssetList()].filter((a) => a.key === key)[0] ??
@@ -80,6 +82,44 @@ describe("The Big Climb with tiring claws", () => {
         longest = Math.max(longest, run);
       }
       expect(longest, `column ${col}`).toBeLessThanOrEqual(climbTiles + 4);
+    }
+  });
+});
+
+describe("The Big Climb's icy ledge", () => {
+  // Ice is slippery, so a charged jump off it is hard to line up: the way up to
+  // the next platform has to start with a step a normal jump can make.
+  it("has a step above the ice that a normal jump reaches, and from it the scaffold is an easy hop", () => {
+    const level = parseLevel(levelById("w3-2")!.rows);
+    const R = jumpReach();
+    const iceRow = level.tiles.findIndex((row) => row.indexOf("ice") >= 0);
+    const iceStand = iceRow - 1;
+    const iceCols = level.tiles[iceRow].map((k, x) => (k === "ice" ? x : -1)).filter((x) => x >= 0);
+    // A one-way step within a normal jump of the ice, over the ice itself.
+    const step = level.tiles.findIndex((row, y) => y < iceStand && iceCols.some((x) => row[x] === "branch") && iceStand - (y - 1) <= R.rise);
+    expect(step, "a step within a normal jump above the ice").toBeGreaterThan(0);
+    const stepStand = step - 1;
+    // The scaffold up and to the left is one short hop from the step.
+    const scaffoldRow = level.tiles.findIndex((row, y) => y <= stepStand && y > 0 && row.slice(7, 12).every((k) => k === "branch"));
+    expect(scaffoldRow, "the scaffold left of the step").toBeGreaterThan(0);
+    expect(stepStand - (scaffoldRow - 1)).toBeLessThanOrEqual(R.rise);
+  });
+
+  // Thin ice gives way 0.8 s after Arni steps on it, less than a charged jump takes to charge,
+  // so every thin-ice strip needs a step a normal jump reaches: no charged jump off it.
+  it("every thin-ice strip has a step within a normal jump above it", () => {
+    const level = parseLevel(levelById("w3-2")!.rows);
+    const R = jumpReach();
+    const strips: { row: number; cols: number[] }[] = [];
+    level.tiles.forEach((row, y) => {
+      const cols = row.map((k, x) => (k === "thinIce" ? x : -1)).filter((x) => x >= 0);
+      if (cols.length) strips.push({ row: y, cols });
+    });
+    expect(strips.length).toBeGreaterThanOrEqual(2);
+    for (const { row, cols } of strips) {
+      const stand = row - 1;
+      const step = level.tiles.findIndex((r, y) => y < stand && stand - (y - 1) <= R.rise && cols.some((x) => r[x] === "branch"));
+      expect(step, `a step above the thin ice in row ${row}`).toBeGreaterThan(0);
     }
   });
 });
