@@ -32,6 +32,7 @@ import { LEVEL_W3B_1 } from "./w3b-1.js";
 import { LEVEL_W3B_2 } from "./w3b-2.js";
 import { LEVEL_W3B_3 } from "./w3b-3.js";
 import { LEVEL_W3B_4 } from "./w3b-4.js";
+import type { WaterDef } from "../../water.js";
 
 /** The numbered worlds, in play order (4 and 5 aren't built yet). */
 const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
@@ -105,6 +106,8 @@ export interface LevelDef {
   cutieScout?: ScoutDef;
   /** Cutie the guide (Arni 2 preview): sits in a dead end and, if Arni looks stuck there, leads him back to the way on. See cutieGuide.ts. */
   cutieGuide?: GuideDef;
+  /** Water (Arni 2 preview, the Lagoon): a fixed surface, a tide, or a stepped flood. See water.ts. */
+  water?: WaterDef;
   rows: readonly string[];
 }
 

@@ -4,6 +4,7 @@ import type { Rect } from "../combat.js";
 import type { PowerUpKind } from "../level/legend.js";
 import type { Level } from "../level/parseLevel.js";
 import type { PlayerState } from "../player.js";
+import type { WaterContact } from "../water.js";
 
 /**
  * What the level's systems (blocks, pickups, platforms, enemies) can see
@@ -42,6 +43,8 @@ export interface LevelContext {
   eggsFound(): readonly boolean[];
   /** The exit gate: Arni shrinks into it at (x, y) over `ms` (the level is already frozen). */
   enterGate(x: number, y: number, ms: number): void;
+  /** How a body sits in the level's water (Arni 2 preview, the Lagoon); never in water without any. */
+  waterAt(r: Rect): WaterContact;
 }
 
 export const centerX = (r: Rect): number => (r.left + r.right) / 2;
