@@ -65,4 +65,18 @@ describe("K2: The Ram Halls (w3b-2)", () => {
     expect(def.rows[28].slice(40, 42)).toBe("..");
     expect(def.rows[30].slice(47, 50)).toBe("...");
   });
+
+  it("the tower's first ledge reaches the Screamer's ledge in two normal jumps (a 4-row, 3-column charged jump was too hard)", () => {
+    // L1 (row 24, x 62–66) → a one-way step (row 22, x 67–68) → L2 (row 20, x 70–75, the Screamer's ledge).
+    const kind = (x: number, y: number) => level.tiles[y][x];
+    for (let x = 62; x <= 66; x++) expect(kind(x, 24), `L1 ${x}`).toBe("ground");
+    for (let x = 70; x <= 75; x++) expect(kind(x, 20), `L2 ${x}`).toBe("ground");
+    for (let x = 67; x <= 68; x++) expect(kind(x, 22), `step ${x}`).toBe("branch");
+    expect(at(level, "screamer")).toContainEqual([72, 19]);
+    const standL1 = 23, standStep = 21, standL2 = 19;
+    expect(standL1 - standStep).toBeLessThanOrEqual(R.rise);
+    expect(standStep - standL2).toBeLessThanOrEqual(R.rise);
+    expect(68 - 66).toBeLessThanOrEqual(R.across); // L1's right end to the step
+    expect(70 - 68).toBeLessThanOrEqual(R.across); // the step to L2
+  });
 });
