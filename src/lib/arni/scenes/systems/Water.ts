@@ -26,6 +26,7 @@ export class Water {
   private t = 0;
   private step = 0;
   private surface: number;
+  private vy = 0;
 
   constructor(
     private ctx: LevelContext,
@@ -38,6 +39,11 @@ export class Water {
   /** The surface's y right now (px). */
   surfaceY(): number {
     return this.surface;
+  }
+
+  /** How fast the surface is moving (px/s, negative = rising): a tide carries swimmers. */
+  surfaceVelocity(): number {
+    return this.vy;
   }
 
   /** How a body sits in the water right now. */
@@ -54,7 +60,9 @@ export class Water {
 
   update(dtMs: number): void {
     this.t += dtMs;
+    const before = this.surface;
     this.surface = waterSurfaceY(this.def, this.t, this.step);
+    this.vy = dtMs > 0 ? ((this.surface - before) * 1000) / dtMs : 0;
     this.draw();
   }
 

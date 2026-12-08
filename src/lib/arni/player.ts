@@ -7,7 +7,7 @@
  * arcs are fully controlled and testable.
  */
 import type { PlayerInput } from "./input.js";
-import { TUNING as T } from "./tuning.js";
+import { SWIM, TUNING as T } from "./tuning.js";
 
 export type Pose = "stand" | "crouch" | "slide";
 export type Facing = 1 | -1;
@@ -48,6 +48,10 @@ export interface PlayerState {
   kickLockMs: number;
   /** Flying on the jet pack's thrust. */
   jetting: boolean;
+  /** Swimming: enough of Arni is under water (see SWIM). */
+  swimming: boolean;
+  /** Wait before the next paddle stroke (or fin kick). */
+  strokeMs: number;
 }
 
 export interface PlayerEnv {
@@ -71,6 +75,10 @@ export interface PlayerEnv {
   thrust?: boolean;
   /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
   wind?: { x: number; y: number };
+  /** Has swim fins: fast swimming in any direction. */
+  canSwim?: boolean;
+  /** How Arni sits in water (preview only; none when dry): the fraction of him under, and the surface's own vertical speed (px/s, negative = rising). */
+  water?: { submerged: number; surfaceVy?: number };
   vx: number;
   vy: number;
 }
@@ -94,7 +102,12 @@ export type PlayerEvent =
   | "ledgePop"
   | "clawsTired"
   | "jetStart"
-  | "jetEnd";
+  | "jetEnd"
+  | "splashIn"
+  | "splashOut"
+  | "stroke"
+  | "finKick"
+  | "surfaceHop";
 
 export interface StepResult {
   state: PlayerState;
@@ -137,6 +150,8 @@ export function initialPlayer(): PlayerState {
     wallSide: 0,
     kickLockMs: 0,
     jetting: false,
+    swimming: false,
+    strokeMs: 0,
   };
 }
 
@@ -230,6 +245,78 @@ function approach(value: number, target: number, delta: number): number {
     : Math.max(value - delta, target);
 }
 
+/**
+ * Swimming (SWIM): water takes over from gravity and the ground moves. No
+ * fins: a slow paddle, gentle sinking, and a weak JUMP stroke that repeats
+ * (a hop out at the surface), so Arni can always get out. Fins: fast, any
+ * direction, hovering when nothing is pressed. A tide carries a swimmer
+ * when nothing is pressed. Mutates `s`.
+ */
+function swimStep(
+  s: PlayerState,
+  prev: PlayerState,
+  input: PlayerInput,
+  env: PlayerEnv,
+  dtMs: number,
+  ctx: { stunned: boolean; dir: number; events: PlayerEvent[] },
+): void {
+  const dt = dtMs / 1000;
+  const { stunned, dir, events } = ctx;
+  const fins = !!env.canSwim;
+  const up = !stunned && (input.up || input.jump);
+  const down = !stunned && input.down;
+  const surfaceVy = env.water?.surfaceVy ?? 0;
+  const atSurface = (env.water?.submerged ?? 1) < SWIM.surfaceFraction;
+
+  // Swimming isn't a pose: no crouch, slide, charge, glide or climb.
+  if (prev.gliding) events.push("glideEnd");
+  s.gliding = false;
+  s.rising = false;
+  s.chargeMs = 0;
+  s.jetting = false;
+  if (s.pose !== "stand") {
+    if (s.pose === "slide") events.push("slideEnd");
+    s.slideMs = 0;
+    if (env.canStand) {
+      s.pose = "stand";
+      events.push("stand");
+    } else s.pose = "crouch";
+  }
+  s.strokeMs = Math.max(0, prev.strokeMs - dtMs);
+
+  // Sideways
+  const topSpeed = fins ? SWIM.finSpeed : SWIM.paddleSpeed;
+  s.vx = approach(s.vx, dir * topSpeed, (fins ? SWIM.finAccel : SWIM.paddleAccel) * dt);
+
+  // Up and down
+  const drift = surfaceVy < 0 ? surfaceVy : fins ? 0 : SWIM.sinkSpeed;
+  let target = drift;
+  if (fins) target = up ? -SWIM.finVertSpeed : down ? SWIM.finVertSpeed : drift;
+  else if (down) target = SWIM.diveSpeed;
+  // Water brakes a fall hard (a dive in, a ground pound); everything else eases.
+  const accel = fins ? SWIM.finAccel : s.vy > target ? SWIM.fallBrake : SWIM.vertAccel;
+  s.vy = approach(s.vy, target, accel * dt);
+
+  // A press (or JUMP held, once the last stroke is done) swims up: a stroke, or at the surface a hop out.
+  const wantsUp = !stunned && (s.jumpBufferMs > 0 || (s.jumpHeld && s.strokeMs === 0));
+  if (wantsUp && atSurface) {
+    // Out of the water onto the ledge.
+    s.vy = -SWIM.hopSpeed;
+    s.rising = true;
+    s.strokeMs = SWIM.strokeRepeatMs;
+    events.push("surfaceHop");
+  } else if (wantsUp && !fins) {
+    s.vy = -SWIM.strokeSpeed;
+    s.strokeMs = SWIM.strokeRepeatMs;
+    s.jumpBufferMs = 0;
+    events.push("stroke");
+  } else if (fins && s.strokeMs === 0 && (dir !== 0 || up || down)) {
+    s.strokeMs = SWIM.finKickMs;
+    events.push("finKick");
+  }
+  s.jumpBufferMs = 0;
+}
+
 export function stepPlayer(
   prev: PlayerState,
   input: PlayerInput,
@@ -277,10 +364,17 @@ export function stepPlayer(
   // Ground pound (power-up): Down in mid-air slams straight down until landing.
   const downPressed = input.down && !prev.downHeld;
   s.downHeld = input.down;
-  if (prev.pounding && s.grounded) {
+  // Swimming (water.ts): enters at `enterFraction` under, and stays until under `leaveFraction`.
+  const under = env.water ? env.water.submerged : 0;
+  const swimming = under >= (prev.swimming ? SWIM.leaveFraction : SWIM.enterFraction) && !env.thrust;
+  if (swimming && !prev.swimming) events.push("splashIn");
+  else if (!swimming && prev.swimming) events.push("splashOut");
+  s.swimming = swimming;
+  if (swimming) s.pounding = false; // a slam ends in the water, and can't start there
+  if (prev.pounding && s.grounded && !swimming) {
     s.pounding = false;
     events.push("poundLand");
-  } else if (!s.pounding && !s.grounded && downPressed && env.canPound && !stunned && s.clinging === 0) {
+  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0) {
     s.pounding = true;
     s.rising = false;
     s.chargeMs = 0;
@@ -296,7 +390,7 @@ export function stepPlayer(
   }
 
   const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  if (stunned) s.clinging = 0;
+  if (stunned || swimming) s.clinging = 0;
   const jet = !!env.thrust && !stunned;
   if (jet) s.clinging = 0; // thrust pulls Arni off a wall
 
@@ -338,7 +432,7 @@ export function stepPlayer(
       s.jumpBufferMs = 0;
       return { state: s, events };
     }
-  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet) {
+  } else if (!s.grounded && env.canClimb && dir !== 0 && wallOn(dir as Facing) && s.kickLockMs === 0 && !stunned && !jet && !swimming) {
     // A wall on the other side rests the claws (zig-zag up a shaft); the same wall again doesn't.
     if (s.wallSide !== dir) s.climbMs = 0;
     s.wallSide = dir as Facing;
@@ -355,6 +449,12 @@ export function stepPlayer(
   }
 
   if (dir !== 0 && s.pose !== "slide") s.facing = dir as Facing;
+
+  if (swimming) {
+    swimStep(s, prev, input, env, dtMs, { stunned, dir, events });
+    return { state: s, events };
+  }
+  s.strokeMs = 0;
 
   // Pose transitions
   if (s.pose === "slide") {

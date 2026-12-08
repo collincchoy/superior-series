@@ -27,6 +27,7 @@ import {
   WINGS_KEY,
   CLAWS_KEY,
   JETPACK_KEY,
+  FINS_KEY,
 } from "../powerups.js";
 import { LEVELS, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
@@ -70,6 +71,7 @@ import {
   initialPlayer,
   isWhipping,
   stepPlayer,
+  type PlayerEnv,
   type PlayerEvent,
   type PlayerState,
   type Pose,
@@ -126,6 +128,7 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   jetpack: "Jet Pack!\nHold K to fly",
   dig: "Dig Claws!\nPress K to dig",
   iceBreath: "Ice Breath!\nPress K to freeze a minion",
+  fins: "Swim Fins!\nUse the arrows to swim fast",
 };
 
 interface CheckpointEntity {
@@ -217,6 +220,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Claws gripping the wall while Arni clings, and the jet pack on his back. */
   private clawsView: Phaser.GameObjects.Image | null = null;
   private jetpackView: Phaser.GameObjects.Image | null = null;
+  /** Swim fins on his feet, and the droplets he splashes up. */
+  private finsView: Phaser.GameObjects.Image | null = null;
+  private splashFx!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private bubbleAt = 0;
   private scarfView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
   /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
@@ -290,6 +297,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   sparks(x: number, y: number, n: number): void {
     this.sparkFx.emitParticleAt(x, y, n);
+  }
+
+  splash(x: number, y: number, n: number): void {
+    this.splashFx.emitParticleAt(x, y, n);
   }
 
   dust(x: number, y: number, n: number): void {
@@ -854,6 +865,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.wingsView = isPreview() ? this.add.image(start.x, start.y, WINGS_KEY).setDepth(9).setVisible(false) : null;
     this.fuelGauge = isPreview() ? this.add.graphics().setDepth(12) : null;
     this.clawsView = isPreview() ? this.add.image(start.x, start.y, CLAWS_KEY).setDepth(11).setVisible(false) : null;
+    this.finsView = isPreview() ? this.add.image(start.x, start.y, FINS_KEY).setDepth(11).setVisible(false) : null;
     this.jetpackView = isPreview() ? this.add.image(start.x, start.y, JETPACK_KEY).setDepth(9).setVisible(false) : null;
     this.scarfView = isPreview() ? this.add.image(start.x, start.y, PEAKS_EXTRA_ART.icebreath).setDepth(11).setVisible(false) : null;
     this.lastBottom = this.body.bottom;
@@ -885,6 +897,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       emitting: false,
     });
     this.sparkFx.setDepth(12);
+    this.splashFx = this.add.particles(0, 0, "dust", {
+      lifespan: 520,
+      speed: { min: 60, max: 240 },
+      angle: { min: 230, max: 310 },
+      gravityY: 700,
+      scale: { start: 0.55, end: 0 },
+      alpha: { start: 0.9, end: 0 },
+      tint: [0xd8f4ff, 0x8fd3ff, 0xffffff],
+      emitting: false,
+    });
+    this.splashFx.setDepth(13);
   }
 
   // ── Input ─────────────────────────────────────────────────────────
@@ -943,6 +966,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canPound: hasPower(this.powers, "pound"),
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
+        canSwim: hasPower(this.powers, "fins"),
+        water: this.swimWater(),
         canClimb: hasPower(this.powers, "claws"),
         wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
         wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1),
@@ -972,6 +997,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && b.top > this.level.height * TILE_SIZE + TILE_SIZE) this.fellOut();
 
     this.playEvents(events);
+  }
+
+  /** How Arni sits in the water now, for the swim physics (none on a dry level). */
+  private swimWater(): PlayerEnv["water"] {
+    const water = this.water;
+    if (!water) return undefined;
+    const c = water.at(this.arniRect());
+    return c.inWater ? { submerged: c.submerged, surfaceVy: water.surfaceVelocity() } : undefined;
   }
 
   /** Change hitbox for a pose, keeping the feet where they are. */
@@ -1188,6 +1221,25 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           sound(this).play("pound");
           this.poundImpact();
           break;
+        case "splashIn":
+        case "splashOut":
+          sound(this).play("splash");
+          this.splash(this.body.center.x, this.water ? this.water.surfaceY() : this.body.bottom, 10);
+          this.squashView(1.1, 0.9, 70);
+          break;
+        case "stroke":
+          sound(this).play("stroke");
+          this.splash(this.body.center.x - this.player.facing * 20, this.body.center.y, 2);
+          break;
+        case "finKick":
+          sound(this).play("fins");
+          this.splash(this.body.center.x - this.player.facing * 30, this.body.bottom - 10, 3);
+          break;
+        case "surfaceHop":
+          sound(this).play("jump");
+          this.splash(this.body.center.x, this.water ? this.water.surfaceY() : this.body.bottom, 8);
+          this.squashView(0.88, 1.15, 90);
+          break;
         case "glideStart":
           sound(this).play("glide");
           break;
@@ -1274,7 +1326,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.syncWings();
     this.syncJetPack();
     this.syncScarf();
-    const pose = p.pose === "stand" && !p.pounding ? "stand" : "crouch";
+    this.syncFins();
+    // Swimming tucks Arni in (the crouch art), nose tilted the way he's heading.
+    const pose = p.pose === "stand" && !p.pounding && !p.swimming ? "stand" : "crouch";
     if (this.dying) {
       this.outfit?.sync(v, pose, p.facing, false, true);
       return;
@@ -1296,6 +1350,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           .setPosition(this.body.center.x, this.body.center.y)
           .setRotation(rad);
       }
+    } else if (p.swimming) {
+      const kick = hasPower(this.powers, "fins") && (Math.abs(p.vx) > 60 || Math.abs(p.vy) > 60) ? Math.sin(this.time.now / 80) * 3 : Math.sin(this.time.now / 260) * 2;
+      v.setAngle(p.facing * Phaser.Math.Clamp(p.vy / 12, -28, 28) + kick);
     } else {
       // Clinging: lean into the wall, with a little bob while climbing.
       const lean = p.clinging !== 0 ? p.clinging * 8 + (p.vy !== 0 ? Math.sin(this.time.now / 60) * 2 : 0) : p.pose === "slide" ? 10 * p.facing : (p.vx / TUNING.runSpeed) * 4;
@@ -1312,6 +1369,25 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false);
+  }
+
+  /** Swim fins on his feet (kicking while he swims), and a bubble now and then while he's under. */
+  private syncFins(): void {
+    const p = this.player;
+    const now = this.time.now;
+    const fins = this.finsView;
+    const on = hasPower(this.powers, "fins") && !this.dying;
+    if (fins) {
+      fins.setVisible(on);
+      if (on) {
+        const kick = p.swimming ? Math.sin(now / 80) * 0.2 : 0;
+        fins.setPosition(this.body.center.x + p.facing * 6, this.body.bottom - 6).setFlipX(p.facing < 0).setRotation(kick * p.facing);
+      }
+    }
+    if (p.swimming && now >= this.bubbleAt && !this.dying) {
+      this.bubbleAt = now + 500;
+      this.splash(this.body.center.x + p.facing * 14, this.body.top + 14, 1);
+    }
   }
 
   /** Ice breath: a frosty scarf round Arni's neck, its tail flapping behind him. */

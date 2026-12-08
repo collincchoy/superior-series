@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="40" viewBox="0 0 64 40">
+  <!-- Arni's swim fins (the fins power-up), strapped on his feet. No skin colour, so it works on every Arni colour.
+       Drawn facing right; origin: the middle, where his feet are. -->
+  <g fill="#2fc7b8" stroke="#10695f" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M18 14 L28 12 L58 8 C61 18 61 28 58 36 L28 30 L18 28 Z"/>
+    <path d="M6 16 L14 14 L14 28 L6 28 Z" fill="#1f9d91"/>
+  </g>
+  <path d="M30 17 L52 14 M30 22 L54 22 M30 27 L52 30" fill="none" stroke="#a6f0e6" stroke-width="2" stroke-linecap="round"/>
+</svg>

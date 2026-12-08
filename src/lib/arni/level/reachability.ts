@@ -9,7 +9,7 @@
 import { TILE_SIZE } from "../constants.js";
 import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
-import { TUNING as T } from "../tuning.js";
+import { SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
 import { isEnemyKind } from "../combat.js";
 import { FAINTED, GOAT_CLIMB_PX, GOAT_HEADROOM_PX, grazesOn } from "../goats.js";
@@ -185,8 +185,42 @@ function goatStepCells(level: Level): Set<string> {
 
 const heightPx = (v: number) => (v * v) / (2 * T.gravity);
 
+// ── Swimming (World 4, Lagoon) ─────────────────────────────────────
+//
+// Water is a line over open cells (water.ts), and the doggy-paddle can always
+// rise, so with a surface row Arni swims to any open water cell connected to
+// where he is, and gets out by a hop at the surface (SWIM.hopSpeed), from just
+// under the head-out point, onto a spot at most this far above the line and
+// no more than one column over. Fins change speed, not where he can go.
+
+/** How far above the surface the feet of a standable spot can be, for a hop out to reach it (px). */
+const HOP_OUT_PX = heightPx(SWIM.hopSpeed) - bodyFor("stand").height * SWIM.surfaceFraction;
+
+/** Open water cells connected to (tx, ty), below the surface row, as "tx,ty" keys. */
+function waterBody(level: Level, surfaceRow: number, tx: number, ty: number, into: Set<string>): void {
+  const open = (x: number, y: number) => {
+    if (x < 0 || x >= level.width || y < surfaceRow || y >= level.height) return false;
+    const kind = level.tiles[y][x];
+    return kind === null || !TILE_PROPS[kind].solid;
+  };
+  const stack = [{ tx, ty }];
+  while (stack.length) {
+    const c = stack.pop()!;
+    const k = key(c.tx, c.ty);
+    if (into.has(k) || !open(c.tx, c.ty)) continue;
+    into.add(k);
+    stack.push({ tx: c.tx + 1, ty: c.ty }, { tx: c.tx - 1, ty: c.ty }, { tx: c.tx, ty: c.ty + 1 }, { tx: c.tx, ty: c.ty - 1 });
+  }
+}
+
 /** Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers). */
-export function reachableCells(level: Level, reach: JumpReach, abilities: ReadonlySet<string> = new Set()): Set<string> {
+export function reachableCells(
+  level: Level,
+  reach: JumpReach,
+  abilities: ReadonlySet<string> = new Set(),
+  /** Water's surface row (the line along the top of that row), if the level has water: see the swimming notes above. */
+  waterRow?: number,
+): Set<string> {
   const wings = abilities.has("wings");
   const jet = abilities.has("jetpack");
   const spotMap = new Map<string, { tx: number; ty: number }>();
@@ -247,8 +281,33 @@ export function reachableCells(level: Level, reach: JumpReach, abilities: Readon
   const start = level.playerStart;
   const seen = new Set([key(start.tx, start.ty)]);
   const queue = [start];
+  const flooded = new Set<string>();
   while (queue.length) {
     const a = queue.shift()!;
+    if (waterRow !== undefined && a.ty >= waterRow) {
+      // Swimming: anywhere in this body of water, then a hop out at the surface.
+      if (!flooded.has(key(a.tx, a.ty))) {
+        waterBody(level, waterRow, a.tx, a.ty, flooded);
+        for (const b of spots) {
+          const k = key(b.tx, b.ty);
+          if (!seen.has(k) && flooded.has(k)) {
+            seen.add(k);
+            queue.push(b);
+          }
+        }
+      }
+      const surfaceY = waterRow * TILE_SIZE;
+      for (const b of spots) {
+        const k = key(b.tx, b.ty);
+        if (seen.has(k) || (surfaceY - (b.ty + 1) * TILE_SIZE > HOP_OUT_PX)) continue;
+        // The swimmer's at the surface in this column or the next to it.
+        if (flooded.has(key(b.tx, waterRow)) || flooded.has(key(b.tx - 1, waterRow)) || flooded.has(key(b.tx + 1, waterRow))) {
+          seen.add(k);
+          queue.push(b);
+        }
+      }
+      continue;
+    }
     // From a wall: only a kick, and no fresh tank (the jet pack refills on the ground).
     const aKey = key(a.tx, a.ty);
     const inLift = lifts.has(aKey);
@@ -312,11 +371,11 @@ function bonkableFrom(reachable: { tx: number; ty: number }[], reach: JumpReach,
  * add the power of every amber he can reach, and repeat until nothing new
  * turns up (a power can open the way to the next amber).
  */
-export function abilitiesInReach(level: Level, reach: JumpReach): Set<Ability> {
+export function abilitiesInReach(level: Level, reach: JumpReach, waterRow?: number): Set<Ability> {
   const movement = NEW_POWERS as readonly string[];
   const have = new Set<Ability>();
   for (;;) {
-    const reachable = cellList(reachableCells(level, reach, have));
+    const reachable = cellList(reachableCells(level, reach, have, waterRow));
     let added = false;
     for (const at of Object.keys(level.amberContents)) {
       const power = level.amberContents[at];
@@ -331,8 +390,8 @@ export function abilitiesInReach(level: Level, reach: JumpReach): Set<Ability> {
 }
 
 /** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
-export function unreachableThings(level: Level, reach: JumpReach): Unreachable[] {
-  const cells = reachableCells(level, reach, abilitiesInReach(level, reach));
+export function unreachableThings(level: Level, reach: JumpReach, waterRow?: number): Unreachable[] {
+  const cells = reachableCells(level, reach, abilitiesInReach(level, reach, waterRow), waterRow);
   const reachable = cellList(cells);
 
   const grabbable = (tx: number, ty: number) =>
