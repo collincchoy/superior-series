@@ -42,7 +42,7 @@ export function startTrophies(save: SaveData, levelId: string): Trophy[] | null 
   return row && row.some((t) => !t.earned) ? row : null;
 }
 
-/** The level map's line for a beaten level ("Clear ✓ · All eggs ✗ · All baddies ✓"). Null until beaten. */
+/** The level map's line for a beaten level ("Clear ✓ · 3/3 eggs ✗ · All baddies ✓"). Null until beaten. */
 export function trophySummary(save: SaveData, levelId: string): string | null {
   const row = save.levels[levelId] ? levelTrophies(save, levelId) : null;
   return row ? row.map((t) => `${TROPHY_LABEL[t.accolade]} ${t.earned ? "✓" : "✗"}`).join(" · ") : null;
@@ -55,8 +55,13 @@ export interface RunCount {
   foesTotal: number;
 }
 
-/** The end screen's caption under a trophy: its label, with this run's count for eggs ("2/3 eggs") and baddies. */
-export function endCaption(accolade: Accolade, run: RunCount): string {
+/**
+ * The end screen's caption under a trophy. Earned: its name ("3/3 eggs"), even
+ * if this run fell short of it. Missing: how close this run came ("2/3 eggs",
+ * "All baddies 12/17").
+ */
+export function endCaption(accolade: Accolade, run: RunCount, earned: boolean): string {
+  if (earned) return TROPHY_LABEL[accolade];
   if (accolade === "clutch") return `${run.eggs}/${run.eggsTotal} eggs`;
   if (accolade === "enemies") return `${TROPHY_LABEL.enemies} ${run.foesTotal - run.foesLeft}/${run.foesTotal}`;
   return TROPHY_LABEL.goal;

@@ -14,8 +14,8 @@ const FONT = "system-ui, sans-serif";
 
 /**
  * The "Rex escaped!" title cards (Arni 2 preview), played once when Arni
- * moves into Nest Valley: Rex escaped, with all the eggs, the eggs
- * scattered, bring them home. Tap, Enter or Space for the next card; Skip ends
+ * moves into Nest Valley: Rex escaped with all the eggs, they scattered,
+ * bring them home. Tap, Enter or Space for the next card; Skip ends
  * it. Then Nest Valley opens, the nest keeper leads the walkthrough (tour.ts),
  * and the save remembers the intro was seen.
  */
@@ -100,7 +100,7 @@ export class IntroScene extends Phaser.Scene {
     this.card = box;
   }
 
-  /** Card 3's scattering silhouettes and "?", and card 4's three egg slots lighting up one by one. */
+  /** Card 3's scattering silhouettes and "?", and card 4's three trophy medals lighting up one by one. */
   private addExtras(box: Phaser.GameObjects.Container, c: IntroCard): void {
     c.silhouettes?.forEach((s, i) => {
       const img = this.add.image(s.x, -80, `silhouette-${s.species}`).setOrigin(0.5, 1).setScale(s.scale).setAngle(s.angle - 40).setAlpha(0.85);

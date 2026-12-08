@@ -75,7 +75,7 @@ export class VictoryScene extends Phaser.Scene {
         .setOrigin(0.5),
     );
 
-    // Trophies. Preview, on a level that awards eggs: 3 accolade egg slots, newly earned ones hatch right here.
+    // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
     const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
     const eggSlots = isPreview() && levelId !== undefined && awardsEggs(levelId);
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
@@ -158,21 +158,19 @@ export class VictoryScene extends Phaser.Scene {
 
   private slotLayer: Phaser.GameObjects.Container | null = null;
 
-  /** Preview: goal, clutch and enemies as egg slots. New eggs hatch on a HatchScene overlay, one by one. */
+  /** Preview: goal, clutch and enemies as trophy medals. New eggs hatch on a HatchScene overlay, one by one. */
   private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string): void {
     const newly = data.newAccolades ?? [];
     const eggs = eggsToHatch(loadPreviewSave(gameStorage()), levelId, newly);
     const hatching = ACCOLADES.filter((a) => eggs.indexOf(`${levelId}#${a}`) >= 0);
-    const run = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left };
     const count = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left, foesTotal: data.foes.total };
-    const labels: Record<Accolade, string> = { goal: endCaption("goal", count), clutch: endCaption("clutch", count), enemies: endCaption("enemies", count) };
     const layer = this.add.container(0, 0);
     panel.add(layer);
     this.slotLayer = layer;
     const draw = (fresh: boolean) => {
       layer.removeAll(true);
-      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, fresh ? [] : hatching, run);
-      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, labels[slot.accolade], fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
+      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, fresh ? [] : hatching, count);
+      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, endCaption(slot.accolade, count, slot.state !== "missing"), fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
     };
     draw(false);
     if (eggs.length === 0) return;

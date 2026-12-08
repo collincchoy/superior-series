@@ -8,7 +8,7 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `done` A new intro when you move into Nest Valley: Rex escapes with the whole clutch, the eggs scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
+- `done` A new intro when you move into Nest Valley: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
 - `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
 - `planned` A new ending once you beat Rex for good.
 

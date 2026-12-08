@@ -72,9 +72,9 @@ describe("the three end-screen slots", () => {
     expect(slots[0].state).toBe("baby");
     expect(slots[0].baby?.id).toBe(first.baby.id);
     expect(slots[1].state).toBe("missing");
-    expect(slots[1].hint).toBe("2 of 3 eggs this run");
+    expect(slots[1].hint).toBe("Find all 3 in one run");
     expect(slots[2].state).toBe("missing");
-    expect(slots[2].hint).toBe("2 bananas got away");
+    expect(slots[2].hint).toBeUndefined();
   });
   it("an earned, unhatched accolade is an egg (hatching now, or waiting at the nest)", () => {
     const s = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true }), null);
@@ -84,14 +84,13 @@ describe("the three end-screen slots", () => {
   });
 });
 
-describe("hints for missing accolades", () => {
-  it("clutch", () => {
-    expect(slotHint("clutch", { eggs: 0, eggsTotal: 3, foesLeft: 0 })).toBe("Find all 3 eggs in one run");
-    expect(slotHint("clutch", { eggs: 1, eggsTotal: 3, foesLeft: 0 })).toBe("1 of 3 eggs this run");
+describe("hints for missing accolades (the caption above already gives this run's count)", () => {
+  it("the eggs trophy teaches its rule, without repeating the count", () => {
+    expect(slotHint("clutch", { eggs: 0, eggsTotal: 3, foesLeft: 0 })).toBe("Find all 3 in one run");
+    expect(slotHint("clutch", { eggs: 1, eggsTotal: 3, foesLeft: 0 })).toBe("Find all 3 in one run");
   });
-  it("enemies, singular and plural", () => {
-    expect(slotHint("enemies", { eggs: 3, eggsTotal: 3, foesLeft: 1 })).toBe("1 banana got away");
-    expect(slotHint("enemies", { eggs: 3, eggsTotal: 3, foesLeft: 4 })).toBe("4 bananas got away");
+  it("the baddies trophy needs none: its caption counts them", () => {
+    expect(slotHint("enemies", { eggs: 3, eggsTotal: 3, foesLeft: 1 })).toBeUndefined();
   });
 });
 

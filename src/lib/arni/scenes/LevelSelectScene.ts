@@ -64,7 +64,7 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
   private summary: Phaser.GameObjects.Text | null = null;
   private selected = 0;
-  /** The preview save as this visit began (the egg slots read it). */
+  /** The preview save as this visit began (the trophy medals read it). */
   private previewSave = emptySave("");
   private marker!: Phaser.GameObjects.Image;
 
@@ -201,7 +201,7 @@ export class LevelSelectScene extends Phaser.Scene {
       .text(x, y + NODE_R + 18, name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: open ? "#ffffff" : "#a99fcc", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
-    // Arni 2 preview: each egg, then a badge per trophy (the end-of-level screen's icons).
+    // Arni 2 preview: 3 trophy medals (the end screen's and level start's icons); the throne keeps its old badges.
     const entry = this.map[i];
     const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
     const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
@@ -383,7 +383,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private showSummary(i: number): void {
     if (!isPreview()) return;
     const entry = this.map[i];
-    // Levels with egg slots word it from the slots; the throne keeps its old badges.
+    // Levels with trophies word it from them; the throne keeps its old badges.
     const slotted = trophySummary(this.previewSave, LEVELS[i].id);
     const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
     const line = slotted ?? (shown ? shown.summary : null);

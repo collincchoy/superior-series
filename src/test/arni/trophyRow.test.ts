@@ -3,7 +3,7 @@ import { emptySave, type SaveData } from "../../lib/arni/save.js";
 import { TROPHY_ICON, TROPHY_LABEL, endCaption, levelTrophies, startTrophies, trophySummary } from "../../lib/arni/trophyRow.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { exitAssetList } from "../../lib/arni/exitArt.js";
-import { levelsInPlay } from "../../lib/arni/level/levels/index.js";
+import { eggsExpected, levelsInPlay } from "../../lib/arni/level/levels/index.js";
 import { awardsEggs } from "../../lib/arni/accolades.js";
 
 // One look for a level's 3 trophies (clear, all eggs, all baddies) on the level
@@ -71,6 +71,12 @@ describe("the level start row", () => {
   });
 });
 
+describe("\"3/3 eggs\" is always true", () => {
+  it("every level that awards eggs has exactly 3 to find", () => {
+    for (const def of levelsInPlay(true, true)) if (awardsEggs(def.id)) expect(eggsExpected(def), def.id).toBe(3);
+  });
+});
+
 describe("the level map's summary line", () => {
   it("uses the same labels, ticked once earned", () => {
     const s = withLevel(emptySave("w1-1"), "w1-2", { goal: true, foes: true });
@@ -85,9 +91,13 @@ describe("the level map's summary line", () => {
 
 describe("the end screen's caption under each trophy", () => {
   const run = { eggs: 2, eggsTotal: 3, foesLeft: 5, foesTotal: 17 };
-  it("the label, with this run's count for eggs and baddies", () => {
-    expect(endCaption("goal", run)).toBe("Clear");
-    expect(endCaption("clutch", run)).toBe("2/3 eggs");
-    expect(endCaption("enemies", run)).toBe("All baddies 12/17");
+  it("an earned trophy keeps its name, even when this run fell short (earned on an earlier run)", () => {
+    expect(endCaption("goal", run, true)).toBe("Clear");
+    expect(endCaption("clutch", run, true)).toBe("3/3 eggs");
+    expect(endCaption("enemies", run, true)).toBe("All baddies");
+  });
+  it("a missing one shows how close this run came", () => {
+    expect(endCaption("clutch", run, false)).toBe("2/3 eggs");
+    expect(endCaption("enemies", run, false)).toBe("All baddies 12/17");
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The end screen's egg slots (Arni 2 preview, Milestone 5.5). A win turns each
+ * The end screen's trophies (Arni 2 preview, Milestone 5.5). A win turns each
  * accolade earned for the first time into an egg that hatches on the spot;
  * accolades earned before show their baby; missing ones are greyed out with a
  * hint. Pure: the victory scene and the hatch scene only draw it.
@@ -43,11 +43,15 @@ export function eggsToHatch(save: SaveData, levelId: string, newly: readonly Acc
     .filter((key) => !save.hatched[key]);
 }
 
-/** Why a missing accolade is missing, and what to do. */
-export function slotHint(accolade: Accolade, run: RunTally): string {
-  if (accolade === "clutch") return run.eggs > 0 ? `${run.eggs} of ${run.eggsTotal} eggs this run` : `Find all ${run.eggsTotal} eggs in one run`;
-  if (accolade === "enemies") return run.foesLeft === 1 ? "1 banana got away" : `${run.foesLeft} bananas got away`;
-  return "Finish the level";
+/**
+ * The line under a missing trophy on the end screen, when its caption (this
+ * run's count, trophyRow.ts endCaption) doesn't already say it all: the eggs
+ * trophy's one-run rule. None for the baddies; the goal is never missing on a win.
+ */
+export function slotHint(accolade: Accolade, run: RunTally): string | undefined {
+  if (accolade === "clutch") return `Find all ${run.eggsTotal} in one run`;
+  if (accolade === "goal") return "Finish the level";
+  return undefined;
 }
 
 export interface EndSlot {

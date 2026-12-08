@@ -1,8 +1,8 @@
 /**
- * Preview off is unchanged (Milestone 5.5, PR 6: level list slots and start
- * banner). The live level map reads `loadLevelMap(…, false)` and the old
+ * Preview off is unchanged (Milestone 5.5, PR 6: level map trophies and the
+ * level-start row). The live level map reads `loadLevelMap(…, false)` and the old
  * trophy badges; the level start uses `eggsExpected`. Golden values captured
- * before the change; the new levelSlots module is only used with the preview on.
+ * before the change; trophyRow.ts is only used with the preview on.
  */
 import { describe, it, expect } from "vitest";
 import { levelBadges } from "../../lib/arni/levelMap.js";
