@@ -42,6 +42,9 @@ import { FROST_TEST_LEVEL } from "../level/levels/frostTestLevel.js";
 import { GOATS_TEST_LEVEL } from "../level/levels/goatsTestLevel.js";
 import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
 import { Chase } from "./systems/Chase.js";
+import { Water } from "./systems/Water.js";
+import { NO_WATER, type WaterContact, type WaterDef } from "../water.js";
+import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
@@ -167,10 +170,13 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   chase: CHASE_TEST_LEVEL,
   goats: GOATS_TEST_LEVEL,
   cutie: CUTIE_TEST_LEVEL,
+  water: WATER_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
 const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF };
+/** Sandboxes with water. */
+const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -228,6 +234,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private wind!: Wind;
   /** A scrolling chase (Avalanche Pass); null in other levels. */
   private chase: Chase | null = null;
+  /** Arni 2 preview: the level's water (the Lagoon); null without any. */
+  private water: Water | null = null;
   private boss!: Boss;
   private nest!: ExitGate;
   /** A secret exit (`@`, Avalanche Pass's cave to Goat Keep), if the level has one. */
@@ -270,6 +278,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   arniRect(): Rect {
     return bodyRect(this.body);
+  }
+
+  waterAt(r: Rect): WaterContact {
+    return this.water ? this.water.at(r) : NO_WATER;
   }
 
   jumpHeld(): boolean {
@@ -475,6 +487,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.wind = new Wind(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
+    const waterDef = isPreview() ? (def?.water ?? (this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined)) : undefined;
+    this.water = waterDef ? new Water(this, waterDef) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -617,6 +631,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const input = this.dying ? emptyInput() : this.readInput();
     this.platforms.update(dt);
     this.wind.update(dt);
+    this.water?.update(dt);
     this.updateArni(input, dt);
     this.enemies.update(dt);
     this.icicles.update(dt);
@@ -800,6 +815,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       ty: Math.floor((this.body.bottom - 1) / TILE_SIZE),
       paused: !this.sys.isActive(),
       boss: this.boss.debug(),
+      ...(this.water ? { water: { surfaceY: this.water.surfaceY(), ...this.water.at(this.arniRect()) } } : {}),
     };
   }
 
