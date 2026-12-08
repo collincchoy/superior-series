@@ -49,7 +49,7 @@ describe("goat mode", () => {
 describe("the goat-kid buddy", () => {
   // The goat kids hatch from the Keep's eggs (docs/arni-2-plan.md), so a goat kid is a buddy like any hatched baby.
   const kid = babiesIn("goat")[0];
-  const hatched = (): SaveData => ({ ...found(), hatched: { [eggKey("w3b-1", 0)]: kid.id } });
+  const hatched = (): SaveData => ({ ...found(), hatched: { [eggKey("w3b-1", "goal")]: kid.id } });
 
   it("can be picked in the nest and gives the golden bonus heart", () => {
     const s = setBuddy(hatched(), kid.id);

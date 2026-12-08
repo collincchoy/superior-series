@@ -3,7 +3,7 @@ import { BOSS_SONGS, DECORATIONS, decorAssetList, heardSongs, hubDecorations, ne
 import { GOLD, STONE, goldenArniSvg, mapColors, rexStatueSvg } from "../../lib/arni/statues.js";
 import { BABIES, babiesIn } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
-import { eggKey } from "../../lib/arni/nest.js";
+import { hatchNext } from "../../lib/arni/nest.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { hubDoors } from "../../lib/arni/hub.js";
@@ -18,7 +18,7 @@ const win = (s: SaveData, id: string): SaveData => recordWin(s, id, { coins: 0, 
 /** A save where these babies have hatched (eggs faked into level records, any key works for counting). */
 function withHatched(s: SaveData, ids: readonly string[]): SaveData {
   const hatched: Record<string, string> = {};
-  ids.forEach((id, i) => (hatched[eggKey("w1-1", i)] = id));
+  ids.forEach((id, i) => (hatched[`w1-1#${i}`] = id));
   return { ...s, hatched };
 }
 
@@ -59,6 +59,20 @@ describe("hub decorations, worked out from the save", () => {
     expect(has(withHatched(s, jungle), "raptorSwing")).toBe(true);
     expect(has(withHatched(s, jungle), "boltConveyor")).toBe(false);
     expect(has(withHatched(s, babiesIn("factory").map((b) => b.id)), "boltConveyor")).toBe(true);
+  });
+
+  it("every accolade in World 1 (goal, clutch, enemies) hatches the whole raptor set", () => {
+    const every = { coins: 0, eggs: [true, true, true], trophies: { goal: true, eggs: true, coins: false, foes: true } };
+    let s = ["w1-1", "w1-2", "w1-3", "w1-4"].reduce((acc, id) => recordWin(acc, id, every, null), emptySave("w1-1"));
+    s = recordWin(s, "w1-5", { ...every, trophies: { ...every.trophies, foes: false } }, null);
+    const hatchAll = (save: SaveData) => {
+      for (let out = hatchNext(save, 0.3); out; out = hatchNext(save, 0.3)) save = out.save;
+      return save;
+    };
+    s = hatchAll(s);
+    expect(has(s, "raptorSwing")).toBe(false); // 14 of 15: Volcano Peak's enemies egg is still out there
+    s = hatchAll(recordWin(s, "w1-5", every, null));
+    expect(has(s, "raptorSwing")).toBe(true);
   });
 
   it("every decoration has a unique id, art, and a hint for what unlocks it", () => {

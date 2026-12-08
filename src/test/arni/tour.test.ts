@@ -5,7 +5,6 @@ import { hatchNext } from "../../lib/arni/nest.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
 
 const all = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: false } };
-const none = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } };
 const movedIn = (win: typeof all): SaveData => ({ ...recordWin(emptySave("w1-1"), "w1-1", win, "w1-2"), movedIn: true, introSeen: true });
 
 describe("Nest Valley's first-visit tour", () => {
@@ -19,7 +18,7 @@ describe("Nest Valley's first-visit tour", () => {
   });
 
   it("with no eggs to hatch, goes straight to the door", () => {
-    expect(tourStep(movedIn(none))).toBe("door");
+    expect(tourStep({ ...emptySave("w1-1"), movedIn: true, introSeen: true })).toBe("door");
   });
 
   it("is over once Arni goes through a door, and stays over", () => {

@@ -89,6 +89,11 @@ export class Boss {
     }
   }
 
+  /** The boss has been beaten (its level's enemies accolade counts it). */
+  get beaten(): boolean {
+    return this.boss.defeated();
+  }
+
   get active(): boolean {
     return this.started && !this.boss.defeated();
   }

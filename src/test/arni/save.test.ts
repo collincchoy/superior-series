@@ -11,6 +11,7 @@ import {
   V1_SAVE_KEY,
   type LevelResult,
 } from "../../lib/arni/save.js";
+import { areaProgress, hatchedBabies, waitingEggs } from "../../lib/arni/nest.js";
 
 class FakeStorage {
   data = new Map<string, string>();
@@ -58,7 +59,15 @@ describe("save data", () => {
     let s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 10), "w1-2");
     s = recordWin(s, "w1-1", win([false, false, true], 10), "w1-2");
     expect(s.levels["w1-1"].eggs).toEqual([true, false, true]);
-    expect(eggsRescued(s)).toBe(2);
+  });
+
+  it("counts babies rescued by accolade eggs earned, not level eggs picked up", () => {
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, false], 10), "w1-2");
+    expect(eggsRescued(s)).toBe(1); // the goal
+    s = recordWin(s, "w1-1", win([true, true, true], 10, true), "w1-2");
+    expect(eggsRescued(s)).toBe(3); // goal, clutch, enemies
+    s = recordWin(s, "w3b-4", win([], 0, true), null);
+    expect(eggsRescued(s)).toBe(3); // the Goat King's throne awards none
   });
 
   it("keeps the best coins and any trophy ever earned per level", () => {
@@ -131,38 +140,95 @@ describe("save data", () => {
     expect(loadSave(store, IDS).movedIn).toBe(false);
   });
 
-  it("remembers which baby hatched from which egg, dropping anything that doesn't fit", () => {
+  it("remembers which baby hatched from which accolade egg, dropping anything that doesn't fit", () => {
     const store = new FakeStorage();
-    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, false], 0), "w1-2");
+    let s = recordWin(emptySave("w1-1"), "w1-1", win([true, true, true], 0), "w1-2");
     expect(s.hatched).toEqual({});
-    s = { ...s, hatched: { "w1-1#0": "pip" } };
+    s = { ...s, hatched: { "w1-1#goal": "pip" } };
     storeSave(store, s);
-    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#goal": "pip" });
 
     const raw = JSON.parse(store.getItem(SAVE_KEY)!);
     raw.hatched = {
-      "w1-1#0": "pip",
-      "w1-1#1": "pip", // the same baby twice: keep the first
-      "w1-1#2": "mango", // egg 2 was never rescued
-      "w9-9#0": "mango", // no such level
+      "w1-1#goal": "pip",
+      "w1-1#clutch": "pip", // the same baby twice: keep the first
+      "w9-9#goal": "mango", // no such level
+      "w1-3#goal": "mango", // never beaten
       "w1-2#x": "mango", // not an egg key
-      "w1-1#3": 7, // not a baby id
+      "w1-2#Goal": "mango", // not how keys are written
+      "w1-1#enemies": 7, // not a baby id
     };
     raw.levels["w1-2"] = { eggs: [true, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false } };
-    raw.hatched["w1-2#0"] = "beep"; // a factory baby can't come out of a jungle egg
-    raw.hatched["w1-1#1"] = "rocco"; // the Golden Egg's baby isn't in a level egg
-    raw.hatched["w1-1#01"] = "mango"; // not how egg keys are written (would hatch egg 1 twice)
+    raw.hatched["w1-2#goal"] = "beep"; // a factory baby can't come out of a jungle egg
+    raw.hatched["w1-2#clutch"] = "rocco"; // the Golden Egg's baby isn't in a level egg
     store.setItem(SAVE_KEY, JSON.stringify(raw));
-    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#0": "pip" });
-    raw.hatched = { "w1-1#1": "no-such-baby" };
+    expect(loadSave(store, IDS).hatched).toEqual({ "w1-1#goal": "pip" });
+    raw.hatched = { "w1-1#goal": "no-such-baby" };
     store.setItem(SAVE_KEY, JSON.stringify(raw));
     expect(loadSave(store, IDS).hatched).toEqual({});
+  });
+
+  it("the Goat King's throne has no eggs to hatch", () => {
+    const store = new FakeStorage();
+    const s = recordWin(emptySave("w1-1"), "w3b-4", win([], 0, true), null);
+    storeSave(store, { ...s, hatched: { "w3b-4#goal": "bleat" } });
+    expect(loadSave(store, ["w1-1", "w3b-4"]).hatched).toEqual({});
+  });
+
+  describe("converting a save from before the accolades", () => {
+    const old = (trophies: { goal: boolean; eggs: boolean; foes: boolean }, hatched: Record<string, string>) => {
+      const store = new FakeStorage();
+      const s = recordWin(emptySave("w1-1"), "w1-2", { eggs: [true, true, true], coins: 0, trophies: { ...trophies, coins: false } }, null);
+      storeSave(store, { ...s, hatched });
+      return loadSave(store, IDS);
+    };
+
+    it("re-keys a level's old hatches onto its earned accolades: goal, then clutch, then enemies", () => {
+      const s = old({ goal: true, eggs: true, foes: true }, { "w1-2#2": "mango", "w1-2#0": "pip", "w1-2#1": "zigzag" });
+      expect(s.hatched).toEqual({ "w1-2#goal": "pip", "w1-2#clutch": "zigzag", "w1-2#enemies": "mango" });
+      expect(waitingEggs(s)).toEqual([]);
+    });
+
+    it("fills earned accolades not hatched yet, skipping ones that already are", () => {
+      const s = old({ goal: true, eggs: true, foes: false }, { "w1-2#goal": "nibbles", "w1-2#1": "pip" });
+      expect(s.hatched).toEqual({ "w1-2#goal": "nibbles", "w1-2#clutch": "pip" });
+    });
+
+    it("never loses a baby: leftover old hatches keep their old key and still count", () => {
+      const s = old({ goal: true, eggs: false, foes: false }, { "w1-2#0": "pip", "w1-2#1": "mango", "w1-2#2": "zigzag" });
+      expect(s.hatched).toEqual({ "w1-2#goal": "pip", "w1-2#1": "mango", "w1-2#2": "zigzag" });
+      expect(waitingEggs(s)).toEqual([]);
+      expect(eggsRescued(s)).toBe(3);
+      expect(areaProgress(s, "jungle").hatched).toBe(3);
+      expect(hatchedBabies(s).map((b) => b.id)).toEqual(["pip", "mango", "zigzag"]);
+    });
+
+    it("a leftover old hatch becomes the next accolade earned there, instead of a new egg", () => {
+      let s = old({ goal: true, eggs: false, foes: false }, { "w1-2#0": "pip", "w1-2#2": "zigzag" });
+      s = recordWin(s, "w1-2", win([true, true, true], 0), null);
+      expect(s.hatched).toEqual({ "w1-2#goal": "pip", "w1-2#clutch": "zigzag" });
+      expect(waitingEggs(s)).toEqual([]);
+      s = recordWin(s, "w1-2", win([false, false, false], 0, true), null);
+      expect(waitingEggs(s)).toEqual(["w1-2#enemies"]);
+    });
+
+    it("drops old keys that never could have been eggs", () => {
+      const s = old({ goal: true, eggs: false, foes: false }, { "w1-2#01": "pip", "w1-2#3": "mango", "w1-3#0": "zigzag" });
+      expect(s.hatched).toEqual({});
+    });
+
+    it("keeps a buddy that hatched from a leftover old egg", () => {
+      const store = new FakeStorage();
+      const s = recordWin(emptySave("w1-1"), "w1-2", win([true, false, false], 0), null);
+      storeSave(store, { ...s, hatched: { "w1-2#0": "pip", "w1-2#1": "mango" }, buddy: "mango" });
+      expect(loadSave(store, IDS).buddy).toBe("mango");
+    });
   });
 
   it("keeps the buddy only if it's a hatched baby", () => {
     const store = new FakeStorage();
     let s = recordWin(emptySave("w1-1"), "w1-1", win([true, false, false], 0), "w1-2");
-    s = { ...s, hatched: { "w1-1#0": "pip" }, buddy: "pip" };
+    s = { ...s, hatched: { "w1-1#goal": "pip" }, buddy: "pip" };
     storeSave(store, s);
     expect(loadSave(store, IDS).buddy).toBe("pip");
     storeSave(store, { ...s, buddy: "mango" });
