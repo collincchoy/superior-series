@@ -73,7 +73,7 @@ const CLAW_REACH = 3;
  * climbed, and neither can the level's invisible side edges. Checking only
  * the upper half means the wall "ends" once his head and shoulders clear it.
  */
-export function climbableWall(level: Level, left: number, top: number, right: number, bottom: number, side: -1 | 1): boolean {
+export function climbableWall(level: Level, left: number, top: number, right: number, bottom: number, side: -1 | 1, baby = false): boolean {
   const x0 = side < 0 ? left - CLAW_REACH : right;
   const x1 = side < 0 ? left : right + CLAW_REACH;
   const y0 = top + 4;
@@ -85,7 +85,7 @@ export function climbableWall(level: Level, left: number, top: number, right: nu
   for (let ty = Math.max(0, ty0); ty <= Math.min(level.height - 1, ty1); ty++) {
     for (let tx = Math.max(0, tx0); tx <= Math.min(level.width - 1, tx1); tx++) {
       const kind = level.tiles[ty][tx];
-      if (kind !== null && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard) return true;
+      if (kind !== null && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard && !(baby && TILE_PROPS[kind].babyPass)) return true;
     }
   }
   return false;
