@@ -15,6 +15,7 @@ import {
   waterDepthAt,
   waterMotion,
   waterProblems,
+  waterSurfaceRows,
   waterSurfaceY,
   type WaterDef,
 } from "../../lib/arni/water.js";
@@ -173,6 +174,19 @@ describe("advancing a flood mid-move", () => {
   it("never jumps more than a sliver in one frame", () => {
     const mid = waterSurfaceY(STEPS, 750, 1) / T;
     expect(Math.abs(waterSurfaceY(STEPS, 16, 2, mid) - waterSurfaceY(STEPS, 0, 2, mid))).toBeLessThan(2);
+  });
+});
+
+describe("which surface rows a level's reachability must be checked at", () => {
+  it("a fixed surface: just that one", () => {
+    expect(waterSurfaceRows({ kind: "fixed", surface: 4 })).toEqual([4]);
+  });
+  it("a tide: both low and high water", () => {
+    expect(waterSurfaceRows(TIDE)).toEqual([6, 3]);
+  });
+  it("steps: every step, once", () => {
+    expect(waterSurfaceRows(STEPS)).toEqual([7, 5, 2]);
+    expect(waterSurfaceRows({ kind: "steps", surfaces: [5, 5, 2], moveMs: 100 })).toEqual([5, 2]);
   });
 });
 

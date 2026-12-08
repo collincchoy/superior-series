@@ -7,6 +7,7 @@
  * Numbers are derived from TUNING so retuning the jump re-checks levels.
  */
 import { TILE_SIZE } from "../constants.js";
+import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
 import { SWIM, TUNING as T } from "../tuning.js";
@@ -301,7 +302,9 @@ export function reachableCells(
         const k = key(b.tx, b.ty);
         if (seen.has(k) || (surfaceY - (b.ty + 1) * TILE_SIZE > HOP_OUT_PX)) continue;
         // The swimmer's at the surface in this column or the next to it.
-        if (flooded.has(key(b.tx, waterRow)) || flooded.has(key(b.tx - 1, waterRow)) || flooded.has(key(b.tx + 1, waterRow))) {
+        // ...with open air over the line there (a ceiling on the water leaves no room to rise out).
+        const hopFrom = (tx: number) => flooded.has(key(tx, waterRow)) && !isSolidTile(level, tx, waterRow - 1);
+        if (hopFrom(b.tx) || hopFrom(b.tx - 1) || hopFrom(b.tx + 1)) {
           seen.add(k);
           queue.push(b);
         }

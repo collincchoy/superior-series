@@ -222,7 +222,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private jetpackView: Phaser.GameObjects.Image | null = null;
   /** Swim fins on his feet, and the droplets he splashes up. */
   private finsView: Phaser.GameObjects.Image | null = null;
-  private splashFx!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private splashFx: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private bubbleAt = 0;
   private scarfView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
@@ -300,7 +300,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   splash(x: number, y: number, n: number): void {
-    this.splashFx.emitParticleAt(x, y, n);
+    this.splashFx?.emitParticleAt(x, y, n);
   }
 
   dust(x: number, y: number, n: number): void {
@@ -897,7 +897,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       emitting: false,
     });
     this.sparkFx.setDepth(12);
-    this.splashFx = this.add.particles(0, 0, "dust", {
+    this.splashFx = !isPreview() ? null : this.add.particles(0, 0, "dust", {
       lifespan: 520,
       speed: { min: 60, max: 240 },
       angle: { min: 230, max: 310 },
@@ -907,7 +907,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       tint: [0xd8f4ff, 0x8fd3ff, 0xffffff],
       emitting: false,
     });
-    this.splashFx.setDepth(13);
+    this.splashFx?.setDepth(13);
   }
 
   // ── Input ─────────────────────────────────────────────────────────
@@ -1223,6 +1223,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
           break;
         case "splashIn":
         case "splashOut":
+          // The death pop can leave the water: don't let a splash cancel the death spin.
+          if (this.dying) break;
           sound(this).play("splash");
           this.splash(this.body.center.x, this.water ? this.water.surfaceY() : this.body.bottom, 10);
           this.squashView(1.1, 0.9, 70);

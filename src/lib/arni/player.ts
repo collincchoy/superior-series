@@ -50,6 +50,8 @@ export interface PlayerState {
   jetting: boolean;
   /** Swimming: enough of Arni is under water (see SWIM). */
   swimming: boolean;
+  /** In the water at all (swimming, or thrusting through it): drives the splashes. */
+  wet: boolean;
   /** Wait before the next paddle stroke (or fin kick). */
   strokeMs: number;
 }
@@ -151,6 +153,7 @@ export function initialPlayer(): PlayerState {
     kickLockMs: 0,
     jetting: false,
     swimming: false,
+    wet: false,
     strokeMs: 0,
   };
 }
@@ -289,7 +292,8 @@ function swimStep(
   s.vx = approach(s.vx, dir * topSpeed, (fins ? SWIM.finAccel : SWIM.paddleAccel) * dt);
 
   // Up and down
-  const drift = surfaceVy < 0 ? surfaceVy : fins ? 0 : SWIM.sinkSpeed;
+  // A tide carries him with it either way (a falling one can outrun the sinking drift).
+  const drift = surfaceVy < 0 ? surfaceVy : Math.max(surfaceVy, fins ? 0 : SWIM.sinkSpeed);
   let target = drift;
   if (fins) target = up ? -SWIM.finVertSpeed : down ? SWIM.finVertSpeed : drift;
   else if (down) target = SWIM.diveSpeed;
@@ -366,9 +370,12 @@ export function stepPlayer(
   s.downHeld = input.down;
   // Swimming (water.ts): enters at `enterFraction` under, and stays until under `leaveFraction`.
   const under = env.water ? env.water.submerged : 0;
-  const swimming = under >= (prev.swimming ? SWIM.leaveFraction : SWIM.enterFraction) && !env.thrust;
-  if (swimming && !prev.swimming) events.push("splashIn");
-  else if (!swimming && prev.swimming) events.push("splashOut");
+  // `wet` is whether he's in the water (it fires the splashes); thrust only turns the swim physics off.
+  const wet = under >= (prev.wet ? SWIM.leaveFraction : SWIM.enterFraction);
+  const swimming = wet && !env.thrust;
+  if (wet && !prev.wet) events.push("splashIn");
+  else if (!wet && prev.wet) events.push("splashOut");
+  s.wet = wet;
   s.swimming = swimming;
   if (swimming) s.pounding = false; // a slam ends in the water, and can't start there
   if (prev.pounding && s.grounded && !swimming) {

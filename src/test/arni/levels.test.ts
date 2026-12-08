@@ -12,7 +12,7 @@ import { findArena } from "../../lib/arni/arena.js";
 import { findNest, levelGoal } from "../../lib/arni/goal.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { enoughKeys } from "../../lib/arni/mechanisms.js";
-import { waterProblems } from "../../lib/arni/water.js";
+import { waterProblems, waterSurfaceRows } from "../../lib/arni/water.js";
 
 /** v1's ten levels: all the live game knows (Arni 2's worlds come after them). */
 const V1 = LEVELS.slice(0, LIVE_LEVEL_COUNT);
@@ -113,6 +113,10 @@ describe("the 10 levels", () => {
         const water = def.water;
         it("has valid water (surfaces inside the map; a tide's high water above its low)", () => {
           expect(waterProblems(level, water)).toEqual([]);
+        });
+
+        it("everything can be reached while swimming, at every water level (a tide: low and high)", () => {
+          for (const row of waterSurfaceRows(water)) expect(unreachableThings(level, jumpReach(), row), `surface row ${row}`).toEqual([]);
         });
       }
     });

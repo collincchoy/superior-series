@@ -213,6 +213,29 @@ describe("doggy-paddling (no fins)", () => {
   });
 });
 
+describe("jet thrust under water", () => {
+  it("turns swim physics off but doesn't splash while he stays deep", () => {
+    const p = new Pool(300);
+    p.step({}, 5);
+    expect(p.state.swimming).toBe(true);
+    p.events = [];
+    p.step({}, 3, { thrust: true });
+    expect(p.state.swimming).toBe(false);
+    p.step({}, 3);
+    expect(p.state.swimming).toBe(true);
+    expect(p.events.filter((e) => e === "splashIn" || e === "splashOut")).toEqual([]);
+  });
+
+  it("still splashes when thrust carries him out of the water", () => {
+    const p = new Pool(BODY * 0.6);
+    p.step({}, 2);
+    p.events = [];
+    p.feet = BODY * 0.1;
+    p.step({}, 1, { thrust: true });
+    expect(p.events).toContain("splashOut");
+  });
+});
+
 describe("swim fins", () => {
   const finned = (feet = 300): Pool => {
     const p = new Pool(feet);
@@ -297,12 +320,34 @@ describe("the tide carries a swimmer", () => {
     expect(p.state.vy).toBeCloseTo(-90, 0);
   });
 
-  it("a falling tide never drops him faster than the water goes (or sinking)", () => {
+  it("a falling tide carries him down with it, even when it falls faster than sinking", () => {
     const p = new Pool(300);
     p.surfaceVy = 90;
     p.step({}, 30);
-    expect(p.state.vy).toBeLessThanOrEqual(SWIM.sinkSpeed + 1);
-    expect(p.state.vy).toBeGreaterThan(0);
+    expect(p.state.vy).toBeCloseTo(90, 0);
+    const f = new Pool(300);
+    f.fins = true;
+    f.surfaceVy = 90;
+    f.step({}, 30);
+    expect(f.state.vy).toBeCloseTo(90, 0);
+  });
+
+  it("a swimmer riding a falling tide doesn't splash in and out again and again", () => {
+    for (const fins of [false, true]) {
+      const p = new Pool(BODY * 0.5);
+      p.fins = fins;
+      p.step({}, 5);
+      p.events = [];
+      // The sandbox tide's fall: 192px over 3s, smoothstep (peaks near 96px/s).
+      const total = 3000;
+      for (let t = 0; t < total; t += DT) {
+        const x = t / total;
+        p.surfaceVy = (192 * 6 * x * (1 - x)) / (total / 1000);
+        p.step({});
+      }
+      const splashes = p.events.filter((e) => e === "splashIn" || e === "splashOut").length;
+      expect(splashes, fins ? "fins" : "paddling").toBeLessThanOrEqual(1);
+    }
   });
 
   it("with fins he still hovers with the water: lifted by a rising tide, still when it's low", () => {
@@ -327,12 +372,14 @@ describe("the tide carries a swimmer", () => {
 
 describe("flag off: Arni's dry physics are unchanged", () => {
   /**
-   * A fixed, scripted run through every dry move (run, jump, crouch,
-   * charge, slide, pound, glide, whip, stun) with no water in the env, boiled
-   * down to a fingerprint. The numbers were taken from stepPlayer before
-   * swimming existed.
+   * A fixed, scripted run through the dry moves (run, jump, crouch, charge,
+   * slide, pound, glide, whip, cling, wall kick, jet thrust, knockback
+   * stun) with no water in the env, boiled down to a fingerprint: a
+   * position-weighted sum, the sum of |vx|+|vy|, and a hash of the event log
+   * (so offsetting differences can't cancel). The numbers were taken from
+   * stepPlayer at the merge base, before swimming existed.
    */
-  function fingerprint(extraEnv: Partial<PlayerEnv>): { sum: number; events: string } {
+  function fingerprint(extraEnv: Partial<PlayerEnv>): { sum: number; abs: number; events: string; hash: number; kinds: string } {
     let state = initialPlayer();
     let seed = 12345;
     const rnd = (): number => {
@@ -341,23 +388,40 @@ describe("flag off: Arni's dry physics are unchanged", () => {
     };
     let y = 0; // feet above the floor
     let sum = 0;
+    let abs = 0;
+    let hash = 7;
     const log: string[] = [];
     let held = input();
-    for (let n = 0; n < 1200; n++) {
+    for (let n = 0; n < 2400; n++) {
       if (n % 25 === 0) held = input({ left: rnd() < 0.3, right: rnd() < 0.5, down: rnd() < 0.25, jump: rnd() < 0.4, attack: rnd() < 0.2 });
+      // Scripted stretches: a hit (knockback stun), a clinging wall kick (jump released, then pressed), jet thrust.
+      if (n % 400 === 100) state = { ...state, stunMs: 400 };
+      if (n % 300 >= 230 && n % 300 < 236) held = input({ right: true, jump: false });
+      if (n % 300 === 236) held = input({ right: true, jump: true });
+      const thrust = n % 500 >= 300 && n % 500 < 340;
       const grounded = y <= 0;
       const r = stepPlayer(
         state,
         held,
-        { grounded, canStand: true, canPound: true, canGlide: true, canClimb: n % 300 > 200, wallLeft: n % 90 < 30, wallRight: n % 70 < 20, vx: state.vx, vy: state.vy, ...extraEnv },
+        { grounded, canStand: true, canPound: true, canGlide: true, canClimb: n % 300 > 200, wallLeft: n % 90 < 30, wallRight: n % 70 < 20 || (n % 300 >= 230 && n % 300 < 240), thrust, vx: state.vx, vy: state.vy, ...extraEnv },
         DT,
       );
       state = r.state;
       y = Math.max(0, y - (state.vy * DT) / 1000);
       sum += state.vx * 3 + state.vy * 7 + y;
-      for (const e of r.events) log.push(e);
+      abs += Math.abs(state.vx) + Math.abs(state.vy);
+      for (const e of r.events) {
+        log.push(e);
+        for (let i = 0; i < e.length; i++) hash = (hash * 31 + e.charCodeAt(i) + n) % 1000003;
+      }
     }
-    return { sum: Math.round(sum * 100) / 100, events: log.join(",").length + ":" + log.length };
+    const counts: Record<string, number> = {};
+    for (const e of log) counts[e] = (counts[e] ?? 0) + 1;
+    const kinds = Object.keys(counts)
+      .sort()
+      .map((k) => `${k}=${counts[k]}`)
+      .join(",");
+    return { sum: Math.round(sum * 100) / 100, abs: Math.round(abs * 100) / 100, events: log.join(",").length + ":" + log.length, hash, kinds };
   }
 
   it("runs the same script to the same numbers, with no water or with a dry reading", () => {
@@ -371,10 +435,11 @@ describe("flag off: Arni's dry physics are unchanged", () => {
     const s = initialPlayer();
     expect(s.swimming).toBe(false);
     expect(s.strokeMs).toBe(0);
+    expect(s.wet).toBe(false);
   });
 });
 
-const PINNED = { sum: 728616.11, events: "492:67" };
+const PINNED = {sum: 1513595, abs: 1097080.33, events: "1138:153", hash: 27816, kinds: "chargeReady=7,chargedJump=1,cling=12,crouch=11,glideEnd=5,glideStart=5,jetEnd=5,jetStart=5,jump=19,land=22,ledgePop=5,poundLand=9,poundStart=9,slideEnd=4,slideStart=8,stand=9,wallKick=3,whip=14"};
 
 describe("the swim fins power", () => {
   it("is a contextual, level-long movement power that survives losing your last heart", () => {
@@ -455,6 +520,36 @@ describe("reachability with water", () => {
     // Surface at row 11: the ledges are 4 tiles above the line, past the hop.
     expect(reachableCells(level, reach, new Set(), 11).has(farLedge)).toBe(false);
     expect(reachableCells(level, reach).has(farLedge)).toBe(true);
+  });
+
+  it("a solid ceiling on the water line stops a hop out (no room to rise above the surface)", () => {
+    // Surface at row 4; water under a thick ceiling (rows 1-3); a closed room at the end.
+    const capped = parseLevel([
+      "#P.#################",
+      "##.############...##",
+      "##.############.E.##",
+      "##.############...##",
+      "#..............#####",
+      "#..............#####",
+      "#..............#####",
+      "####################",
+    ]);
+    expect(unreachableThings(capped, reach, 4).map((u) => `${u.what} ${u.tx},${u.ty}`)).toContain("egg 16,2");
+    expect(reachableCells(capped, reach, new Set(), 4).has("15,3")).toBe(false);
+  });
+
+  it("with open air over the water the same hop is fine", () => {
+    const open = parseLevel([
+      "P...................",
+      "..................##",
+      "................E.##",
+      "..................##",
+      "#..............#####",
+      "#..............#####",
+      "#..............#####",
+      "####################",
+    ]);
+    expect(reachableCells(open, reach, new Set(), 4).has("15,3")).toBe(true);
   });
 
   it("the pool floor stays reachable from the ledge, and a swimmer can cross to the far side's floor", () => {

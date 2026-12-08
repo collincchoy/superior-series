@@ -81,6 +81,12 @@ export function waterSurfaceY(def: WaterDef, ms: number, step = 0, fromRow?: num
   return moment(def, ms, step, fromRow).row * TILE_SIZE;
 }
 
+/** Every surface row a level's reachability must hold at: a tide's low and high water, each step of a flood. */
+export function waterSurfaceRows(def: WaterDef): number[] {
+  const rows = def.kind === "fixed" ? [def.surface] : def.kind === "tide" ? [def.low, def.high] : [...def.surfaces];
+  return rows.filter((r, i) => rows.indexOf(r) === i);
+}
+
 /** The water a level gets: none unless the preview is on (the live game never has any). */
 export function levelWater(levelWater: WaterDef | undefined, sandboxWater: WaterDef | undefined, preview: boolean): WaterDef | undefined {
   return preview ? (levelWater ?? sandboxWater) : undefined;
