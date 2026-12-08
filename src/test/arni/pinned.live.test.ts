@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { babiesIn, pickHatch } from "../../lib/arni/babies.js";
 
+// pickHatch has no production caller since the hybrid draw (pinned.ts); it stays as-is.
 // Golden values captured before the hybrid draw (PR 2): pickHatch itself is unchanged,
 // and nothing the live game runs touches the hatch at all.
 describe("preview off is unchanged", () => {
