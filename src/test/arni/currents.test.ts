@@ -99,7 +99,8 @@ describe("where a current pushes", () => {
     expect(isSolidTile(level, 1, 1)).toBe(false);
     const swim = parseLevel(["P.....", "......", "..}}..", "..}}.o", "######"]);
     const reach = jumpReach();
-    expect(reachableCells(swim, reach, new Set(), 1).size).toBeGreaterThan(0);
+    // The far side of the current: the floor cell under the `o` (column 5).
+    expect(reachableCells(swim, reach, new Set(), 1).has("5,3")).toBe(true);
   });
 });
 
@@ -155,7 +156,19 @@ describe("swimming in a current", () => {
     expect(CURRENT.push).toBeLessThan(SWIM.finVertSpeed);
     expect(CURRENT.push).toBeLessThan(SWIM.strokeSpeed);
     // He can always stroke out of a downdraft.
-    expect(swim({ fins: false, push: { x: 0, y: 1 }, press: { jump: true }, frames: 30 }).vy).toBeLessThan(CURRENT.push);
+    // Integrate his height over a few strokes: he rises (net upward), he doesn't merely sink slower.
+    let state = initialPlayer();
+    let vx = 0;
+    let vy = 0;
+    let dy = 0;
+    for (let i = 0; i < 30; i++) {
+      const env: PlayerEnv = { grounded: false, canStand: true, vx, vy, water: { submerged: 1 }, canSwim: false, current: { x: 0, y: 1 } };
+      state = stepPlayer(state, input({ jump: true }), env, DT).state;
+      vx = state.vx;
+      vy = state.vy;
+      dy += vy * DT;
+    }
+    expect(dy).toBeLessThan(0);
   });
 
   it("only acts underwater: with no water there's no push, even if a current is passed", () => {
