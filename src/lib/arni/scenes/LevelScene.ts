@@ -95,6 +95,7 @@ import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
+import { startBanner } from "../levelSlots.js";
 import type { Rarity } from "../babies.js";
 import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -364,6 +365,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return g;
   }
 
+  /** Arni 2 preview: how a level earns its 3 eggs, shown at the start until each kind has been earned once. */
+  private showStartBanner(text: string): void {
+    const t = this.add
+      .text(VIEW_WIDTH / 2, 56, text, { fontFamily: "system-ui, sans-serif", fontSize: "26px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 7, align: "center", wordWrap: { width: VIEW_WIDTH - 80 } })
+      .setOrigin(0.5, 0)
+      .setScrollFactor(0)
+      .setDepth(41);
+    this.tweens.add({ targets: t, alpha: 0, delay: 4200, duration: 500, onComplete: () => t.destroy() });
+  }
+
   /** Big friendly text that names a pickup and teaches its button. */
   private banner(text: string, at: { x: number; y: number }): void {
     const t = this.add
@@ -568,6 +579,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
+    const startText = preview && def ? startBanner(preview, def.id) : null;
+    if (startText) this.showStartBanner(startText);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
