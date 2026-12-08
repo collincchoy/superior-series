@@ -426,7 +426,8 @@ export type SongId = keyof typeof SONGS;
 
 export function songForLevel(theme: Theme): SongId {
   // Goat Keep's levels; the Goat King's own theme ("goatKing") waits for the boss.
-  // The ship arena's theme ("ship") is a boss fight: Boss.ts plays the boss tune there.
-  if (theme === "lagoon") return "lagoon";
+  // The ship arena's theme ("ship") is a boss fight: Boss.ts plays the boss tune once the gate closes;
+  // before that (the dock walk) it plays the Lagoon tune.
+  if (theme === "lagoon" || theme === "ship") return "lagoon";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }

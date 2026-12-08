@@ -156,7 +156,7 @@ export function waterProblems(level: Level, def: WaterDef): string[] {
     if (def.high > def.low) out.push(`high tide (row ${def.high}) is below low tide (row ${def.low})`);
     if (!(def.lowMs >= 0 && def.highMs >= 0)) out.push("tide holds can't be negative");
     if (!(def.riseMs > 0 && def.fallMs > 0)) out.push("the tide needs time to rise and fall");
-    if (!(def.warnMs >= 0 && def.warnMs <= def.lowMs)) out.push("the tide's warning must fit in the low hold");
+    if (!(def.warnMs === 0 || (def.warnMs > 0 && def.warnMs < def.lowMs))) out.push("the tide's warning must be shorter than the low hold (or 0)");
   } else {
     if (def.surfaces.length === 0) out.push("a stepped flood needs at least one step");
     def.surfaces.forEach((row, i) => inMap(row, `step ${i}'s`));

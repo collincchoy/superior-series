@@ -231,6 +231,15 @@ describe("validating a level's water", () => {
     expect(waterProblems(LEVEL, { ...TIDE, riseMs: 0 } as WaterDef)).not.toEqual([]);
     expect(waterProblems(LEVEL, { ...TIDE, lowMs: -1 } as WaterDef)).not.toEqual([]);
     expect(waterProblems(LEVEL, { ...TIDE, warnMs: 5000 } as WaterDef)).not.toEqual([]);
+    // A warning that fills the whole low hold would be missed at the very start (no rising edge): rejected.
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: TIDE.lowMs } as WaterDef)).not.toEqual([]);
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: TIDE.lowMs - 1 } as WaterDef)).toEqual([]);
+    expect(waterProblems(LEVEL, { ...TIDE, warnMs: 0 } as WaterDef)).toEqual([]);
+    // ...and every allowed warning is heard on the first cycle too
+    const ok = { ...TIDE, warnMs: TIDE.lowMs - 1 } as WaterDef;
+    let starts = 0;
+    for (let ms = 16; ms < tideCycleMs(ok as Extract<WaterDef, { kind: "tide" }>); ms += 16) if (tideWarningStarted(ok, ms - 16, ms)) starts++;
+    expect(starts).toBe(1);
     expect(waterProblems(LEVEL, { kind: "steps", surfaces: [], moveMs: 1000 })).not.toEqual([]);
     expect(waterProblems(LEVEL, { kind: "steps", surfaces: [3], moveMs: 0 })).not.toEqual([]);
   });

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { noteToFreq, parsePattern, songEvents, SONGS, songForLevel, stepSeconds, type Song } from "../../lib/arni/audio/music.js";
 import { BOSS_SONGS } from "../../lib/arni/decorations.js";
-import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { levelsInPlay } from "../../lib/arni/level/levels/index.js";
 
 /** World 4 (Lagoon) music: one beachy level tune (the ship arena keeps Rex's boss tune). */
 const WORLD4 = ["lagoon"] as const;
@@ -137,6 +137,10 @@ describe("which tune plays where", () => {
     expect(songForLevel("lagoon")).toBe("lagoon");
   });
 
+  it("the ship arena plays the Lagoon tune until the gate closes (not the volcano's)", () => {
+    expect(songForLevel("ship")).toBe("lagoon");
+  });
+
   it("the ship arena keeps the boss tune: Plantain has no tune of his own", () => {
     expect(BOSS_SONGS.plantain).toBe("boss");
   });
@@ -150,7 +154,7 @@ describe("which tune plays where", () => {
 
   it("flag-off equivalence: no live level plays the Lagoon tune, and the live level themes' tunes are the old ones", () => {
     const OLD: Record<string, string> = { volcano: "volcano", factory: "factory", peaks: "peaks", keep: "goatKeep" };
-    for (const def of LEVELS) {
+    for (const def of levelsInPlay(false)) {
       expect(OLD[def.theme], def.id).toBeDefined();
       expect(songForLevel(def.theme), def.id).toBe(OLD[def.theme]);
     }
