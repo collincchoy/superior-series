@@ -12,7 +12,7 @@ import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey, 
 import { AREA_EGG_COUNT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { WORLD_AREA, drawEggBaby } from "./pinned.js";
 import { LEVEL_IDS, levelById } from "./level/levels/index.js";
-import type { SaveData } from "./save.js";
+import { rekeyOldHatches, type SaveData } from "./save.js";
 
 /** Which area's babies each world's eggs hold. */
 export { WORLD_AREA };
@@ -48,7 +48,8 @@ export function earnedEggs(s: SaveData): string[] {
 
 /** Earned eggs not hatched yet, in play order. */
 export function waitingEggs(s: SaveData): string[] {
-  return earnedEggs(s).filter((key) => !s.hatched[key]);
+  const hatched = rekeyOldHatches(s.hatched, s.levels);
+  return earnedEggs(s).filter((key) => !hatched[key]);
 }
 
 export interface Hatch {
@@ -64,11 +65,13 @@ export interface Hatch {
  * Null when nothing can hatch.
  */
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
-  const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
+  // Old index keys not yet re-keyed (a save built in memory) take over their level's accolades first.
+  const hatched = rekeyOldHatches(s.hatched, s.levels);
+  const hatchedIds = Object.keys(hatched).map((k) => hatched[k]);
   for (const key of waitingEggs(s)) {
     const parsed = parseAccoladeKey(key);
     const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
-    if (baby) return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+    if (baby) return { save: { ...s, hatched: { ...hatched, [key]: baby.id } }, baby, eggKey: key };
   }
   return null;
 }
