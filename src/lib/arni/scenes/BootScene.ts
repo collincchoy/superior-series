@@ -14,6 +14,8 @@ import { peaksExtraAssetList } from "../peaksExtraArt.js";
 import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
 import { keepAssetList } from "../keepArt.js";
 import { keepExtraAssetList } from "../keepExtraArt.js";
+import { scatterAssetList } from "../intro.js";
+import { nestKeeperAssetList } from "../nestKeeper.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
@@ -72,6 +74,8 @@ export class BootScene extends Phaser.Scene {
       for (const a of peaksTerrainAssetList()) svg(a);
       for (const a of keepAssetList()) svg(a);
       for (const a of keepExtraAssetList()) svg(a);
+      for (const a of nestKeeperAssetList()) svg(a);
+      for (const a of scatterAssetList()) if (!this.textures.exists(a.key)) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.
       if (this.goat) for (const a of plainArniAssetList()) svg(a);
     }
