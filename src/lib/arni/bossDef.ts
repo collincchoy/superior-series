@@ -12,8 +12,9 @@ import type { MinionKind } from "./enemyAi.js";
 import { BANANA_SPLIT } from "./bananaSplit.js";
 import { BOSS_INFO } from "./bossInfo.js";
 import { GOAT_KING } from "./goatKing.js";
+import { PLANTAIN_BOSS } from "./plantain.js";
 
-export type BossId = "rex" | "bananaSplit" | "goatKing";
+export type BossId = "rex" | "bananaSplit" | "goatKing" | "plantain";
 
 export interface BossSense {
   /** Arni's position relative to the boss's feet (centre x, bottom). */
@@ -34,7 +35,7 @@ export interface BossSense {
 export type SummonSpot = "spread" | "throne" | "scaffolds" | "row" | "right";
 
 /** What landed the blow. */
-export type HitHow = "stomp" | "whip" | "fire" | "pound";
+export type HitHow = "stomp" | "whip" | "fire" | "pound" | "reflect";
 
 /** The boss's hitbox is its body less this much on each side and at the top (a fair, slimmer box than the art). */
 export const BOSS_HIT_INSET = { side: 10, top: 12 } as const;
@@ -49,7 +50,13 @@ export type BossAction =
   /** A huge scream: shockwave rings that shove (`power` × a Screamer's) out to `reachTiles`; with `startleAll`, every fainting goat in the arena. */
   | { kind: "scream"; power: number; reachTiles: number; startleAll: boolean }
   /** Charging: standing fainting goats in the way are knocked aside. */
-  | { kind: "barge" };
+  | { kind: "barge" }
+  /** Fire a cannonball at a point relative to the boss's feet (Captain Plantain). */
+  | { kind: "cannon"; dx: number; dy: number; speed: number }
+  /** The flood: the surface starts pulsing (`warn`), or the water moves on to its next step (`advance`). */
+  | { kind: "flood"; step: "warn" | "advance" }
+  /** Move to a perch `dx` px sideways and `rise` px up from where he stands now (the crow's nest). */
+  | { kind: "perch"; dx: number; rise: number };
 
 /** A piece of a boss that fights on its own (Banana Split's halves), placed relative to the boss's feet. */
 export interface BossPart {
@@ -219,4 +226,5 @@ export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolea
   rex: (difficulty, opts) => instantiate(REX, difficulty, opts),
   bananaSplit: (difficulty, opts) => instantiate(BANANA_SPLIT, difficulty, opts),
   goatKing: (difficulty, opts) => instantiate(GOAT_KING, difficulty, opts),
+  plantain: (difficulty, opts) => instantiate(PLANTAIN_BOSS, difficulty, opts),
 };

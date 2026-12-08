@@ -94,6 +94,8 @@ export const BOSS_SONGS: Record<BossId, SongId> = {
   rex: "boss",
   bananaSplit: "bananaSplit",
   goatKing: "goatKing",
+  // No tune of his own yet (the audio PR may add one): he plays Rex's.
+  plantain: "boss",
 };
 
 /**

@@ -1,0 +1,167 @@
+/**
+ * Captain Plantain, World 4's boss (Arni 2 preview only): a pirate banana on
+ * his ship, firing banana cannonballs. Nothing he does hurts him: Arni must
+ * WHIP a cannonball back at him (it stuns him), then stomp or whip him while
+ * he is stunned. Three phases, each a number of such hits:
+ *   1. a dry deck,
+ *   2. knee-deep, the low deck (the hold) flooded,
+ *   3. the whole deck under water, Captain Plantain up in the crow's nest.
+ * Between phases a warning (the surface pulses, a rumble) comes first, then
+ * the flood advances through the level's stepped water program. All timings,
+ * health and the difficulty input live here, pure.
+ */
+import type { BossAction, BossDef, BossSense } from "./bossDef.js";
+import { TILE_SIZE } from "./constants.js";
+import { PLANTAIN_ART } from "./plantainArt.js";
+
+export const PLANTAIN = {
+  introMs: 1400,
+  /** The cannon is raised this long before it fires (the telegraph). */
+  aimMs: 800,
+  hurtMs: 900,
+  /** The tide warning before each flood (the surface pulses). */
+  warnMs: 1500,
+  /** How long the flood takes to move one step; the level's water program uses the same. */
+  floodMs: 3200,
+  /** Stunned this long, per phase (index = phase - 1). Phase 3 is longest: Arni may need to swim over. */
+  stunMs: [4200, 4000, 6500] as readonly number[],
+  size: { width: 112, height: 150 },
+  /** The crow's nest, relative to where he stands on the deck (tiles): left and up. */
+  nest: { dxTiles: -4, riseTiles: 4 },
+} as const;
+
+export type PlantainPhase = 1 | 2 | 3;
+
+export interface PlantainConfig {
+  hitsPerPhase: number;
+  /** Time from the end of one shot to raising the cannon for the next (ms), per phase. */
+  reloadMs: readonly number[];
+  /** Cannonballs per volley, per phase. */
+  volley: readonly number[];
+  /** Muzzle speed (px/s). */
+  ballSpeed: number;
+}
+
+/** Difficulty 1–10 (hard mode scales it): more hits per phase, quicker reloads, faster balls. */
+export function plantainConfig(difficulty: number): PlantainConfig {
+  const d = Math.max(1, Math.min(10, difficulty));
+  const base = Math.max(1500, 2900 - 130 * d);
+  return {
+    hitsPerPhase: d >= 8 ? 3 : 2,
+    reloadMs: [base, Math.round(base * 0.9), Math.round(base * 0.9)],
+    volley: [1, 1, 2],
+    ballSpeed: 340 + 16 * d,
+  };
+}
+
+type Mode = "intro" | "reload" | "aim" | "stunned" | "hurt" | "warn" | "flood" | "defeated";
+
+export interface PlantainState {
+  mode: Mode;
+  t: number;
+  facing: 1 | -1;
+  phase: PlantainPhase;
+  /** Hits landed in this phase. */
+  hits: number;
+  cfg: PlantainConfig;
+}
+
+const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
+
+/** Where the cannon fires: at Arni's middle (relative to the boss's feet), a little spread for a second ball. */
+function volleyActions(s: PlantainState, sense: BossSense): BossAction[] {
+  const n = s.cfg.volley[s.phase - 1];
+  const out: BossAction[] = [];
+  for (let i = 0; i < n; i++) {
+    const spread = n === 1 ? 0 : (i === 0 ? -1 : 1) * 90;
+    out.push({ kind: "cannon", dx: sense.arniDx, dy: sense.arniDy - 24 + spread, speed: s.cfg.ballSpeed });
+  }
+  return out;
+}
+
+/** The nest's offset from his deck post, in px (dx left, rise up). */
+export const NEST_OFFSET = { dx: PLANTAIN.nest.dxTiles * TILE_SIZE, rise: PLANTAIN.nest.riseTiles * TILE_SIZE } as const;
+
+export const PLANTAIN_BOSS: BossDef<PlantainState> = {
+  id: "plantain",
+  staysInArena: true,
+  width: PLANTAIN.size.width,
+  height: PLANTAIN.size.height,
+  defeatedTexture: PLANTAIN_ART.defeated,
+  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty) }),
+  step(s, sense, dtMs) {
+    const t = s.t + dtMs;
+    const actions: BossAction[] = [];
+    const events: string[] = [];
+    const facing = s.mode === "stunned" || s.mode === "defeated" ? s.facing : toward(sense.arniDx);
+    const out = (state: PlantainState) => ({ state: { ...state, facing }, vx: 0, jump: 0, actions, events });
+    const reload = (): PlantainState => ({ ...s, mode: "reload", t: 0 });
+    switch (s.mode) {
+      case "intro":
+        return out(t < PLANTAIN.introMs ? { ...s, t } : reload());
+      case "reload":
+        if (t < s.cfg.reloadMs[s.phase - 1]) return out({ ...s, t });
+        events.push("aim");
+        return out({ ...s, mode: "aim", t: 0 });
+      case "aim":
+        if (t < PLANTAIN.aimMs) return out({ ...s, t });
+        events.push("fire");
+        actions.push(...volleyActions(s, sense));
+        return out(reload());
+      case "stunned":
+        if (t < PLANTAIN.stunMs[s.phase - 1]) return out({ ...s, t });
+        events.push("recover");
+        return out(reload());
+      case "hurt":
+        if (t < PLANTAIN.hurtMs) return out({ ...s, t });
+        if (s.hits >= s.cfg.hitsPerPhase) {
+          events.push("floodWarn");
+          actions.push({ kind: "flood", step: "warn" });
+          return out({ ...s, mode: "warn", t: 0 });
+        }
+        return out(reload());
+      case "warn":
+        if (t < PLANTAIN.warnMs) return out({ ...s, t });
+        events.push("flood");
+        actions.push({ kind: "flood", step: "advance" });
+        return out({ ...s, mode: "flood", t: 0, phase: (s.phase + 1) as PlantainPhase, hits: 0 });
+      case "flood":
+        if (t < PLANTAIN.floodMs) return out({ ...s, t });
+        if (s.phase === 3) {
+          events.push("perch");
+          actions.push({ kind: "perch", dx: NEST_OFFSET.dx, rise: NEST_OFFSET.rise });
+        }
+        return out(reload());
+      default:
+        return out(s);
+    }
+  },
+  hit(s, how) {
+    // Only a whipped cannonball hurts him by itself: it stuns (when he is up and about).
+    if (how === "reflect") {
+      const open = s.mode === "reload" || s.mode === "aim";
+      return open ? { state: { ...s, mode: "stunned", t: 0 }, result: "hit" } : { state: s, result: "immune" };
+    }
+    if (s.mode !== "stunned") return { state: s, result: "immune" };
+    const hits = s.hits + 1;
+    if (s.phase === 3 && hits >= s.cfg.hitsPerPhase) return { state: { ...s, mode: "defeated", t: 0, hits }, result: "defeated" };
+    return { state: { ...s, mode: "hurt", t: 0, hits }, result: "hit" };
+  },
+  vulnerable: (s) => s.mode === "stunned",
+  harmless: (s) => s.mode !== "reload" && s.mode !== "aim",
+  defeated: (s) => s.mode === "defeated",
+  waitingForGuards: () => false,
+  guardsBeaten: (s) => s,
+  hitsLeft: (s) => (s.mode === "defeated" ? 0 : (3 - s.phase) * s.cfg.hitsPerPhase + (s.cfg.hitsPerPhase - s.hits)),
+  maxHits: (s) => 3 * s.cfg.hitsPerPhase,
+  facing: (s) => s.facing,
+  mode: (s) => s.mode,
+  texture(s) {
+    const A = PLANTAIN_ART;
+    if (s.mode === "stunned") return A.stunned;
+    if (s.mode === "hurt" || s.mode === "warn" || s.mode === "flood") return A.hurt;
+    if (s.mode === "aim") return A.fire;
+    return s.phase === 3 ? A.nest : A.idle;
+  },
+};
+
