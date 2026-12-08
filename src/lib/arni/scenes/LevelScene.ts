@@ -58,7 +58,7 @@ import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel
 import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
-import { onSlipperyGround, thinIceRegrows } from "../ice.js";
+import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
@@ -880,8 +880,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return this.upgrades.lucky;
   }
 
-  get thinIceRegrows(): boolean {
-    return thinIceRegrows(this.levelIndex >= 0 ? LEVELS[this.levelIndex].goal : "nest");
+  get thinIceRegrowMs(): number {
+    return thinIceRegrowMs(this.levelIndex >= 0 ? LEVELS[this.levelIndex].goal : "nest");
   }
 
   /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
