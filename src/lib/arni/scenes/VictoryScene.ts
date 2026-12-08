@@ -169,7 +169,7 @@ export class VictoryScene extends Phaser.Scene {
     this.slotLayer = layer;
     const draw = (fresh: boolean) => {
       layer.removeAll(true);
-      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, hatching, run);
+      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, fresh ? [] : hatching, run);
       slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, labels[slot.accolade], fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
     };
     draw(false);
@@ -198,7 +198,7 @@ export class VictoryScene extends Phaser.Scene {
     if (slot.state === "baby" && slot.baby) {
       layer.add(this.add.text(x, 118, slot.baby.name, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
     } else if (slot.state === "egg") {
-      layer.add(this.add.text(x, 118, "Egg waits at the nest", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffd36a", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
+      layer.add(this.add.text(x, 118, slot.hatching ? "Hatching!" : "Egg waits at the nest", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffd36a", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
     } else if (slot.hint) {
       layer.add(this.add.text(x, 118, slot.hint, { fontFamily: FONT, fontSize: "16px", color: "#c9bfee", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
     }

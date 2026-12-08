@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { endSlots, eggsToHatch, newAccolades, slotHint } from "../../lib/arni/endHatch.js";
+import { endSlots, eggsToHatch, hatchQueue, newAccolades, slotHint } from "../../lib/arni/endHatch.js";
 import { hatchEgg, hatchNext, waitingEggs } from "../../lib/arni/nest.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { pinnedBaby } from "../../lib/arni/pinned.js";
@@ -94,3 +94,27 @@ describe("hints for missing accolades", () => {
     expect(slotHint("enemies", { eggs: 3, eggsTotal: 3, foesLeft: 4 })).toBe("4 bananas got away");
   });
 });
+
+describe("hatch scene mode from its start data", () => {
+  it("only an explicit list of egg keys is end-screen mode", () => {
+    expect(hatchQueue({ eggs: ["w1-1#goal", "w1-1#clutch"] })).toEqual(["w1-1#goal", "w1-1#clutch"]);
+  });
+  it("no data, empty data or junk is the nest (never a stale end-screen)", () => {
+    expect(hatchQueue(undefined)).toBeNull();
+    expect(hatchQueue(null)).toBeNull();
+    expect(hatchQueue({})).toBeNull();
+    expect(hatchQueue({ eggs: [] })).toBeNull();
+    expect(hatchQueue({ eggs: "w1-1#goal" })).toBeNull();
+    expect(hatchQueue({ eggs: [1, 2] })).toBeNull();
+  });
+  it("hands back a copy", () => {
+    const eggs = ["w1-1#goal"];
+    expect(hatchQueue({ eggs })).not.toBe(eggs);
+  });
+  it("a slot about to hatch says so instead of 'waits at the nest'", () => {
+    const s = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
+    expect(endSlots(s, "w1-1", ["goal"], run0)[0].hatching).toBe(true);
+    expect(endSlots(s, "w1-1", [], run0)[0].hatching).toBe(false);
+  });
+});
+const run0 = { eggs: 3, eggsTotal: 3, foesLeft: 0 };

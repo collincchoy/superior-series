@@ -787,7 +787,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
-    this.scene.launch(key);
+    this.scene.launch(key, {}); // explicit data: a scene launched with none keeps its old data (the hatch scene's end-screen eggs)
   }
 
   openPause(): void {
