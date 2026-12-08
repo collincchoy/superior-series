@@ -104,4 +104,22 @@ describe("The Big Climb's icy ledge", () => {
     expect(scaffoldRow, "the scaffold left of the step").toBeGreaterThan(0);
     expect(stepStand - (scaffoldRow - 1)).toBeLessThanOrEqual(R.rise);
   });
+
+  // Thin ice gives way 0.8 s after Arni steps on it, less than a charged jump takes to charge,
+  // so every thin-ice strip needs a step a normal jump reaches: no charged jump off it.
+  it("every thin-ice strip has a step within a normal jump above it", () => {
+    const level = parseLevel(levelById("w3-2")!.rows);
+    const R = jumpReach();
+    const strips: { row: number; cols: number[] }[] = [];
+    level.tiles.forEach((row, y) => {
+      const cols = row.map((k, x) => (k === "thinIce" ? x : -1)).filter((x) => x >= 0);
+      if (cols.length) strips.push({ row: y, cols });
+    });
+    expect(strips.length).toBeGreaterThanOrEqual(2);
+    for (const { row, cols } of strips) {
+      const stand = row - 1;
+      const step = level.tiles.findIndex((r, y) => y < stand && stand - (y - 1) <= R.rise && cols.some((x) => r[x] === "branch"));
+      expect(step, `a step above the thin ice in row ${row}`).toBeGreaterThan(0);
+    }
+  });
 });
