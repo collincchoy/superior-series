@@ -37,6 +37,10 @@
 <h2>Backdrop (reef repeats-x at 50% over the sky; the dashed line marks the tile seam)</h2>
 <div class="strip"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
 
+<h2>Baby Arni and the mouse hole (96×96 frames, feet on the line; 2×)</h2>
+<p class="note">Arni next to Baby Arni (his body is 30×48 against 44×78) and the baby goat kid for goat mode; each with the head-top hat anchor from <code>cosmetics.ts</code> (a red dot; the crown sits there at 70%). The mouse hole is a 64×64 wall tile: solid for everyone but Baby Arni.</p>
+<div class="gallery" id="baby"></div>
+
 <script>
   var A = "../public/arni/assets/";
   var P = A + "lagoon/", Tt = A + "lagoon-terrain/";
@@ -100,6 +104,40 @@
   [[200, 300], [230, 250], [700, 200], [740, 260], [900, 240]].forEach(function (b) { put(P + "bubble.svg", b[0], b[1], 16, 16); });
   put(A + "arni-idle.svg", 96, 5 * T - 96, 96, 96);
   put(A + "arni-fins.svg", 560, 220, 96, 96);
+
+  // Baby Arni: pose cards with the head-top anchors (x from the frame's centre, y from the feet).
+  var B = A + "baby-arni/", bg = document.getElementById("baby");
+  var cards = [
+    ["arni-idle (Arni)", A + "arni-idle.svg", 26, -79, 1],
+    ["baby idle", B + "idle.svg", 16, -51, 0.7],
+    ["baby crouch", B + "crouch.svg", 18, -31, 0.7],
+    ["goat kid idle", A + "goat/arni-baby-idle.svg", 16, -51, 0.7],
+    ["goat kid crouch", A + "goat/arni-baby-crouch.svg", 18, -31, 0.7]
+  ];
+  cards.forEach(function (c) {
+    var card = document.createElement("div"); card.className = "card";
+    var box = document.createElement("div"); box.className = "pair"; box.style.cssText += "position:relative;width:192px;height:192px;padding:0";
+    var img = document.createElement("img"); img.src = c[1]; img.width = 192; img.height = 192; img.style.cssText = "position:absolute;left:0;top:0";
+    box.appendChild(img);
+    var crown = document.createElement("img"); crown.src = A + "cosmetics/hat-crown.svg";
+    var hw = 48 * 2 * c[4], hh = 36 * 2 * c[4];
+    crown.width = hw; crown.height = hh;
+    var ax = 96 + c[2] * 2, ay = 192 + c[3] * 2;
+    crown.style.cssText = "position:absolute;left:" + (ax - hw / 2) + "px;top:" + (ay - hh * 0.9) + "px";
+    box.appendChild(crown);
+    var dot = document.createElement("div");
+    dot.style.cssText = "position:absolute;width:6px;height:6px;border-radius:3px;background:#e2483d;left:" + (ax - 3) + "px;top:" + (ay - 3) + "px";
+    box.appendChild(dot);
+    card.appendChild(box);
+    card.insertAdjacentHTML("beforeend", "<b>" + c[0] + "</b><small>hat anchor (" + c[2] + ", " + c[3] + ")</small>");
+    bg.appendChild(card);
+  });
+  var hole = document.createElement("div"); hole.className = "card";
+  hole.innerHTML = '<div class="pair"><img src="' + B + 'mousehole.svg" width="128" height="128"></div><b>baby-t-mousehole</b><small>64×64 · 2×</small>';
+  bg.appendChild(hole);
+  var icon = document.createElement("div"); icon.className = "card";
+  icon.innerHTML = '<div class="pair"><img src="' + A + 'powerup-baby.svg" width="96" height="96"></div><b>powerup-baby</b><small>48×48 · 2×</small>';
+  bg.appendChild(icon);
 </script>
 </body>
 </html>

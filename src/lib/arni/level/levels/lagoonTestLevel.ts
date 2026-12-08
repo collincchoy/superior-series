@@ -9,7 +9,9 @@ import type { WaterDef } from "../../water.js";
  * through. Jellyfish (J) bounce you high, under water and on the right
  * beach (it reaches the high shelf). The sand (:) at the right end hides a
  * coin: dig claws (the amber on the left beach) clear it. Fins are in the
- * other amber; nothing here needs either.
+ * next amber, and Baby Arni ("rompers", r) in the one after: as a baby he
+ * swims through the mouse hole (O) in the right beach's wall into a small
+ * room of coins. Nothing here needs any of them.
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  */
 export const LAGOON_TEST_LEVEL: readonly string[] = [
@@ -17,14 +19,14 @@ export const LAGOON_TEST_LEVEL: readonly string[] = [
   "........................................................",
   ".................................................ooo....",
   ".................................................===....",
-  ".....l.d................................................",
+  ".....l.d.r..............................................",
   "........................................................",
   "............................ooooo.......................",
   "..P.........................=====...................N...",
   "############................................##J#########",
   "############.............]].................############",
-  "############..}}}}}}}}}..]].......{{{{{{{{..############",
-  "############..}}}}}}}}}..]].......{{{{{{{{..############",
+  "############..}}}}}}}}}..]].......{{{{{{{{..#.ooo.######",
+  "############..}}}}}}}}}..]].......{{{{{{{{..Oo...o######",
   "############..}}}}}}}}}..]].......{{{{{{{{::############",
   "############...o.o.o.o...]]...J....o.o.o..:o############",
   "########################################################",

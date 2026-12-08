@@ -28,6 +28,8 @@ export class Blocks {
   readonly solids: Phaser.Physics.Arcade.StaticGroup;
   readonly oneWays: Phaser.Physics.Arcade.StaticGroup;
   readonly hazards: Phaser.Physics.Arcade.StaticGroup;
+  /** Mouse holes: walls to everyone but Baby Arni (kept apart so his collider can switch them off). */
+  readonly holes: Phaser.Physics.Arcade.StaticGroup;
   private sprites = new Map<string, TileSprite>();
   private crumbling = new Set<string>();
   /** Set by the bounce-mushroom collider; consumed by the scene each frame. */
@@ -40,6 +42,7 @@ export class Blocks {
     this.solids = scene.physics.add.staticGroup();
     this.oneWays = scene.physics.add.staticGroup();
     this.hazards = scene.physics.add.staticGroup();
+    this.holes = scene.physics.add.staticGroup();
     ctx.level.tiles.forEach((row, ty) => row.forEach((kind, tx) => kind && this.createTile(kind, tx, ty)));
     if (this.cullFaces) ctx.level.tiles.forEach((row, ty) => row.forEach((_, tx) => this.applyFaces(tx, ty)));
   }
@@ -76,7 +79,7 @@ export class Blocks {
     const { x, y } = tileCenter(tx, ty);
     const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), this.ctx.theme);
     const props = TILE_PROPS[kind];
-    const group = props.oneWay ? this.oneWays : props.hazard ? this.hazards : this.solids;
+    const group = props.oneWay ? this.oneWays : props.hazard ? this.hazards : props.babyPass ? this.holes : this.solids;
     const s = group.create(x, y, tex) as TileSprite;
     s.setData("tile", { tx, ty, kind });
     if (props.oneWay) s.body.setSize(TILE_SIZE, 20).setOffset(0, 2);
@@ -120,12 +123,15 @@ export class Blocks {
       landsOnTop(arniBody, (b as TileSprite).body.top),
     );
     scene.physics.add.collider(arniBody, this.hazards, (_a, b) => onHazard(b as TileSprite));
+    // Baby Arni walks through mouse holes: the collider just doesn't count while he's a baby.
+    scene.physics.add.collider(arniBody, this.holes, undefined, () => !this.ctx.isBaby());
   }
 
   /** Enemies walk on all terrain but don't trigger gadgets. */
   addWalkerColliders(walker: Phaser.Physics.Arcade.Body): void {
     const { host: scene } = this.ctx;
     scene.physics.add.collider(walker, this.solids);
+    scene.physics.add.collider(walker, this.holes);
     scene.physics.add.collider(walker, this.hazards);
     scene.physics.add.collider(walker, this.oneWays, undefined, (_a, b) => landsOnTop(walker, (b as TileSprite).body.top));
   }

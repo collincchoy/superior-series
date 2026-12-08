@@ -50,7 +50,7 @@ Status: `planned` → `building` → `done`
 - `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
 - `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. (Found in the Lagoon levels, `planned`.)
-- `planned` Baby Arni: tiny Arni in a diaper (with a pacifier!) fits through tiny holes.
+- `done` Baby Arni: tiny Arni in a diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size. (Mouse holes in the real levels are `planned`.)
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
