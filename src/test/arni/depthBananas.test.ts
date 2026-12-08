@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEPTH, canDropDepth, depthBananaRect, spawnDepthBanana, stepDepthBanana, type DepthBanana } from "../../lib/arni/depthBananas.js";
+import { DEPTH, DEPTH_CLEAR, canDropDepth, depthBananaRect, depthDodgeable, spawnDepthBanana, stepDepthBanana, type DepthBanana } from "../../lib/arni/depthBananas.js";
 import { PLANTAIN, PLANTAIN_BOSS, plantainConfig } from "../../lib/arni/plantain.js";
 import { PLANTAIN_ART, plantainAssetList } from "../../lib/arni/plantainArt.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
@@ -32,60 +32,119 @@ describe("depth bananas: motion", () => {
 });
 
 describe("depth bananas: spawning", () => {
-  it("starts just under the surface, above Arni, inside the arena", () => {
+  it("starts at the surface (never inside the water above Arni), inside the arena, and is capped", () => {
     const b = spawn(arniAt(1700, 700))!;
     expect(b).not.toBeNull();
+    expect(b.y).toBeLessThan(SURFACE + DEPTH.size);
     expect(b.y).toBeGreaterThan(SURFACE);
-    expect(b.y).toBeLessThan(700 - 48);
-    expect(Math.abs(b.x - 1700)).toBeLessThanOrEqual(DEPTH.jitterPx + 1);
-    const edge = spawn(arniAt(ARENA.left + 2, 700), 60, () => 0)!;
-    expect(edge.x).toBeGreaterThanOrEqual(ARENA.left + DEPTH.size / 2);
-  });
-  it("never drops one on top of Arni: with no room above him it comes in beside him; none out of the water", () => {
-    expect(spawn(arniAt(1700, SURFACE - 20))).toBeNull(); // out of the water (hopping)
-    for (const r of [0, 0.5, 0.99]) {
-      const near = spawn(arniAt(1700, SURFACE + 60), 60, () => r)!; // paddling at the surface
-      expect(near).not.toBeNull();
-      expect(overlaps(arniAt(1700, SURFACE + 60), depthBananaRect(near))).toBe(false);
-      expect(Math.abs(near.x - 1700)).toBeGreaterThanOrEqual(DEPTH.size / 2 + 15 + 20);
-    }
-    // with room, it comes straight down over him with time to see it
-    const b = spawn(arniAt(1700, SURFACE + 48 + 200))!;
-    expect(arniAt(1700, SURFACE + 248).top - depthBananaRect(b).bottom).toBeGreaterThanOrEqual(DEPTH.minWarnGapPx);
-    expect(Math.abs(b.x - 1700)).toBeLessThanOrEqual(DEPTH.jitterPx + 1);
-  });
-  it("is capped: no more than the config's count at once", () => {
-    expect(canDropDepth(0, 2)).toBe(true);
+    expect(b.x0).toBeGreaterThanOrEqual(ARENA.left + DEPTH.size / 2 + DEPTH.swayAmp);
+    expect(spawn(arniAt(1700, SURFACE - 20))).toBeNull(); // out of the water (hopping): nothing to threaten
     expect(canDropDepth(1, 2)).toBe(true);
     expect(canDropDepth(2, 2)).toBe(false);
-    expect(canDropDepth(5, 2)).toBe(false);
+  });
+  it("has a telegraph of about 0.6 s", () => {
+    expect(DEPTH.telegraphMs).toBeGreaterThanOrEqual(500);
+    expect(DEPTH.telegraphMs).toBeLessThanOrEqual(800);
+  });
+  it("next to the gate or the right wall it never gets pushed back onto Arni (it goes the other way, or is skipped)", () => {
+    for (const ax of [ARENA.left + 5, ARENA.left + 40, ARENA.right - 5, ARENA.right - 40]) {
+      for (const bottom of [SURFACE + 20, SURFACE + 60, 704]) {
+        for (let i = 0; i < 200; i++) {
+          const b = spawn(arniAt(ax, bottom), 60, mulberry(i * 7919 + 1))
+          if (!b) continue;
+          expect(overlaps(arniAt(ax, bottom), depthBananaRect(b)), `${ax},${bottom}`).toBe(false);
+          expect(depthDodgeable(b, arniAt(ax, bottom))).toBe(true);
+        }
+      }
+    }
   });
 });
 
-describe("depth bananas are dodgeable (and the doggy-paddle can win with them around)", () => {
-  /** Arni treading water (or swimming sideways) under one: the gap closes at its sink speed. */
-  it("there's time to sidestep clear of it by the doggy-paddle alone", () => {
+/** A small seeded random, so the property test is repeatable. */
+function mulberry(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * The property: whatever Arni does during the ripple, a banana that is released is dodgeable. Him at the gate,
+ * mid-arena or at the right wall, at any depth, idle or stroking up (or fast, with fins), difficulties 1/5/10.
+ */
+describe("every released depth banana can be dodged by the doggy-paddle alone", () => {
+  const DT = 16;
+  const FLOOR = 704;
+  const xs = [ARENA.left + 3, ARENA.left + 30, ARENA.left + 200, 1700, 1900, ARENA.right - 200, ARENA.right - 30, ARENA.right - 3];
+  const bottoms = [SURFACE + 8, SURFACE + 30, SURFACE + 60, SURFACE + 100, FLOOR];
+
+  /** After release: the dodge. If it isn't beside him he sidesteps (toward the side with room) at paddle speed while keeping his stroke; else he just swims on. */
+  function hitDuringDodge(b0: DepthBanana, x: number, bottom: number, upV: number): boolean {
+    let b = b0;
+    let ax = x;
+    let vx = 0;
+    let bt = bottom;
+    const away = ax - b.x0 === 0 ? (ax - ARENA.left > ARENA.right - ax ? -1 : 1) : Math.sign(ax - b.x0);
+    const clearNow = Math.abs(ax - b.x0) >= DEPTH_CLEAR + DEPTH.margin;
+    for (let t = 0; t < 6000; t += DT) {
+      if (!clearNow) {
+        vx = Math.min(SWIM.paddleSpeed, vx + SWIM.paddleAccel * (DT / 1000));
+        ax = Math.max(ARENA.left + 15, Math.min(ARENA.right - 15, ax + away * vx * (DT / 1000)));
+      }
+      bt = Math.max(SURFACE + 1, Math.min(FLOOR, bt + upV * (DT / 1000))); // keeps stroking (up is negative)
+      b = stepDepthBanana(b, DT);
+      if (overlaps(arniAt(ax, bt), depthBananaRect(b))) return true;
+    }
+    return false;
+  }
+
+  it("holds over positions, depths, upward speeds and difficulties", () => {
+    let released = 0;
+    let skipped = 0;
     for (const d of [1, 5, 10]) {
       const sink = plantainConfig(d).depthSink;
-      const warnMs = (DEPTH.minWarnGapPx / sink) * 1000;
-      const clearPx = DEPTH.size / 2 + 15 + DEPTH.swayAmp; // half the ball, half of Arni, and its sway
-      // paddleSpeed is 170 px/s, but it must also reverse: allow the accel to get there
-      const needMs = (clearPx / SWIM.paddleSpeed) * 1000 + (SWIM.paddleSpeed / SWIM.paddleAccel) * 1000;
-      expect(warnMs, `difficulty ${d}`).toBeGreaterThan(needMs);
+      for (const x of xs) {
+        for (const bottom of bottoms) {
+          for (const upV of [0, -SWIM.strokeSpeed, -SWIM.finSpeed]) {
+            for (let k = 0; k < 6; k++) {
+              const rand = mulberry(d * 1000 + k * 37 + Math.round(x));
+              const b = spawn(arniAt(x, bottom), sink, rand);
+              if (!b) {
+                skipped++;
+                continue;
+              }
+              released++;
+              expect(hitDuringDodge(b, x, bottom, upV), `d${d} x${x} bottom${bottom} vy${upV}`).toBe(false);
+            }
+          }
+        }
+      }
+    }
+    expect(released).toBeGreaterThan(300);
+    expect(skipped).toBeGreaterThanOrEqual(0);
+  });
+
+  it("an Arni who moves during the ripple is rechecked on release: released bananas are dodgeable from wherever he went", () => {
+    for (const d of [1, 5, 10]) {
+      const sink = plantainConfig(d).depthSink;
+      const b = spawn(arniAt(1700, 700), sink, () => 0.5)!;
+      for (const x of xs) {
+        for (const bottom of bottoms) {
+          if (!depthDodgeable(b, arniAt(x, bottom))) continue;
+          for (const upV of [0, -SWIM.strokeSpeed, -SWIM.finSpeed]) expect(hitDuringDodge(b, x, bottom, upV), `d${d} x${x} bottom${bottom} vy${upV}`).toBe(false);
+        }
+      }
     }
   });
-  it("a simulated paddle sidestep avoids a banana dropped right over him", () => {
-    let b: DepthBanana = spawn(arniAt(1700, 800), 60 + 4 * 10)!;
-    let x = 1700;
-    let vx = 0;
-    let hit = false;
-    for (let i = 0; i < 400; i++) {
-      vx = Math.min(SWIM.paddleSpeed, vx + SWIM.paddleAccel * 0.016); // dodges right at once
-      x += vx * 0.016;
-      b = stepDepthBanana(b, 16);
-      if (overlaps(arniAt(x, 800), depthBananaRect(b))) hit = true;
-    }
-    expect(hit).toBe(false);
+
+  it("the rule isn't vacuous: right over a still Arni in the shallow deck is NOT dodgeable (so it is held back)", () => {
+    const b = { x0: 1700, x: 1700, y: SURFACE + 17, sink: 100, ageMs: 0 };
+    expect(depthDodgeable(b, arniAt(1700, 704))).toBe(false);
+    expect(depthDodgeable(b, arniAt(1700 + DEPTH_CLEAR + DEPTH.margin, 704))).toBe(true);
   });
 });
 
