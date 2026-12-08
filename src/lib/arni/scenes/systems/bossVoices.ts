@@ -1,5 +1,5 @@
 import type { SoundId } from "../../audio/sfx.js";
-import type { BossId } from "../../bossDef.js";
+import type { BossId, HitHow } from "../../bossDef.js";
 import type { SongId } from "../../audio/music.js";
 
 /** What a boss's voice can do to the scene. */
@@ -21,7 +21,8 @@ export interface BossVoice {
   onEvents(events: readonly string[], v: VoiceApi): void;
   /** A hit bounced off; `mode` is the boss's mode at the time. */
   onImmune(mode: string, v: VoiceApi): void;
-  onHit(hitsLeft: number, v: VoiceApi): void;
+  /** `how`: what landed the blow (a whipped cannonball stuns Captain Plantain; the rest hurt). */
+  onHit(hitsLeft: number, v: VoiceApi, how?: HitHow): void;
   hitSound: SoundId;
   defeatSound: SoundId;
   defeatLine: string;
@@ -199,7 +200,54 @@ function goatKingVoice(): BossVoice {
   };
 }
 
+/** Captain Plantain: a pirate banana, gruff and a little too proud of his cannon. */
+function plantainVoice(): BossVoice {
+  return {
+    hitSound: "plantainHit",
+    defeatSound: "rexDefeat",
+    defeatLine: "Me ship! Me bananas!",
+    onImmune(mode, v) {
+      if (mode === "reload" || mode === "aim") v.say("Ha! Try me cannon!", "#ffd36a", 800);
+      else if (mode === "stunned" || mode === "hurt" || mode === "flood" || mode === "warn") return;
+    },
+    onHit(hitsLeft, v, how) {
+      if (how === "reflect") v.say("Me own cannonball?!", "#ff4f7b", 1100);
+      else if (hitsLeft > 0) v.say("Shiver me timbers!", "#ff4f7b", 1100);
+    },
+    onEvents(events, v) {
+      for (const e of events) {
+        switch (e) {
+          case "aim":
+            v.say("Fire!", "#ffd36a", 600);
+            break;
+          case "fire":
+            v.play("cannon");
+            v.shake(160, 0.006);
+            v.dust(40, 40, 8);
+            break;
+          case "floodWarn":
+            v.play("floodRumble");
+            v.say("Abandon ship?! Har har!", "#bfeaff", 1400);
+            break;
+          case "flood":
+            v.shake(900, 0.005);
+            break;
+          case "perch":
+            v.say("To the crow's nest!", "#ffd36a", 1400);
+            break;
+          case "recover":
+            v.say("Arr, that stung.", "#ffd36a", 900);
+            break;
+          default:
+            break;
+        }
+      }
+    },
+  };
+}
+
 export const BOSS_VOICES: Record<BossId, () => BossVoice> = {
+  plantain: plantainVoice,
   rex: rexVoice,
   bananaSplit: bananaSplitVoice,
   goatKing: goatKingVoice,

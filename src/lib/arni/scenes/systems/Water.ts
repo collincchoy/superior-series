@@ -29,6 +29,8 @@ export class Water {
   private vy = 0;
   /** Where the line was (rows) when the flood last advanced; undefined before any move. */
   private fromRow: number | undefined;
+  /** A boss's flood is about to move: the surface pulses (a tide's own warning is in its program). */
+  private warning = false;
 
   constructor(
     private ctx: LevelContext,
@@ -57,8 +59,14 @@ export class Water {
   advance(): void {
     if (this.def.kind !== "steps" || this.step >= this.def.surfaces.length - 1) return;
     this.fromRow = this.surface / TILE_SIZE;
+    this.warning = false;
     this.step++;
     this.t = 0;
+  }
+
+  /** The surface pulses until the flood advances. */
+  warn(): void {
+    this.warning = true;
   }
 
   update(dtMs: number): void {
@@ -99,7 +107,7 @@ export class Water {
     // The surface line, over open cells only; it brightens as the tide is about to come in.
     const surfaceRow = Math.floor(s / TILE_SIZE);
     if (s < view.y - WAVE_PX || surfaceRow >= level.height) return;
-    const warn = tideWarning(this.def, this.t);
+    const warn = this.warning || tideWarning(this.def, this.t);
     g.lineStyle(4, LINE, warn ? 0.6 + 0.4 * Math.abs(Math.sin(this.t / 120)) : LINE_ALPHA);
     const seg = TILE_SIZE / 4;
     for (let tx = tx0; tx <= tx1; tx++) {

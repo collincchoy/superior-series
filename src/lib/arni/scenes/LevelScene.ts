@@ -48,6 +48,8 @@ import { Water } from "./systems/Water.js";
 import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
+import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
+import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
@@ -182,14 +184,17 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   water: WATER_TEST_LEVEL,
   lagoon: LAGOON_TEST_LEVEL,
   tides: TIDES_TEST_LEVEL,
+  plantain: LEVEL_W4_5,
 };
 
 /** Sandboxes with a scrolling chase. */
 const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF };
 /** Sandboxes with water. */
-const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF };
+const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship" };
+/** Sandboxes with a boss other than Rex (and how tough: 1–10). */
+const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 } };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -257,6 +262,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private currents!: Currents;
   private lagoon: Lagoon | null = null;
   private boss!: Boss;
+  /** A dev sandbox's own boss, if it has one. */
+  private sceneBossId: BossId | undefined;
   private nest!: ExitGate;
   /** A secret exit (`@`, Avalanche Pass's cave to Goat Keep), if the level has one. */
   private secretExit: ExitGate | null = null;
@@ -528,9 +535,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lagoon = this.theme === "lagoon" ? new Lagoon(this, () => (this.water ? this.water.surfaceY() : null)) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
-    this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
+    const devBoss = this.levelIndex < 0 && !this.hub && isPreview() ? DEV_BOSS[this.devLevel] : undefined;
+    const bossId: BossId = def?.boss ?? devBoss?.boss ?? "rex";
+    this.sceneBossId = devBoss?.boss;
+    this.boss = new Boss(this, this.blocks, this.enemies, bossId, def?.difficulty ?? devBoss?.difficulty ?? 3, def?.bossOnThrone ?? false, this.water);
     this.boss.onHits = (n) => {
-      this.registry.set(HUD_KEYS.bossName, bossName(def?.boss ?? "rex"));
+      this.registry.set(HUD_KEYS.bossName, bossName(bossId));
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
       this.registry.set(HUD_KEYS.bossHits, n);
     };
@@ -738,12 +748,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       goal: this.goal,
       secret,
       secretTo: to,
-      boss: this.levelIndex >= 0 ? LEVELS[this.levelIndex].boss : undefined,
+      boss: this.levelIndex >= 0 ? LEVELS[this.levelIndex].boss : this.hub ? undefined : this.sandboxBoss(),
     };
     this.scene.pause();
     sound(this).stopMusic();
     sound(this).play("victory");
     this.scene.launch("victory", data);
+  }
+
+  /** A dev sandbox's own boss (Captain Plantain's ship), for the victory screen; Rex's test arena keeps v1's. */
+  private sandboxBoss(): BossId | undefined {
+    return this.sceneBossId;
   }
 
   /** Arni stepped into the exit gate: stop the world so nothing moves or hurts him while the eggs go home. */

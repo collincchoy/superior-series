@@ -45,6 +45,10 @@
 <p class="note">The Peel Shark is a ripe yellow banana-peel shark (96×56): swimming, alert (the telegraph and the lunge) and flop (stranded when the tide drops, or worn out after a lunge). The Puffnana is a green, unripe banana (64×72): calm, then puffed up with its spikes out (the only time a stomp hurts Arni). Each has a goat-mode version, the same size, coloured by ripeness like the v1 minions: a yellow goat with a shark fin, a green goat that puffs into a spiky fluffball. Sources are <code>public/arni/assets/lagoon/</code> and <code>goat/</code>; keys in <code>lagoonArt.ts</code> and <code>goatArt.ts</code>.</p>
 <div class="gallery" id="minions"></div>
 
+<h2>Captain Plantain and his ship (boss; 1&times;, tiles 2&times;)</h2>
+<p class="note">A pirate banana (128&times;160, faces left) in idle, fire (the cannon smokes), stunned (open to a hit), hurt, crow's nest (phase 3) and defeated, each with a pirate-goat twin in <code>goat/</code>. The cannonball is 32&times;32. Ship tiles (<code>plantain-terrain/</code>) replace the ground and one-way ledges in a <code>ship</code> level; keys in <code>src/lib/arni/plantainArt.ts</code>.</p>
+<div class="gallery" id="plantain"></div>
+
 <script>
   var A = "../public/arni/assets/";
   var P = A + "lagoon/", Tt = A + "lagoon-terrain/";
@@ -151,6 +155,25 @@
       mg.appendChild(card);
     });
   });
+
+  var pg = document.getElementById("plantain");
+  [["idle", 128, 160], ["fire", 128, 160], ["stunned", 128, 160], ["hurt", 128, 160], ["nest", 128, 160], ["defeated", 128, 160], ["cannonball", 32, 32]].forEach(function (m) {
+    [["plantain/", "plantain-"], ["goat/", "goat-plantain-"]].forEach(function (d) {
+      var name = d[0] === "goat/" ? (m[0] === "idle" ? "plantain" : "plantain-" + m[0]) : m[0];
+      if (d[0] === "goat/" && m[0] === "cannonball") return;
+      var card = document.createElement("div"); card.className = "card";
+      card.innerHTML = '<div class="pair"><img src="' + A + d[0] + name + '.svg" width="' + m[1] + '" height="' + m[2] + '"></div><b>' + (d[0] === "goat/" ? "goat-" + name : "plantain-" + m[0]) + '</b><small>' + m[1] + "&times;" + m[2] + "</small>";
+      pg.appendChild(card);
+    });
+  });
+  [["deck-top", "plantain-terrain/"], ["deck-top-left", "plantain-terrain/"], ["deck-top-right", "plantain-terrain/"], ["deck-fill", "plantain-terrain/"], ["plank-mid", "plantain-terrain/"], ["plank-left", "plantain-terrain/"], ["plank-right", "plantain-terrain/"], ["plank-solo", "plantain-terrain/"]].forEach(function (t) {
+    var card = document.createElement("div"); card.className = "card";
+    card.innerHTML = '<div class="pair"><img src="' + A + t[1] + t[0] + '.svg" width="128" height="128"></div><b>plantain-t-' + t[0] + '</b><small>64&times;64 &middot; 2&times;</small>';
+    pg.appendChild(card);
+  });
+  var bgc = document.createElement("div"); bgc.className = "card";
+  bgc.innerHTML = '<div class="pair"><img src="' + A + 'plantain/bg-sky.svg" width="320" height="180"><img src="' + A + 'plantain/bg-ships.svg" width="320" height="105"></div><b>plantain-bg-sky + bg-ships</b><small>backdrop</small>';
+  pg.appendChild(bgc);
 </script>
 </body>
 </html>
