@@ -4,6 +4,7 @@
  * bolt-baby shows toward the last minion. Pure; the scene system flashes them.
  */
 import type { Rarity } from "./babies.js";
+import { TILE_SIZE } from "./constants.js";
 
 export type LeftCue = "ten" | "five" | "last";
 export const LEFT_CUES: readonly LeftCue[] = ["ten", "five", "last"];
@@ -40,4 +41,48 @@ export function soleFoe(standing: readonly Spot[], left: number): Spot | null {
 /** The super-rare bolt-baby also points at the last minion standing. */
 export function lastMinionPointer(rarity: Rarity, last: Spot | null): Spot | null {
   return rarity === "super" && last ? last : null;
+}
+
+// ── The boss gate ────────────────────────────────────────────────────
+// A boss arena's gate rises behind Arni and shuts out any minion left on the
+// near side. Every placed minion counts for the enemies accolade, so warn
+// first, and never point at one that can no longer be reached.
+
+/** How many tiles before the gate's trigger line the warning starts. */
+export const GATE_WARN_TILES = 6;
+/** Backing off this far (tiles) from the trigger line re-arms the warning. */
+const REARM_TILES = GATE_WARN_TILES + 2;
+
+/** A standing minion's x and how many foes it is (a Mush is 3). */
+export interface FoeAt {
+  x: number;
+  weight: number;
+}
+
+/** Foes standing outside the gate (left of its right edge `gateRightX`). */
+export function behindGate(foes: readonly FoeAt[], gateRightX: number): number {
+  let n = 0;
+  for (const f of foes) if (f.x < gateRightX) n += f.weight;
+  return n;
+}
+
+/** Can Arni still get to this spot? `closedGateRightX`: the closed gate's right edge, or null while it is open. */
+export function reachable(at: Spot, closedGateRightX: number | null): boolean {
+  return closedGateRightX === null || at.x >= closedGateRightX;
+}
+
+export function leftBehindText(n: number): string {
+  return n === 1 ? "1 banana left behind!" : `${n} bananas left behind!`;
+}
+
+/**
+ * Arni's x against the line where the gate starts to rise (`triggerX`) with
+ * `outside` foes beyond the gate: warn once inside the last few tiles before
+ * it, and warn again if he backs off and comes back.
+ */
+export function stepGateWarning(warned: boolean, arniX: number, triggerX: number, outside: number): { warn: boolean; warned: boolean } {
+  const inZone = arniX >= triggerX - GATE_WARN_TILES * TILE_SIZE && arniX < triggerX;
+  if (inZone && outside > 0 && !warned) return { warn: true, warned: true };
+  if (arniX < triggerX - REARM_TILES * TILE_SIZE) return { warn: false, warned: false };
+  return { warn: false, warned };
 }

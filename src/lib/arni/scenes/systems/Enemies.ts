@@ -216,15 +216,20 @@ export class Enemies {
     return { total: this.placedFoes, left };
   }
 
+  /** The placed minions still standing: where (x) and how many foes each is. */
+  standingFoes(): { x: number; y: number; weight: number }[] {
+    const out: { x: number; y: number; weight: number }[] = [];
+    for (const m of this.minions) {
+      const weight = foeWeight(m.kind);
+      if (!m.placed || m.gone || m.enemy.defeated || weight === 0) continue;
+      out.push({ x: m.body.center.x, y: m.body.top, weight });
+    }
+    return out;
+  }
+
   /** Where the last placed minion stands, once it's the only foe left (the LAST ONE marker); null before that, or when it dies. */
   lastStanding(): { x: number; y: number } | null {
-    const standing: { x: number; y: number }[] = [];
-    for (const m of this.minions) {
-      if (!m.placed || m.gone || m.enemy.defeated || foeWeight(m.kind) === 0) continue;
-      standing.push({ x: m.body.center.x, y: m.body.top });
-      if (standing.length > 1) return null;
-    }
-    return soleFoe(standing, this.foeCount.left);
+    return soleFoe(this.standingFoes(), this.foeCount.left);
   }
 
   get aliveCount(): number {
