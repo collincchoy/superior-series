@@ -75,6 +75,21 @@ describe("the guide's state machine", () => {
     expect(r.events).toEqual([]);
   });
 
+  it("wakes the moment Arni walks right up to her, key or no key", () => {
+    const beside = feet(17, 4);
+    expect(Math.abs(beside.x - path[0].x)).toBeLessThanOrEqual(GUIDE.touchPx);
+    expect(run(startGuide(), beside, 32, false).events).toEqual(["call"]);
+  });
+
+  it("isn't woken from above or below her, only on her floor", () => {
+    expect(run(startGuide(), feet(18, 2), 2000, false).events).toEqual([]);
+    expect(run(startGuide(), feet(18, 7), 2000, false).events).toEqual([]);
+  });
+
+  it("isn't woken from two tiles off", () => {
+    expect(run(startGuide(), feet(16, 4), 2000, false).events).toEqual([]);
+  });
+
   it("starts her clock only once he has the key", () => {
     let s = run(startGuide(), inZone, 20000, false).s;
     s = run(s, inZone, GUIDE.lingerMs - 500).s;
@@ -90,7 +105,7 @@ describe("the guide's state machine", () => {
   });
 
   it("calls for a moment before she sets off, even with Arni right beside her", () => {
-    const s = run(startGuide(), path[0], GUIDE.lingerMs + 50).s;
+    const s = run(startGuide(), path[0], 16).s; // walked up to her: she wakes
     const early = run(s, path[0], GUIDE.minCallMs - 200);
     expect(early.s.phase).toBe("calling");
     expect(early.events).not.toContain("hop");
@@ -163,7 +178,7 @@ describe("the guide's state machine", () => {
   });
 
   it("leads him stop by stop and dives into the hole at the end, then is gone", () => {
-    let s = run(startGuide(), path[0], GUIDE.lingerMs + 100).s;
+    let s = run(startGuide(), path[0], 16).s; // walked up to her: she wakes
     const events: string[] = [];
     for (const p of path) {
       const r = run(s, p, GUIDE.minCallMs + GUIDE.shoutMs + GUIDE.diveMs + 200);

@@ -7,7 +7,8 @@
  * "COWABUNGAAAH!" and dives down the hole he needs (K2's chute), all the way
  * to the floor at its bottom. If he leaves the dead end before then, her
  * clock starts over: he wasn't stuck. If the dead end has a key, her clock
- * waits until he has it: she's there to guide, not to hurry him off. If he
+ * waits until he has it: she's there to guide, not to hurry him off. Walking
+ * right up to her wakes her at once, key or no key: he's asking. If he
  * runs on ahead and drops down the hole before her, she slips away too.
  *
  * A level has her through `LevelDef.cutieGuide` (not a `u`, which means a
@@ -49,6 +50,8 @@ export interface GuideDef {
 export const GUIDE = {
   /** Arni has to be here this long before she decides he's stuck (ms). */
   lingerMs: 6000,
+  /** …or he walks right up to her (px between his feet and hers, on her floor): she wakes at once, key or no key. */
+  touchPx: 1.5 * T,
   /** She calls at least this long at each stop before hopping on, so the bubble reads (ms). */
   minCallMs: 1200,
   /** She hops on once Arni is this close (px, horizontally) to where she's standing. */
@@ -110,6 +113,10 @@ export interface GuideInput {
 export function stepGuide(s: GuideState, def: GuideDef, path: readonly { x: number; y: number }[], input: GuideInput): { state: GuideState; event?: GuideEvent } {
   if (s.phase === "gone") return { state: s };
   if (s.phase === "sitting") {
+    const home = path[0];
+    if (Math.abs(input.arniX - home.x) <= GUIDE.touchPx && Math.abs(input.arniY - home.y) < T / 2) {
+      return { state: { ...s, phase: "calling", callMs: 0, stopMs: 0 }, event: "call" };
+    }
     if (!input.ready || !inGuideZone(def.zone, input.arniX, input.arniY)) return { state: s.lingerMs ? { ...s, lingerMs: 0 } : s };
     const lingerMs = s.lingerMs + input.dtMs;
     if (lingerMs < GUIDE.lingerMs) return { state: { ...s, lingerMs } };
