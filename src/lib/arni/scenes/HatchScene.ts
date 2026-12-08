@@ -85,7 +85,8 @@ export class HatchScene extends Phaser.Scene {
     this.hatchedThisVisit = 0;
     this.closing = false;
     this.stage = null;
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.82).setOrigin(0).setInteractive();
+    // On the end screen the panel behind is hidden: the hatch is the whole picture.
+    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, this.queue ? 1 : 0.82).setOrigin(0).setInteractive();
     this.input.on("pointerdown", this.onTap, this);
     if (this.queue) this.addSkipButton();
     const kb = this.input.keyboard;
@@ -106,7 +107,7 @@ export class HatchScene extends Phaser.Scene {
 
   private onTap(_p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void {
     // Buttons handle their own taps; a tap anywhere else skips ahead.
-    if (!this.settled && over.length <= 1) this.skip();
+    if (!this.settled && !this.closing && over.length <= 1) this.skip();
   }
 
   private later(ms: number, fn: () => void): void {

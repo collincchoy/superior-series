@@ -8,7 +8,6 @@ import { BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
 import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
-import { waitingEggs } from "../nest.js";
 import type { HatchStartData } from "./HatchScene.js";
 import type { Goal } from "../goal.js";
 import type { BossId } from "../bossDef.js";
@@ -172,10 +171,6 @@ export class VictoryScene extends Phaser.Scene {
       layer.removeAll(true);
       const slots = endSlots(loadPreviewSave(gameStorage()), levelId, hatching, run);
       slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, labels[slot.accolade], fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
-      const waiting = waitingEggs(loadPreviewSave(gameStorage())).length;
-      if (waiting > 0 && hatching.length > 0 && slots.some((s) => s.state === "egg")) {
-        layer.add(this.add.text(0, 144, "Eggs waiting at the nest!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
-      }
     };
     draw(false);
     if (eggs.length === 0) return;
