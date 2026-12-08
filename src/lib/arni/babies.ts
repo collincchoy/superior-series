@@ -884,30 +884,3 @@ export function babiesIn(a: BabyArea): Baby[] {
 export function babyById(id: string): Baby | undefined {
   return id === GOLDEN_BABY.id ? GOLDEN_BABY : BABIES.find((b) => b.id === id);
 }
-
-/** Draw weight per rarity: rarer babies tend to hatch later, but all hatch. */
-export const RARITY_WEIGHT: Record<Exclude<Rarity, "legendary">, number> = {
-  common: 6,
-  rare: 3,
-  super: 1,
-};
-
-/**
- * Which baby comes out of the next egg hatched in `a`: a weighted draw, with
- * no repeats, from the babies of that area not hatched yet. `rand` is 0..1
- * (Math.random in the game, fixed in tests). Returns undefined once the
- * area's set is complete.
- */
-export function pickHatch(a: BabyArea, hatched: readonly string[], rand: number): Baby | undefined {
-  const pool = babiesIn(a).filter((b) => hatched.indexOf(b.id) < 0);
-  if (pool.length === 0) return undefined;
-  const weight = (b: Baby) => RARITY_WEIGHT[b.rarity as Exclude<Rarity, "legendary">];
-  let total = 0;
-  for (const b of pool) total += weight(b);
-  let r = Math.min(Math.max(rand, 0), 0.999999) * total;
-  for (const b of pool) {
-    r -= weight(b);
-    if (r < 0) return b;
-  }
-  return pool[pool.length - 1];
-}
