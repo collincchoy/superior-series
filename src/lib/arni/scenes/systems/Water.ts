@@ -26,6 +26,8 @@ export class Water {
   private t = 0;
   private step = 0;
   private surface: number;
+  /** Where the line was (rows) when the flood last advanced; undefined before any move. */
+  private fromRow: number | undefined;
 
   constructor(
     private ctx: LevelContext,
@@ -48,13 +50,14 @@ export class Water {
   /** A stepped flood moves on to its next step (the boss runtime calls this). */
   advance(): void {
     if (this.def.kind !== "steps" || this.step >= this.def.surfaces.length - 1) return;
+    this.fromRow = this.surface / TILE_SIZE;
     this.step++;
     this.t = 0;
   }
 
   update(dtMs: number): void {
     this.t += dtMs;
-    this.surface = waterSurfaceY(this.def, this.t, this.step);
+    this.surface = waterSurfaceY(this.def, this.t, this.step, this.fromRow);
     this.draw();
   }
 

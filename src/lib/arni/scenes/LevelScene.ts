@@ -43,7 +43,7 @@ import { GOATS_TEST_LEVEL } from "../level/levels/goatsTestLevel.js";
 import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
 import { Chase } from "./systems/Chase.js";
 import { Water } from "./systems/Water.js";
-import { NO_WATER, type WaterContact, type WaterDef } from "../water.js";
+import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
@@ -487,7 +487,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.wind = new Wind(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
-    const waterDef = isPreview() ? (def?.water ?? (this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined)) : undefined;
+    const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
     this.water = waterDef ? new Water(this, waterDef) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
