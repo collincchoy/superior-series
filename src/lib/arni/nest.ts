@@ -1,20 +1,21 @@
 /**
  * The nest in Nest Valley (Arni 2, preview only). Each accolade earned in a
  * level (accolades.ts: goal, clutch, enemies) is an egg that comes home here
- * and waits; hatching one draws its baby at random from its area's babies not
- * hatched yet (babies.ts pickHatch). All of it is worked out from the v2 save:
+ * and waits; hatching one draws its baby: a common for goal and clutch, the level's
+ * pinned rare for enemies (pinned.ts drawEggBaby). All of it is worked out from the v2 save:
  * `levels[id].trophies` says which accolades were earned, and `hatched` says
  * which of those eggs have hatched, and into whom. (Picking up a level's eggs
  * only counts toward its clutch accolade.)
  * Design: docs/arni-babies.md, "The hatch moment" and "Babies in the hub".
  */
-import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, type Accolade } from "./accolades.js";
-import { AREA_EGG_COUNT, babiesIn, babyById, pickHatch, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
-import { KEEP_WORLD, LEVEL_IDS, levelById, type WorldId } from "./level/levels/index.js";
+import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey, type Accolade } from "./accolades.js";
+import { AREA_EGG_COUNT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { WORLD_AREA, drawEggBaby } from "./pinned.js";
+import { LEVEL_IDS, levelById } from "./level/levels/index.js";
 import type { SaveData } from "./save.js";
 
 /** Which area's babies each world's eggs hold. */
-export const WORLD_AREA: Record<WorldId, BabyArea> = { "1": "jungle", "2": "factory", "3": "peaks", "4": "lagoon", "5": "sky", [KEEP_WORLD]: "goat" };
+export { WORLD_AREA };
 
 /** An egg's save key: "w1-2#goal" (level id, then the accolade it was earned for). */
 export function eggKey(levelId: string, accolade: Accolade): string {
@@ -65,7 +66,8 @@ export interface Hatch {
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
   const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
   for (const key of waitingEggs(s)) {
-    const baby = pickHatch(areaForLevel(key.slice(0, key.lastIndexOf("#"))), hatchedIds, rand);
+    const parsed = parseAccoladeKey(key);
+    const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
     if (baby) return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
   }
   return null;
