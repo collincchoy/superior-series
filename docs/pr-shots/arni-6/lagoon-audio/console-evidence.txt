@@ -1,0 +1,9 @@
+Smoke test: pnpm dev --port 4337, /superior-series/arni/?preview=on&level=tides (theme "lagoon").
+Audio cannot be screenshotted, so SoundBank.play was wrapped in the page and logged.
+
+registry "sound".wantSong on the lagoon theme level: "lagoon" (before: volcano fallback)
+
+Tide def: lowMs 5000, warnMs 1500 (warning window = 3500..5000 ms of a 16000 ms cycle).
+Water clock set to 19000 (second cycle), then ~1.3 s of game time inside the window (~80 frames):
+  floodRumble x1   (one rising-edge, not one per frame)
+Stranded shark in the same run:  flop x1   (the new "strand" sound)
