@@ -93,7 +93,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 - **Main-path goat steps are at most 4 rows.**
 - **5-row goat steps are only for eggs** (and K2's optional vault key), with the goat **at the ledge's edge**, never under it.
-- **Nothing overhangs a grazing goat.**
+- **Nothing overhangs a grazing goat.** One accepted exception is in K3's goat shaft: each left shelf's corner reaches 12 px over the edge of the right goat's back below it. It is 166 px above the back, so Arni still has room to stand there (134 px).
 - Goats sit on bramble tufts so they stay at their step.
 
 ## 3. The secret trail entrance (Avalanche Pass, w3-4)
@@ -383,24 +383,24 @@ There are no bottomless pits in K2: every fall lands on a floor.
  7  ..........................................#############^^^....##
  8  ..........................................##..........#.......##
  9  ..........................................##..........#.......##
-10  ..........................................##..........#....Z..##
-11  ..........................................##..........#....^^^##
+10  ..........................................##..........#...Z...##
+11  ..........................................##..........#...^^^^##
 12  ..........................................##..........#.......##
 13  ..........................................##..........#.......##
 14  ..........................................##..........#..Z....##
 15  ..........................................##..........#^^^....##
 16  ..........................................##..........#.......##
 17  ..........................................##..........#.......##
-18  ..........................................##..........#....Z..##
-19  ..........................................##..........#....^^^##
+18  ..........................................##..........#...Z...##
+19  ..........................................##..........#...^^^^##
 20  ..........................................##..........#.......##
 21  ..........................................##..........#.......##
 22  ..........................................##E.........#..Z....##
 23  ..........................................####........#^^^....##
 24  ..........................................##..........#.......##
 25  ..........................................##..........#.......##
-26  ########################....E.............##..........G....Z..##
-27  ##.......................v..##............##q..Z......G....^^^##
+26  ########################....E.............##..........G...Z...##
+27  ##.......................v..##............##q..Z......G...^^^^##
 28  ##........................................#####^^.....G.......##
 29  ##...............................o........##.......C..G.......##
 30  ##................C...#.j.jB..C...................##############
@@ -414,11 +414,11 @@ There are no bottomless pits in K2: every fall lands on a floor.
 38  ##....................##........................................
 39  ##....Z...............##........................................
 40  ##....^^..............##........................................
-41  ##.......Z............##........................................
+41  ##........Z...........##........................................
 42  ##.......^^...........##........................................
-43  ##..........Z.........##........................................
+43  ##...........Z........##........................................
 44  ##..........^^........##........................................
-45  ##.............Z......##........................................
+45  ##..............Z.....##........................................
 46  ##.............^^...C.##........................................
 47  ##................######........................................
 48  ##..............Z.....##........................................
@@ -442,7 +442,8 @@ There are no bottomless pits in K2: every fall lands on a floor.
 1. **Stair 1, the stomp stair (tower A, x 8–17).** Five fainters graze on bramble perches, each 2 across and 2 up.
    - Stomp the first; it faints under you. Hop up and stomp the next, five times, to safe ledge 1 and **checkpoint (20, 46)**.
    - A fall lands you on the tower floor; nothing in tower A is deadly.
-2. **Stair 2, the brace stair (x 6–15).** Four perches, 3 across and 2 up (stomp-hops of 127 px, a normal jump).
+2. **Stair 2, the brace stair (x 6–16).** Four perches, 3 across and 2 up (stomp-hops of 127 px, a normal jump).
+   - The lower three goats (16, 45), (13, 43) and (10, 41) stand on the **right** tile of their 2-wide perch, the side you come from. A hop that comes up a little short still lands on the goat, not on bare brambles. The top goat stays on the left tile (6, 39), inside the Screamer's reach.
    - A free **Screamer** stands on safe ledge 2 at the top (2, 36). Its rings reach 5 tiles, which is **only the top perch** (6, 39) and the egg goat beside it.
    - Rule (a) means its scream faints those goats every 3 s. So the top goat is usually already lying down: a ready-made platform you didn't start.
    - The same rings shove you there. On the top perch, **crouch on the back** as it winds up (0.65 s), then hop up onto ledge 2 (136 px) and stomp it.
@@ -462,7 +463,8 @@ There are no bottomless pits in K2: every fall lands on a floor.
    2. **The door.** The **switch room** is at the bottom right, behind a **locked door** (x 55, rows 31–34). Open it and whip the **switch** (60, 34).
    3. **The gate.** The switch opens the **gate** (x 54, rows 26–29) between the entry ledge and the **goat shaft** (x 55–61). You could see the goats inside bleating all along.
    4. **The shaft.** Its floor is the switch room's roof (s29), and its only footholds are **six goats grazing on bramble shelves**.
-      - The shelves stick out of alternate walls, with the goats 2 columns apart (x 59 and x 57) and nothing over any goat's back (6 clear rows above each).
+      - The shelves stick out of alternate walls: the right ones are 4 wide (x 58–61) and the left ones 3 wide (x 55–57). The goats are **1 column apart** (x 58 and x 57), so each 4-row jump needs only a small sideways steer. In a headless trace, steering 150–450 ms after takeoff landed it (with the goats 2 columns apart, only 0–250 ms did).
+      - Each left shelf's corner reaches 12 px over the edge of the right goat's back below it, 166 px up (an accepted exception; Arni still has room to stand). Steering in the first instant of the jump can catch that corner, so rise first, then steer.
       - The **first shelf is 3 rows up** (row 27): floor onto a goat is 3·64 + 55 = 247 px, a charged jump.
       - The rest are **4 rows apart** (rows 23, 19, 15, 11, 7): goat to goat is 255 px, a charged jump.
    5. **Up.** Stomp a goat, stand on its back, charge-jump to the next one and stomp it, and so on. The last left shelf (row 7) puts you level with the shaft wall's top (row 6). Step over it onto the top floor and the **nest (46, 6)**.
