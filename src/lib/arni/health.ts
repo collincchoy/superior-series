@@ -33,6 +33,8 @@ export function tickHealth(h: Health, dtMs: number): Health {
 
 /** Extra-heart pickup: heal one, or at full health grant one golden bonus heart. */
 export function heal(h: Health): Health {
+  // Past the one-golden-heart cap already (a super goat kid's second golden heart): nothing to add, nothing to take.
+  if (h.hearts >= h.maxHearts + 1) return h;
   return { ...h, hearts: Math.min(h.maxHearts + 1, h.hearts + 1) };
 }
 

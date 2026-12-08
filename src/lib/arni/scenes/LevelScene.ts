@@ -93,7 +93,8 @@ import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
-import { buddyPerk, currentBuddy, guardHit, isSafeGround, powerDuration, startHealth, startPerks, tryCatch, type PerkState } from "../buddy.js";
+import type { Rarity } from "../babies.js";
+import { currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perkAtCheckpoint, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -190,7 +191,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
-  private perks: PerkState = startPerks(null);
+  private perks: PerkState = perksFor(null);
+  private buddyRarity: Rarity = "common";
   /** Where Arni last stood on safe ground (a caught fall puts him back here). */
   private lastSafe: TilePos | null = null;
   private magnetCheerAt = 0;
@@ -336,7 +338,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.health = heal(this.health);
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
-      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades));
+      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
@@ -438,12 +440,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in Nest Valley).
     const preview = isPreview() ? loadPreviewSave(gameStorage()) : null;
     const buddyBaby = preview ? currentBuddy(preview) : null;
-    this.perks = startPerks(this.hub ? null : buddyPerk(buddyBaby));
+    this.perks = perksFor(this.hub ? null : buddyBaby);
+    this.buddyRarity = buddyBaby ? buddyBaby.rarity : "common";
     this.upgrades = preview && !this.hub ? upgradesOf(preview) : NO_UPGRADES;
     this.lastSafe = null;
-    this.health = startHealth(this.perks.perk, this.upgrades);
+    this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
     this.powers = initialPowers();
-    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades));
+    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
     this.hudPowers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
@@ -539,6 +542,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.keepDoor.onMeltEnd = () => this.endMelt();
     }
     this.pickups.magnet = this.perks.perk === "magnet";
+    this.pickups.magnetRadius = magnetRadius(this.buddyRarity);
+    this.pickups.magnetAmber = magnetPullsAmber(this.buddyRarity);
     this.pickups.onMagnet = () => {
       if (this.time.now - this.magnetCheerAt < 1500) return;
       this.magnetCheerAt = this.time.now;
@@ -1120,6 +1125,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       for (const other of this.checkpoints) other.img.setTexture("checkpoint");
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
+      const perk = perkAtCheckpoint(this.perks, this.health);
+      if (perk.state !== this.perks || perk.health !== this.health) {
+        this.perks = perk.state;
+        if (perk.health !== this.health) {
+          this.health = perk.health;
+          this.registry.set(HUD_KEYS.hearts, this.health.hearts);
+        }
+        this.buddy?.cheer();
+      }
       this.sparks(centerX(c.rect), c.rect.top + 20, 24);
       this.tweens.add({ targets: c.img, scaleY: { from: 1.25, to: 1 }, duration: 350, ease: "Back.out" });
     }

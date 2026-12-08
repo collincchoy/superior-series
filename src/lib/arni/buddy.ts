@@ -5,8 +5,9 @@
  * (`PerkState`) and call these.
  * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Nest Book".
  */
-import { AREA_LABEL, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies } from "./babies.js";
-import { initialHealth, isInvulnerable, type Health } from "./health.js";
+import { AREA_LABEL, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { TILE_SIZE } from "./constants.js";
+import { hasBonusHeart, initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
@@ -36,6 +37,46 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
   golden: "roar",
 };
 
+/** Common, rare and super-rare babies do their trick better and better (Rocco is legendary and counts as super). */
+export type PerkTier = "common" | "rare" | "super";
+
+export function perkTier(r: Rarity): PerkTier {
+  return r === "common" ? "common" : r === "rare" ? "rare" : "super";
+}
+
+/**
+ * Every perk number in one place, a row per tier, so Milestone 9 can tune
+ * them here. (Rocco's roar beam isn't in it: it has no tiers.)
+ */
+export interface PerkNumbers {
+  /** Raptor: coins within this many tiles fly to Arni. */
+  magnetTiles: number;
+  /** Raptor: also pulls the power-up bubbles that pop out of amber. */
+  magnetAmber: boolean;
+  /** Bolt-baby: also points to the nearest egg that's off screen. */
+  radarOffscreen: boolean;
+  /** Woolly: hits blocked per level. */
+  fluffHits: number;
+  /** Woolly: the guard grows back at every checkpoint. */
+  fluffRegrows: boolean;
+  /** Plesiosaur: timed powers last this much longer (0.25 = +25%). */
+  powerBonus: number;
+  /** Pterodactyl: falls caught per level. */
+  catchFalls: number;
+  /** Pterodactyl: the catch comes back at every checkpoint. */
+  catchRegrows: boolean;
+  /** Goat kid: golden bonus hearts at the start of a level. */
+  goldenHearts: number;
+  /** Goat kid: golden hearts that come back at a checkpoint after being lost (once per level). */
+  goldenComebacks: number;
+}
+
+export const PERK_TABLE: Record<PerkTier, PerkNumbers> = {
+  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, catchFalls: 1, catchRegrows: false, goldenHearts: 1, goldenComebacks: 0 },
+  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, catchFalls: 2, catchRegrows: false, goldenHearts: 1, goldenComebacks: 1 },
+  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, catchFalls: 1, catchRegrows: true, goldenHearts: 2, goldenComebacks: 0 },
+};
+
 const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => s.hatched[k]);
 
 export function canBeBuddy(s: SaveData, babyId: string): boolean {
@@ -62,23 +103,40 @@ export function buddyPerk(b: Baby | null): Perk | null {
   return b ? SPECIES_PERK[b.species] : null;
 }
 
+/** A level run's perk state for this buddy (none for no buddy). */
+export function perksFor(b: Baby | null): PerkState {
+  return startPerks(buddyPerk(b), b ? b.rarity : "common");
+}
+
 // ── Perks in a level ────────────────────────────────────────────────
 
 /** What a perk has left in this level run. */
 export interface PerkState {
   perk: Perk | null;
+  tier: PerkTier;
   /** Woolly: hits it can still block. */
   fluffLeft: number;
   /** Pterodactyl: falls it can still catch. */
   catchLeft: number;
+  /** Goat kid: golden hearts that can still come back at a checkpoint. */
+  heartBackLeft: number;
 }
 
-export function startPerks(perk: Perk | null): PerkState {
-  return { perk, fluffLeft: perk === "fluff" ? 1 : 0, catchLeft: perk === "catch" ? 1 : 0 };
+/** A level run's perk, built from the buddy's species (`perk`) and rarity. */
+export function startPerks(perk: Perk | null, rarity: Rarity = "common"): PerkState {
+  const tier = perkTier(rarity);
+  const n = PERK_TABLE[tier];
+  return {
+    perk,
+    tier,
+    fluffLeft: perk === "fluff" ? n.fluffHits : 0,
+    catchLeft: perk === "catch" ? n.catchFalls : 0,
+    heartBackLeft: perk === "bonusHeart" ? n.goldenComebacks : 0,
+  };
 }
 
 /**
- * A hit is about to land. Woolly blocks the first one of the level: no heart
+ * A hit is about to land. Woolly blocks the first one(s) of the level: no heart
  * lost, just the usual flash of invulnerability. Hits during a flash are
  * ignored anyway, so the guard isn't spent on them.
  */
@@ -87,40 +145,105 @@ export function guardHit(st: PerkState, h: Health): { state: PerkState; health: 
   return { state: { ...st, fluffLeft: st.fluffLeft - 1 }, health: { ...h, invulnMs: TUNING.invulnMs }, blocked: true };
 }
 
-/** Arni fell out of the world: the pterodactyl catches the first fall. */
+/** Arni fell out of the world: the pterodactyl catches the fall while it has catches left. */
 export function tryCatch(st: PerkState): { state: PerkState; caught: boolean } {
   if (st.catchLeft <= 0) return { state: st, caught: false };
   return { state: { ...st, catchLeft: st.catchLeft - 1 }, caught: true };
 }
 
-/** How long a power-up lasts: the plesiosaur and the shop's upgrade stack. */
-export function powerDuration(perk: Perk | null, up: Upgrades = NO_UPGRADES): number {
-  return POWER.durationMs * (perk === "longPowers" ? 1.25 : 1) * (up.longerPowers ? 1.2 : 1);
+/**
+ * Arni lit a new checkpoint. Super woollies and pterodactyls get their trick
+ * back; a rare goat kid's lost golden heart returns (once).
+ */
+export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; health: Health } {
+  const n = PERK_TABLE[st.tier];
+  if (st.perk === "fluff" && n.fluffRegrows && st.fluffLeft < n.fluffHits) return { state: { ...st, fluffLeft: n.fluffHits }, health: h };
+  if (st.perk === "catch" && n.catchRegrows && st.catchLeft < n.catchFalls) return { state: { ...st, catchLeft: n.catchFalls }, health: h };
+  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts > 0 && !hasBonusHeart(h)) {
+    return { state: { ...st, heartBackLeft: st.heartBackLeft - 1 }, health: { ...h, hearts: h.maxHearts + 1 } };
+  }
+  return { state: st, health: h };
 }
 
-/** Hearts at the start of a level: the shop's 4th heart, then the goat kid's golden bonus heart on top. */
-export function startHealth(perk: Perk | null, up: Upgrades = NO_UPGRADES): Health {
+/** How long a power-up lasts: the plesiosaur and the shop's upgrade stack. */
+export function powerDuration(perk: Perk | null, up: Upgrades = NO_UPGRADES, rarity: Rarity = "common"): number {
+  const bonus = perk === "longPowers" ? 1 + PERK_TABLE[perkTier(rarity)].powerBonus : 1;
+  return POWER.durationMs * bonus * (up.longerPowers ? 1.2 : 1);
+}
+
+/** Hearts at the start of a level: the shop's 4th heart, then the goat kid's golden bonus heart(s) on top. */
+export function startHealth(perk: Perk | null, up: Upgrades = NO_UPGRADES, rarity: Rarity = "common"): Health {
   const base = initialHealth();
   const h = up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
-  return perk === "bonusHeart" ? { ...h, hearts: h.maxHearts + 1 } : h;
+  return perk === "bonusHeart" ? { ...h, hearts: h.maxHearts + PERK_TABLE[perkTier(rarity)].goldenHearts } : h;
 }
 
 export const MAGNET = {
-  /** Coins this close (px, centre to centre) fly to Arni. */
-  radius: 220,
+  /** Coins this close (px, centre to centre) fly to Arni: a common raptor's reach. */
+  radius: PERK_TABLE.common.magnetTiles * TILE_SIZE,
   /** px per second. */
   speed: 620,
 } as const;
 
+/** How far (px) a raptor of this rarity pulls. */
+export function magnetRadius(rarity: Rarity): number {
+  return PERK_TABLE[perkTier(rarity)].magnetTiles * TILE_SIZE;
+}
+
+/** Super raptors also pull the power-up bubbles that pop out of amber. */
+export function magnetPullsAmber(rarity: Rarity): boolean {
+  return PERK_TABLE[perkTier(rarity)].magnetAmber;
+}
+
 /** Raptor coin magnet: one step of a nearby coin flying toward Arni. */
-export function magnetStep(coin: { x: number; y: number }, arni: { x: number; y: number }, dtMs: number): { x: number; y: number } {
+export function magnetStep(coin: { x: number; y: number }, arni: { x: number; y: number }, dtMs: number, radius: number = MAGNET.radius): { x: number; y: number } {
   const dx = arni.x - coin.x;
   const dy = arni.y - coin.y;
   const d = Math.sqrt(dx * dx + dy * dy);
-  if (d > MAGNET.radius) return coin;
+  if (d > radius) return coin;
   const step = (MAGNET.speed * dtMs) / 1000;
   if (step >= d) return { x: arni.x, y: arni.y };
   return { x: coin.x + (dx / d) * step, y: coin.y + (dy / d) * step };
+}
+
+/** How far (|dx|+|dy|, px) from the buddy an on-screen egg still gets pointed at. */
+export const RADAR_RANGE = 640;
+
+export interface RadarEgg {
+  x: number;
+  y: number;
+  id: string;
+}
+
+/**
+ * Bolt-baby egg radar. Everyone points at the nearest egg on screen (and the
+ * scene chirps the first time). Rare and super-rare ones also point to the
+ * nearest egg that's off screen. `onScreen` says which kind it found.
+ */
+export function radarTarget(
+  rarity: Rarity,
+  eggs: readonly RadarEgg[],
+  view: { left: number; right: number; top: number; bottom: number },
+  from: { x: number; y: number },
+): { egg: RadarEgg; onScreen: boolean } | null {
+  let on: RadarEgg | null = null;
+  let onD = RADAR_RANGE;
+  let off: RadarEgg | null = null;
+  let offD = Infinity;
+  for (const e of eggs) {
+    const d = Math.abs(e.x - from.x) + Math.abs(e.y - from.y);
+    const inView = e.x >= view.left && e.x <= view.right && e.y >= view.top && e.y <= view.bottom;
+    if (inView && d < onD) {
+      on = e;
+      onD = d;
+    } else if (!inView && d < offD) {
+      off = e;
+      offD = d;
+    }
+  }
+  if (on) return { egg: on, onScreen: true };
+  if (off && PERK_TABLE[perkTier(rarity)].radarOffscreen) return { egg: off, onScreen: false };
+  return null;
 }
 
 /** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt, crumble or crack. */
@@ -131,6 +254,55 @@ export function isSafeGround(level: Level, tx: number, ty: number): boolean {
   if (!below || below === "crumble" || below === "thinIce") return false;
   const p = TILE_PROPS[below];
   return p.standable && !p.hazard;
+}
+
+// ── What a perk says ────────────────────────────────────────────────
+
+const PERK_NAME: Record<Perk, string> = {
+  magnet: "Coin magnet",
+  radar: "Egg radar",
+  fluff: "Fluff guard",
+  longPowers: "Long powers",
+  catch: "Catch",
+  bonusHeart: "Head-start",
+  roar: "Roar beam",
+};
+
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** The perk's name for a species ("Coin magnet"). */
+export function speciesPerkName(species: BabySpecies): string {
+  return PERK_NAME[SPECIES_PERK[species]];
+}
+
+/** What THIS baby's perk does, as a verb phrase ("blocks 2 hits per level"), from its species and rarity. */
+export function perkAbility(b: Baby): string {
+  const perk = SPECIES_PERK[b.species];
+  const n = PERK_TABLE[perkTier(b.rarity)];
+  switch (perk) {
+    case "magnet":
+      return `pulls coins within ${n.magnetTiles} tiles${n.magnetAmber ? ", and amber power-ups too" : ""}`;
+    case "radar":
+      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}`;
+    case "fluff":
+      return n.fluffRegrows
+        ? `blocks ${plural(n.fluffHits, "hit", "hits")}, and it grows back at every checkpoint`
+        : `blocks ${plural(n.fluffHits, "hit", "hits")} per level`;
+    case "longPowers":
+      return `makes power-up timers last ${Math.round(n.powerBonus * 100)}% longer`;
+    case "catch":
+      return n.catchRegrows ? `catches ${plural(n.catchFalls, "fall", "falls")} at every checkpoint` : `catches ${plural(n.catchFalls, "fall", "falls")} per level`;
+    case "bonusHeart":
+      return `gives you ${plural(n.goldenHearts, "golden bonus heart", "golden bonus hearts")} at the start of each level${n.goldenComebacks > 0 ? ", and one comes back at a checkpoint" : ""}`;
+    case "roar":
+      return SPECIES_PERK_TEXT.golden.replace(/^[^:]*:\s*/, "");
+  }
+}
+
+/** "Coin magnet: pulls coins within 3 tiles": for the name card and the Nest Book card. */
+export function perkDescription(b: Baby): string {
+  if (SPECIES_PERK[b.species] === "roar") return SPECIES_PERK_TEXT.golden;
+  return `${speciesPerkName(b.species)}: ${perkAbility(b)}`;
 }
 
 // ── The Nest Book ───────────────────────────────────────────────────
