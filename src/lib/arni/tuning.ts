@@ -163,3 +163,33 @@ export const SWIM = {
 export const CURRENT = {
   push: 160,
 } as const;
+
+/**
+ * Baby Arni (a transform; Arni 2 preview only): tiny Arni in a diaper. A
+ * smaller body that fits mouse holes, a slower run, and a floaty jump: about
+ * as high as Arni's (never higher: the level lint counts on it) but in a long
+ * lazy arc, with a gentle fall. Everything not named here is TUNING's.
+ */
+export const BABY = {
+  /** Hitbox per pose (px). The sprites keep Arni's 96×96 frame; the art sits in the bottom part. */
+  bodies: {
+    stand: { width: 30, height: 48 },
+    crouch: { width: 40, height: 30 },
+    slide: { width: 40, height: 28 },
+  },
+  runSpeed: 300,
+  crawlSpeed: 120,
+  /** Floaty: lower gravity, so the same height takes much longer. */
+  jumpVelocity: 600, // ≈ 2.8 tiles high at gravity 1000
+  chargedJumpVelocity: 740,
+  gravity: 1000,
+  fallGravityMult: 1.25,
+  maxFallSpeed: 560,
+  /** The blink after a hit pops him back to normal Arni (no heart is lost). Shorter than a real hit's. */
+  popInvulnMs: 800,
+  /** How far (px) a pop looks to find room for normal Arni. */
+  pushOutMaxPx: 10 * 64,
+  /** Gear (wings, jet pack, fins…) and hats are drawn at this size on him. */
+  gearScale: 0.62,
+  hatScale: 0.7,
+} as const;

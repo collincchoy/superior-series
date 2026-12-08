@@ -1,6 +1,6 @@
 /**
  * Timed power-ups from amber blocks: v1's fire roar, ground pound and sword,
- * and Arni 2's movement powers (wings, claws, jet pack, dig, ice breath, swim fins; preview only).
+ * and Arni 2's movement powers (wings, claws, jet pack, dig, ice breath, swim fins, and the Baby Arni transform; preview only).
  * (The extra heart is instant — see health.heal.)
  *
  * Arni's base moves never change; a power either adds a move to the buttons
@@ -15,7 +15,7 @@ export type TimedPower = Exclude<PowerUpKind, "heart">;
 export const CLASSIC_POWERS = ["fire", "pound", "sword"] as const satisfies readonly TimedPower[];
 export type ClassicPower = (typeof CLASSIC_POWERS)[number];
 /** Arni 2's movement powers (preview only), placed by the levels that need them. */
-export const NEW_POWERS = ["wings", "claws", "jetpack", "dig", "iceBreath", "fins"] as const satisfies readonly TimedPower[];
+export const NEW_POWERS = ["wings", "claws", "jetpack", "dig", "iceBreath", "fins", "baby"] as const satisfies readonly TimedPower[];
 export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS];
 
 export type PowerSlot = "special" | "contextual" | "transform";
@@ -36,6 +36,7 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   dig: { slot: "special", button: { label: "DIG", color: 0xc98a4a } },
   iceBreath: { slot: "special", button: { label: "ICE", color: 0x8fe3ff } },
   fins: { slot: "contextual" }, // swim fast in any direction with the arrows; does nothing out of water
+  baby: { slot: "transform" }, // tiny Arni in a diaper: smaller body, floaty jump, fits mouse holes; a hit turns him back
 };
 
 export interface PowerAsset {

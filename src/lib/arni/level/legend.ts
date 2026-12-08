@@ -31,6 +31,7 @@ export const TILE_KINDS = [
   "currentUp", // …flowing up
   "currentDown", // …flowing down
   "jelly", // a bouncy jellyfish: springs Arni high, in or out of water; harmless
+  "mouseHole", // a hole in a wall only Baby Arni fits through: solid to everything else
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -64,9 +65,11 @@ export interface TileProps {
   wind: WindDir | null;
   /** Water flowing through this (empty) cell: pushes a swimmer, steadily. */
   current: CurrentDir | null;
+  /** Solid, but Baby Arni walks through it (a mouse hole). */
+  babyPass: boolean;
 }
 
-const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false, wind: null, current: null };
+const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false, wind: null, current: null, babyPass: false };
 
 export const TILE_PROPS: Record<TileKind, TileProps> = {
   ground: solid,
@@ -94,6 +97,7 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   currentUp: { ...solid, solid: false, standable: false, current: "up" },
   currentDown: { ...solid, solid: false, standable: false, current: "down" },
   jelly: solid,
+  mouseHole: { ...solid, babyPass: true },
 };
 
 export const SPAWN_KINDS = [
@@ -137,7 +141,7 @@ export const SPAWN_KINDS = [
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
 // wings, claws, jetpack, dig: Arni 2's movement powers (preview only)
-export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig", "iceBreath", "fins"] as const;
+export const POWER_UP_KINDS = ["heart", "fire", "pound", "sword", "wings", "claws", "jetpack", "dig", "iceBreath", "fins", "baby"] as const;
 export type PowerUpKind = (typeof POWER_UP_KINDS)[number];
 
 /** Amber blocks that hold a power-up instead of coins (plain `A` holds coins). */
@@ -153,6 +157,7 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   d: "dig", // dig claws
   i: "iceBreath", // ice breath
   l: "fins", // swim fins ("flippers")
+  r: "baby", // Baby Arni ("rompers")
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);
@@ -183,6 +188,7 @@ export const TILE_CHARS: Record<string, TileKind> = {
   "]": "currentUp",
   "[": "currentDown",
   J: "jelly",
+  O: "mouseHole", // the hOle
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {

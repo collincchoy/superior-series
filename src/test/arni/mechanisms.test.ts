@@ -42,7 +42,7 @@ describe("the legend", () => {
     expect(TILE_PROPS.lockedDoor.solid).toBe(true);
     expect(TILE_PROPS.lockedDoor.breakable).toBe(false);
     expect(TILE_PROPS.switchGate.solid).toBe(true);
-    expect(TILE_PROPS.switchGateOpen).toEqual({ solid: false, oneWay: false, standable: false, hazard: false, breakable: false, diggable: false, slippery: false, wind: null, current: null });
+    expect(TILE_PROPS.switchGateOpen).toEqual({ solid: false, oneWay: false, standable: false, hazard: false, breakable: false, diggable: false, slippery: false, wind: null, current: null, babyPass: false });
   });
 });
 

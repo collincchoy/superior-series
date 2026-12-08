@@ -10,7 +10,7 @@ import { TILE_SIZE } from "../constants.js";
 import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
 import { bodyFor } from "../player.js";
-import { SWIM, TUNING as T } from "../tuning.js";
+import { BABY, SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
 import { isEnemyKind } from "../combat.js";
 import { FAINTED, GOAT_CLIMB_PX, GOAT_HEADROOM_PX, grazesOn } from "../goats.js";
@@ -32,19 +32,44 @@ export interface JumpReach {
   springRise: number;
 }
 
-export function jumpReach(): JumpReach {
-  const h = (v: number) => (v * v) / (2 * T.gravity);
-  const jumpH = h(T.jumpVelocity);
-  const tUp = T.jumpVelocity / T.gravity;
-  const tDown = Math.sqrt((2 * jumpH) / (T.gravity * T.fallGravityMult));
-  const reachH = jumpH + bodyFor("stand").height;
+export function jumpReach(baby = false): JumpReach {
+  const gravity = baby ? BABY.gravity : T.gravity;
+  const fallMult = baby ? BABY.fallGravityMult : T.fallGravityMult;
+  const jumpV = baby ? BABY.jumpVelocity : T.jumpVelocity;
+  const chargedV = baby ? BABY.chargedJumpVelocity : T.chargedJumpVelocity;
+  const runSpeed = baby ? BABY.runSpeed : T.runSpeed;
+  const h = (v: number) => (v * v) / (2 * gravity);
+  const jumpH = h(jumpV);
+  const tUp = jumpV / gravity;
+  const tDown = Math.sqrt((2 * jumpH) / (gravity * fallMult));
+  const reachH = jumpH + bodyFor("stand", baby).height;
   return {
     rise: Math.floor(jumpH / TILE_SIZE),
-    chargedRise: Math.floor(h(T.chargedJumpVelocity) / TILE_SIZE),
-    across: Math.floor((T.runSpeed * (tUp + tDown)) / TILE_SIZE),
+    chargedRise: Math.floor(h(chargedV) / TILE_SIZE),
+    across: Math.floor((runSpeed * (tUp + tDown)) / TILE_SIZE),
     grabRise: Math.floor(reachH / TILE_SIZE - 0.5),
     bonkRise: Math.floor(reachH / TILE_SIZE),
-    springRise: Math.floor(h(T.springVelocity) / TILE_SIZE),
+    // Springs launch him exactly as high as Arni (player.ts scales them by the gravity ratio).
+    springRise: Math.floor(((T.springVelocity * T.springVelocity) / (2 * T.gravity)) / TILE_SIZE),
+  };
+}
+
+/**
+ * Baby Arni's reach, as the level lint uses it past a mouse hole: every number
+ * is the smaller of his and normal Arni's, so the model never promises him a
+ * jump he can't make. His jump is as high as Arni's but he's shorter (a lower
+ * grab and bonk), and his lazy arc carries him further across, which the
+ * model doesn't count on.
+ */
+export function babyReach(normal: JumpReach = jumpReach()): JumpReach {
+  const b = jumpReach(true);
+  return {
+    rise: Math.min(normal.rise, b.rise),
+    chargedRise: Math.min(normal.chargedRise, b.chargedRise),
+    across: Math.min(normal.across, b.across),
+    grabRise: Math.min(normal.grabRise, b.grabRise),
+    bonkRise: Math.min(normal.bonkRise, b.bonkRise),
+    springRise: Math.min(normal.springRise, b.springRise),
   };
 }
 
@@ -184,6 +209,54 @@ function goatStepCells(level: Level): Set<string> {
   return out;
 }
 
+// ── Mouse holes (Baby Arni) ────────────────────────────────────────
+//
+// A mouse hole is a wall cell only Baby Arni passes. The jump model ignores
+// walls, so a sealed pocket behind a hole would look reachable from just
+// across the wall. A cell counts as "behind a hole" when open cells connect it
+// to the player start only through holes: flooding from the start with the
+// holes closed doesn't reach it, flooding with them open does. Without the
+// baby power those cells are off limits.
+//
+// Past a hole the model uses babyReach (the smaller of his and Arni's every
+// number) from every cell Arni could already reach, i.e. it assumes he can get
+// back to wherever he picks the power up from. Other powers' numbers (wings'
+// glide, claws' kick, the jet tank) stay normal Arni's while he's a baby: all
+// of them are the same or generous, and a swimming baby uses the hop-out
+// numbers of the standing Arni.
+
+function floodFromStart(level: Level, holesOpen: boolean): Set<string> {
+  const out = new Set<string>();
+  const open = (tx: number, ty: number) => {
+    if (tx < 0 || tx >= level.width || ty < 0 || ty >= level.height) return false;
+    const kind = level.tiles[ty][tx];
+    return kind === null || !TILE_PROPS[kind].solid || (holesOpen && TILE_PROPS[kind].babyPass);
+  };
+  const stack = [{ tx: level.playerStart.tx, ty: level.playerStart.ty }];
+  while (stack.length) {
+    const c = stack.pop()!;
+    const k = key(c.tx, c.ty);
+    if (out.has(k) || !open(c.tx, c.ty)) continue;
+    out.add(k);
+    stack.push({ tx: c.tx + 1, ty: c.ty }, { tx: c.tx - 1, ty: c.ty }, { tx: c.tx, ty: c.ty + 1 }, { tx: c.tx, ty: c.ty - 1 });
+  }
+  return out;
+}
+
+/** Cells ("tx,ty") whose only way to the player start is through a mouse hole. Empty in a level without holes. */
+export function holeOnlyCells(level: Level): Set<string> {
+  if (!level.tiles.some((row) => row.some((k) => k !== null && TILE_PROPS[k].babyPass))) return new Set();
+  const closed = floodFromStart(level, false);
+  const out = new Set<string>();
+  for (const k of floodFromStart(level, true)) if (!closed.has(k)) out.add(k);
+  return out;
+}
+
+/** The level with every mouse hole open (Baby Arni's view of it). */
+function withHolesOpen(level: Level): Level {
+  return { ...level, tiles: level.tiles.map((row) => row.map((k) => (k !== null && TILE_PROPS[k].babyPass ? null : k))) };
+}
+
 const heightPx = (v: number) => (v * v) / (2 * T.gravity);
 
 // ── Swimming (World 4, Lagoon) ─────────────────────────────────────
@@ -216,13 +289,49 @@ function waterBody(level: Level, surfaceRow: number, tx: number, ty: number, int
   }
 }
 
-/** Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers). */
+const parseKey = (k: string): { tx: number; ty: number } => {
+  const [tx, ty] = k.split(",").map(Number);
+  return { tx, ty };
+};
+
+/**
+ * Standable cells Arni can get to from the player start, as "tx,ty" keys (with these powers).
+ * With `baby`, the cells past mouse holes are in too (see the notes above).
+ */
 export function reachableCells(
   level: Level,
   reach: JumpReach,
   abilities: ReadonlySet<string> = new Set(),
   /** Water's surface row (the line along the top of that row), if the level has water: see the swimming notes above. */
   waterRow?: number,
+): Set<string> {
+  return reachableDetail(level, reach, abilities, waterRow).all;
+}
+
+/** Reachable cells, and which of them Arni gets to without turning into a baby. */
+function reachableDetail(
+  level: Level,
+  reach: JumpReach,
+  abilities: ReadonlySet<string>,
+  waterRow: number | undefined,
+): { all: Set<string>; normal: Set<string> } {
+  const rest = new Set(abilities);
+  rest.delete("baby");
+  const normal = explore(level, reach, rest, waterRow, [level.playerStart], holeOnlyCells(level));
+  if (!abilities.has("baby")) return { all: normal, normal };
+  const all = new Set(normal);
+  const open = withHolesOpen(level);
+  for (const k of explore(open, babyReach(reach), rest, waterRow, [...normal].map(parseKey), new Set())) all.add(k);
+  return { all, normal };
+}
+
+function explore(
+  level: Level,
+  reach: JumpReach,
+  abilities: ReadonlySet<string>,
+  waterRow: number | undefined,
+  seeds: { tx: number; ty: number }[],
+  holeOnly: ReadonlySet<string>,
 ): Set<string> {
   const wings = abilities.has("wings");
   const jet = abilities.has("jetpack");
@@ -272,7 +381,7 @@ export function reachableCells(
     hangOnly.add(k);
     lifts.set(k, u.bottom);
   }
-  const spots = [...spotMap.values()];
+  const spots = [...spotMap.values()].filter((c) => !holeOnly.has(key(c.tx, c.ty)));
   const runSpeed = T.runSpeed;
   const withWind = Math.floor((reach.across * (runSpeed + T.windSpeed)) / runSpeed);
   const intoWind = Math.floor((reach.across * (runSpeed - T.windSpeed)) / runSpeed);
@@ -281,9 +390,8 @@ export function reachableCells(
   const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
   const onSpring = (c: { tx: number; ty: number }) => isSpringTile(level.tiles[c.ty + 1]?.[c.tx] ?? null);
 
-  const start = level.playerStart;
-  const seen = new Set([key(start.tx, start.ty)]);
-  const queue = [start];
+  const seen = new Set(seeds.map((c) => key(c.tx, c.ty)));
+  const queue = seeds.slice();
   const flooded = new Set<string>();
   while (queue.length) {
     const a = queue.shift()!;
@@ -375,8 +483,17 @@ function bonkableFrom(reachable: { tx: number; ty: number }[], reach: JumpReach,
   return reachable.some((r) => r.tx === tx && r.ty - ty >= 1 && r.ty - ty <= reach.bonkRise);
 }
 
+/** Can a block at (tx, ty) be bonked from below from one of these cells? (Baby-only cells bonk with the baby's smaller reach.) */
+function bonkableAt(cells: { all: Set<string>; normal: Set<string> }, reach: JumpReach, tx: number, ty: number): boolean {
+  const normal = cellList(cells.normal);
+  if (bonkableFrom(normal, reach, tx, ty)) return true;
+  if (cells.all.size === cells.normal.size) return false;
+  const only = cellList(new Set([...cells.all].filter((k) => !cells.normal.has(k))));
+  return bonkableFrom(only, babyReach(reach), tx, ty);
+}
+
 /**
- * The movement powers Arni can pick up in this level: start with none,
+ * The powers Arni can pick up in this level: start with none,
  * add the power of every amber he can reach, and repeat until nothing new
  * turns up (a power can open the way to the next amber).
  */
@@ -384,13 +501,13 @@ export function abilitiesInReach(level: Level, reach: JumpReach, waterRow?: numb
   const movement = NEW_POWERS as readonly string[];
   const have = new Set<Ability>();
   for (;;) {
-    const reachable = cellList(reachableCells(level, reach, have, waterRow));
+    const cells = reachableDetail(level, reach, have, waterRow);
     let added = false;
     for (const at of Object.keys(level.amberContents)) {
       const power = level.amberContents[at];
       if (movement.indexOf(power) < 0 || have.has(power as Ability)) continue;
-      const [tx, ty] = at.split(",").map(Number);
-      if (!bonkableFrom(reachable, reach, tx, ty)) continue;
+      const { tx, ty } = parseKey(at);
+      if (!bonkableAt(cells, reach, tx, ty)) continue;
       have.add(power as Ability);
       added = true;
     }
@@ -400,18 +517,27 @@ export function abilitiesInReach(level: Level, reach: JumpReach, waterRow?: numb
 
 /** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
 export function unreachableThings(level: Level, reach: JumpReach, waterRow?: number): Unreachable[] {
-  const cells = reachableCells(level, reach, abilitiesInReach(level, reach, waterRow), waterRow);
-  const reachable = cellList(cells);
+  const abilities = abilitiesInReach(level, reach, waterRow);
+  const detail = reachableDetail(level, reach, abilities, waterRow);
+  const cells = detail.all;
+  const normalList = cellList(detail.normal);
+  const babyOnlyList = cellList(new Set([...cells].filter((k) => !detail.normal.has(k))));
+  const smaller = babyReach(reach);
+  const behindHoles = abilities.has("baby") ? new Set<string>() : holeOnlyCells(level);
 
   const grabbable = (tx: number, ty: number) =>
-    reachable.some(
-      (r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= reach.grabRise,
-    );
-  const bonkable = (tx: number, ty: number) => bonkableFrom(reachable, reach, tx, ty);
+    normalList.some((r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= reach.grabRise) ||
+    babyOnlyList.some((r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= smaller.grabRise);
+  const bonkable = (tx: number, ty: number) => bonkableAt(detail, reach, tx, ty);
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
     if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
+    // Behind a mouse hole without the baby power: a wall is between them, however close the cells are.
+    if (behindHoles.has(key(s.tx, s.ty))) {
+      out.push({ what: s.kind, tx: s.tx, ty: s.ty });
+      continue;
+    }
     const ok =
       s.kind === "coin" || !isStandable(level, s.tx, s.ty)
         ? grabbable(s.tx, s.ty)
