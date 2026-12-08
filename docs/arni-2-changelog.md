@@ -18,7 +18,7 @@ Status: `planned` → `building` → `done`
 - `done` Nest Valley counts every coin you've saved and every baby you've rescued.
 - `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
-- `done` Meet Nana Tess, the nest keeper, who looks after the nest and hatches any eggs you haven't hatched yet.
+- `done` Meet Nana Tess, the nest keeper, a grandma triceratops in an apron and monocle, who looks after the nest and hatches any eggs you haven't hatched yet.
 - `done` Hatched babies wander and hop around the nest.
 - `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
