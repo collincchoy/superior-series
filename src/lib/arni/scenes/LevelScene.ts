@@ -1000,8 +1000,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         water: this.swimWater(),
         current: this.currents.pushAt(this.arniRect(), this.water ? this.water.surfaceY() : null),
         canClimb: hasPower(this.powers, "claws"),
-        wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
-        wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1),
+        wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1, this.isBaby()),
+        wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1, this.isBaby()),
         vx: b.velocity.x,
         vy: b.velocity.y,
       },
@@ -1109,14 +1109,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /**
-   * Baby Arni got hit: back to normal Arni, no heart lost, a short blink and a pop. If he's somewhere normal
-   * Arni doesn't fit (a mouse hole, a one-tile tunnel) he's set down at the nearest spot where he does.
-   * If there's no such spot nearby the hit just glances off (he stays a baby), so he can never be stranded or stuck in a wall.
+   * Baby Arni got hit: back to normal Arni, no heart lost, a short blink and a pop. If he's somewhere the
+   * standing body doesn't fit (a one-tile tunnel) he crouches there; in a mouse hole he's set down beside it.
+   * If there's no such spot, or he's in a room only mouse holes lead to (normal Arni couldn't walk out), the hit
+   * just glances off (he stays a baby and blinks), so he can never be stranded or stuck in a wall.
    */
   private popBack(fromDir: -1 | 0 | 1, knock: number): void {
     const b = this.body;
-    const normal = bodyFor("stand");
-    const spot = pushOutOfTight(this.level, b.center.x, b.bottom, normal.width, normal.height);
+    const spot = pushOutOfTight(this.level, b.center.x, b.bottom);
     const hit = popBaby(this.powers, this.health);
     if (!hit.popped) return; // still blinking from the last hit
     if (!spot) {
@@ -1126,7 +1126,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.powers = hit.powers;
     this.health = hit.health;
-    this.changeForm(spot.cx);
+    this.changeForm(spot.cx, spot.pose);
     this.player = applyHurt(this.player, fromDir, Math.min(knock, 1) * 0.7);
     this.body.setVelocity(this.player.vx, this.player.vy);
     sound(this).play("popBack");
@@ -1136,10 +1136,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Baby Arni's change either way (the power picked up, or a hit): the right body for the form, on the same ground. */
-  private changeForm(cx?: number): void {
+  private changeForm(cx?: number, popPose?: Pose): void {
     const b = this.body;
     const baby = this.isBaby();
-    const pose: Pose = baby ? this.player.pose : "stand";
+    const pose: Pose = baby ? this.player.pose : (popPose ?? "stand");
     const { width, height } = bodyFor(pose, baby);
     const bottom = b.bottom;
     b.setSize(width, height, false);

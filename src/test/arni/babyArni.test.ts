@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS, goatSkinned } from "../../lib/arni/assets.js";
-import { BABY_ART, babyArniAssetList, popBaby, pushOutOfTight } from "../../lib/arni/babyArni.js";
+import { BABY_ART, babyArniAssetList, hazardsInHoleRooms, popBaby, pushOutOfTight } from "../../lib/arni/babyArni.js";
 import { BLEAT_VOICE, bleatFor } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { renderSfx } from "../../lib/arni/audio/synth.js";
@@ -11,12 +11,12 @@ import { hatAnchor, hatScale, HATS, trailAnchor } from "../../lib/arni/cosmetics
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { initialHealth } from "../../lib/arni/health.js";
 import { emptyInput, type PlayerInput } from "../../lib/arni/input.js";
-import { isSolidTile, rectHitsSolid } from "../../lib/arni/level/collision.js";
+import { climbableWall, isSolidTile, rectHitsSolid } from "../../lib/arni/level/collision.js";
 import { AMBER_CHARS, POWER_UP_KINDS, SPAWN_CHARS, TILE_CHARS, TILE_KINDS, TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../../lib/arni/level/levels/lagoonTestLevel.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { abilitiesInReach, babyReach, jumpReach, reachableCells, unreachableThings } from "../../lib/arni/level/reachability.js";
+import { abilitiesInReach, babyReach, glideRatio, jumpReach, reachableCells, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { applyBounce, applySpring, bodyFor, initialPlayer, stepPlayer, type PlayerEnv, type PlayerState } from "../../lib/arni/player.js";
 import {
   CLASSIC_POWERS,
@@ -278,38 +278,24 @@ describe("pushing Baby Arni out where normal Arni fits", () => {
     const level = parseLevel(["################", "#####P.....#####", "#####......#####", "#####......#####", "#####......#####", "################"]);
     const cx = 8 * TILE_SIZE;
     const bottom = 5 * TILE_SIZE;
-    expect(pushOutOfTight(level, cx, bottom, 44, 78)).toEqual({ cx, bottom });
+    expect(pushOutOfTight(level, cx, bottom)).toEqual({ cx, bottom, pose: "stand" });
   });
 
-  it("finds the nearest fitting spot, not just any", () => {
-    const level = parseLevel([
-      "####################",
-      "####################",
-      "#############.....##",
-      "#############.....##",
-      "#P..O.......O.....##", // two holes in one tunnel: the right-hand chamber is the nearest roomy spot
-      "####################",
-    ]);
-    const bottom = 5 * TILE_SIZE;
-    const from = 5 * TILE_SIZE + TILE_SIZE / 2; // inside the tunnel, between the holes
-    const spot = pushOutOfTight(level, from, bottom, 44, 78);
-    expect(spot).not.toBeNull();
-    expect(spot!.bottom).toBe(bottom);
-    // It fits there (as normal Arni), and it's the first such spot looking outward
-    const hw = 22;
-    expect(rectHitsSolid(level, spot!.cx - hw, bottom - 78, spot!.cx + hw, bottom - 1)).toBe(false);
-    for (let cx = Math.ceil(from); cx < spot!.cx - 2; cx += 2) {
-      expect(rectHitsSolid(level, cx - hw, bottom - 78, cx + hw, bottom - 1), `x ${cx}`).toBe(true);
-    }
-    for (let cx = Math.floor(from); cx > from - (spot!.cx - from); cx -= 2) {
-      expect(rectHitsSolid(level, cx - hw, bottom - 78, cx + hw, bottom - 1), `left x ${cx}`).toBe(true);
-    }
-    // The chamber starts at column 13: the spot is just inside it
-    expect(spot!.cx).toBeGreaterThanOrEqual(13 * TILE_SIZE + hw);
-    expect(spot!.cx).toBeLessThan(13 * TILE_SIZE + hw + 6);
+  it("in a one-tile tunnel he crouches in place: normal Arni's crouch fits any tunnel he did", () => {
+    const level = parseLevel(["##########", "#P..O....#", "##########"]);
+    const cx = 2 * TILE_SIZE + TILE_SIZE / 2;
+    const bottom = 2 * TILE_SIZE;
+    expect(pushOutOfTight(level, cx, bottom)).toEqual({ cx, bottom, pose: "crouch" });
   });
 
-  it("from inside a mouse hole itself he's pushed out to either side", () => {
+  it("never teleports through a solid wall to a roomy spot on the far side", () => {
+    const level = parseLevel(["..................", "################..", "#P...O.......#....", "##################"]);
+    const cx = 11 * TILE_SIZE + TILE_SIZE / 2;
+    const spot = pushOutOfTight(level, cx, 3 * TILE_SIZE);
+    expect(spot === null || spot.cx < 13 * TILE_SIZE).toBe(true);
+  });
+
+  it("from inside a mouse hole itself he's set down beside it, as the pose that fits (not through another hole)", () => {
     const level = parseLevel([
       "##########",
       "##########",
@@ -319,14 +305,74 @@ describe("pushing Baby Arni out where normal Arni fits", () => {
       "##########",
     ]);
     const bottom = 5 * TILE_SIZE;
-    const spot = pushOutOfTight(level, 4 * TILE_SIZE + TILE_SIZE / 2, bottom, 44, 78);
+    const spot = pushOutOfTight(level, 4 * TILE_SIZE + TILE_SIZE / 2, bottom);
     expect(spot).not.toBeNull();
-    expect(rectHitsSolid(level, spot!.cx - 22, bottom - 78, spot!.cx + 22, bottom - 1)).toBe(false);
+    const box = bodyFor(spot!.pose);
+    expect(rectHitsSolid(level, spot!.cx - box.width / 2, bottom - box.height, spot!.cx + box.width / 2, bottom - 1)).toBe(false);
+  });
+
+  it("a hit inside a room reached only through a mouse hole glances off (he'd be stuck as normal Arni)", () => {
+    // a two-tall room behind the hole (so normal Arni's body fits there) and nothing else
+    const room = parseLevel([
+      "#############",
+      "#...#.......#",
+      "#P..O.......#",
+      "#############",
+    ]);
+    const bottom = 3 * TILE_SIZE;
+    expect(pushOutOfTight(room, 8 * TILE_SIZE, bottom)).toBeNull();
+    // ...but the start side is fine
+    expect(pushOutOfTight(room, 2 * TILE_SIZE, bottom)).not.toBeNull();
+  });
+
+  it("a hole that's only a shortcut (open on both sides) doesn't make a room a trap", () => {
+    const room = parseLevel([
+      "#############",
+      "#...#.......#",
+      "#P..O.......#",
+      "#.....#######",
+      "#############",
+    ]);
+    expect(pushOutOfTight(room, 8 * TILE_SIZE, 3 * TILE_SIZE)).not.toBeNull();
   });
 
   it("gives up (null) when nowhere nearby has room for him", () => {
     const level = parseLevel(["##############", "#P..O........#", "##############"]);
-    expect(pushOutOfTight(level, 5 * TILE_SIZE, 2 * TILE_SIZE, 44, 78)).toBeNull();
+    expect(pushOutOfTight(level, 2 * TILE_SIZE, 2 * TILE_SIZE)).not.toBeNull(); // he can always crouch in a tunnel
+    const hole = parseLevel(["#####", "#P#O#", "#####"]);
+    expect(pushOutOfTight(hole, 3 * TILE_SIZE + TILE_SIZE / 2, 2 * TILE_SIZE)).toBeNull(); // inside a hole with walls either side, boxed in
+  });
+});
+
+describe("mouse holes are not clingable", () => {
+  it("a baby with claws doesn't cling to a hole; normal Arni can't climb it either way", () => {
+    const level = parseLevel(["######", "#....#", "#.P.O#", "######"]);
+    const x = 4 * TILE_SIZE - 14; // his right edge touches the hole's column
+    const top = 2 * TILE_SIZE;
+    expect(climbableWall(level, x - 14, top, x + 14, top + 48, 1)).toBe(true);
+    expect(climbableWall(level, x - 14, top, x + 14, top + 48, 1, true)).toBe(false);
+    // plain wall still clings for him
+    const plain = parseLevel(["######", "#....#", "#.P.##", "######"]);
+    expect(climbableWall(plain, x - 14, top, x + 14, top + 48, 1, true)).toBe(true);
+  });
+});
+
+describe("no hit source waits in a hole-only room", () => {
+  const bad = (rows: string[]) => hazardsInHoleRooms(parseLevel(rows)).map((u) => `${u.what} ${u.tx},${u.ty}`);
+
+  it("flags an enemy or a spike drip behind a hole, and a thorn next to the room", () => {
+    expect(bad(["#########", "#P..O.g.#", "#########"])).toEqual(["bunchling 6,1"]);
+    expect(bad(["#########", "#P..O.!.#", "#########"])).toEqual(["icicle 6,1"]);
+    expect(bad(["#########", "#P..O.^.#", "#########"])).toEqual(["thorns 6,1"]);
+  });
+
+  it("is fine on the start side, and an enemy outside any room is none of its business", () => {
+    expect(bad(["###########", "#P.g.O.o..#", "###########"])).toEqual([]);
+  });
+
+  it("holds for every level, including the lagoon sandbox", () => {
+    for (const def of LEVELS) expect(hazardsInHoleRooms(parseLevel(def.rows)), def.id).toEqual([]);
+    expect(hazardsInHoleRooms(parseLevel(LAGOON_TEST_LEVEL))).toEqual([]);
   });
 });
 
@@ -431,6 +477,85 @@ describe("reachability with Baby Arni", () => {
       expect(b, name).toBeCloseTo(n, -1);
       expect(b, name).toBeLessThanOrEqual(n + 12);
     }
+  });
+});
+
+describe("the baby pass can't leak through walls or past one-way drops", () => {
+  const reach = jumpReach();
+  const bad = (rows: string[], row?: number) => unreachableThings(parseLevel(rows), reach, row).map((u) => `${u.what} ${u.tx},${u.ty}`);
+
+  it("a hole 6 tiles up a sheer wall is not reachable, so neither is the coin behind it", () => {
+    expect(
+      bad([
+        ".......###",
+        ".......O.#",
+        ".......#.#",
+        ".......#.#",
+        ".......#.#",
+        ".r.....#.#",
+        ".......#o#",
+        ".P.....#.#",
+        "##########",
+      ]),
+    ).toContain("coin 8,6");
+  });
+
+  it("the baby amber at the bottom of a pit he can't climb out of doesn't clear the hole above", () => {
+    expect(
+      bad([
+        "##########",
+        "#P...O.o.#",
+        "##..######",
+        "#...######",
+        "#...######",
+        "#...######",
+        "#...######",
+        "#.r.######",
+        "#...######",
+        "#...######",
+        "#...######",
+        "##########",
+      ]),
+    ).toContain("coin 7,1");
+  });
+
+  it("the baby can still go through a hole that's within reach (the sandbox pattern)", () => {
+    expect(
+      bad([
+        "..................",
+        "..r...............",
+        "..........######..",
+        "..........#.oo.#..",
+        "P.........O..o.#..",
+        "##################",
+      ]),
+    ).toEqual([]);
+  });
+
+  it("an underwater hole in a ceiling can't be swum up through without fins: the game treats the hole as dry", () => {
+    expect(
+      bad(
+        [
+          "#####.....",
+          "#.o.#.....",
+          "#...#.....",
+          "#...#.....",
+          "#...#.....",
+          "##O##.....",
+          "#.........",
+          "#.r.......",
+          "#....P....",
+          "##########",
+        ],
+        1,
+      ),
+    ).toContain("coin 2,1");
+  });
+
+  it("a baby glides less far than Arni (300 run vs 340), so the model glides him less", () => {
+    expect(glideRatio(true)).toBeCloseTo(BABY.runSpeed / TUNING.glideFallSpeed, 6);
+    expect(glideRatio(false)).toBeCloseTo(TUNING.runSpeed / TUNING.glideFallSpeed, 6);
+    expect(glideRatio(true)).toBeLessThan(glideRatio(false));
   });
 });
 
