@@ -140,6 +140,10 @@ export const SFX = {
   glintSuper: { wave: "triangle", freq: 784, ms: 480, volume: 0.28, arp: [0, 4, 7, 12, 16, 19], layers: [{ wave: "noise", freq: 0, ms: 700, volume: 0.08 }] },
   hatchFanfare: { wave: "triangle", freq: 523, ms: 630, volume: 0.32, arp: [0, 4, 7, 12, 16, 19, 24] },
 
+  // Enemies-left cues (Arni 2 preview)
+  foesLeft: { wave: "square", freq: 660, ms: 200, volume: 0.22, arp: [0, 5, 9], duty: 0.25 },
+  lastOne: { wave: "square", freq: 523, ms: 420, volume: 0.26, arp: [0, 7, 12, 19], duty: 0.25, layers: [{ wave: "triangle", freq: 262, ms: 420, volume: 0.3 }] },
+
   // Baby chirps, one per species (played faster or slower for each baby's voice)
   chirpRaptor: { wave: "square", freq: 620, freqEnd: 1100, ms: 240, volume: 0.2, arp: [0, 2], duty: 0.25 },
   chirpBolt: { wave: "square", freq: 880, ms: 180, volume: 0.18, arp: [0, 7], duty: 0.25 },

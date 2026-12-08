@@ -93,6 +93,7 @@ import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
+import { FoesLeft } from "./systems/FoesLeft.js";
 import type { Rarity } from "../babies.js";
 import { currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perkAtCheckpoint, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -191,6 +192,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
+  /** The enemies-left flashes and the LAST ONE marker (Arni 2 preview, levels with a goal). */
+  private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
   private buddyRarity: Rarity = "common";
   /** Where Arni last stood on safe ground (a caught fall puts him back here). */
@@ -549,6 +552,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
+    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null)) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
@@ -659,7 +663,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.specialHeld = input.special;
 
-    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : []);
+    this.foesLeft?.update();
+    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
   }
