@@ -1,3 +1,4 @@
+import { soleFoe } from "../../foesLeft.js";
 import { foeWeight, placedMinions } from "../../accolades.js";
 import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
@@ -213,6 +214,22 @@ export class Enemies {
     let left = this.splitsDue;
     for (const m of this.minions) if (m.placed && !m.gone && !m.enemy.defeated) left += foeWeight(m.kind);
     return { total: this.placedFoes, left };
+  }
+
+  /** The placed minions still standing: where (x) and how many foes each is. */
+  standingFoes(): { x: number; y: number; weight: number }[] {
+    const out: { x: number; y: number; weight: number }[] = [];
+    for (const m of this.minions) {
+      const weight = foeWeight(m.kind);
+      if (!m.placed || m.gone || m.enemy.defeated || weight === 0) continue;
+      out.push({ x: m.body.center.x, y: m.body.top, weight });
+    }
+    return out;
+  }
+
+  /** Where the last placed minion stands, once it's the only foe left (the LAST ONE marker); null before that, or when it dies. */
+  lastStanding(left: number): { x: number; y: number } | null {
+    return left === 1 ? soleFoe(this.standingFoes(), left) : null;
   }
 
   get aliveCount(): number {

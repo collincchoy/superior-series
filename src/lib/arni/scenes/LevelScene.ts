@@ -93,6 +93,7 @@ import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
+import { FoesLeft } from "./systems/FoesLeft.js";
 import type { Rarity } from "../babies.js";
 import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -191,6 +192,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
+  /** The enemies-left flashes and the LAST ONE marker (Arni 2 preview, levels with a goal). */
+  private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
   private buddyRarity: Rarity = "common";
   /** Where Arni last stood on safe ground (a caught fall puts him back here). */
@@ -346,6 +349,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.cameras.main.flash(180, 255, 246, 214);
     this.squashView(1.3, 0.8, 120);
     this.banner(POWER_UP_LABELS[kind], at);
+  }
+
+  /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
+  private gateView = { triggerX: null as number | null, gateRightX: 0, closedX: null as number | null };
+  private gateInfo(): { triggerX: number | null; gateRightX: number; closedX: number | null } | null {
+    const gateRightX = this.boss.gateRightX;
+    if (this.goal !== "boss" || gateRightX === null) return null;
+    const g = this.gateView;
+    g.triggerX = this.boss.triggerX;
+    g.gateRightX = gateRightX;
+    g.closedX = this.boss.closedGateRightX;
+    return g;
   }
 
   /** Big friendly text that names a pickup and teaches its button. */
@@ -552,6 +567,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
+    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
@@ -662,7 +678,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.specialHeld = input.special;
 
-    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : []);
+    this.foesLeft?.update();
+    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
   }

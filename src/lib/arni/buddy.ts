@@ -314,7 +314,7 @@ export function perkAbility(b: Baby): string {
     case "magnet":
       return `pulls coins within ${n.magnetTiles} tiles${n.magnetAmber ? ", and amber power-ups too" : ""}`;
     case "radar":
-      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}`;
+      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}${perkTier(b.rarity) === "super" ? ", and to the last banana standing" : ""}`;
     case "fluff":
       return n.fluffRegrows
         ? `blocks ${plural(n.fluffHits, "hit", "hits")}, and it grows back at every checkpoint`

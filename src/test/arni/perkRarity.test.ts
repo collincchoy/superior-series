@@ -281,6 +281,9 @@ describe("what this baby's perk says", () => {
     expect(perkAbility(first("goat", "rare"))).toMatch(/comes back/);
     expect(perkAbility(first("bolt", "rare"))).toMatch(/off screen/);
     expect(perkAbility(first("bolt", "common"))).not.toMatch(/off screen/);
+    expect(perkAbility(first("bolt", "super"))).toMatch(/last banana/);
+    expect(perkAbility(first("bolt", "rare"))).not.toMatch(/last banana/);
+    expect(perkAbility(first("bolt", "common"))).not.toMatch(/last banana/);
   });
 
   it("every baby has a non-empty perk line and the description leads with the perk's name", () => {
