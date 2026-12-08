@@ -2,6 +2,7 @@ import Phaser from "phaser";
 import { goatSkinLoaded } from "./BootScene.js";
 import { ASSETS, type Theme } from "../assets.js";
 import { withBoss } from "../accolades.js";
+import { newAccolades } from "../endHatch.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
@@ -682,6 +683,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Placed minions, plus the boss on a boss level (the enemies accolade; the live game ignores it).
     const foes = withBoss(this.enemies.foeCount, this.goal === "boss" ? (this.boss.beaten ? "beaten" : "standing") : "none");
     const earned = trophies(this.score, COIN_TROPHY, foes);
+    // Preview: which accolades this run earned for the first time (they hatch on the end screen). Read before the win is saved.
+    const levelId = this.levelIndex >= 0 ? LEVELS[this.levelIndex].id : undefined;
+    const newly = levelId && isPreview() ? newAccolades(loadPreviewSave(gameStorage()).levels[levelId]?.trophies, earned, levelId) : undefined;
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
@@ -692,6 +696,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       timeMs: this.time.now - this.startedAt,
       trophies: earned,
       foes,
+      newAccolades: newly,
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,

@@ -3,7 +3,7 @@ import { AREA_LABEL, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { areaProgress, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
+import { areaProgress, hatchEgg, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
 import { gameStorage } from "../storage.js";
@@ -27,6 +27,11 @@ interface HatchButton {
 
 /** Babies in the "Hatch them all" group photo (3 rows of 9). */
 const PHOTO_MAX = 27;
+/** Started from the end screen with the eggs just earned (their save keys, in order). Without it: Nest Valley's nest. */
+export interface HatchStartData {
+  eggs?: string[];
+}
+
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
 /** Where the egg (and then the baby) stands. */
@@ -63,9 +68,17 @@ export class HatchScene extends Phaser.Scene {
   private buttons: HatchButton[] = [];
   private focus = 0;
   private closing = false;
+  /** On the end screen: the eggs still to hatch here. Null in the nest. */
+  private queue: string[] | null = null;
+  /** The current baby is in the save (on the end screen that happens at the pop). */
+  private committed = false;
 
   constructor() {
     super("hatch");
+  }
+
+  init(data?: HatchStartData): void {
+    this.queue = data?.eggs ? data.eggs.slice() : null;
   }
 
   create(): void {
@@ -74,6 +87,7 @@ export class HatchScene extends Phaser.Scene {
     this.stage = null;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.82).setOrigin(0).setInteractive();
     this.input.on("pointerdown", this.onTap, this);
+    if (this.queue) this.addSkipButton();
     const kb = this.input.keyboard;
     const confirm = () => (this.settled ? this.pressFocused() : this.skip());
     kb?.on("keydown-LEFT", () => this.moveFocus(-1));
@@ -106,18 +120,44 @@ export class HatchScene extends Phaser.Scene {
 
   /** Draw the next egg's baby, save it, and play the hatch. */
   private hatchOne(): void {
-    const out = hatchNext(loadPreviewSave(gameStorage()), Math.random());
+    let out: Hatch | null = null;
+    if (this.queue) {
+      // End screen: the eggs just earned, one by one (one that can't hatch is passed over).
+      while (!out && this.queue.length) out = hatchEgg(loadPreviewSave(gameStorage()), this.queue.shift() as string, Math.random());
+    } else {
+      out = hatchNext(loadPreviewSave(gameStorage()), Math.random());
+    }
     if (!out) {
       this.close();
       return;
     }
-    // The very first baby becomes Arni's buddy on the spot (the hub tour shows it off).
+    this.current = out;
+    this.committed = false;
+    // In the nest the baby is saved as the egg starts hatching (quitting mid-hatch loses nothing);
+    // on the end screen it's saved at the pop, so an egg left mid-hatch waits at the nest.
+    if (!this.queue) this.commit(out);
+    this.hatchedThisVisit++;
+    this.play(out);
+  }
+
+  /** Write the baby to the save. The very first baby becomes Arni's buddy on the spot (the hub tour shows it off). */
+  private commit(out: Hatch): void {
+    if (this.committed) return;
+    this.committed = true;
     const save = claimFirstBuddy(out.save, out.baby.id);
     this.firstBuddy = !out.save.buddy && save.buddy === out.baby.id;
     updatePreviewSave(gameStorage(), () => save);
-    this.current = out;
-    this.hatchedThisVisit++;
-    this.play(out);
+  }
+
+  /** End screen: skip the rest. Eggs not hatched yet wait at the nest. */
+  private addSkipButton(): void {
+    const x = VIEW_WIDTH - 90;
+    const rect = this.add.rectangle(x, 44, 130, 52, 0x4b3e74).setStrokeStyle(4, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(100);
+    this.add.text(x, 44, "Skip ▶▶", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5).setDepth(101);
+    rect.on("pointerdown", () => {
+      sound(this).play("menuSelect");
+      this.close();
+    });
   }
 
   private newStage(): Phaser.GameObjects.Container {
@@ -185,6 +225,7 @@ export class HatchScene extends Phaser.Scene {
   private pop(h: Hatch, egg: Phaser.GameObjects.Image, cracks: Phaser.GameObjects.Image[], glow: Phaser.GameObjects.Arc, topKey: string, bottomKey: string): void {
     const box = this.stage;
     if (!box) return;
+    this.commit(h);
     egg.setVisible(false);
     cracks.forEach((c) => c.setVisible(false));
     const top = this.add.image(CX, GROUND_Y, topKey).setOrigin(0.5, 0.9);
@@ -245,6 +286,7 @@ export class HatchScene extends Phaser.Scene {
   private skip(): void {
     const h = this.current;
     if (!h || this.settled) return;
+    this.commit(h);
     const box = this.newStage();
     box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
     this.showBaby(h.baby, true);
@@ -263,7 +305,7 @@ export class HatchScene extends Phaser.Scene {
     const area = b.area as BabyArea;
     const save = loadPreviewSave(gameStorage());
     const prog = areaProgress(save, area);
-    const waiting = waitingEggs(save).length;
+    const waiting = this.queue ? this.queue.length : waitingEggs(save).length;
     sound(this).play("hatchFanfare");
 
     const card = this.add.container(CX, 150);
@@ -298,7 +340,7 @@ export class HatchScene extends Phaser.Scene {
         },
       });
     }
-    if (offerHatchAll(this.hatchedThisVisit, waiting)) buttons.push({ label: `Hatch them all! (${waiting})`, go: () => this.hatchAll() });
+    if (!this.queue && offerHatchAll(this.hatchedThisVisit, waiting)) buttons.push({ label: `Hatch them all! (${waiting})`, go: () => this.hatchAll() });
     this.addButtons(box, buttons, VIEW_HEIGHT - 90);
   }
 
@@ -421,6 +463,12 @@ export class HatchScene extends Phaser.Scene {
     if (this.closing) return;
     this.closing = true;
     this.clearTimers();
+    if (this.queue) {
+      // Back to the end screen, which shows who hatched.
+      this.scene.get("victory").events.emit("hatch-done");
+      this.scene.stop();
+      return;
+    }
     this.scene.stop("hud");
     this.scene.stop("level");
     this.scene.start("level", { hub: { atNest: true } } satisfies LevelStartData);

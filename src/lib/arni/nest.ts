@@ -64,13 +64,24 @@ export interface Hatch {
  * Null when nothing can hatch.
  */
 export function hatchNext(s: SaveData, rand: number): Hatch | null {
-  const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
   for (const key of waitingEggs(s)) {
-    const parsed = parseAccoladeKey(key);
-    const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
-    if (baby) return { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key };
+    const out = hatchEgg(s, key, rand);
+    if (out) return out;
   }
   return null;
+}
+
+/**
+ * Hatch one named egg (the end screen hatches the accolades just earned, not
+ * whatever waits first). Null if it isn't earned, has hatched already, or its
+ * area has no baby left.
+ */
+export function hatchEgg(s: SaveData, key: string, rand: number): Hatch | null {
+  if (waitingEggs(s).indexOf(key) < 0) return null;
+  const parsed = parseAccoladeKey(key);
+  const hatchedIds = Object.keys(s.hatched).map((k) => s.hatched[k]);
+  const baby = parsed && drawEggBaby(parsed.levelId, parsed.accolade, hatchedIds, rand);
+  return baby ? { save: { ...s, hatched: { ...s.hatched, [key]: baby.id } }, baby, eggKey: key } : null;
 }
 
 /** "Raptors 7/15". */
