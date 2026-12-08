@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
-  <!-- Nana Tess, the nest keeper: a grandmotherly triceratops in an apron, facing right. idle pose. Feet touch the bottom edge. -->
+  <!-- Nana Tess, the nest keeper: a grandmotherly triceratops in profile, facing right, her apron tied with a bow at her back. idle pose. Feet touch the bottom edge. -->
   <defs>
     <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#f8b996"/>
@@ -35,18 +35,17 @@
     <line x1="90" y1="46" x2="106" y2="36" stroke-width="12"/>
     <line x1="90" y1="46" x2="106" y2="36" stroke="#fff3d6" stroke-width="7"/>
     <ellipse cx="112" cy="58" rx="6" ry="5.5" fill="#fff3d6" stroke-width="2.5"/>
+    
     <!-- apron -->
-    <path d="M46 92 L68 92 L88 142 Q56 152 24 138 Z" fill="#fff6e0"/>
-    <path d="M46 92 L68 92 L70 100 L44 100 Z" fill="#9fd4e6" stroke-width="2.5"/>
-    <path d="M30 140 Q56 148 86 141" fill="none" stroke="#e86f8c" stroke-width="3"/>
-    <path d="M82 104 q8 -6 10 2 q-6 6 -10 -2 M82 104 q-2 10 -8 12" fill="none" stroke="#e86f8c" stroke-width="2.5"/>
-    <!-- pocket with an egg and a sprig -->
-    <path d="M42 116 q9 -3 14 -4 M60 98" stroke="none"/>
-    <ellipse cx="52" cy="116" rx="9" ry="11" fill="#fff3d6" stroke-width="2.5" transform="rotate(-10 52 116)"/>
-    <circle cx="49" cy="112" r="1.8" fill="#8fd18a" stroke="none"/><circle cx="55" cy="118" r="1.5" fill="#8fd18a" stroke="none"/>
-        <path d="M36 124 L72 124 L74 140 Q55 145 34 140 Z" fill="#ffd6df" stroke-width="2.5"/>
-    <path d="M36 131 h38" fill="none" stroke="#fff6e0" stroke-width="2"/>
-    <polyline points="72 102 80 112 66 114" fill="none" stroke="#7a3b2a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><polyline points="72 102 80 112 66 114" fill="none" stroke="#f0976f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="64" cy="114" r="7" fill="#f0976f" stroke="#7a3b2a" stroke-width="2.5"/>
+    <path d="M70 88 L86 90 Q100 112 94 140 Q76 148 58 141 Q60 112 70 88 Z" fill="#fff6e0"/>
+    <path d="M70 88 L86 90 L89 97 L67.5 96 Z" fill="#9fd4e6" stroke-width="2.5"/>
+    <path d="M60 141 Q78 147 93 139" fill="none" stroke="#e86f8c" stroke-width="3"/>
+    <path d="M63 108 Q40 112 22 108" fill="none" stroke="#e86f8c" stroke-width="2.5"/><path d="M24 108 q-8 -7 -10 1 q6 6 10 -1 M24 108 q-2 9 -8 11" fill="none" stroke="#e86f8c" stroke-width="2.5"/>
+    <ellipse cx="84" cy="111" rx="7" ry="9" fill="#fff3d6" stroke-width="2.5" transform="rotate(-10 84 111)"/>
+    <circle cx="82" cy="107" r="1.6" fill="#8fd18a" stroke="none"/><circle cx="87" cy="113" r="1.4" fill="#8fd18a" stroke="none"/>
+    <path d="M64 125 L94 125 L94 138 Q78 143 62 139 Z" fill="#ffd6df" stroke-width="2.5"/>
+    <path d="M64 132 h30" fill="none" stroke="#fff6e0" stroke-width="2"/>
+    <polyline points="52 100 56 116 66 123" fill="none" stroke="#7a3b2a" stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/><polyline points="52 100 56 116 66 123" fill="none" stroke="#f0976f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="68" cy="123" r="7" fill="#f0976f" stroke="#7a3b2a" stroke-width="2.5"/>
   </g>
   <!-- face -->
   <ellipse cx="90" cy="60" rx="8" ry="9" fill="#fff"/><circle cx="92.5" cy="61" r="5.2" fill="#2a1a16"/><circle cx="94.3" cy="58.6" r="2" fill="#fff"/><circle cx="90.8" cy="64" r="1" fill="#fff"/>
