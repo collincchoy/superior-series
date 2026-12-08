@@ -104,6 +104,11 @@ export function tideWarning(def: WaterDef, ms: number): boolean {
   return p >= def.lowMs - def.warnMs && p < def.lowMs;
 }
 
+/** The tide's warning began between two clock readings (a rising edge: once per tide, for the rumble). */
+export function tideWarningStarted(def: WaterDef, prevMs: number, nowMs: number): boolean {
+  return !tideWarning(def, prevMs) && tideWarning(def, nowMs);
+}
+
 /** Is this point under water? Strictly below the line, in an open cell inside the map. */
 export function isWaterAt(level: Level, surfaceY: number, x: number, y: number): boolean {
   if (!(y > surfaceY)) return false;

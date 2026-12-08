@@ -11,6 +11,7 @@ import {
   levelWater,
   tideCycleMs,
   tideWarning,
+  tideWarningStarted,
   waterContact,
   waterDepthAt,
   waterMotion,
@@ -83,6 +84,22 @@ describe("water surface over time", () => {
     expect(tideWarning(TIDE, 13500)).toBe(true);
     expect(tideWarning({ kind: "fixed", surface: 3 }, 3500)).toBe(false);
     expect(tideWarning(STEPS, 3500)).toBe(false);
+  });
+
+  it("the warning's start is a rising edge: once per tide, never per frame, never on fixed water", () => {
+    let starts = 0;
+    let prev = 0;
+    for (let ms = 16; ms <= 3 * 10000; ms += 16) {
+      if (tideWarningStarted(TIDE, prev, ms)) starts++;
+      prev = ms;
+    }
+    expect(starts).toBe(3); // one per 10s cycle, though the warning lasts 1s (~60 frames)
+    expect(tideWarningStarted(TIDE, 2990, 3010)).toBe(true);
+    expect(tideWarningStarted(TIDE, 3010, 3026)).toBe(false); // still warning
+    expect(tideWarningStarted(TIDE, 3990, 4010)).toBe(false); // the warning ending is not a start
+    expect(tideWarningStarted({ kind: "fixed", surface: 3 }, 2990, 3010)).toBe(false);
+    expect(tideWarningStarted(STEPS, 2990, 3010)).toBe(false);
+    expect(tideWarningStarted({ ...TIDE, warnMs: 0 }, 2990, 3010)).toBe(false);
   });
 
   it("a stepped program (the pirate-deck flood) moves to each step when the boss advances it", () => {

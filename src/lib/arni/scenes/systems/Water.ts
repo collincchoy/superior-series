@@ -2,8 +2,9 @@ import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { isSolidTile } from "../../level/collision.js";
-import { tideWarning, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
+import { tideWarning, tideWarningStarted, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
 import type { LevelContext } from "../context.js";
+import { sound } from "../sound.js";
 
 /** A translucent overlay: over the world, under the HUD (its own scene). */
 const DEPTH = 12;
@@ -70,7 +71,10 @@ export class Water {
   }
 
   update(dtMs: number): void {
+    const prevT = this.t;
     this.t += dtMs;
+    // The tide's warning rumbles once as it starts (the boss flood's own rumble is the boss runtime's).
+    if (tideWarningStarted(this.def, prevT, this.t)) sound(this.ctx.host).play("floodRumble");
     const before = this.surface;
     this.surface = waterSurfaceY(this.def, this.t, this.step, this.fromRow);
     this.vy = dtMs > 0 ? ((this.surface - before) * 1000) / dtMs : 0;

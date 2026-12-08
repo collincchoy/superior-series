@@ -56,6 +56,7 @@ export class Cannonballs {
     const arni = this.ctx.arniRect();
     const foe = this.target();
     this.live = this.live.filter((l) => {
+      const wasSunk = l.ball.sunk;
       let b = stepBall(l.ball, dtMs, this.ctx.waterAt(ballRect(l.ball)).inWater);
       l.ball = b;
       l.img.setPosition(b.x, b.y).setAngle(b.ageMs * 0.4);
@@ -64,6 +65,7 @@ export class Cannonballs {
         return false;
       };
       if (b.sunk) {
+        if (!wasSunk) sound(this.ctx.host).play("plunk");
         l.fade += dtMs;
         l.img.setAlpha(Math.max(0, 1 - l.fade / FADE_MS));
         if (l.fade >= FADE_MS) return gone();

@@ -1023,9 +1023,11 @@ export class Enemies {
           this.ctx.sparks(m.body.center.x, m.body.center.y, 8);
           break;
         case "deflate":
+          sound(scene).play("deflate");
           this.ctx.dust(m.body.center.x, m.body.center.y, 4);
           break;
         case "strand":
+          sound(scene).play("flop");
           this.popText(m, "!?", "#9fdcff");
           this.ctx.dust(m.body.center.x, m.body.bottom, 4);
           break;

@@ -108,6 +108,11 @@ function gallop(low: string, high: string): string {
   return `${low} . ${low} ${low} ${low} - - . ${low} . ${low} ${low} ${high} - - .`;
 }
 
+/** A calypso bar of bass: root and fifth in a 3-3-2 lilt (hits on steps 0 3 6 | 8 11 14). */
+function calypso(root: string, fifth: string): string {
+  return `${root} . . ${root} . . ${fifth} . ${root} . . ${root} . . ${fifth} .`;
+}
+
 export const SONGS = {
   /** Bouncy and sunny — the volcanic jungle (levels 1–5). */
   volcano: {
@@ -372,11 +377,56 @@ export const SONGS = {
       },
     ],
   },
+
+  /**
+   * Beachy and bouncy — World 4, the Lagoon. C major, 112 bpm, 8 bars.
+   * A (bars 1–4): C · F · C · G. B (bars 5–8): F · C · G · G. The lead is all
+   * short one-step notes on a calypso 3-3-2 lilt, so the square wave plays
+   * like marimba or steel drum; the bass lilts to match and the drums shuffle
+   * on off-beat hats. Bar 8 climbs down to G4 to land back on the opening E5.
+   */
+  lagoon: {
+    bpm: 112,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "E5 . . G5 . . A5 . G5 . . E5 . D5 C5 .",
+          "A5 . . C6 . . A5 . F5 . . A5 . G5 F5 .",
+          "G5 . . E5 . . G5 . C6 . . G5 . E5 D5 .",
+          "D5 . . G5 . . B5 . A5 . . G5 . . . .",
+          "C6 . . A5 . . F5 . A5 . . C6 . A5 G5 .",
+          "E5 . . G5 . . E5 . D5 . . C5 . D5 E5 .",
+          "B5 . . A5 . . G5 . D5 . . G5 . A5 B5 .",
+          "A5 . . G5 . . F5 . D5 . . B4 . G4 . .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          calypso("C3", "G2"),
+          calypso("F2", "C3"),
+          calypso("C3", "G2"),
+          calypso("G2", "D3"),
+          calypso("F2", "C3"),
+          calypso("C3", "G2"),
+          calypso("G2", "D3"),
+          calypso("G2", "D3"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [...Array(7).fill("k . h h . h s . k . h h . h s h"), "k . h h . h s . k . s . s s s s"].join(" | "),
+      },
+    ],
+  },
 } satisfies Record<string, Song>;
 
 export type SongId = keyof typeof SONGS;
 
 export function songForLevel(theme: Theme): SongId {
   // Goat Keep's levels; the Goat King's own theme ("goatKing") waits for the boss.
+  // The ship arena's theme ("ship") is a boss fight: Boss.ts plays the boss tune there.
+  if (theme === "lagoon") return "lagoon";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }
