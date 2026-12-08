@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Lagoon art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #eaf6f7; color: #123a4a; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #4a6f7c; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #123a4a; border-radius: 8px;
+    background: url(../public/arni/assets/lagoon/bg-reef.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/lagoon/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .water { position: absolute; left: 0; right: 0; background: rgba(29,111,196,.45); border-top: 3px solid #d8f4ff; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #c4dde2; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e0eef0 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #6f8e99; font-size: 11px; }
+  .strip { height: 210px; background: url(../public/arni/assets/lagoon/bg-reef.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/lagoon/bg-sky.svg) center / cover; border: 3px solid #123a4a; border-radius: 8px; position: relative; }
+</style>
+</head>
+<body>
+<h1>Lagoon art lab (World 4)</h1>
+<p class="note">Preview only. Tiles in <code>public/arni/assets/lagoon-terrain/</code>, the rest in <code>public/arni/assets/lagoon/</code>; texture keys in <code>src/lib/arni/lagoonArt.ts</code>. Tiles are 64×64.</p>
+
+<h2>Sample level (1×)</h2>
+<p class="note">A sand beach with coral shelves, the water line, urchins, a jellyfish, loose sand, seaweed and coral, a current streak and bubbles.</p>
+<div class="scene" id="scene" style="width:1024px;height:448px"></div>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Backdrop (reef repeats-x at 50% over the sky; the dashed line marks the tile seam)</h2>
+<div class="strip"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+
+<script>
+  var A = "../public/arni/assets/";
+  var P = A + "lagoon/", Tt = A + "lagoon-terrain/";
+  var list = [
+    ["t", "ground-top"], ["t", "ground-top-left"], ["t", "ground-top-right"], ["t", "ground-top-solo"], ["t", "ground-fill"],
+    ["t", "ledge-mid"], ["t", "ledge-left"], ["t", "ledge-right"], ["t", "ledge-solo"], ["t", "rock"], ["t", "spikes"], ["t", "sand"], ["t", "jelly"],
+    ["d", "seaweed", 64, 96], ["d", "coral", 64, 64], ["d", "current-streak", 160, 32], ["d", "bubble", 16, 16],
+    ["d", "bg-sky", 1280, 720], ["d", "bg-reef", 1280, 420]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var w = a[2] || 64, h = a[3] || 64, big = w > 400;
+    var card = document.createElement("div");
+    card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair";
+    [1, 2].forEach(function (s) {
+      if (big && s === 2) return;
+      var img = document.createElement("img");
+      img.src = (a[0] === "t" ? Tt : P) + a[1] + ".svg";
+      img.width = w * s; img.height = h * s;
+      if (big) { img.style.maxWidth = "100%"; img.style.height = "auto"; }
+      pair.appendChild(img);
+    });
+    card.appendChild(pair);
+    card.insertAdjacentHTML("beforeend", "<b>lagoon-" + (a[0] === "t" ? "t-" : "") + a[1] + "</b><small>" + w + "×" + h + (big ? " (1× shown)" : " · 1× and 2×") + "</small>");
+    if (big) card.style.flexBasis = "100%";
+    g.appendChild(card);
+  });
+
+  var T = 64, s = document.getElementById("scene");
+  function put(file, x, y, w, h, style) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    if (style) img.style.cssText += style;
+    s.appendChild(img);
+  }
+  var map = [
+    "................",
+    "................",
+    "..=lr...........",
+    "................",
+    "................",
+    "ltr.............",
+    "FFFFFlttttttrFFF"
+  ];
+  // Water line at row 3.
+  var wd = document.createElement("div"); wd.className = "water"; wd.style.top = (3 * T) + "px"; wd.style.height = (4 * T) + "px"; s.appendChild(wd);
+  var tiles = { l: "ground-top-left", t: "ground-top", r: "ground-top-right", F: "ground-fill", "=": "ledge-left", "m": "ledge-mid" };
+  map.forEach(function (row, y) { row.split("").forEach(function (ch, x) { if (tiles[ch]) put(Tt + tiles[ch] + ".svg", x * T, y * T); }); });
+  put(Tt + "ledge-solo.svg", 3 * T, 2 * T);
+  put(Tt + "spikes.svg", 8 * T, 5 * T);
+  put(Tt + "jelly.svg", 10 * T, 5 * T);
+  put(Tt + "sand.svg", 12 * T, 5 * T);
+  put(Tt + "rock.svg", 13 * T, 5 * T);
+  put(P + "seaweed.svg", 5 * T, 5 * T - 32, 64, 96);
+  put(P + "coral.svg", 6 * T + 16, 5 * T);
+  put(P + "current-streak.svg", 330, 220, 160, 32);
+  put(P + "current-streak.svg", 460, 270, 160, 32);
+  [[200, 300], [230, 250], [700, 200], [740, 260], [900, 240]].forEach(function (b) { put(P + "bubble.svg", b[0], b[1], 16, 16); });
+  put(A + "arni-idle.svg", 96, 5 * T - 96, 96, 96);
+  put(A + "arni-fins.svg", 560, 220, 96, 96);
+</script>
+</body>
+</html>

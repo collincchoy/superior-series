@@ -152,3 +152,14 @@ export const SWIM = {
   /** Fins kick (and sound) at most this often. */
   finKickMs: 420,
 } as const;
+
+/**
+ * Water currents (`}` `{` `]` `[`; World 4: Lagoon; Arni 2 preview only). A
+ * current adds this much speed (px/s) to a swimmer's own, in the way it
+ * flows, and does nothing out of the water. It's weaker than every swim
+ * speed that can fight it (fins, the stroke), and about as strong as the
+ * doggy-paddle: the paddle just barely holds its own against it.
+ */
+export const CURRENT = {
+  push: 160,
+} as const;

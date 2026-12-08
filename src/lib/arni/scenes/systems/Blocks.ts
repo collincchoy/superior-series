@@ -3,7 +3,7 @@ import { themed, thinIceTexture, tileTextureKey } from "../../assets.js";
 import { hitAmber, breakTile, bonkTile, digTarget, digTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { TILE_PROPS, type TileKind } from "../../level/legend.js";
+import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
 import { THIN_ICE } from "../../ice.js";
@@ -72,7 +72,7 @@ export class Blocks {
   }
 
   private createTile(kind: TileKind, tx: number, ty: number): void {
-    if (TILE_PROPS[kind].wind) return; // just air (the Wind system draws it)
+    if (TILE_PROPS[kind].wind || TILE_PROPS[kind].current) return; // just air (the Wind and Currents systems draw it)
     const { x, y } = tileCenter(tx, ty);
     const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), this.ctx.theme);
     const props = TILE_PROPS[kind];
@@ -134,7 +134,7 @@ export class Blocks {
     const { kind, tx, ty } = tile.getData("tile") as TileHit;
     const b = this.ctx.arniBody;
     const onTop = b.bottom <= tile.body.top + 2 && b.touching.down;
-    if (kind === "bounce" && onTop) this.springHit = tile;
+    if (isSpringTile(kind) && onTop) this.springHit = tile;
     if (kind === "crumble" && onTop) this.startCrumble(tx, ty, tile);
     if (kind === "thinIce" && onTop) this.startThinIce(tx, ty, tile);
     if (kind === "lockedDoor" && bumpedFromSide(bodyRect(b), bodyRect(tile.body))) this.onDoorBump?.(tx, ty);

@@ -8,6 +8,7 @@ import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from 
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
 import { PEAKS_ART } from "../peaksArt.js";
+import { LAGOON_ART } from "../lagoonArt.js";
 import { KEEP_ART } from "../keepArt.js";
 import { resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
@@ -91,6 +92,7 @@ export class LevelSelectScene extends Phaser.Scene {
     else if (theme === "factory") this.add.image(0, VIEW_HEIGHT, "bg-factory").setOrigin(0, 1);
     else if (theme === "peaks") this.add.image(0, VIEW_HEIGHT, PEAKS_ART.bgMountains).setOrigin(0, 1);
     else if (theme === "keep") this.add.image(0, VIEW_HEIGHT, KEEP_ART.bgWalls).setOrigin(0, 1);
+    else if (theme === "lagoon") this.add.image(0, VIEW_HEIGHT, LAGOON_ART.bgReef).setOrigin(0, 1);
     else this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.25).setOrigin(0);
 
@@ -173,7 +175,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const def = LEVELS[i];
     const name = def.name;
     const open = this.open(i);
-    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : 0xd06a3c;
+    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : def.theme === "lagoon" ? 0x2fa6c6 : 0xd06a3c;
     const circle = this.add
       .circle(x, y, NODE_R, open ? colour : 0x3a2f66)
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);

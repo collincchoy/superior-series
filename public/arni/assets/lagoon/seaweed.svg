@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="96" viewBox="0 0 64 96">
+  <!-- Seaweed: three green ribbons swaying from the sand (bottom edge sits on the ground). -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M18 96 Q6 76 18 58 Q28 42 16 20" stroke="#1f6a4a" stroke-width="11"/>
+    <path d="M18 96 Q6 76 18 58 Q28 42 16 20" stroke="#3fae6f" stroke-width="7"/>
+    <path d="M34 96 Q46 74 34 52 Q24 34 36 8" stroke="#1f6a4a" stroke-width="12"/>
+    <path d="M34 96 Q46 74 34 52 Q24 34 36 8" stroke="#52c985" stroke-width="8"/>
+    <path d="M50 96 Q58 80 48 64 Q42 52 52 38" stroke="#1f6a4a" stroke-width="10"/>
+    <path d="M50 96 Q58 80 48 64 Q42 52 52 38" stroke="#3fae6f" stroke-width="6"/>
+    <path d="M20 40 Q26 54 36 60 M38 24 Q44 36 36 44" stroke="#a6f0c0" stroke-width="2" opacity="0.8"/>
+  </g>
+</svg>

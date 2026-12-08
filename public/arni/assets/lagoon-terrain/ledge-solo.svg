@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- One-way coral shelf. Top surface at y~4; edges join at fixed heights. -->
+  <path d="M12 4 H52 Q58 4 58 10 V16 Q58 22 52 22 H12 Q6 22 6 16 V10 Q6 4 12 4 Z" fill="#f0836f" stroke="#8c3a3a" stroke-width="3"/>
+  <path d="M8 13 H56 M30 4 V22" stroke="#d2625a" stroke-width="2"/>
+  <path d="M14 9 h10 M40 18 h12" stroke="#ffb6a0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M2 3 H62" stroke="#ffd2bf" stroke-width="2.5" stroke-linecap="round"/>
+  <g fill="#ffd0c4" stroke="#8c3a3a" stroke-width="1.2"><circle cx="20" cy="29" r="3"/><circle cx="46" cy="28" r="2.2"/></g>
+</svg>

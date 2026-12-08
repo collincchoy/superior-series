@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A small fan-and-branch coral (decoration; bottom edge sits on the ground). -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 62 V40 M32 50 L18 36 M32 44 L46 28 M18 36 V22 M46 28 V14 M32 40 L32 22" stroke="#8c3a3a" stroke-width="10"/>
+    <path d="M32 62 V40 M32 50 L18 36 M32 44 L46 28 M18 36 V22 M46 28 V14 M32 40 L32 22" stroke="#f0836f" stroke-width="6"/>
+  </g>
+  <g fill="#ffd2bf" stroke="#8c3a3a" stroke-width="1.5"><circle cx="18" cy="21" r="4"/><circle cx="46" cy="13" r="4"/><circle cx="32" cy="21" r="4"/></g>
+  <path d="M6 62 Q12 44 20 62 Z M44 62 Q52 46 58 62 Z" fill="#c25cc2" stroke="#5a1f6a" stroke-width="2.5" stroke-linejoin="round"/>
+</svg>

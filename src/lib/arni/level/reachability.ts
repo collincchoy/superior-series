@@ -14,7 +14,7 @@ import { SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
 import { isEnemyKind } from "../combat.js";
 import { FAINTED, GOAT_CLIMB_PX, GOAT_HEADROOM_PX, grazesOn } from "../goats.js";
-import { TILE_PROPS, type TileKind } from "./legend.js";
+import { TILE_PROPS, isSpringTile, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 
 export interface JumpReach {
@@ -68,9 +68,9 @@ function platformCells(level: Level): { tx: number; ty: number }[] {
 
 const key = (tx: number, ty: number) => `${tx},${ty}`;
 
-/** Open air: an empty cell, or one the wind blows through. */
+/** Open air: an empty cell, or one the wind blows through (or a current flows through: it's just water). */
 function isAir(kind: TileKind | null): boolean {
-  return kind === null || TILE_PROPS[kind].wind !== null;
+  return kind === null || TILE_PROPS[kind].wind !== null || TILE_PROPS[kind].current !== null;
 }
 
 /** An empty cell with something standable directly below. */
@@ -279,7 +279,7 @@ export function reachableCells(
 
   // Only levels with a side wind (> or <) need the per-jump wind scan.
   const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
-  const onSpring = (c: { tx: number; ty: number }) => level.tiles[c.ty + 1]?.[c.tx] === "bounce";
+  const onSpring = (c: { tx: number; ty: number }) => isSpringTile(level.tiles[c.ty + 1]?.[c.tx] ?? null);
 
   const start = level.playerStart;
   const seen = new Set([key(start.tx, start.ty)]);

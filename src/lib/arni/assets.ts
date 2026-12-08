@@ -16,6 +16,7 @@ import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
+import { LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
 
@@ -200,7 +201,7 @@ export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtK
  * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
  * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
  */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -225,9 +226,15 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return ICE_TEXTURES[variant];
     case "thinIce":
       return THIN_ICE_TEXTURES.intact;
+    case "jelly":
+      return LAGOON_TERRAIN.jelly;
     case "windRight":
     case "windLeft":
     case "windUp":
+    case "currentRight":
+    case "currentLeft":
+    case "currentUp":
+    case "currentDown":
       return PEAKS_ART.windGust; // not drawn as a tile: the Wind system draws streaks over each zone
   }
 }
@@ -273,8 +280,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks" | "keep";
+/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4 (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -319,11 +326,30 @@ const KEEP: Partial<Record<AssetKey, KeepArtKey | KeepExtraArtKey>> = {
   "branch-solo": KEEP_ART.ledgeSolo,
 };
 
+/** The Lagoon: sand for ground, coral shelves, a barnacled rock, urchins, and loose sand (lagoonArt.ts). */
+const LAGOON: Partial<Record<string, LagoonArtKey>> = {
+  "ground-top": LAGOON_TERRAIN.groundTop,
+  "ground-top-left": LAGOON_TERRAIN.groundTopLeft,
+  "ground-top-right": LAGOON_TERRAIN.groundTopRight,
+  "ground-top-solo": LAGOON_TERRAIN.groundTopSolo,
+  "ground-fill": LAGOON_TERRAIN.groundFill,
+  "ground-crystal": LAGOON_TERRAIN.groundFill,
+  "ground-crack": LAGOON_TERRAIN.groundFill,
+  "branch-mid": LAGOON_TERRAIN.ledgeMid,
+  "branch-left": LAGOON_TERRAIN.ledgeLeft,
+  "branch-right": LAGOON_TERRAIN.ledgeRight,
+  "branch-solo": LAGOON_TERRAIN.ledgeSolo,
+  boulder: LAGOON_TERRAIN.rock,
+  thorns: LAGOON_TERRAIN.spikes,
+  [MECH_ART.sand]: LAGOON_TERRAIN.sand,
+};
+
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;
+  if (theme === "lagoon") return LAGOON[key] ?? key;
   return key;
 }
 

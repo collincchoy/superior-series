@@ -25,11 +25,25 @@ export const TILE_KINDS = [
   "windRight", // a gusty patch of air blowing right
   "windLeft", // …blowing left
   "windUp", // …blowing up (an updraft)
+  // World 4, Lagoon (preview only)
+  "currentRight", // water flowing right: pushes a swimmer (only underwater)
+  "currentLeft", // …flowing left
+  "currentUp", // …flowing up
+  "currentDown", // …flowing down
+  "jelly", // a bouncy jellyfish: springs Arni high, in or out of water; harmless
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
 /** Which way a wind tile blows. */
 export type WindDir = "left" | "right" | "up";
+
+/** Which way a water current flows. */
+export type CurrentDir = "left" | "right" | "up" | "down";
+
+/** A tile Arni springs off (the lava mushroom, the Lagoon's jellyfish). */
+export function isSpringTile(kind: TileKind | null): boolean {
+  return kind === "bounce" || kind === "jelly";
+}
 
 export interface TileProps {
   /** Blocks movement from every side. */
@@ -48,9 +62,11 @@ export interface TileProps {
   slippery: boolean;
   /** Wind blowing through this (empty) cell, in gusts. */
   wind: WindDir | null;
+  /** Water flowing through this (empty) cell: pushes a swimmer, steadily. */
+  current: CurrentDir | null;
 }
 
-const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false, wind: null };
+const solid = { solid: true, oneWay: false, standable: true, hazard: false, breakable: false, diggable: false, slippery: false, wind: null, current: null };
 
 export const TILE_PROPS: Record<TileKind, TileProps> = {
   ground: solid,
@@ -73,6 +89,11 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   windRight: { ...solid, solid: false, standable: false, wind: "right" },
   windLeft: { ...solid, solid: false, standable: false, wind: "left" },
   windUp: { ...solid, solid: false, standable: false, wind: "up" },
+  currentRight: { ...solid, solid: false, standable: false, current: "right" },
+  currentLeft: { ...solid, solid: false, standable: false, current: "left" },
+  currentUp: { ...solid, solid: false, standable: false, current: "up" },
+  currentDown: { ...solid, solid: false, standable: false, current: "down" },
+  jelly: solid,
 };
 
 export const SPAWN_KINDS = [
@@ -157,6 +178,11 @@ export const TILE_CHARS: Record<string, TileKind> = {
   ">": "windRight", // points the way it blows
   "<": "windLeft",
   "'": "windUp", // a puff rising
+  "}": "currentRight", // points the way it flows
+  "{": "currentLeft",
+  "]": "currentUp",
+  "[": "currentDown",
+  J: "jelly",
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {

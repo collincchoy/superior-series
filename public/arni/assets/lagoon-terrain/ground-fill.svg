@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Lagoon sand ground (packed beach sand, wet cap). Columns join seamlessly tile-to-tile, like ground-*. -->
+  <path d="M0 64 V0 H22 V64 Z" fill="#d9b676"/>
+  <path d="M22 64 V0 H43 V64 Z" fill="#e2c183"/>
+  <path d="M43 64 V0 H64 V64 Z" fill="#cfa968"/>
+  <path d="M3 40 q6 -4 12 0 M26 28 q6 -4 12 0 M46 50 q6 -4 12 0" fill="none" stroke="#b78e4f" stroke-width="2" stroke-linecap="round"/>
+  <path d="M22 0 V64 M43 0 V64" stroke="#a98450" stroke-width="2"/>
+  <g fill="#f6e3b0" opacity="0.85"><circle cx="9" cy="54" r="1.4"/><circle cx="55" cy="32" r="1.2"/><circle cx="34" cy="46" r="1.1"/><circle cx="14" cy="18" r="1.1"/></g>
+</svg>

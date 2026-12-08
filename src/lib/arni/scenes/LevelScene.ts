@@ -44,6 +44,9 @@ import { GOATS_TEST_LEVEL } from "../level/levels/goatsTestLevel.js";
 import { CHASE_TEST_DEF, CHASE_TEST_LEVEL } from "../level/levels/chaseTestLevel.js";
 import { Chase } from "./systems/Chase.js";
 import { Water } from "./systems/Water.js";
+import { Currents } from "./systems/Currents.js";
+import { Lagoon } from "./systems/Lagoon.js";
+import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
@@ -174,12 +177,15 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   goats: GOATS_TEST_LEVEL,
   cutie: CUTIE_TEST_LEVEL,
   water: WATER_TEST_LEVEL,
+  lagoon: LAGOON_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
 const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF };
 /** Sandboxes with water. */
-const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF };
+const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF };
+/** Sandboxes with a world's look. */
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon" };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -243,6 +249,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private chase: Chase | null = null;
   /** Arni 2 preview: the level's water (the Lagoon); null without any. */
   private water: Water | null = null;
+  /** Arni 2 preview: water currents and the Lagoon's decoration. */
+  private currents!: Currents;
+  private lagoon: Lagoon | null = null;
   private boss!: Boss;
   private nest!: ExitGate;
   /** A secret exit (`@`, Avalanche Pass's cave to Goat Keep), if the level has one. */
@@ -453,7 +462,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.levelIndex = this.hub ? -1 : (data.levelIndex ?? 0);
     this.devLevel = data.devLevel ?? "test";
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
-    this.theme = def?.theme ?? "volcano";
+    this.theme = def?.theme ?? (!this.hub && isPreview() ? DEV_THEME[this.devLevel] : undefined) ?? "volcano";
     this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
@@ -500,6 +509,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
     this.water = waterDef ? new Water(this, waterDef) : null;
+    this.currents = new Currents(this);
+    this.lagoon = this.theme === "lagoon" ? new Lagoon(this, () => (this.water ? this.water.surfaceY() : null)) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
     this.boss = new Boss(this, this.blocks, this.enemies, def?.boss ?? "rex", def?.difficulty ?? 3, def?.bossOnThrone ?? false);
@@ -643,6 +654,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.platforms.update(dt);
     this.wind.update(dt);
     this.water?.update(dt);
+    this.currents.update(dt);
+    this.lagoon?.update(dt);
     this.updateArni(input, dt);
     this.enemies.update(dt);
     this.icicles.update(dt);
@@ -968,6 +981,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canGlide: hasPower(this.powers, "wings"),
         canSwim: hasPower(this.powers, "fins"),
         water: this.swimWater(),
+        current: this.currents.pushAt(this.arniRect(), this.water ? this.water.surfaceY() : null),
         canClimb: hasPower(this.powers, "claws"),
         wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1),
         wallRight: climbableWall(this.level, b.left, b.top, b.right, b.bottom, 1),

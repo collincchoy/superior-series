@@ -33,6 +33,9 @@ Status: `planned` → `building` → `done`
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
 - `building` Swimming: in water Arni paddles, strokes up with JUMP and hops out at the surface (you can't drown or get stuck). It works in the preview sandbox; the Lagoon levels that use it are `planned`.
+- `building` Water currents: streams of water that push a swimmer along (only underwater). Swim fins can swim against one; the doggy-paddle can barely hold its own. Works in the preview sandbox; the Lagoon levels that use them are `planned`.
+- `building` Bouncy jellyfish: harmless, and a big bounce when you land on one, in or out of the water. Works in the preview sandbox.
+- `building` The Lagoon's look: sandy ground, coral shelves, seaweed and coral, loose sand dig claws clear, sparkly air bubbles and an underwater backdrop (preview sandbox only for now).
 - `planned` Swimming levels (World 4).
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
 - `planned` A new boss at the end of every world: Banana Split, Captain Plantain and Sky Rex.
