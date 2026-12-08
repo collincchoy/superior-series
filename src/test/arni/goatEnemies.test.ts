@@ -25,6 +25,7 @@ import {
   SCREAM,
   startledByLanding,
   stepRing,
+  stompEffect,
   type Ring,
 } from "../../lib/arni/goats.js";
 import { KEEP_ART } from "../../lib/arni/keepArt.js";
@@ -315,6 +316,24 @@ describe("fainting goat", () => {
     expect((v * v) / (2 * TUNING.gravity) + FAINTED.stepPx).toBeGreaterThanOrEqual(5 * T);
     expect((r.left + r.right) / 2).toBe(200);
     expect(r.right - r.left).toBeGreaterThanOrEqual(T);
+  });
+
+  it("stomped, it's startled and Arni bounces off it like any stomp", () => {
+    expect(stompEffect("fainter", "walk")).toEqual({ bounce: true, effect: "startle" });
+    expect(stompEffect("bunchling", "walk")).toEqual({ bounce: true, effect: "hit" });
+    expect(stompEffect("kid", "walk")).toEqual({ bounce: true, effect: "hit" });
+    // Stiff or down, it's scenery: landing on it is just standing on its back.
+    expect(stompEffect("fainter", "stiff")).toEqual({ bounce: false, effect: "none" });
+    expect(stompEffect("fainter", "fainted")).toEqual({ bounce: false, effect: "none" });
+  });
+
+  it("the stomp bounce keeps Arni in the air through its stiff beat, so he comes down on its back, not in the brambles under it", () => {
+    // Up, and back down to the height he stomped from (its back is about as high as its head was).
+    const airMs = (v: number) => (v / TUNING.gravity + v / (TUNING.gravity * Math.sqrt(TUNING.fallGravityMult))) * 1000;
+    expect(airMs(TUNING.stompBounce)).toBeGreaterThan(AI.fainter.stiffMs + 100);
+    expect(airMs(TUNING.stompBounceHigh)).toBeGreaterThan(AI.fainter.stiffMs + 100);
+    const r = faintedRect(0, 640);
+    expect(Math.abs(r.top - (640 - Math.round(64 * 0.86)))).toBeLessThanOrEqual(2);
   });
 
   it("never hurts Arni and can't be beaten (whips, stomps and fire just startle it)", () => {
