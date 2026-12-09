@@ -27,7 +27,13 @@ export function detectInstallPlatform(userAgent: string, maxTouchPoints = 0): In
   // iPadOS 13+ Safari requests the desktop site by default and reports a Mac UA;
   // touch support is what gives it away (Macs report 0 touch points).
   const isIOS = IOS_DEVICE.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-  if (isIOS) return IOS_THIRD_PARTY_BROWSER.test(userAgent) ? "ios-other" : "ios-safari";
+  if (isIOS) {
+    if (IOS_THIRD_PARTY_BROWSER.test(userAgent)) return "ios-other";
+    // Safari (and Chrome/Firefox/Google on iOS) send a "Safari/" token; app web views
+    // without a marker of their own (Gmail, Slack, LinkedIn) don't, and can't install.
+    // A home-screen app lacks it too, but the guide never shows there (isStandalone).
+    return /Safari\//.test(userAgent) ? "ios-safari" : "in-app";
+  }
 
   if (/Android/.test(userAgent)) return "android";
   return "desktop";

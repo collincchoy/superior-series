@@ -13,6 +13,9 @@
  * - `button-label`, `heading`, `intro`, `after-install`: replace the default copy.
  * - `hide-button`: no trigger button; open it from code with `el.open()`.
  * Closing it any way remembers the dismissal and fires `install-guide-close`.
+ *
+ * The dialog is position: fixed inside the element, so don't place it under an
+ * ancestor with transform/filter/contain (that would clip it to the ancestor).
  */
 import {
   currentInstallPlatform,
@@ -74,6 +77,8 @@ function define() {
       this.platform = currentInstallPlatform();
       if (!this.built) this.build();
       if (!this.unsubscribe) this.unsubscribe = subscribeInstallState(() => this.render());
+      // Moved in the DOM while open: disconnect dropped the key listener.
+      if (this.opened) this.listenKeys(true);
       this.render();
       if (!this.autoChecked) {
         this.autoChecked = true;
@@ -91,7 +96,7 @@ function define() {
     disconnectedCallback() {
       if (this.unsubscribe) this.unsubscribe();
       this.unsubscribe = null;
-      document.removeEventListener("keydown", this.onKeyDown);
+      this.listenKeys(false);
     }
 
     attributeChangedCallback() {
@@ -99,19 +104,19 @@ function define() {
     }
 
     open() {
-      if (!this.built) return;
+      if (!this.built || this.opened) return;
       const active = document.activeElement;
       this.returnFocus = active instanceof HTMLElement ? active : null;
       this.opened = true;
       this.render();
-      document.addEventListener("keydown", this.onKeyDown);
+      this.listenKeys(true);
       this.panel.focus();
     }
 
     close() {
       if (!this.opened) return;
       this.opened = false;
-      document.removeEventListener("keydown", this.onKeyDown);
+      this.listenKeys(false);
       const appId = this.appId();
       if (appId) markInstallDismissed(appId);
       this.render();
@@ -190,13 +195,59 @@ function define() {
       else if (action === "backdrop" && event.target === this.backdrop) this.close();
       else if (action === "install") {
         this.close();
-        void promptInstall();
+        promptInstall().catch(() => {
+          // The browser refused (e.g. the prompt was already used); the button simply did nothing.
+        });
       } else if (action === "copy") this.copyLink(target);
     };
 
-    private onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" || event.key === "Esc") this.close();
+    /**
+     * While open, keys stop at `document`: games listen on `window` (Phaser,
+     * Catan's popovers), and Enter/Space/arrows/Esc in the dialog must not also
+     * start a level or close a popover behind it. Default actions (Tab, a
+     * focused button's Enter/Space) still happen.
+     */
+    private listenKeys(on: boolean) {
+      if (on) {
+        document.addEventListener("keydown", this.onKeyDown);
+        document.addEventListener("keyup", this.swallowKey);
+      } else {
+        document.removeEventListener("keydown", this.onKeyDown);
+        document.removeEventListener("keyup", this.swallowKey);
+      }
+    }
+
+    private swallowKey = (event: KeyboardEvent) => {
+      event.stopPropagation();
     };
+
+    private onKeyDown = (event: KeyboardEvent) => {
+      event.stopPropagation();
+      if (event.key === "Escape" || event.key === "Esc") {
+        event.preventDefault();
+        this.close();
+      } else if (event.key === "Tab") {
+        this.trapFocus(event);
+      }
+    };
+
+    /** aria-modal: keep Tab inside the panel instead of walking into the page behind it. */
+    private trapFocus(event: KeyboardEvent) {
+      const focusable = Array.prototype.slice.call(
+        this.panel.querySelectorAll("button, [href], input, [tabindex]:not([tabindex='-1'])"),
+      ) as HTMLElement[];
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || active === this.panel)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
 
     private copyLink(button: Element) {
       const done = (label: string) => {
@@ -216,8 +267,13 @@ function define() {
   if (!customElements.get(INSTALL_GUIDE_TAG)) customElements.define(INSTALL_GUIDE_TAG, InstallGuide);
 }
 
-// Importing this module defines the element in the browser (and does nothing during a server build).
-if (typeof window !== "undefined" && typeof customElements !== "undefined") define();
+// Importing this module defines the element and starts catching Chrome's install
+// event straight away, before any <install-guide> mounts (a client:only Svelte
+// component can mount after it fired). Does nothing during a server build.
+if (typeof window !== "undefined" && typeof customElements !== "undefined") {
+  listenForInstallPrompt();
+  define();
+}
 
 declare global {
   interface HTMLElementTagNameMap {
