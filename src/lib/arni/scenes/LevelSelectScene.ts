@@ -1,7 +1,7 @@
 import { MAP_ROW_Y, WORLD_ROW_Y, mapTitleY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
+import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { needsReskin } from "../goatArt.js";
@@ -85,7 +85,7 @@ export class LevelSelectScene extends Phaser.Scene {
     }
     this.world = movedIn && data.world ? data.world : null;
     const keepFound = preview && loadPreviewSave(gameStorage()).goatKeepFound;
-    this.shown = this.world ? levelListFor(this.world) : levelsInPlay(preview, keepFound).map((_, i) => i);
+    this.shown = this.world ? levelListFor(this.world) : oldMapLevels(preview, !!movedIn, keepFound);
     this.map = loadLevelMap(gameStorage(), preview);
     if (preview) this.previewSave = loadPreviewSave(gameStorage());
     this.nodes = [];

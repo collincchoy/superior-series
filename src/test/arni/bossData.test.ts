@@ -92,3 +92,16 @@ describe("the shared boss code never asks which boss it has", () => {
     expect(read("scenes/systems/Boss.ts")).not.toMatch(/from "\.\.\/\.\.\/(goatKing|bananaSplit|boss)\.js"/);
   });
 });
+
+describe("Rex's finale after moving in", () => {
+  it("says he got away on a replay, and 'beaten for good' only the first time", () => {
+    expect(victoryText({ goal: "boss", finale: true }).title).toBe("Rex is beaten for good!");
+    expect(victoryText({ goal: "boss", finale: true, movedIn: false }).title).toBe("Rex is beaten for good!");
+    const again = victoryText({ goal: "boss", finale: true, movedIn: true });
+    expect(again.title).toBe("Rex got away… again!");
+    expect(again.blurb).not.toMatch(/for good/);
+    expect(again.goalTrophy).toBe("Beat Rex");
+    // Not the finale, or another boss: unchanged.
+    expect(victoryText({ goal: "boss", finale: false, movedIn: true }).title).toBe("You beat Rex!");
+  });
+});

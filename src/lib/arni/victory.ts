@@ -44,7 +44,7 @@ export interface VictoryText {
 }
 
 /** What the victory screen says and shows, by how the level ended (and, for a boss level, which boss: Rex by default). */
-export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId }): VictoryText {
+export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean }): VictoryText {
   const nest = { texture: "goal-nest", scale: 1 };
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
@@ -55,7 +55,8 @@ export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secr
     return { title: "Eggs home!", blurb, goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame, art: nest };
   }
   const boss = BOSS_INFO[opts.boss ?? "rex"];
-  const won = opts.finale && boss.finale ? boss.finale : { title: `You beat ${boss.title}!`, blurb: boss.victoryBlurb };
+  const finale = opts.movedIn ? boss.finaleAgain ?? boss.finale : boss.finale;
+  const won = opts.finale && finale ? finale : { title: `You beat ${boss.title}!`, blurb: boss.victoryBlurb };
   return { ...won, goalTrophy: `Beat ${boss.title}`, goalIcon: boss.icon, art: boss.victoryArt };
 }
 

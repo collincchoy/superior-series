@@ -23,6 +23,8 @@ export interface BossInfo {
   victoryArt: { texture: string; scale: number };
   /** Beating it on the game's last level (v1's Rex on his throne). */
   finale?: { title: string; blurb: string };
+  /** The same level replayed after moving in (the boss escaped in the story, so "for good" no longer fits). */
+  finaleAgain?: { title: string; blurb: string };
 }
 
 export const BOSS_INFO: Record<BossId, BossInfo> = {
@@ -33,6 +35,7 @@ export const BOSS_INFO: Record<BossId, BossInfo> = {
     victoryBlurb: "Rex will be back…\non to the next level!",
     victoryArt: { texture: "rex-defeated", scale: 0.75 },
     finale: { title: "Rex is beaten for good!", blurb: "You saved every\nbanana. Hooray!" },
+    finaleAgain: { title: "Rex got away… again!", blurb: "You beat him once more.\nHe'll be back!" },
   },
   bananaSplit: {
     name: "BANANA SPLIT",
