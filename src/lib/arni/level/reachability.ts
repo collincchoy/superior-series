@@ -588,11 +588,22 @@ function bonkableAt(cells: { all: Set<string>; normal: Set<string> }, reach: Jum
 }
 
 /**
+ * The level with every locked door open. The model doesn't play the keys (that every door has
+ * a key is `enoughKeys`' job): a door is a wall only until its key is found, so for "can he get
+ * there" it is open. A level whose door is meant to stop him must put its key before it.
+ */
+function withDoorsOpen(level: Level): Level {
+  if (!level.tiles.some((row) => row.some((k) => k === "lockedDoor"))) return level;
+  return { ...level, tiles: level.tiles.map((row) => row.map((k) => (k === "lockedDoor" ? null : k))) };
+}
+
+/**
  * The powers Arni can pick up in this level: start with none,
  * add the power of every amber he can reach, and repeat until nothing new
  * turns up (a power can open the way to the next amber).
  */
-export function abilitiesInReach(level: Level, reach: JumpReach, waterRow?: number): Set<Ability> {
+export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: number): Set<Ability> {
+  const level = withDoorsOpen(levelIn);
   const movement = NEW_POWERS as readonly string[];
   const rooms = holeRoomCells(level);
   const have = new Set<Ability>();
@@ -612,7 +623,8 @@ export function abilitiesInReach(level: Level, reach: JumpReach, waterRow?: numb
 }
 
 /** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
-export function unreachableThings(level: Level, reach: JumpReach, waterRow?: number): Unreachable[] {
+export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: number): Unreachable[] {
+  const level = withDoorsOpen(levelIn);
   const abilities = abilitiesInReach(level, reach, waterRow);
   const detail = reachableDetail(level, reach, abilities, waterRow);
   const cells = detail.all;

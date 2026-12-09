@@ -200,17 +200,22 @@ describe("the fight", () => {
   });
 });
 
+/** The dock before the old arena (36 columns, in px): the hold and the wading spot are measured from the ship. */
+const DOCK = 36 * TILE_SIZE;
+
 describe("the arena (w4-5)", () => {
   const level = parseLevel(LEVEL_W4_5);
   const arena = findArena(level)!;
 
-  it("is a boss arena with no eggs, a checkpoint and fins on the path, and is in no world list", () => {
+  it("is a boss level with 3 eggs on the dock, a checkpoint and fins on the path, and is World 4's last level", () => {
     expect(W4_5_ID).toBe("w4-5");
     expect(levelGoal(level)).toBe("boss");
-    expect(level.spawns.filter((s) => s.kind === "egg")).toHaveLength(0);
+    expect(level.spawns.filter((s) => s.kind === "egg")).toHaveLength(3);
+    // the dock, and all its eggs, come before the gate
+    for (const e of level.spawns.filter((s) => s.kind === "egg")) expect(e.tx).toBeLessThan(arena.gateTx);
     expect(level.spawns.some((s) => s.kind === "checkpoint")).toBe(true);
     expect(Object.values(level.amberContents)).toContain("fins");
-    expect(LEVELS.some((l) => l.id === W4_5_ID || l.rows === LEVEL_W4_5)).toBe(false);
+    expect(LEVELS.find((l) => l.id === W4_5_ID)?.rows).toBe(LEVEL_W4_5);
     expect(arena.gateTx).toBeGreaterThan(level.playerStart.tx);
     // the fins amber is before the gate
     for (const [at, power] of Object.entries(level.amberContents)) if (power === "fins") expect(Number(at.split(",")[0])).toBeLessThan(arena.gateTx);
@@ -238,17 +243,17 @@ describe("the arena (w4-5)", () => {
     const floorTop = (arena.floorTy + 1) * TILE_SIZE;
     const standing = { left: 0, right: 30, top: floorTop - 48, bottom: floorTop };
     // dry: nothing wet, not even the hold
-    expect(waterContact(level, waterSurfaceY(W4_5_WATER, 0, 0), { ...standing, top: floorTop + 10, bottom: floorTop + 100, left: 21 * TILE_SIZE, right: 22 * TILE_SIZE }).inWater).toBe(false);
+    expect(waterContact(level, waterSurfaceY(W4_5_WATER, 0, 0), { ...standing, top: floorTop + 10, bottom: floorTop + 100, left: DOCK + 21 * TILE_SIZE, right: DOCK + 22 * TILE_SIZE }).inWater).toBe(false);
     // knee-deep: standing on the deck he isn't swimming (under SWIM.enterFraction), but the hold is flooded
     const kneeY = knee * TILE_SIZE;
-    const wading = waterContact(level, kneeY, { ...standing, left: 8 * TILE_SIZE, right: 8 * TILE_SIZE + 30 });
+    const wading = waterContact(level, kneeY, { ...standing, left: DOCK + 8 * TILE_SIZE, right: DOCK + 8 * TILE_SIZE + 30 });
     expect(wading.submerged).toBeGreaterThan(0.2);
     expect(wading.submerged).toBeLessThan(SWIM.enterFraction);
-    const hold = waterContact(level, kneeY, { left: 21 * TILE_SIZE, right: 22 * TILE_SIZE, top: floorTop + 20, bottom: floorTop + 68 });
+    const hold = waterContact(level, kneeY, { left: DOCK + 21 * TILE_SIZE, right: DOCK + 22 * TILE_SIZE, top: floorTop + 20, bottom: floorTop + 68 });
     expect(hold.submerged).toBe(1);
     // deep: swimming everywhere on the deck, and the Captain's nest (feet at its top) stays above the water
     const deepY = deep * TILE_SIZE;
-    expect(waterContact(level, deepY, { ...standing, left: 8 * TILE_SIZE, right: 8 * TILE_SIZE + 30 }).submerged).toBeGreaterThan(SWIM.enterFraction);
+    expect(waterContact(level, deepY, { ...standing, left: DOCK + 8 * TILE_SIZE, right: DOCK + 8 * TILE_SIZE + 30 }).submerged).toBeGreaterThan(SWIM.enterFraction);
     expect(deepY).toBeGreaterThan((arena.rex.ty + 1 - PLANTAIN.nest.riseTiles) * TILE_SIZE);
     expect(dry).toBeGreaterThanOrEqual(level.height);
   });
@@ -330,7 +335,7 @@ describe("flag off: the live game has none of it", () => {
   it("the live manifest has no Plantain art and no live level has his arena, water or boss", () => {
     for (const k of Object.keys(ASSETS)) expect(/plantain|cannonball/.test(k), k).toBe(false);
     expect(levelsInPlay(false).map((l) => l.id)).toEqual(LEVELS.slice(0, LIVE_LEVEL_COUNT).map((l) => l.id));
-    for (const l of levelsInPlay(true)) expect(l.boss === "plantain" || l.rows === LEVEL_W4_5, l.id).toBe(false);
+    for (const l of levelsInPlay(false)) expect(l.boss === "plantain" || l.rows === LEVEL_W4_5, l.id).toBe(false);
     for (const l of LEVELS.slice(0, LIVE_LEVEL_COUNT)) {
       expect(l.boss).toBe("rex");
       expect(l.theme).not.toBe("ship");
