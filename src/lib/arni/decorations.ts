@@ -122,6 +122,8 @@ export const BOSS_SONGS: Record<BossId, SongId> = {
   goatKing: "goatKing",
   // No tune of his own (the plan has none): the ship arena plays Rex's.
   plantain: "boss",
+  // Plays Rex's tune until PR E's final-boss tune is merged; then Milestone 7's levels PR points him at it.
+  skyRex: "boss",
 };
 
 /** Sky Rex's fight tune (Rex's theme remixed): his level and boss definition pick this. */
