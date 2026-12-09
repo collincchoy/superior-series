@@ -9,6 +9,7 @@ import { foeWeight, placedMinions } from "../../lib/arni/accolades.js";
 import { SPAWNABLE_ENEMIES, countsAsFoe, enemyMaxHp, isEnemyKind, newEnemy } from "../../lib/arni/combat.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { AI, initialAi, stepAi, type AiOutput, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
+import { TUNING } from "../../lib/arni/tuning.js";
 import { foesLeftCue } from "../../lib/arni/foesLeft.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
 import { breathFreezes, contactHurts, stompEffect } from "../../lib/arni/goats.js";
@@ -255,7 +256,7 @@ describe("Balloon Bunch: the drop", () => {
   });
 
   it("the new Bunchling shrugs off hits for a moment (the swing, roar or shatter that freed it must not beat it)", () => {
-    expect(DROP_IMMUNITY_MS).toBeGreaterThanOrEqual(300);
+    expect(DROP_IMMUNITY_MS).toBeGreaterThan(TUNING.whipMs);
     expect(hitImmune(DROP_IMMUNITY_MS)).toBe(true);
     expect(hitImmune(1)).toBe(true);
     expect(hitImmune(0)).toBe(false);
