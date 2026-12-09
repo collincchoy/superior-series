@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Milestones 1–7 are built (behind the preview flag), including 5.5, the egg rescue rework; Milestone 8 (hard mode) is next. Milestones 4, 5, 5.5, 6 and 7 still need their check on the real iPad.
+It builds on the v1 design in `arni-design.md`. Milestones 1–7 are built (behind the preview flag), including 5.5, the egg rescue rework. Next are Milestones 7.5 and 7.6, the audit follow-up (decided 2026-12-09), and then Milestone 8 (hard mode). Milestones 4, 5, 5.5, 6 and 7 still need their check on the real iPad.
 
 ## Why
 
@@ -165,7 +165,7 @@ Each level awards **one hatchable egg per accolade**, at most 3:
 | **Enemies** | Defeat **every placed minion in one run** | New. Counts every beatable minion placed in the level map. It doesn't count respawns, summons, icicles, harmless fainting goats, Cutie or the guard. On boss levels it's the boss plus any minions placed in the arena. |
 
 - The **40+ coins trophy is dropped** in Arni 2: coins fill the wallet now, so the enemies accolade takes its slot.
-- **No crowded HUD for enemies.** There's no permanent counter. When the number left reaches **10**, "10 left!" flashes. At **5**, "5 left!" flashes. The **last minion standing** gets a "LAST ONE!" marker over its head until it's beaten. (If a level starts with fewer than 10, the first flash is at 5.)
+- **No crowded HUD for enemies.** There's no permanent counter. When the number left reaches **10**, "10 left!" flashes. At **3**, "3 left!" flashes. The **last minion standing** gets a "LAST ONE!" marker over its head until it's beaten. (If a level starts with 10 or fewer, the first flash is at 3.) *Corrected 2026-12-09: the build used 3, not 5, and the audit kept it; levels are sized so that at least "3 left!" fires, see Milestone 7.6.*
 - Per world: 5 levels × 3 = 15 eggs, as before. Goat Keep: K1–K3 × 3 = 9; the throne (K4) has no eggs. **84 babies** in total, unchanged.
 - An accolade is earned once, for good. Replays are for the accolades you're missing.
 
@@ -341,6 +341,8 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 5.5 ✅ | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, trophy medals (Clear, 3/3 eggs, All baddies) on the level map, end screen and level start, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. *Built and merged 2026-12-08 (#75–#83, #86); the real-iPad check is still to do, and so are the user's checks of the keeper's name, the perk numbers and the Skip button size.* Decided while building: on boss levels every placed minion counts, and "N bananas left behind!" flashes before the arena gate closes (LAST ONE! never points past a closed gate or at the boss); the common raptor reaches 3 tiles (192 px); the rare and super bolt-baby point to the nearest off-screen egg with no range limit; a baby is saved at the pop, and Skip or quitting leaves the egg waiting at the nest; the very first baby still becomes the buddy by itself, except in the walkthrough, where Make buddy is required; trophy medals also show on locked levels as a teaser, and the throne keeps its old badges; the 3 egg slots and the level-start banner were swapped for those medals after the first look (too confusing, too wordy); the nest keeper is "Nana Tess" (a placeholder in `NEST_KEEPER_NAME`), her walkthrough lines sit in a bubble pinned to the top of the screen (her own greeting stays hidden until the walkthrough ends), and she stays a dino in goat mode; her art (a triceratops in profile, apron tied at her back, monocle) was signed off after two rounds. |
 | 6 ✅ | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music. *Mechanics, minions, boss and music merged by #91; the 5 levels (Banana Beach, Coral Drop, Sunken Ship, Tide Pools, and the ship with a new 3-egg dock) built 2026-12-08, the real-iPad check is still to do.* Decided while building: the reachability lint now opens locked doors (it doesn't play the keys; `enoughKeys` checks they exist), a fall's nest may sit at the bottom of a tall level, and Goat Keep's play numbers moved to 21–24 to make room. |
 | 7 ✅ | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits. *Decided 2026-12-09 (see "World 5: Sky" and "Story"); built 2026-12-09 (#97–#108) on the milestone branch `claude/arni-v2-milestone-7-dbf866` and merged to `main` by #109; the real-iPad check is still to do, and so is a hand playtest of the Sky levels (Storm Tower's updraft floors, the Airship Chase's balloon gauntlet) and filling in the kids' names (`CREDITS_TESTERS` in `ending.ts`).* Decided while building: Sky Rex's split dash is a plain fast dash (capped at 900 px/s, wind-up at least 400 ms); he runs at difficulty 8; the airship deck has its own `airship` theme (its run-up plays the Sky tune); the chase has the storm only, no cannon fire; Goat Keep's play numbers moved to 26–29; Mega Arni is invincible to spikes too (pits and lava still count), smashes only what he runs into (never what he stands on, never transform amber), and a Mega bubble waits for Baby Arni to reach room; a shattered frozen Balloon Bunch pops both balloons; the dropped Bunchling ignores hits for 400 ms; the ending's first viewing can't skip the hatch or the credits, later ones skip with one tap; an interrupted ending plays again when the hub loads; Rocco is a goat kid in goat mode; the Nest Book has a Golden Egg page; Sky Rex's victory card has only "The ending"; a preview save unlocks the level after every beaten one when it loads; bosses can't be carried out of their arena on a long frame. The crumble and thin-ice regrow hitbox bug is fixed in live levels too (#108, it changes v1 play: a regrown tile is solid all the way across again). Left for later: in Cloud Steps (w5-1) the start Bunchling can still reach an idle Arni after about 13 s by dropping cloud to cloud (cols 20–22, then 15–18, then the start floor); `walkersNearStart` in `skyLint.ts` should follow chained drops and drop spawns placed in the air to where they land, and w3-2 should come off its known list (the lint does not flag it). |
+| 7.5 | **Audit fixes and power rules** | The bug pile from the 2026-12-09 audit, the move-in gate, the avalanche start, classic powers that last until a hit, ground pound as a base move, the perk and upgrade rework, boss hard-mode hooks, level tooling, and the replay flow basics. See "Milestones 7.5 and 7.6: the audit follow-up". |
+| 7.6 | **Content rework** | Every level retuned and the flat ones redesigned (Worlds 1–2 too, as preview-only maps), dig claws and ice breath placed, boss reworks with Sky Rex's multi-stage finale, the living hub, shop depth and the buddy perk retune. |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
 | 9 | **Polish and release** | **Build v1 → v2 carry-over** (the egg rule is decided in 5.5; decide unlocks and coins), balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
 
@@ -378,6 +380,85 @@ Decided 2026-12-09. Small PRs, tests first, all preview only. They target the mi
 Checkpoint 1 (after A–E) and checkpoint 2 (after F–G): a browser smoke test and an adversarial review, at most 2 review rounds each.
 
 *Done 2026-12-09:* A–G merged as #97–#103, then fixes from the reviews and playtests: #104 (Sky Rex stays in his arena), #105 (Sky art polish), #106 (ending polish), #107 (Sky levels polish: start spots clear of minions, updraft signs, the airship deck's ground) and #108 (the regrow hitbox fix, live). The milestone merged to `main` as #109.
+
+### Milestones 7.5 and 7.6: the audit follow-up
+
+After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot checks; report: the "Arni 2 Audit" artifact) found that **Worlds 3 and 4 got easier rather than harder** (3 and 6 enemies per level on average against World 2's 23, few hazards), **dig claws and ice breath are in no real level**, the classic timed powers stop mattering after World 2, the finale is the flattest boss fight, and about nine real bugs, one of them a release blocker. This work goes **before hard mode**, so each hard-mode overlay is written once, on the final maps.
+
+**Decided in the interview (2026-12-09):**
+
+| Topic | Decision |
+| --- | --- |
+| When | Before Milestone 8, split in two: **7.5** (fixes, rules, tooling, small UX) and **7.6** (content rework) |
+| Shipping | **Straight to `main`, one small PR at a time**, behind the preview flag (no milestone branch). Tests first, as always |
+| Classic powers | Fire roar, sword and ground pound last **until Arni is hit** (preview only; the live game keeps 20 s). Mega Arni stays timed (10 s), because it makes him invincible |
+| Ground pound | **A base move**: ↓ in mid-air always slams, breaking what's underfoot (crates, boulders, amber), cracking thin ice and pressing pound switches. The pound amber adds the **shockwave** (hits nearby minions, stuns goat herds, startles fainting goats) |
+| Enemies-left flashes | Stay at **10 and 3**. Levels are sized so that at least "3 left!" fires (more than 3 minions); boss levels are exempt |
+| Levels | **Everything**: retune every level, place the missing powers, redesign the flat Arni 2 levels, and grow some Worlds 1–2 levels vertically |
+| Finale | **Multi-stage Sky Rex**: rigging chase, deck fight, balloon-roof fight; the last whipped-back cannonball pops the balloon |
+| Hub and shop | Replay flow basics, the living hub, shop depth (**Barnaby stays at his stall**, no walking around) and the buddy perk retune are all in |
+
+**Rules that follow:**
+- **The live game must not change** unless a PR says so on purpose. Worlds 1–2 maps are shared with the live game, so their redesigns ship as **preview-only rows** (`LevelDef.previewRows`, picked by the flag); the live game keeps today's rows. Level ids, egg spots and save keys stay the same. A live bug fix (like #108) needs the user's OK in its PR.
+- Powers are placed for the new rules: a level that hands out a power uses it within the next screen or two, and every world from 3 on has at least one classic-power amber.
+- Level budget, checked by a test (C0): **W1** 5–10 minions, **W2** 12–25, **W3** 8–14, **W4** 8–12, **W5** 12–22, **Keep** 10–16, boss arenas 3–8, each level more than 3 minions except boss levels. Plus hazards in every level from World 3 on and checkpoints no closer than about 35 columns.
+- Every level PR includes a minimap (from the C0 script) and a browser screenshot, and keeps reachability green.
+
+#### Milestone 7.5 build order (fixes, rules, tooling)
+
+| # | PR | What | Size |
+| --- | --- | --- | --- |
+| A1 | **Move-in gate** | Pre-move-in, "Next Level" after Rex's Throne goes back to the map with the Move-in button, and the old map never selects a World 3+ level. After moving in, Rex's Throne no longer says "Rex is beaten for good!" (`VictoryScene.ts:108`, `nextLevelIndex`, `bossInfo.ts:35`). **Release blocker** | S |
+| A2 | **Death and respawn** | Pause can't open during the death spin (or cancels the queued respawn); the pterodactyl catch skips balloons and any `lastSafe` behind a chase front or outside a closed arena, and `lastSafe` clears on respawn; the Power Pack power comes back after a game over | S |
+| A3 | **Boss bug fixes** | Rex's 3rd and 4th summons land inside the arena (live change: needs OK, else preview only); check in the browser whether Rex can hop through the gate, and fix if so; "Get them, minions!" only when minions come; drop the unused `crack` action | S |
+| A4 | **Avalanche and chase starts** | The chase starts when Arni first moves (or after a "RUN!" countdown), with a rumble and snow spray at the left edge before the wave is on screen. Same for the Airship Chase's storm | S |
+| A5 | **Power HUD and hints** | The ring uses the granted duration; pickup hints say "Tap SPECIAL"/"WHIP" on touch; fixed badge slots; a tick for the last 3 s and a fizzle when a power ends; a glow on Arni while fire or pound is on (embers, a dust ring) | S |
+| A6 | **Visual fixes** | Shop tabs fit any number of cards (two rows or a scroll); hard mode door and Sky Rex statue spacing in the hub; the ship's node colour on the map; world lists label levels 3-1…3-5; Sky Rex's dash gets its own pose, speed lines and a "SPLIT DASH!" line | S |
+| A7 | **Perf pass** | `Water.ts` and `Chase.ts` redraw only when something moved; no per-frame arrays and rects in `Mechanisms`, `Enemies` and `arniRect()`; cap hit and defeat tweens | S |
+| A8 | **The Big Climb's left gap** | Asked for after playtests (2026-12-09): the one-tile hole in the ledge under the middle checkpoint (row 21, `##.#####`, col 2) is too tight. Arni can't get through it, even climbing the left wall with claws. Widen it to at least Arni's width plus a tile, so a claw climb or a jump passes cleanly. The pocket under that ledge (rows 22–26, left side) holds only icicles and a lone gem: give it a reason to visit (an amber or a clutch egg moved there) or fill it in. Reachability and the budget stay green | S |
+| B1 | **Until-hit classic powers** | Fire, sword and pound (the shockwave) last until a hit, in preview. The HUD badge shows no ring for them. Mega stays timed. Tests in `powerups.test.ts` | M |
+| B2 | **Ground pound as a base move** | ↓ in mid-air always slams (preview): breaks crates, boulders and amber underfoot, cracks thin ice, presses a new pound switch tile. The pound amber adds the shockwave. Reachability models the slam as a base ability. Check that no Worlds 1–2 secret opens early | M |
+| B3 | **SPECIAL stacking** | A classic fire never takes SPECIAL from a level-long SPECIAL power: Power Pack and Lucky Amber skip fire then, and a lint stops fire ambers in levels with a jet pack, dig claws or ice breath | S |
+| B4 | **Perks and upgrades rework** | Plesiosaur becomes **Tough powers** (a classic power survives 1 hit, 2 hits, or 1 that comes back at each checkpoint; it also stretches Mega and ice-breath freezes). "Longer Powers" becomes **Sticky Powers** (keep your power through a game over). **Lucky Amber** gives a chance that a beaten minion drops a power bubble. Purchase ids stay, so saves keep what they bought | M |
+| C0 | **Level tooling** | `LevelDef.previewRows`; a level budget test (counts and ranges above, cue fires, hazards, checkpoint spacing, powers per world); a minimap script (`scripts/arni-minimaps.ts`) that writes an SVG per level; `skyLint` follows chained drops (the Cloud Steps start Bunchling) | M |
+| D1 | **Boss hard-mode hooks** | Every boss takes a `hard` flag plus a difficulty that can go past 10; Banana Split's, Captain Plantain's and the Goat King's fixed windows and hits are derived from them. No hard content yet, just the hooks Milestone 8 needs | M |
+| E1 | **Replay flow basics** | Retry on the end card when a trophy is missing; each hub door shows its world's medal count; on touch the world list's first tap selects (and shows what's missing) and the second plays; the hub starts at the last door used | S |
+
+A1–A8, B3, C0, D1 and E1 don't touch each other's files and can run in parallel. B1, B2 and B4 go in that order. Checkpoint at the end of 7.5: a browser smoke test of the move-in flow, a classic-power level, a chase and a boss, and then the real iPad.
+
+#### Milestone 7.6 build order (content rework)
+
+Needs B1–B4 and C0. Each world is its own track, and the tracks can run in parallel.
+
+| # | PR | What | Size |
+| --- | --- | --- | --- |
+| C1 | **Bring back old pieces** | Theme art so crumble, moving platforms, bounce pads and the Spotter, Bruiser, Mush and Crownie fit Peaks, Lagoon and Sky, so later worlds can remix them | M |
+| C2a | **Peaks: Snowy Foothills and The Big Climb** | Retuned to budget; snow and the **dig claws** amber introduced in 3-1; more foes and an ice breath moment on the climb | M |
+| C2b | **Icicle Caverns redesign** | A real keys level: key 1 down a dig-snow shaft, key 2 a trip back left through the wind, Frostlings frozen into steps with **ice breath** | L |
+| C2c | **Avalanche Pass redesign** | A stepped downhill run with the wave rolling down behind you, then an escape chimney up an updraft; foes and thin ice on the way. The secret goat climb stays | L |
+| C3a | **Lagoon: Banana Beach and Coral Drop** | Retuned; sand and dig claws; hazards; fewer checkpoints | M |
+| C3b | **Sunken Ship redesign** | Stacked decks: key in a flooded bilge, door at the top; the Baby amber away from the Puffnana | L |
+| C3c | **Tide Pools redesign** | A cliff where low tide opens a cave and high tide lets you swim up; an up-current elevator; a mouse-hole egg room | L |
+| C4a | **Sky retune** | Cloud Steps, Skyfall and Storm Tower to budget; switch gates in Storm Tower; Crownies as flyers | M |
+| C4b | **Airship Chase rigging** | A mid-chase climb up the rigging onto the airship | M |
+| C5 | **Goat Keep check** | Budget and perf (the Ram Halls is 1.65× the biggest v1 map): trim if the iPad struggles | S |
+| C6a–d | **Worlds 1–2 vertical (preview rows)** | Branch Hop gets a branch tower, Lava Lake a cave under the lake, Peel Plant a lift shaft, Rotten Row a sewer; Rotten Row and Rex's Throne trimmed toward 25 minions; classic powers placed for the until-hit rule | M each |
+| D2 | **Banana Split** | An ice breath amber in the arena (a frozen half is a step and a hit); round 2 changes the lake (thin ice opens, icicles drop from his crashes) | M |
+| D3 | **Captain Plantain** | Phase 2 differs from phase 1: he walks the deck, or fires two cannons, or his crew swings in | M |
+| D4a | **Finale framework** | A boss fight with stages: an arena per stage, a camera move between them, health and phase carried over. Ported first with Sky Rex unchanged | M |
+| D4b | **Stage 1: the rigging** | Rex taunts and fires from above while Arni climbs the rigging through gusts; it ends on the deck. Replaces Rex's Airship's run-up | L |
+| D4c | **Stage 2: the deck** | Today's phases 1–2 with airship art (hull planks, rigging, the balloon above, clouds rushing past) | M |
+| D4d | **Stage 3: the balloon roof** | Clouds, a jet pack amber, phase 3's moves; the last whipped-back cannonball pops the balloon and leads into the ending | L |
+| D5 | **Boss personality** | Taunts that react (a miss, two hits in a row) for every boss; the babies and Rocco's egg cheer in the finale's last stage | S |
+| E2 | **Living hub** | Babies roam the whole valley and sit on the decorations they unlocked; WHIP your buddy to pet it; Nana Tess's and Barnaby's lines point at your next missing trophy or a new world; a missing-trophies board by the nest that jumps into the level; doors in their world's look; the hub's empty right end gets decorations spread into it | L |
+| E3 | **Shop depth** | Barnaby stays at his stall but gets a "today's special" and a line for every item; hats priced by tier, not list order; new tabs for **buddy accessories** and **hub furniture** (fixed spots); **one-run treats** (a feather that catches one fall, a heart snack); a big late coin sink (a golden nest); the set-complete prizes (snorkel, earmuffs, leaf crown) as rewards, not buys. Prices are tuned in Milestone 9 | L |
+| E4 | **Buddy perk retune** | Goat kid becomes **sure-footed** (no knockback, wind and screams push half as hard) so it isn't a second Woolly; egg radar points at whatever trophy is still missing (clutch eggs, then the last minion, then the exit); Rocco's beam gets a cooldown. Numbers tuned in Milestone 9 | M |
+| F1 | **Goat-mode coverage** | Decide on goat looks for snowballs, icicles, cannonballs and the ice-breath puff; a test that every minion, boss and projectile sprite has a goat or is on an explicit list | S |
+| W | **Wrap** | Changelog, `arni-design.md` notes, the minimaps of every level in the PR, a browser pass of every world, then the real iPad and a kids' playtest | S |
+
+**Rough size:** 7.5 is about 17 PRs (mostly small); 7.6 is about 30, so it's the bigger half, at roughly Milestone 7's scale twice over. If it needs trimming, cut in this order: C6 (Worlds 1–2 vertical), D5, E3's furniture and accessory tabs, then C4b.
+
+**Still open:** whether A3's Rex summon fix also goes to the live game; whether beam-beaten minions count for All baddies once Rocco has a cooldown; the exact Lucky Amber chance and the treats' prices (Milestone 9).
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 
