@@ -26,14 +26,14 @@ Status: `planned` → `building` → `done`
 - `done` Statues of Banana Split, Captain Plantain and Sky Rex join Rex's in the World Hub once you beat them.
 - `planned` More decorations: the other sets' toys, and a night sky after hard mode.
 - `planned` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
-- `planned` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
+- `done` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
 - `done` New World 3 minions: Frostlings that slide across the ice and can't stop, and Snowpeels that throw snowballs which grow as they roll.
 - `planned` Fresh layouts and a tougher climb: Worlds 3 to 5 get more baddies and hazards, Icicle Caverns, Avalanche Pass, Sunken Ship and Tide Pools are rebuilt to go up, down and back, and a few Worlds 1–2 levels grow a tower, a cave, a lift shaft or a sewer.
 - `planned` Dig through snow and sand with dig claws, and freeze Frostlings into steps with ice breath, in the Peaks and the Lagoon.
-- `planned` Avalanche Pass and the Airship Chase wait for you to start running, and you hear and see the avalanche coming.
+- `done` Avalanche Pass and the Airship Chase wait for you to start running, and you hear and see the avalanche coming.
 - `done` Boss: Banana Split, a giant frozen banana on an icy lake with thin-ice patches that break under you and freeze over again. It splits into two halves you fight at once, then joins back together, faster. Climb onto a ledge above him and both halves hop up after you!
 - `done` World 4, Lagoon: five new levels in the sea. Stroll Banana Beach, drop down the reef in Coral Drop, find the keys in the flooded Sunken Ship, and ride the tide through Tide Pools, then face Captain Plantain on his ship. (Still to check on the real iPad.)
 - `done` World 5, Sky: five levels in the clouds. Hop up Cloud Steps, fall through Skyfall, find the keys in Storm Tower, race Rex's airship in The Airship Chase, then the final showdown on Rex's Airship. (Still to check on the real iPad.)
@@ -64,9 +64,9 @@ Status: `planned` → `building` → `done`
 - `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. Find them in the Lagoon.
 - `done` Baby Arni: tiny big-headed Arni in a puffy diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size: squeeze through one in the Sunken Ship to find a hidden egg.
 - `done` Mega Arni: go giant for 10 seconds, smash blocks and stomp every banana in your way. Too tight a squeeze? Crouch and you shrink back.
-- `planned` Fire roar, sword and ground pound last until you get hit, not 20 seconds.
-- `planned` Anyone can ground pound: press ↓ in the air to slam through crates and boulders, crack thin ice and press pound switches. The ground pound power-up adds a shockwave.
-- `planned` Power-ups tick before they run out, and you can see fire and pound on Arni himself.
+- `done` Fire roar, sword and ground pound last until you get hit, not 20 seconds.
+- `done` Anyone can ground pound: press ↓ in the air to slam through crates and boulders, crack thin ice and press pound switches. The ground pound power-up adds a shockwave.
+- `done` Power-ups tick before they run out, and you can see fire and pound on Arni himself.
 
 ## Buddies & rewards
 - `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
@@ -84,6 +84,7 @@ Status: `planned` → `building` → `done`
   - Goat kid gives you a bonus heart.
 - `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned` More to buy from Barnaby: a special of the day, accessories for your buddy, furniture for the World Hub, one-run treats like a feather that catches one fall, and a golden nest for the richest dinos.
+- `done` New perks and upgrades: the Plesiosaur's **Tough powers** let your power survive a hit (two for a rare one; a super-rare one's comes back at each checkpoint), **Sticky Powers** keeps your power through a game over, and with **Lucky Amber** a beaten baddie sometimes drops a power bubble.
 - `planned` Buddies with clearer tricks: the goat kid keeps you sure-footed, the bolt-baby sniffs out whatever trophy you're still missing, and the Plesiosaur keeps your power through a hit.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
 - `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
@@ -113,10 +114,13 @@ Status: `planned` → `building` → `done`
 - `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Tap to hatch!" when there's an egg waiting.
 - `planned` Your best time for each level, shown on the end card next to this run's time.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
-- `planned` Missed a trophy? Try again right from the end card.
+- `done` Missed a trophy? Try again right from the end card.
 - `done` The ending unlocks a Hard mode door in the World Hub (coming soon).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
 
 ## Moves & fixes
 - `done` Crawling no longer cancels your super jump: hold ↓ and the charge keeps building while you crawl left or right, so it is easy to line up a super jump in the direction you want.
+- `done` The Big Climb's gap on the left is wide enough to climb through, with an egg and a gem trail in the nook below and branch steps out of the pit.
+- `done` Rex's extra minions land inside his arena, and he can't hop out of it.
+- `done` Pausing while Arni is falling over no longer brings him back twice.
 - `done` Crumbly rock and thin ice that grow back are solid all the way across again: you no longer sink into a regrown tile or slip off its edges.

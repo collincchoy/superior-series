@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Milestones 1–7 are built (behind the preview flag), including 5.5, the egg rescue rework. Next are Milestones 7.5 and 7.6, the audit follow-up (decided 2026-12-09), and then Milestone 8 (hard mode). Milestones 4, 5, 5.5, 6 and 7 still need their check on the real iPad.
+It builds on the v1 design in `arni-design.md`. Milestones 1–7.5 are built (behind the preview flag), including 5.5, the egg rescue rework, and 7.5, the audit fixes and power rules. Next is Milestone 7.6 (the content rework from the 2026-12-09 audit), then Milestone 8 (hard mode). Milestones 4, 5, 5.5, 6, 7 and 7.5 still need their check on the real iPad.
 
 ## Why
 
@@ -425,6 +425,23 @@ After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot check
 | E1 | **Replay flow basics** | Retry on the end card when a trophy is missing; each hub door shows its world's medal count; on touch the world list's first tap selects (and shows what's missing) and the second plays; the hub starts at the last door used | S |
 
 A1–A8, B3, C0, D1 and E1 don't touch each other's files and can run in parallel. B1, B2 and B4 go in that order. Checkpoint at the end of 7.5: a browser smoke test of the move-in flow, a classic-power level, a chase and a boss, and then the real iPad.
+
+**7.5 merged (2026-12-09).** Every PR went straight to `main` after an adversarial review and a gate against `main` (typecheck, lint, full tests): #111 A4, #112 A8, #113 A2, #114 A1, #115 C0, #116 B3, #117 A3, #118 A5, #119 E1, #120 D1, #121 A7, #122 A6, #124 B1, #125 B2, #126 B4. Vitest went from 3,576 to 3,827. The browser smoke test passed on `main` (move-in from the old map through the intro to the hub, the Avalanche Pass start and catch, the Banana Split fight with an until-hit fire lost to a hit, and a live level with preview off; no console errors). The real iPad check is still to do.
+
+What changed while building, beyond the table:
+- A2's double-respawn fix (pause during the death spin) also applies to the live game, as OKed. A3's summon spread and arena hold stay preview only.
+- A Baby Arni pop does not take a held power (decided 2026-12-09): you lose a power only when you lose a heart. A pit, lava or the avalanche counts as a hit.
+- A fire picked up over a held jet pack, dig claws or ice breath stays timed (20 s), so it can't hide that power until a hit.
+- A6 shrinks shop cards to one row rather than two rows or a scroll.
+- B4: Tough charges belong to the power (a new pickup refills them); the last heart spends no charge; Sticky Powers keeps the power and its charges through a game over, and the Power Pack then only fills an empty slot; Sticky Powers drops the old +20% duration; Lucky Amber keeps the 15% coin-amber roll and adds a 10% drop from level-placed baddies (never fire during a level-long SPECIAL; boss summons never drop).
+- D1 raised the boss difficulty cap to 15, with floors and caps per boss; `LevelDef.hard` exists but nothing sets it yet.
+
+Follow-ups for 7.6:
+- The "Move into the World Hub" button on the old map covers the subtitle under the title.
+- Sky Rex's dash speed lines are faint against the pale sky.
+- When the first `previewRows` lands, add a guard that egg counts and ids match `rows`.
+- A one-time hint teaching the base slam, and per-gate channels if a level needs separate pound-switch gates.
+- The fire badge and the fizzle: the fizzle also plays when a level-long SPECIAL replaces a held fire (harmless).
 
 **B2 as built** (see `slam.ts`): in the preview ↓ in genuine mid-air always slams. It is not offered in the coyote window after a ledge, while the jet pack thrusts, touching water, clinging, or on the ground; a ↓ held from before the jump (the super jump) never slams. Baby Arni can't slam; Mega Arni slams like normal Arni. The slam breaks crates, boulders and amber underfoot, makes thin ice give way at once, and presses **pound switches** (`_`, a floor plate): a press opens the same gates as a whipped switch, **once**: it latches, and pressing it again (or any slam) never closes them (the whip switch still toggles; per-gate channels can come in 7.6 if levels need them). The base slam needs 1.5 tiles of air under Arni's feet when ↓ is pressed, so a late tap before landing doesn't break what he meant to stand on; the pound power slams at any height. The pound amber adds the shockwave only. `level/slamAudit.ts` checks that no level opens early (none do); a test pins it, so 7.6 levels that seal a pocket under a floor crate will be flagged.
 
