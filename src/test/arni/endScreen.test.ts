@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { endButtons, ENDCARD } from "../../lib/arni/victory.js";
+import { endButtons, endCardLayout, ENDCARD } from "../../lib/arni/victory.js";
 import { slotNote, type EndSlot } from "../../lib/arni/endHatch.js";
 
 describe("the end screen's buttons", () => {
@@ -30,17 +30,51 @@ describe("the end screen's buttons", () => {
   });
 });
 
-describe("the end card's layout", () => {
-  it("leaves as much room under the buttons as the panel's side margin", () => {
-    const bottomGap = ENDCARD.height / 2 - (ENDCARD.buttonY + ENDCARD.buttonH / 2);
+describe("the end card's layout (sized to what's in it)", () => {
+  const short = { blurbW: 120, blurbH: 58, leftHalfW: 58, rightHalfW: 55, artH: 116, notes: true };
+  const long = { blurbW: 260, blurbH: 116, leftHalfW: 58, rightHalfW: 55, artH: 116, notes: true };
+  const tall = { ...long, blurbH: 120 + 40 };
+
+  it("leaves about as much room under the buttons as the buttons' side margin", () => {
+    const l = endCardLayout(short);
+    const bottomGap = l.height / 2 - (l.buttonY + ENDCARD.buttonH / 2);
     const sideGap = (ENDCARD.width - (2 * ENDCARD.buttonW + ENDCARD.buttonGap)) / 2;
-    expect(bottomGap).toBeGreaterThanOrEqual(24);
     expect(Math.abs(bottomGap - sideGap)).toBeLessThanOrEqual(8);
   });
 
-  it("keeps the blurb's box between the two pictures", () => {
-    const art = ENDCARD.artX - ENDCARD.artHalfW;
-    expect(ENDCARD.blurbW / 2).toBeLessThanOrEqual(art - 8);
+  it("is only as tall as its middle row needs: a short blurb makes a shorter card", () => {
+    expect(endCardLayout(short).height).toBeLessThan(540);
+    expect(endCardLayout(tall).height).toBeGreaterThan(endCardLayout(short).height);
+  });
+
+  it("only makes room for the trophy notes when one shows", () => {
+    expect(endCardLayout({ ...short, notes: false }).height).toBeLessThan(endCardLayout(short).height);
+  });
+
+  it("puts the time just under the pictures and blurb, and just over the trophies", () => {
+    for (const m of [short, long, tall]) {
+      const l = endCardLayout(m);
+      const rowBottom = l.rowY + Math.max(m.artH, m.blurbH) / 2;
+      expect(l.timeY - rowBottom).toBeLessThanOrEqual(32);
+      expect(l.timeY).toBeLessThan(l.trophyY - 44);
+      expect(l.trophyY - 44 - (l.timeY + 12)).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it("brings Arni and the boss in beside a short blurb, and keeps them clear of a long one", () => {
+    const s = endCardLayout(short);
+    const l = endCardLayout(long);
+    expect(s.rightX).toBeLessThan(l.rightX);
+    expect(-s.leftX).toBeLessThan(-l.leftX);
+    for (const [m, o] of [[short, s], [long, l]] as const) {
+      expect(o.rightX - m.rightHalfW).toBeGreaterThanOrEqual(m.blurbW / 2 + 16);
+      expect(-o.leftX - m.leftHalfW).toBeGreaterThanOrEqual(m.blurbW / 2 + 16);
+      expect(o.rightX + m.rightHalfW).toBeLessThanOrEqual(ENDCARD.width / 2 - 12);
+    }
+  });
+
+  it("the blurb wraps narrower than the gap the widest pictures leave", () => {
+    expect(ENDCARD.blurbW / 2 + 16 + ENDCARD.artHalfW).toBeLessThanOrEqual(ENDCARD.width / 2 - 12);
   });
 });
 

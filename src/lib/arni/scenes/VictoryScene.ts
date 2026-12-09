@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, ENDCARD, endButtons, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
+import { COIN_TROPHY, ENDCARD, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
@@ -60,34 +60,45 @@ export class VictoryScene extends Phaser.Scene {
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
     const panel = this.add.container(cx, cy);
     const L = ENDCARD;
-    panel.add(this.add.rectangle(0, 0, L.width, L.height, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
+    const card = this.add.rectangle(0, 0, L.width, 400, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a);
+    panel.add(card);
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
     const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
-    panel.add(
-      this.add
-        .text(0, L.titleY, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
-        .setOrigin(0.5),
-    );
+    const heading = this.add
+      .text(0, 0, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
+      .setOrigin(0.5);
     // Arni and the level's picture, each fitted in its box, with the blurb wrapped (and shrunk if it must) between them.
-    panel.add(this.fitArt(this.add.image(-L.artX, L.artY, "arni-idle"), 1.2));
-    panel.add(this.fitArt(this.add.image(L.artX, L.artY, art.texture), art.scale));
+    const arni = this.fitArt(this.add.image(0, 0, "arni-idle"), 1.2);
+    const pic = this.fitArt(this.add.image(0, 0, art.texture), art.scale);
     const words = this.add
-      .text(0, L.artY, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
+      .text(0, 0, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
       .setOrigin(0.5);
     for (let size = 24; words.height > L.blurbMaxH && size > 16; size -= 2) words.setFontSize(size);
-    panel.add(words);
-
-    // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
+    // Trophy notes ("Buddy to hatch!") only take room when an earned egg waits to hatch.
     const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
     const eggSlots = isPreview() && levelId !== undefined && awardsEggs(levelId);
+    const run = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left };
+    const notes = eggSlots && endSlots(loadPreviewSave(gameStorage()), levelId, [], run).some((sl) => !!slotNote(sl));
+    // The card is as tall as its middle row needs, and the pictures sit just beside the blurb.
+    const lay = endCardLayout({ notes,  blurbW: words.width, blurbH: words.height, leftHalfW: arni.displayWidth / 2, rightHalfW: pic.displayWidth / 2, artH: Math.max(arni.displayHeight, pic.displayHeight) });
+    this.trophyY = lay.trophyY;
+    card.setSize(L.width, lay.height);
+    card.setPosition(0, 0);
+    heading.setY(lay.titleY);
+    arni.setPosition(lay.leftX, lay.rowY);
+    pic.setPosition(lay.rightX, lay.rowY);
+    words.setY(lay.rowY);
+    panel.add([heading, arni, pic, words]);
+
+    // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
     const secs = Math.round(data.timeMs / 1000);
     panel.add(
       this.add
-        .text(0, L.timeY, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
+        .text(0, lay.timeY, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
         .setOrigin(0.5),
     );
 
@@ -109,11 +120,11 @@ export class VictoryScene extends Phaser.Scene {
     buttons.forEach((b, i) => {
       const x = (i - (buttons.length - 1) / 2) * (L.buttonW + L.buttonGap);
       const rect = this.add
-        .rectangle(x, L.buttonY, w, L.buttonH, b.main ? 0xffd36a : 0x4b3e74)
+        .rectangle(x, lay.buttonY, w, L.buttonH, b.main ? 0xffd36a : 0x4b3e74)
         .setStrokeStyle(4, 0xffffff)
         .setInteractive({ useHandCursor: true });
       const label = this.add
-        .text(x, L.buttonY, b.label, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: b.main ? "#271f40" : "#ffffff" })
+        .text(x, lay.buttonY, b.label, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: b.main ? "#271f40" : "#ffffff" })
         .setOrigin(0.5);
       panel.add([rect, label]);
       rect.on("pointerover", () => rect.setScale(1.05));
@@ -145,13 +156,13 @@ export class VictoryScene extends Phaser.Scene {
     ];
     items.forEach((it, i) => {
       const x = (i - 1) * 190;
-      const ring = this.add.circle(x, ENDCARD.trophyY, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
+      const ring = this.add.circle(x, this.trophyY, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
       const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.42 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
       const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
-      const icon = this.add.image(x, ENDCARD.trophyY, iconKey).setOrigin(0.5).setScale(iconScale);
+      const icon = this.add.image(x, this.trophyY, iconKey).setOrigin(0.5).setScale(iconScale);
       if (!it.got) icon.setAlpha(0.35);
       const label = this.add
-        .text(x, ENDCARD.trophyY + 64, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
+        .text(x, this.trophyY + 64, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
         .setOrigin(0.5, 0);
       panel.add([ring, icon, label]);
       if (it.got) {
@@ -197,19 +208,22 @@ export class VictoryScene extends Phaser.Scene {
   private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, i: number): void {
     const got = slot.state !== "missing";
     // The level map's trophy medal, bigger.
-    const art = trophyMedal(this, x, ENDCARD.trophyY, slot.accolade, got, 44);
+    const art = trophyMedal(this, x, this.trophyY, slot.accolade, got, 44);
     const text = this.add
-      .text(x, ENDCARD.trophyY + 56, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
+      .text(x, this.trophyY + 56, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
       .setOrigin(0.5, 0);
     layer.add([art, text]);
     // Only an egg still to hatch gets a note; no baby names or hints, to keep the card calm.
     const note = slotNote(slot);
-    if (note) layer.add(this.add.text(x, ENDCARD.trophyY + 80, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
+    if (note) layer.add(this.add.text(x, this.trophyY + 80, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
     if (pop) {
       art.setScale(0);
       this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });
     }
   }
+
+  /** The trophy medals' centre on the card (from endCardLayout). */
+  private trophyY = 0;
 
   /** Scale a picture as asked, but never past its box (ENDCARD.artHalfW each side), so long blurbs keep clear of it. */
   private fitArt(img: Phaser.GameObjects.Image, scale: number): Phaser.GameObjects.Image {

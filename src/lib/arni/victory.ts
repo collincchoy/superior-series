@@ -61,28 +61,84 @@ export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secr
 
 // ── The end card's layout and buttons ──────────────────────────────
 
-/** The end card's layout (px, from the card's centre). */
+/** The end card's fixed sizes and spacing (px). Where things go is worked out from what's in it (endCardLayout). */
 export const ENDCARD = {
-  // Even spacing: about 30 px (as drawn) above the title, between each block and under the
-  // buttons; the time sits a tighter 12 px over the trophies it belongs to.
   width: 640,
-  height: 548,
-  titleY: -222,
-  /** Arni (left) and the level's picture (right), each fitted inside a box `2 × artHalfW` square. */
-  artX: 220,
-  artY: -120,
+  /** Each picture (Arni, the level's) is fitted inside a box `2 × artHalfW` square. */
   artHalfW: 72,
   /** The blurb between them: wrapped to this width, shrunk until it fits this height. */
-  blurbW: 270,
+  blurbW: 260,
   blurbMaxH: 120,
-  timeY: -20,
-  /** The trophy medals' centre (their captions and notes hang below). */
-  trophyY: 50,
-  buttonY: 214,
   buttonW: 282,
   buttonH: 60,
   buttonGap: 20,
+  // Spacing, top to bottom (boxes as Phaser measures them; a title's box has
+  // stroke padding, so its 9 px to the pictures looks like the others' 30).
+  top: 17,
+  titleH: 70,
+  titleToRow: 9,
+  rowToTime: 16,
+  timeH: 24,
+  timeToMedals: 12,
+  medalR: 44,
+  /** From a trophy medal's centre to the bottom of its note ("Buddy to hatch!"), or of its caption when no trophy has a note. */
+  medalToNoteBottom: 99,
+  medalToCaptionBottom: 80,
+  trophiesToButtons: 34,
+  bottom: 30,
+  /** Between the blurb and each picture. */
+  artGap: 24,
 } as const;
+
+export interface EndCardContent {
+  /** The blurb's size as wrapped. */
+  blurbW: number;
+  blurbH: number;
+  /** Half the width of each picture as drawn (Arni on the left, the level's on the right), and the taller one's height. */
+  leftHalfW: number;
+  rightHalfW: number;
+  artH: number;
+  /** Some trophy has a note under its caption ("Buddy to hatch!"). */
+  notes: boolean;
+}
+
+export interface EndCardLayout {
+  height: number;
+  titleY: number;
+  /** The middle row's centre: the pictures and the blurb. */
+  rowY: number;
+  leftX: number;
+  rightX: number;
+  timeY: number;
+  /** The trophy medals' centre (captions and notes hang below). */
+  trophyY: number;
+  buttonY: number;
+}
+
+/**
+ * Where everything on the end card goes (from its centre), so the card is only
+ * as tall as its middle row needs and Arni and the level's picture sit just
+ * beside the blurb (closer when it's short), never past the card's edge.
+ */
+export function endCardLayout(c: EndCardContent): EndCardLayout {
+  const L = ENDCARD;
+  const rowH = Math.max(c.artH, c.blurbH);
+  const trophyH = L.medalR + (c.notes ? L.medalToNoteBottom : L.medalToCaptionBottom);
+  const height = L.top + L.titleH + L.titleToRow + rowH + L.rowToTime + L.timeH + L.timeToMedals + trophyH + L.trophiesToButtons + L.buttonH + L.bottom;
+  let y = -height / 2 + L.top;
+  const titleY = y + L.titleH / 2;
+  y += L.titleH + L.titleToRow;
+  const rowY = y + rowH / 2;
+  y += rowH + L.rowToTime;
+  const timeY = y + L.timeH / 2;
+  y += L.timeH + L.timeToMedals;
+  const trophyY = y + L.medalR;
+  y += trophyH + L.trophiesToButtons;
+  const buttonY = y + L.buttonH / 2;
+  const edge = L.width / 2 - 12;
+  const beside = (halfW: number) => Math.min(c.blurbW / 2 + L.artGap + halfW, edge - halfW);
+  return { height, titleY, rowY, leftX: -beside(c.leftHalfW), rightX: beside(c.rightHalfW), timeY, trophyY, buttonY };
+}
 
 export type EndButtonId = "map" | "next" | "keepExit";
 
