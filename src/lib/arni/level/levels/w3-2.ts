@@ -7,9 +7,10 @@
  * rocks, a Snowpeel guarding the middle checkpoint. Rocks jut out of the
  * side walls every few rows, so claws can't just climb one side to the top.
  * The ledge under the middle checkpoint has a two-tile hole at its left end
- * (Arni is under a tile wide, so one tile was too tight to jump or claw up
- * through); the nook below it holds an egg and a trail of gems for anyone
- * who drops in or climbs the left wall.
+ * (with the rock above it, a one-tile hole left no room to wall-kick clear
+ * from a cling); the nook below it holds an egg and a trail of gems for
+ * anyone who drops in or climbs the left wall. Branch steps zigzag up the
+ * pit under the nook, so a missed jump for that egg can climb back out.
  * Small scaffold steps sit above the icy ledge and above each thin-ice strip:
  * ice is slippery, and thin ice gives way in 0.8 s (less than a charged jump
  * takes), so the way up from either is a normal jump, never a charged one.
@@ -48,17 +49,17 @@ export const LEVEL_W3_2: readonly string[] = [
   "##.o........==......##",
   "##....E.........o.''##",
   "##...##.......####''##",
+  "##=..##...........''##",
   "##...##...........''##",
+  "##.o=##...........''##",
   "##...##...........''##",
-  "##.o.##...........''##",
+  "##=..##...........''##",
   "##...##...........''##",
-  "##...##...........''##",
-  "##...##...........''##",
-  "##.o.##...........''##",
+  "##.o=##...........''##",
   "##...##.........o.''##",
-  "##...##........====.##",
+  "##=..##........====.##",
   "##...##.............##",
-  "##...##...o.==......##",
+  "##..=##...o.==......##",
   "##...##.W..C........##",
   "#############......###",
   "##..................##",
