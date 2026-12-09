@@ -162,14 +162,19 @@ describe("Avalanche Pass's scout (w3-4)", () => {
     expect(cutieScout.at.tx).toBe(173);
   });
 
-  it("hops the two hidden scaffold ledges (173-174, 10) then (176-177, 8) to the cave", () => {
+  it("leads the whole secret climb: two hidden ledges, the shelf, three scaffolds up, then the summit to the cave", () => {
     expect(cutieScout.ledges).toEqual([
-      { tx: 173, ty: 10, w: 2 },
-      { tx: 176, ty: 8, w: 2 },
+      { tx: 173, ty: 16, w: 2 },
+      { tx: 176, ty: 14, w: 2 },
+      { tx: 180, ty: 12, w: 2 },
+      { tx: 186, ty: 10, w: 2 },
+      { tx: 189, ty: 8, w: 2 },
+      { tx: 192, ty: 6, w: 2 },
+      { tx: 198, ty: 4, w: 2 },
     ]);
     const exit = findSecretExit(level)!;
     expect(scoutProblems(level, cutieScout, exit)).toEqual([]);
-    expect(scoutPath(cutieScout, exit)).toHaveLength(4);
+    expect(scoutPath(cutieScout, exit)).toHaveLength(9);
   });
 
   it("starts on the ground, 5 tiles before the nest", () => {

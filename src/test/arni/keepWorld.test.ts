@@ -164,6 +164,25 @@ describe("the secret exit `@`", () => {
     });
   });
 
+  describe("Avalanche Pass's secret climb (w3-4)", () => {
+    const def = levelById("w3-4")!;
+    const level = parseLevel(def.rows);
+    const exit = findSecretExit(level)!;
+    const nest = level.spawns.filter((s) => s.kind === "nest")[0];
+
+    it("is a real climb, not a ledge over the nest: the cave is at least 8 rows up and 20 tiles on, out of sight from the nest", () => {
+      expect(nest.ty - exit.ty).toBeGreaterThanOrEqual(8);
+      expect(exit.tx - nest.tx).toBeGreaterThanOrEqual(20);
+    });
+
+    it("has a trail of coins up the climb, past the chase and above the nest", () => {
+      const trail = level.spawns.filter((s) => s.kind === "coin" && s.tx > def.chase!.stopCol && s.ty < nest.ty);
+      expect(trail.length).toBeGreaterThanOrEqual(12);
+      // Every few tiles of the climb has a coin, all the way to the summit.
+      expect(Math.max(...trail.map((c) => c.tx))).toBeGreaterThan(exit.tx - 8);
+    });
+  });
+
   it("the victory card says a secret trail was found, with the same trophies as the nest", () => {
     const t = victoryText({ goal: "nest", finale: false, secret: true });
     expect(t.title).toBe("You found a secret trail!");

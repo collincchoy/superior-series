@@ -65,10 +65,12 @@ import {
   stepRing,
   stompEffect,
   type Ring,
+  type GoatKind,
 } from "../../goats.js";
 import { spawnPoint, type Level } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
+import { BAA, BAA_RATE, baaWord, canHearBaa, nextBaaMs, stepBaa } from "../../goatBaas.js";
 import type { Blocks } from "./Blocks.js";
 
 const GRAVITY = 1800;
@@ -97,6 +99,8 @@ interface Minion {
   tossed: boolean;
   /** Placed in the level map (or split from one that was): counts for the enemies accolade. Summons don't. */
   placed: boolean;
+  /** Goats: ms until it baas again (goatBaas.ts). */
+  baaMs: number;
 }
 
 interface Fainted {
@@ -190,6 +194,8 @@ export class Enemies {
   private breaths: Breath[] = [];
   private snowballs: RollingSnowball[] = [];
   private shockwaves: Shockwave[] = [];
+  /** When any goat last baaed (scene ms): one at a time. */
+  private lastBaaAt = -Infinity;
   /** Was Arni on the ground last frame (landing near a fainting goat startles it)? */
   private arniWasGrounded = true;
   /** Minions already hit by the current tail swing. */
@@ -297,6 +303,7 @@ export class Enemies {
       herd,
       tossed: false,
       placed,
+      baaMs: nextBaaMs(Math.random()) * 0.5,
     };
     this.minions.push(m);
     return m;
@@ -373,6 +380,7 @@ export class Enemies {
       if (out.fireAt) this.shootMagic(m, arni);
       if (out.dropGoo) this.dropGoo(b.center.x, b.bottom);
       this.playEvents(m, out.events);
+      if (isGoat(m.kind)) this.updateBaa(m, m.kind, dtMs, arni);
 
       if (b.top > level.height * TILE_SIZE + 200) this.remove(m);
     }
@@ -530,6 +538,7 @@ export class Enemies {
     }
     m.enemy = damageEnemy(m.enemy, amount);
     sound(this.ctx.host).play(m.enemy.defeated ? "enemyDefeat" : "enemyHit");
+    if (isGoat(m.kind)) this.baa(m, m.kind, m.enemy.defeated ? "Mehhh…" : "MEH!");
     this.ctx.sparks(m.body.center.x, m.body.center.y, 10);
     scene.cameras.main.shake(70, 0.004);
 
@@ -1080,6 +1089,7 @@ export class Enemies {
           break;
         case "paw":
           sound(scene).play("minionAlert");
+          if (isGoat(m.kind)) this.baa(m, m.kind);
           this.popText(m, "!", "#ff9a4a");
           this.ctx.dust(m.body.center.x - m.ai.facing * 20, m.body.bottom, 4);
           scene.tweens.add({ targets: m.view, angle: { from: -6, to: 0 }, duration: 140, repeat: 3 });
@@ -1109,6 +1119,25 @@ export class Enemies {
           break;
       }
     }
+  }
+
+  /** A goat's own baa clock: it baas every few seconds while Arni can hear it (not while it lies stiff). */
+  private updateBaa(m: Minion, kind: GoatKind, dtMs: number, arni: Rect): void {
+    if (m.ai.mode === "fainted") return;
+    const now = this.ctx.host.time.now;
+    const hear = canHearBaa(centerX(arni) - m.body.center.x, arni.bottom - m.body.bottom);
+    const step = stepBaa(m.baaMs, dtMs, hear, now - this.lastBaaAt >= BAA.globalGapMs);
+    m.baaMs = step.ms;
+    if (step.baa) this.baa(m, kind);
+  }
+
+  /** Baa: in the goat's own voice, with a word over its head. */
+  private baa(m: Minion, kind: GoatKind, word = baaWord(kind, Math.random())): void {
+    const scene = this.ctx.host;
+    this.lastBaaAt = scene.time.now;
+    m.baaMs = nextBaaMs(Math.random());
+    sound(scene).play("goatBaa", BAA_RATE[kind] * (0.95 + Math.random() * 0.1));
+    this.popText(m, word, kind === "billyRam" ? "#ffb27a" : "#fff3c4");
   }
 
   private popText(m: Minion, text: string, color: string): void {

@@ -8,6 +8,7 @@ import { findNest } from "../../goal.js";
 import { spawnPoint, type TilePos } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
+import { CAVE_ECHO, stepCaveEcho } from "../../goatBaas.js";
 
 const FRAME = exitAssetList().filter((a) => a.key === EXIT_ART.portalFrame)[0];
 
@@ -23,6 +24,9 @@ export class ExitGate {
   private rect: Rect | null = null;
   private reached = false;
   private centre = { x: 0, y: 0 };
+  /** A secret cave: it echoes with bleats while Arni can hear it. */
+  private cave = false;
+  private echoMs = 0;
   /** Called the moment Arni steps in: freeze the level. */
   onEnter: (() => void) | null = null;
   /** Called once the eggs are home and Arni is through: win. */
@@ -83,10 +87,33 @@ export class ExitGate {
     const h = img.displayHeight;
     this.rect = { left: x - w / 2 + 12, right: x + w / 2 - 12, top: y - h, bottom: y };
     this.centre = { x, y: y - h / 2 };
+    this.cave = true;
+    // The first echo comes soon after Arni gets in earshot.
+    this.echoMs = CAVE_ECHO.everyMs * 0.6;
+  }
+
+  /** The cave bleats from afar: a hollow, far-off baa and a faint "Baa…?" drifting out of it. */
+  private echo(): void {
+    const scene = this.ctx.host;
+    sound(scene).play("goatBaa", CAVE_ECHO.rate);
+    const t = scene.add
+      .text(this.centre.x, this.centre.y - 20, Math.random() < 0.5 ? "Baa…?" : "baa-aah…", { fontFamily: "system-ui, sans-serif", fontSize: "30px", fontStyle: "bold", color: "#fff3c4", stroke: "#271f40", strokeThickness: 6 })
+      .setOrigin(0.5)
+      .setDepth(12)
+      .setAlpha(0);
+    scene.tweens.add({ targets: t, alpha: 0.9, duration: 300, yoyo: true, hold: 900, onComplete: () => t.destroy() });
+    scene.tweens.add({ targets: t, y: t.y - 70, x: t.x - 30, duration: 1500, ease: "Sine.out" });
   }
 
   update(): void {
-    if (!this.rect || this.reached || !overlaps(this.ctx.arniRect(), this.rect)) return;
+    if (!this.rect || this.reached) return;
+    const arni = this.ctx.arniRect();
+    if (this.cave) {
+      const r = stepCaveEcho(this.echoMs, this.ctx.host.game.loop.delta, (arni.left + arni.right) / 2 - this.centre.x);
+      this.echoMs = r.ms;
+      if (r.echo) this.echo();
+    }
+    if (!overlaps(arni, this.rect)) return;
     this.reached = true;
     this.onEnter?.();
     this.bringEggsHome();

@@ -113,6 +113,17 @@ export const SFX = {
   // Goat Keep: Cutie's tiny "meh-eh", the guard's grumpy "MEH-meh" (no dinos!) and his happy melting "maaa~"
   cutieBleat: { wave: "saw", freq: 980, freqEnd: 860, ms: 260, volume: 0.18, arp: [0, 2], vibrato: { hz: 16, depth: 0.1 } },
   guardNo: { wave: "saw", freq: 220, freqEnd: 170, ms: 420, volume: 0.26, arp: [0, -3], vibrato: { hz: 8, depth: 0.1 } },
+  // A goat's "baa-aah": a bleat that wobbles and drops on its second half (played faster or slower for each goat's voice)
+  goatBaa: {
+    wave: "saw",
+    freq: 520,
+    freqEnd: 430,
+    ms: 420,
+    volume: 0.2,
+    arp: [0, -2],
+    vibrato: { hz: 13, depth: 0.12 },
+    layers: [{ wave: "square", duty: 0.3, freq: 260, freqEnd: 215, ms: 420, volume: 0.05 }],
+  },
   guardMelt: {
     wave: "saw",
     freq: 330,

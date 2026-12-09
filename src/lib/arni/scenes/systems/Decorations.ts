@@ -4,7 +4,7 @@ import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { DECORATIONS, decorAsset, decorShowcase, heardSongs, nextSong, type Decoration } from "../../decorations.js";
 import { needsReskin } from "../../goatArt.js";
-import { pressGoatStatue } from "../../goatStatue.js";
+import { GOAT_STATUE_TAUNT, pressGoatStatue } from "../../goatStatue.js";
 import type { SaveData } from "../../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../../saveStore.js";
 import { gameStorage } from "../../storage.js";
@@ -159,6 +159,41 @@ export class Decorations {
       this.statuePrompt?.setVisible(here);
       if (here && fresh) this.pressStatue();
     }
+  }
+
+  /**
+   * Out of the Keep after the Goat King: the golden statue wakes. It shudders,
+   * bleats three times and booms its taunt, one line then the other, so Arni
+   * knows to give it a whack (that's goat mode).
+   */
+  taunt(): void {
+    const img = this.statueImg;
+    if (!this.statue || !img) return;
+    const scene = this.ctx.host;
+    const x = (this.statue.left + this.statue.right) / 2;
+    const { top } = this.statue;
+    const [first, second] = GOAT_STATUE_TAUNT;
+    const line = (text: string, y: number, size: number, at: number) =>
+      scene.time.delayedCall(at, () => {
+        const t = scene.add
+          .text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9, align: "center" })
+          .setOrigin(0.5)
+          .setDepth(31)
+          .setScale(0.3);
+        scene.tweens.add({ targets: t, scale: 1, duration: 260, ease: "Back.out" });
+        scene.tweens.add({ targets: t, alpha: 0, delay: 3800 - at, duration: 600, onComplete: () => t.destroy() });
+      });
+    // Three bleats, deeper each time, the statue shuddering with each.
+    [0, 420, 840].forEach((at, i) =>
+      scene.time.delayedCall(500 + at, () => {
+        sound(scene).play("goatBaa", 0.8 - i * 0.12);
+        scene.tweens.add({ targets: img, angle: { from: -4, to: 4 }, duration: 70, yoyo: true, repeat: 1, onComplete: () => img.setAngle(0) });
+        this.ctx.sparks(x, top + 30, 6);
+      }),
+    );
+    scene.time.delayedCall(1400, () => scene.cameras.main.shake(260, 0.006));
+    line(first, top - 215, 56, 1400);
+    line(second, top - 155, 34, 2300);
   }
 
   /** WHIP at the goat statue: switch goat mode (a bleat and a puff, then everything reskins), or hint at why it won't yet. */

@@ -172,14 +172,19 @@ export const LEVELS: readonly LevelDef[] = [
   // The snow is a little over half Arni's run speed (340): keep moving and it never catches up.
   nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
     chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
-    // Past the nest, up two hidden ledges: the cave to Goat Keep.
+    // Past the nest, up hidden ledges onto the shelf and a scaffold climb to the summit: the cave to Goat Keep.
     secretExit: { to: "w3b-1" },
-    // Cutie waits at 173, the first safe column, and hops the two hidden ledges to the cave.
+    // Cutie waits at 173, the first safe column, and hops the whole climb to the cave, waiting for Arni at each stop.
     cutieScout: {
-      at: { tx: 173, ty: 11 },
+      at: { tx: 173, ty: 17 },
       ledges: [
-        { tx: 173, ty: 10, w: 2 },
-        { tx: 176, ty: 8, w: 2 },
+        { tx: 173, ty: 16, w: 2 },
+        { tx: 176, ty: 14, w: 2 },
+        { tx: 180, ty: 12, w: 2 },
+        { tx: 186, ty: 10, w: 2 },
+        { tx: 189, ty: 8, w: 2 },
+        { tx: 192, ty: 6, w: 2 },
+        { tx: 198, ty: 4, w: 2 },
       ],
     },
   }),

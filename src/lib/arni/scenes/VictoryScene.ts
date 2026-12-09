@@ -3,6 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
 import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
+import { exitsToGoatStatue, KEEP_EXIT_LABEL } from "../goatStatue.js";
 import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
 import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
 import { loadPreviewSave } from "../saveStore.js";
@@ -92,8 +93,11 @@ export class VictoryScene extends Phaser.Scene {
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
     const secretNext = data.secretTo ? LEVEL_IDS.indexOf(data.secretTo) : -1;
     const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview());
-    const hasNext = next !== null;
+    // Out of Goat Keep after the Goat King: straight to the hub's statue, which has something to say.
+    const toStatue = isPreview() && exitsToGoatStatue(levelId);
+    const hasNext = next !== null || toStatue;
     const buttons: { label: string; go: () => void; main?: boolean }[] = [
+      ...(toStatue ? [{ label: KEEP_EXIT_LABEL, go: () => this.toGoatStatue(), main: true }] : []),
       ...(next !== null ? [{ label: secretNext >= 0 ? "Follow it ▶" : "Next Level ▶", go: () => this.goTo(next), main: true }] : []),
       { label: "Play Again", go: () => this.goTo(data.levelIndex), main: !hasNext },
       { label: "Level Map", go: () => this.toMap(data.levelIndex) },
@@ -213,6 +217,14 @@ export class VictoryScene extends Phaser.Scene {
     this.scene.stop();
     this.scene.stop("hud");
     level.scene.restart({ levelIndex, devLevel: this.devLevel } satisfies LevelStartData);
+  }
+
+  /** Out of the Keep: the hub, in front of the goat statue (LevelScene has it taunt Arni). */
+  private toGoatStatue(): void {
+    const level = this.scene.get("level") as LevelScene;
+    this.scene.stop();
+    this.scene.stop("hud");
+    level.scene.restart({ hub: { atGoatStatue: true } } satisfies LevelStartData);
   }
 
   /** The level map (in the World Hub: this level's world list). */

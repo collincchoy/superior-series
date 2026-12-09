@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { DECORATIONS, decorAssetList, hubDecorations } from "../../lib/arni/decorations.js";
-import { GOAT_STATUE_HINT, pressGoatStatue } from "../../lib/arni/goatStatue.js";
+import { exitsToGoatStatue, GOAT_STATUE_HINT, GOAT_STATUE_TAUNT, goatStatueSpot, KEEP_EXIT_LABEL, pressGoatStatue } from "../../lib/arni/goatStatue.js";
 import { applyDevAction, devAction, hubDoors, withoutDevAction } from "../../lib/arni/hub.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
@@ -81,5 +81,28 @@ describe("?dev=goatking (preview-only shortcut)", () => {
     expect(applyDevAction({ ...emptySave("w1-1"), goatModeOn: true }, "nogoat").goatModeOn).toBe(false);
     expect(applyDevAction(emptySave("w1-1"), "keep").goatKeepFound).toBe(true);
     expect(applyDevAction({ ...emptySave("w1-1"), goatKeepFound: true }, "nokeep").goatKeepFound).toBe(false);
+  });
+});
+
+describe("leaving the Keep after the Goat King: the statue's taunt", () => {
+  it("only the King's level leads back out to the statue", () => {
+    expect(exitsToGoatStatue("w3b-4")).toBe(true);
+    for (const id of ["w3b-1", "w3b-3", "w3-4", "w1-5", undefined]) expect(exitsToGoatStatue(id)).toBe(false);
+  });
+
+  it("taunts: BAAAAAH. HIT ME IF YOU DARE.", () => {
+    expect(GOAT_STATUE_TAUNT).toEqual(["BAAAAAH.", "HIT ME IF YOU DARE."]);
+    expect(KEEP_EXIT_LABEL).toMatch(/Keep/);
+  });
+
+  it("puts Arni on the hub floor just left of the statue, facing it", () => {
+    const statue = DECORATIONS.filter((d) => d.id === "goatStatue")[0];
+    const hub = parseLevel(HUB_LEVEL);
+    const spot = goatStatueSpot();
+    expect(hub.tiles[spot.ty][spot.tx]).toBeNull();
+    expect(hub.tiles[spot.ty + 1][spot.tx]).toBe("ground");
+    const x = (spot.tx + 0.5) * 64;
+    expect(x).toBeLessThan(statue.x - statue.width / 2);
+    expect(statue.x - x).toBeLessThan(3 * 64);
   });
 });

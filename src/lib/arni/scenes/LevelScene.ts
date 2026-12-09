@@ -69,6 +69,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
 import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
@@ -170,7 +171,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -624,7 +625,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.shopStall.onOpen = () => this.openOverlay("shop");
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
-      const at = data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -683,7 +684,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
-    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop) this.levelBanner("World Hub", "Welcome home");
+    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
+    // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
+    if (data.hub?.atGoatStatue) this.decorations?.taunt();
     sound(this).playMusic(this.hub ? hubSong(songForLevel(this.theme)) : songForLevel(this.theme));
     sound(this).duck(false);
 
