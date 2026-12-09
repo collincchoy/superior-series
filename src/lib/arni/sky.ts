@@ -8,6 +8,10 @@
  *    grow back a few seconds later (never into Arni), like thin ice.
  */
 import { TILE_SIZE as T } from "./constants.js";
+import { rectHitsSolid } from "./level/collision.js";
+import { TILE_PROPS } from "./level/legend.js";
+import type { Level } from "./level/parseLevel.js";
+import { bodyFor } from "./player.js";
 
 /** What a landing on a cloud looks like. It never bounces Arni. */
 export const CLOUD = {
@@ -96,4 +100,65 @@ export function balloonCellBlocked(tx: number, ty: number, body: { left: number;
 export function balloonWobbleAngle(ms: number): number {
   const k = Math.min(1, Math.max(0, ms / BALLOON.wobbleMs));
   return Math.sin(ms / (70 - 30 * k)) * (1.5 + 5 * k);
+}
+
+// ── Islands and the room they need ─────────────────────────────────
+
+/**
+ * Level lint: an island needs open air over every column it covers, for the
+ * whole bob and for Arni (standing on it at the highest point, or under it at
+ * the lowest). Returns the solid or one-way tiles in the way (none = fine).
+ */
+export function islandClearance(level: Level): { tx: number; ty: number }[] {
+  const out: { tx: number; ty: number }[] = [];
+  const armPx = ISLAND.bobTiles * T;
+  const arniH = bodyFor("stand").height;
+  for (const s of level.spawns) {
+    if (s.kind !== "island") continue;
+    const top = s.ty * T - armPx - arniH;
+    const bottom = s.ty * T + ISLAND.heightPx + armPx + arniH;
+    const r0 = Math.max(0, Math.floor(top / T));
+    const r1 = Math.min(level.height - 1, Math.ceil(bottom / T) - 1);
+    for (let tx = s.tx; tx < s.tx + ISLAND.widthTiles && tx < level.width; tx++)
+      for (let ty = r0; ty <= r1; ty++) {
+        const kind = level.tiles[ty][tx];
+        if (kind === null) continue;
+        const p = TILE_PROPS[kind];
+        if (p.solid || p.oneWay) out.push({ tx, ty });
+      }
+  }
+  return out;
+}
+
+/**
+ * Where a rider glued to an island's top goes this frame, or null if that spot
+ * would put him inside the tiles (a ceiling): then he's let go instead of being
+ * carried into a wall.
+ */
+export function ridePosition(level: Level, body: { left: number; width: number; height: number }, slabTop: number, movedX: number): { x: number; y: number } | null {
+  const x = body.left + movedX;
+  const y = slabTop - body.height;
+  return rectHitsSolid(level, x, y, x + body.width, slabTop) ? null : { x, y };
+}
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/**
+ * Does the solid island stop Arni this frame? `arni` and `slab` are where they were before the
+ * step. It catches him landing on top (a rising island carries him) and is a wall from the side
+ * and from below, with two exceptions so it never traps him: it lets a descending island through
+ * a grounded Arni directly under it (no crushing him into the floor), and it doesn't try to
+ * shove him if he's already inside it.
+ */
+export function islandCollides(arni: Box, slab: Box, slabVy: number, arniVy: number, arniGrounded: boolean): boolean {
+  if (arniVy - slabVy >= -1 && arni.bottom <= slab.top + 8) return true;
+  const under = arni.top >= slab.bottom - 4;
+  if (under && slabVy > 0 && arniGrounded) return false;
+  const inside = arni.left < slab.right && arni.right > slab.left && arni.top < slab.bottom && arni.bottom > slab.top;
+  return !inside;
 }

@@ -15,6 +15,8 @@ export interface Backdrop {
   /** The far strip that scrolls slowly (origin 0,1), tiling sideways. */
   far: string;
   farHeight: number;
+  /** The far strip is a screen-high layer that tiles vertically and scrolls with the camera (tall sky levels). */
+  tileY?: boolean;
 }
 
 function heightOf(key: string): number {
@@ -31,7 +33,7 @@ export function backdropFor(theme: Theme, own?: BackdropId): Backdrop {
   if (theme === "keep") return make(KEEP_ART.bgSky, KEEP_ART.bgWalls);
   if (theme === "lagoon") return make(LAGOON_ART.bgSky, LAGOON_ART.bgReef);
   if (theme === "ship") return make(PLANTAIN_ART.bgSky, PLANTAIN_ART.bgShips);
-  if (theme === "sky") return own === "skyTall" ? make(SKY_ART.bgSky, SKY_ART.bgCloudsTall) : make(SKY_ART.bgSky, SKY_ART.bgClouds);
+  if (theme === "sky") return own === "skyTall" ? { ...make(SKY_ART.bgSky, SKY_ART.bgCloudsTall), tileY: true } : make(SKY_ART.bgSky, SKY_ART.bgClouds);
   if (own === "climb") return make(PEAKS_ART.bgSky, PEAKS_EXTRA_ART.bgClimb);
   if (own === "cave") return make(PEAKS_EXTRA_ART.bgCave, PEAKS_EXTRA_ART.bgCaveFar);
   return make(PEAKS_ART.bgSky, PEAKS_ART.bgMountains);

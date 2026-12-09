@@ -28,7 +28,7 @@ export const SKY_ART = {
   bgSky: "sky-bg-sky",
   /** Distant clouds along a cloud bank; the far strip that scrolls slowly, tiling sideways. */
   bgClouds: "sky-bg-clouds",
-  /** The same idea for tall levels: scattered clouds the whole height of a climb or a fall. */
+  /** The same idea for tall levels: a screenful of scattered clouds that tiles up and down too, so it never runs out however tall the level. */
   bgCloudsTall: "sky-bg-clouds-tall",
 } as const;
 
@@ -55,6 +55,6 @@ export function skyAssetList(): SkyAsset[] {
     a(A.island, 192, 40),
     a(A.bgSky, 1280, 720),
     a(A.bgClouds, 1280, 420),
-    a(A.bgCloudsTall, 1280, 1280),
+    a(A.bgCloudsTall, 1280, 720),
   ];
 }

@@ -54,6 +54,7 @@ import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
+import { ridePosition } from "../sky.js";
 import { SKY_TEST_LEVEL } from "../level/levels/skyTestLevel.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
@@ -303,6 +304,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Vertical follow offset; only moves in tall levels. */
   private lookY: number = CAMERA.baseOffsetY;
   private tall = false;
+  /** The far layer tiles vertically instead of sliding (tall sky levels). */
+  private bgTileY = false;
 
   constructor() {
     super("level");
@@ -582,6 +585,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lagoon = this.theme === "lagoon" ? new Lagoon(this, () => (this.water ? this.water.surfaceY() : null)) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
+    this.blocks.blockers = () => this.enemies.walkerRects();
     const devBoss = this.levelIndex < 0 && !this.hub && isPreview() ? DEV_BOSS[this.devLevel] : undefined;
     const bossId: BossId = def?.boss ?? devBoss?.boss ?? "rex";
     this.sceneBossId = devBoss?.boss;
@@ -715,7 +719,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const cam = this.cameras.main;
     const far = farLayer(cam.scrollX, cam.scrollY, this.level.height * TILE_SIZE, this.tall);
     this.bg.tilePositionX = far.tileX;
-    this.bg.y = far.y;
+    if (this.bgTileY) {
+      // A screen-high layer that tiles up and down: the clouds sink as the camera rises.
+      this.bg.tilePositionY = VIEW_HEIGHT - far.y;
+    } else this.bg.y = far.y;
     // Lockstep with physics: on frames without a physics step, contact flags
     // are stale (they cancelled jumps and re-triggered the mushroom). See frameTiming.ts.
     const dt = logicDeltaMs(this.physics.world.stepsLastFrame, this.physics.world.fps);
@@ -948,8 +955,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private createBackground(): void {
     const back = backdropFor(this.theme, this.levelIndex >= 0 ? LEVELS[this.levelIndex].backdrop : undefined);
     this.add.image(0, 0, back.sky).setOrigin(0).setScrollFactor(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
+    this.bgTileY = !!back.tileY;
     this.bg = this.add
-      .tileSprite(0, VIEW_HEIGHT, VIEW_WIDTH, back.farHeight, back.far)
+      .tileSprite(0, VIEW_HEIGHT, VIEW_WIDTH, back.tileY ? VIEW_HEIGHT : back.farHeight, back.far)
       .setOrigin(0, 1)
       .setScrollFactor(0);
   }
@@ -1053,11 +1061,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private updateArni(input: PlayerInput, dtMs: number): void {
     const b = this.body;
     const prevPose = this.player.pose;
-    const ride = this.platforms.glue(b, this.player.rising || this.player.vy < -200);
+    let ride = this.platforms.glue(b, this.player.rising || this.player.vy < -200);
     if (ride) {
-      // Ride exactly on the surface, carried sideways by however far the slab moved.
-      b.y = ride.body.top - b.height;
-      b.x += ride.movedX;
+      // Ride exactly on the surface, carried sideways by however far the slab moved. A solid island
+      // that would carry him into a ceiling lets him go instead (the stone slabs are unchanged).
+      const to = ride.solid ? ridePosition(this.level, { left: b.left, width: b.width, height: b.height }, ride.body.top, ride.movedX) : { x: b.x + ride.movedX, y: ride.body.top - b.height };
+      if (to) {
+        b.y = to.y;
+        b.x = to.x;
+      } else ride = null;
     }
     const grounded = !!ride || b.blocked.down || b.touching.down;
 

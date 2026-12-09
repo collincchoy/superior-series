@@ -45,6 +45,8 @@ export class Blocks {
   private balloons: BalloonEntry[] = [];
   /** Set by the bounce-mushroom collider; consumed by the scene each frame. */
   springHit: TileSprite | null = null;
+  /** Minions standing about (the scene sets it once Enemies exist): a balloon won't grow back around one. */
+  blockers: (() => Rect[]) | null = null;
   /** Arni walked into a locked door (Mechanisms decides whether it opens). */
   onDoorBump: ((tx: number, ty: number) => void) | null = null;
 
@@ -339,7 +341,7 @@ export class Blocks {
   updateBalloons(dtMs: number): void {
     for (let i = this.balloons.length - 1; i >= 0; i--) {
       const e = this.balloons[i];
-      const blocked = e.state.phase === "popped" && e.state.ms + dtMs >= BALLOON.regrowMs && balloonCellBlocked(e.tx, e.ty, this.ctx.arniRect());
+      const blocked = e.state.phase === "popped" && e.state.ms + dtMs >= BALLOON.regrowMs && this.balloonCellOccupied(e.tx, e.ty);
       const r = stepBalloon(e.state, dtMs, { blocked });
       e.state = r.state;
       if (e.state.phase === "wobble") e.sprite.setAngle(balloonWobbleAngle(e.state.ms));
@@ -349,6 +351,14 @@ export class Blocks {
         this.balloons.splice(i, 1);
       }
     }
+  }
+
+  /** Arni, or a minion (or a frozen one) in the cell: the balloon waits to grow back. */
+  private balloonCellOccupied(tx: number, ty: number): boolean {
+    if (balloonCellBlocked(tx, ty, this.ctx.arniRect())) return true;
+    const others = this.blockers?.();
+    if (others) for (let i = 0; i < others.length; i++) if (balloonCellBlocked(tx, ty, others[i])) return true;
+    return false;
   }
 
   private popBalloon(e: BalloonEntry): void {
@@ -365,9 +375,11 @@ export class Blocks {
 
   private growBalloon(e: BalloonEntry): void {
     const { x, y } = tileCenter(e.tx, e.ty);
-    e.sprite.setPosition(x, y).setAlpha(0).setScale(0.6);
+    // Size the static body at full scale (it copies the sprite's display size), then shrink the sprite for the pop-in.
+    e.sprite.setPosition(x, y).setAlpha(0).setScale(1);
     e.sprite.body.enable = true;
     e.sprite.body.updateFromGameObject();
+    e.sprite.setScale(0.6);
     this.ctx.level = withTile(this.ctx.level, e.tx, e.ty, "balloon");
     this.refreshFaces(e.tx, e.ty);
     this.ctx.host.tweens.add({ targets: e.sprite, alpha: 1, scale: 1, duration: 300, ease: "Back.out" });

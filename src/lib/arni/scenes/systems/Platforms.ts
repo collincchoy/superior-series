@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { themed } from "../../assets.js";
 import { TILE_SIZE } from "../../constants.js";
 import { PLATFORM, platformOffset, platformVelocity, type PlatformKind } from "../../platforms.js";
-import { ISLAND, islandOffset, islandPhaseMs, islandVelocity } from "../../sky.js";
+import { ISLAND, islandCollides, islandOffset, islandPhaseMs, islandVelocity } from "../../sky.js";
 import { SKY_ART } from "../../skyArt.js";
 import { landsOnMovingTop, type LevelContext } from "../context.js";
 
@@ -28,6 +28,8 @@ export interface Ride {
   body: Phaser.Physics.Arcade.Body;
   /** Horizontal distance the slab moved this frame — the rider moves with it. */
   movedX: number;
+  /** A solid island (World 5) rather than a one-way stone slab. */
+  solid: boolean;
 }
 
 const W = PLATFORM.widthTiles * TILE_SIZE;
@@ -68,9 +70,17 @@ export class Platforms {
         () => {
           if (arniBody.touching.down) this.touched = slab;
         },
-        () => slab.solid || landsOnMovingTop(arniBody, slab.body),
+        () => (slab.solid ? this.islandStops(slab) : landsOnMovingTop(arniBody, slab.body)),
       );
     }
+  }
+
+  /** A solid island: does it stop Arni this step? (It never crushes him; see islandCollides.) */
+  private islandStops(slab: Slab): boolean {
+    const a = this.ctx.arniBody;
+    const s = slab.body;
+    const box = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h });
+    return islandCollides(box(a.prev.x, a.prev.y, a.width, a.height), box(s.prev.x, s.prev.y, s.width, s.height), s.velocity.y, a.velocity.y, a.blocked.down || a.wasTouching.down);
   }
 
   /**
@@ -92,7 +102,7 @@ export class Platforms {
     const onX = arni.right > b.left + 4 && arni.left < b.right - 4;
     const gap = arni.bottom - b.top;
     this.lastRiding = onX && gap > -24 && gap < 14 ? cand : null;
-    return this.lastRiding && { body: b, movedX: moved.get(this.lastRiding) ?? 0 };
+    return this.lastRiding && { body: b, movedX: moved.get(this.lastRiding) ?? 0, solid: this.lastRiding.solid };
   }
 
   /**

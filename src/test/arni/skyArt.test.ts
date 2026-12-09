@@ -89,8 +89,10 @@ describe("Sky art", () => {
     const tall = backdropFor("sky", "skyTall");
     expect(tall.sky).toBe(SKY_ART.bgSky);
     expect(tall.far).toBe(SKY_ART.bgCloudsTall);
-    expect(tall.farHeight).toBeGreaterThan(b.farHeight);
-    expect(tall.farHeight).toBeGreaterThanOrEqual(1080);
+    // One screen high and tiled up and down by the scene (cheap on old iPads, never runs out).
+    expect(tall.farHeight).toBe(720);
+    expect(tall.tileY).toBe(true);
+    expect(b.tileY).toBeUndefined();
   });
 
   it("terrain has no goat art: goat mode leaves the sky as it is", () => {

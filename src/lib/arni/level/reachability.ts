@@ -487,6 +487,15 @@ function explore(
   const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
   const onSpring = (c: { tx: number; ty: number }) => isSpringTile(level.tiles[c.ty + 1]?.[c.tx] ?? null);
 
+  // Bobbing islands (World 5) are solid: Arni gets onto one from above or the side, never up or down through it.
+  const islands = level.spawns.filter((sp) => sp.kind === "island");
+  const throughIsland = (a: { tx: number; ty: number }, b: { tx: number; ty: number }) =>
+    islands.some(
+      (i) =>
+        a.tx >= i.tx && a.tx < i.tx + ISLAND.widthTiles && b.tx >= i.tx && b.tx < i.tx + ISLAND.widthTiles &&
+        ((a.ty >= i.ty && b.ty < i.ty) || (a.ty < i.ty && b.ty >= i.ty)),
+    );
+
   const seen = new Set(seeds.map((c) => key(c.tx, c.ty)));
   const queue = seeds.slice();
   const flooded = new Set<string>();
@@ -538,6 +547,7 @@ function explore(
     for (const b of spots) {
       const k = key(b.tx, b.ty);
       if (seen.has(k)) continue;
+      if (islands.length > 0 && throughIsland(a, b)) continue;
       // Into an updraft: anywhere along the column will do, so aim for the nearest row of it.
       const liftBottom = lifts.get(k);
       const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };

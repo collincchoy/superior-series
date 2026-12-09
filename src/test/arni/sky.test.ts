@@ -4,6 +4,8 @@ import { SPAWN_CHARS, TILE_CHARS, TILE_PROPS } from "../../lib/arni/level/legend
 import { exposedFaces, isSolidTile, rectHitsSolid } from "../../lib/arni/level/collision.js";
 import { isSafeGround } from "../../lib/arni/buddy.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { SKY_TEST_LEVEL } from "../../lib/arni/level/levels/skyTestLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import {
   BALLOON,
@@ -11,10 +13,13 @@ import {
   ISLAND,
   balloonCellBlocked,
   balloonWobbleAngle,
+  islandClearance,
+  islandCollides,
   islandOffset,
   islandPhaseMs,
   islandVelocity,
   landOnBalloon,
+  ridePosition,
   stepBalloon,
   type BalloonState,
 } from "../../lib/arni/sky.js";
@@ -282,7 +287,7 @@ describe("reachability knows the sky terrain", () => {
   });
 
   it("reachability never counts a balloon or island as a goal and doesn't flag them", () => {
-    const l = parseLevel(["P.....", "..0...", "######"]);
+    const l = parseLevel(["P.Q...", "..0...", "######"]);
     expect(unreachableThings(l, reach)).toEqual([]);
   });
 });
@@ -299,5 +304,125 @@ describe("sky sounds", () => {
       expect(BLEAT_VOICE[id], id).toBeDefined();
       expect(renderSfx(bleatFor(id), 22050).length, id).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("an island is a solid obstacle for the reachability lint", () => {
+  const reach = jumpReach();
+  const shaft = (island: boolean) =>
+    parseLevel([
+      "##.E.##",
+      "##...##",
+      island ? "##Q..##" : "##...##",
+      "##...##",
+      "##...##",
+      "##P..##",
+      "#######",
+    ]);
+
+  it("without the island the egg above the shaft is out of reach", () => {
+    expect(unreachableThings(shaft(false), reach).map((u) => u.what)).toContain("egg");
+  });
+
+  it("an island sealing the shaft doesn't let Arni jump up through it", () => {
+    expect(unreachableThings(shaft(true), reach).map((u) => u.what)).toContain("egg");
+  });
+
+  it("but it can still be reached from the side (and so is what's on top of it)", () => {
+    const side = parseLevel(["..........", "..........", "..E.......", "..Q.......", "..........", "..........", "P.........", "##########"]);
+    expect(unreachableThings(side, reach)).toEqual([]);
+  });
+});
+
+describe("islandClearance: room for the whole bob, and for Arni above and below", () => {
+  const T64 = T;
+  const open = (rows: string[]) => islandClearance(parseLevel(rows));
+
+  it("passes with open air around the island (a pit under it, nothing above)", () => {
+    expect(open(["..........", "..........", "..........", "..........", "..........", "..........", "..........", "..Q.......", "..........", "..........", "..........", "..........", "P.........", "##########"])).toEqual([]);
+  });
+
+  it("flags ground too close under the lowest point (Arni's height plus the island's reach down)", () => {
+    // Island top (y0) at row 7; lowest bottom is y0 + 40 + 96; Arni needs 78 more.
+    const need = Math.ceil((ISLAND.heightPx + ISLAND.bobTiles * T64 + 78) / T64);
+    const rows = Array.from({ length: 16 }, () => "..........");
+    rows[0] = "P.........";
+    rows[7] = "..Q.......";
+    rows[7 + need - 1] = "..#.......";
+    expect(open(rows).length).toBeGreaterThan(0);
+    rows[7 + need - 1] = "..........";
+    rows[7 + need] = "..#.......";
+    expect(open(rows)).toEqual([]);
+  });
+
+  it("flags a ceiling in the room Arni needs above the highest point", () => {
+    const need = Math.ceil((ISLAND.bobTiles * T64 + 78) / T64);
+    const rows = Array.from({ length: 16 }, () => "..........");
+    rows[15] = "P.........";
+    rows[8] = "..Q.......";
+    rows[8 - need] = "..=.......";
+    expect(open(rows).length).toBeGreaterThan(0);
+    rows[8 - need] = "..........";
+    rows[8 - need - 1] = "..=.......";
+    expect(open(rows)).toEqual([]);
+  });
+
+  it("flags a solid tile inside the swept columns, and ignores ones beside the island", () => {
+    const rows = Array.from({ length: 16 }, () => "..........");
+    rows[0] = "P.........";
+    rows[8] = "..Q.......";
+    rows[8 + 1] = "......#...";
+    expect(open(rows)).toEqual([]);
+    rows[8 - 1] = "....#.....";
+    expect(open(rows).length).toBeGreaterThan(0);
+  });
+
+  it("every level in play (and the sandbox) leaves its islands room", () => {
+    for (const def of LEVELS) expect(islandClearance(parseLevel(def.rows)), def.id).toEqual([]);
+    expect(islandClearance(parseLevel(SKY_TEST_LEVEL))).toEqual([]);
+  });
+});
+
+describe("riding an island never carries Arni into a wall", () => {
+  const level = parseLevel(["P.......", "..####..", "........", "........", "########"]);
+  const body = { left: 4 * T, width: 44, height: 78 };
+
+  it("returns the glued position when it's clear", () => {
+    expect(ridePosition(level, body, 4 * T, 0)).toEqual({ x: body.left, y: 4 * T - 78 });
+  });
+
+  it("carries him sideways by how far the island moved", () => {
+    expect(ridePosition(level, body, 4 * T, 10)?.x).toBe(body.left + 10);
+  });
+
+  it("refuses (null: unglue him) when the glued spot overlaps the tiles above", () => {
+    expect(ridePosition(level, body, 3 * T, 0)).toBeNull();
+  });
+});
+
+describe("islandCollides: solid, but never crushing", () => {
+  const box = (left: number, top: number, w: number, h: number) => ({ left, top, right: left + w, bottom: top + h });
+  const slab = box(0, 300, 192, 40);
+
+  it("catches Arni landing on top (even a rising island carries him)", () => {
+    expect(islandCollides(box(60, 222, 44, 78), slab, 20, -30, false)).toBe(true);
+    expect(islandCollides(box(60, 222, 44, 78), slab, 0, 100, true)).toBe(true);
+  });
+
+  it("is solid from the side and from below, when Arni isn't already inside it", () => {
+    expect(islandCollides(box(-50, 300, 44, 78), slab, 0, 0, true)).toBe(true);
+    expect(islandCollides(box(60, 345, 44, 78), slab, -50, 0, false)).toBe(true); // below, island rising away or at rest
+  });
+
+  it("lets a descending island through Arni standing on the ground under it (no crushing)", () => {
+    expect(islandCollides(box(60, 345, 44, 78), slab, 80, 0, true)).toBe(false);
+  });
+
+  it("but a descending island still stops him jumping up into it from below in the air", () => {
+    expect(islandCollides(box(60, 345, 44, 78), slab, 80, -200, false)).toBe(true);
+  });
+
+  it("doesn't shove him if he's already overlapping it", () => {
+    expect(islandCollides(box(60, 310, 44, 78), slab, 0, 0, false)).toBe(false);
   });
 });
