@@ -174,7 +174,7 @@ export class BookScene extends Phaser.Scene {
     this.tweens.add({ targets: pic, y: 20, duration: 300, yoyo: true, repeat: 1, ease: "Quad.out" });
     const tx = -100;
     card.add(this.add.text(tx, -220, b.name, { fontFamily: FONT, fontSize: "50px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 }).setOrigin(0, 0.5));
-    card.add(this.add.text(tx, -160, `${RARITY_NAME[b.rarity]} ${SPECIES_LABEL[b.species]} · ${AREA_LABEL[b.area as BabyArea]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0, 0.5));
+    card.add(this.add.text(tx, -160, `${RARITY_NAME[b.rarity]} ${SPECIES_LABEL[b.species]} · ${AREA_LABEL[b.area as BabyArea] ?? "The Golden Egg"}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0, 0.5));
     const body = (y: number, text: string, color = "#ffffff") =>
       card.add(this.add.text(tx, y, text, { fontFamily: FONT, fontSize: "21px", color, wordWrap: { width: 480 } }).setOrigin(0, 0));
     body(-120, b.personality);

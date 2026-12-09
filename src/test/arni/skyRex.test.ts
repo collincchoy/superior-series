@@ -6,7 +6,7 @@ import { SPLIT } from "../../lib/arni/bananaSplit.js";
 import { PLANTAIN, plantainConfig } from "../../lib/arni/plantain.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
-import { BOSS_SONGS } from "../../lib/arni/decorations.js";
+import { BOSS_SONGS, FINAL_BOSS_SONG } from "../../lib/arni/decorations.js";
 import { BOSS_VOICES } from "../../lib/arni/scenes/systems/bossVoices.js";
 import { victoryText } from "../../lib/arni/victory.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -580,8 +580,10 @@ describe("Sky Rex: how the arena runtime sees him", () => {
     expect(victoryText({ goal: "boss", finale: false, boss: "skyRex" })).toMatchObject({ title: "You beat Sky Rex!", goalTrophy: "Beat Sky Rex", art: { texture: SKY_REX_ART.defeated } });
   });
 
-  it("plays Rex's boss tune until the final-boss tune is merged", () => {
-    expect(BOSS_SONGS.skyRex).toBe("boss");
+  it("plays the final-boss tune (Milestone 7, PR G), in the jukebox and in his voice", () => {
+    expect(BOSS_SONGS.skyRex).toBe(FINAL_BOSS_SONG);
+    expect(BOSS_SONGS.skyRex).toBe("finalBoss");
+    expect(BOSS_VOICES.skyRex().music).toBe(FINAL_BOSS_SONG);
   });
 });
 

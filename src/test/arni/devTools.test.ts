@@ -1,11 +1,13 @@
 import { describe, it, expect } from "vitest";
 import {
+  DEV_ENDING_JUMP,
   DEV_HOLD_SLOP,
   DEV_SANDBOXES,
   DEV_SAVE_ACTIONS,
   PREVIEW_SANDBOXES,
   inDevCorner,
   isDevKey,
+  isEndingJump,
   movedTooFar,
   parseLevelJump,
   queueLevelJump,
@@ -131,5 +133,24 @@ describe("dev panel: reloading", () => {
     expect(withoutDevParams("?utm=x&preview=off&b=2")).toBe("?utm=x&b=2");
     expect(withoutDevParams("?previewer=1")).toBe("?previewer=1");
     expect(withoutDevParams("")).toBe("");
+  });
+});
+
+describe("dev panel: Beat Sky Rex (play the ending)", () => {
+  it("rides the same queued jump as the level picker, with its own name that is not a level or sandbox", () => {
+    expect(DEV_ENDING_JUMP).toBe("ending");
+    expect(isEndingJump(DEV_ENDING_JUMP)).toBe(true);
+    expect(isEndingJump("ice")).toBe(false);
+    expect(isEndingJump("3")).toBe(false);
+    expect(isEndingJump(null)).toBe(false);
+    expect(parseLevelJump(DEV_ENDING_JUMP, 10)).toBeNull();
+    expect((DEV_SANDBOXES as readonly string[]).indexOf(DEV_ENDING_JUMP)).toBe(-1);
+  });
+
+  it("is taken once by the next boot", () => {
+    const session = memory();
+    queueLevelJump(session, DEV_ENDING_JUMP);
+    expect(takeLevelJump(session)).toBe("ending");
+    expect(takeLevelJump(session)).toBeNull();
   });
 });

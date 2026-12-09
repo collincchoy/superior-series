@@ -1,6 +1,7 @@
 import type { SoundId } from "../../audio/sfx.js";
 import type { BossId, HitHow } from "../../bossDef.js";
 import type { SongId } from "../../audio/music.js";
+import { FINAL_BOSS_SONG } from "../../decorations.js";
 
 /** What a boss's voice can do to the scene. */
 export interface VoiceApi {
@@ -253,6 +254,7 @@ const SKY_REX_TAUNTS = ["Ha! Up here I'm unbeatable!", "No peel can touch me up 
 function skyRexVoice(): BossVoice {
   let tauntIndex = 0;
   return {
+    music: FINAL_BOSS_SONG,
     hitSound: "skyRexHit",
     defeatSound: "rexDefeat",
     defeatLine: "My airship! My helmet!",

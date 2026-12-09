@@ -15,6 +15,11 @@ describe("the end screen's buttons", () => {
     expect(endButtons({ next: false, secret: false, toStatue: true }).map((b) => b.id)).toEqual(["map", "keepExit"]);
   });
 
+  it("after Sky Rex the ending is the only button, and without the flag nothing changes", () => {
+    expect(endButtons({ next: false, secret: false, toStatue: false, ending: true })).toEqual([{ id: "ending", label: "The ending ▶", main: true }]);
+    expect(endButtons({ next: true, secret: false, toStatue: false, ending: false })).toEqual(endButtons({ next: true, secret: false, toStatue: false }));
+  });
+
   it("with nowhere to go next, Map is the main (and only) button", () => {
     expect(endButtons({ next: false, secret: false, toStatue: false })).toEqual([{ id: "map", label: "Map", main: true }]);
   });

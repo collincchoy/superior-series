@@ -123,6 +123,10 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   chirpPtero: "kid",
   chirpGoat: "kid",
   chirpRocco: "happy",
+  // Rocco's roar beam: a rising ping per light, a big roar, the beam
+  roccoPing: "tiny",
+  roccoRoar: "bellow",
+  roccoBeam: "bellow",
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

@@ -14,6 +14,7 @@ import { updraftApexFeet, updraftProblems } from "../../lib/arni/level/updraftLi
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { islandClearance } from "../../lib/arni/sky.js";
 import { doorState } from "../../lib/arni/hub.js";
+import { endingOwed, endingPlays, completeEnding } from "../../lib/arni/ending.js";
 import { emptySave, loadSave, recordWin } from "../../lib/arni/save.js";
 import { heardSongs } from "../../lib/arni/decorations.js";
 import { songForLevel } from "../../lib/arni/audio/music.js";
@@ -81,6 +82,19 @@ describe("World 5: Sky (preview only)", () => {
     expect(loaded.unlocked).not.toContain("w5-2");
     // …and a fresh or v1-only save gains nothing.
     expect(loadSave({ getItem: () => null, setItem: () => undefined }, ids).unlocked).toEqual(["w1-1"]);
+  });
+
+  it("with the real level list, beating Rex's Airship in the preview plays the ending, and leaves it owed until it has played", () => {
+    const boss = levelById("w5-5")!;
+    expect(endingPlays(boss, emptySave("w1-1"), true)).toEqual({ first: true });
+    expect(endingPlays(boss, emptySave("w1-1"), false)).toBeNull();
+    for (const l of sky.slice(0, 4)) expect(endingPlays(l, emptySave("w1-1"), true), l.id).toBeNull();
+    const fresh = emptySave("w1-1");
+    expect(endingOwed(fresh, true)).toBe(false);
+    const won = recordWin(fresh, "w5-5", { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } }, null);
+    expect(endingOwed(won, true)).toBe(true);
+    expect(endingOwed(won, false)).toBe(false);
+    expect(endingOwed(completeEnding(won), true)).toBe(false);
   });
 
   it("the Sky door opens when Captain Plantain's ship is beaten", () => {

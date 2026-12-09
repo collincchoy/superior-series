@@ -80,6 +80,16 @@ export function parseLevelJump(param: string, levelCount: number): LevelJump | n
 /** Session storage: a jump the panel asked for, taken by the next boot. */
 export const DEV_JUMP_KEY = "arni-dev-jump";
 
+/**
+ * The panel's "Beat Sky Rex (play the ending)": rides the queued jump with its
+ * own name, which is not a level or a sandbox (parseLevelJump ignores it).
+ */
+export const DEV_ENDING_JUMP = "ending";
+
+export function isEndingJump(param: string | null): boolean {
+  return param === DEV_ENDING_JUMP;
+}
+
 export function queueLevelJump(session: KeyValue, param: string): void {
   try {
     session.setItem(DEV_JUMP_KEY, param);

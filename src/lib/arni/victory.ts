@@ -140,7 +140,10 @@ export function endCardLayout(c: EndCardContent): EndCardLayout {
   return { height, titleY, rowY, leftX: -beside(c.leftHalfW), rightX: beside(c.rightHalfW), timeY, trophyY, buttonY };
 }
 
-export type EndButtonId = "map" | "next" | "keepExit";
+/** The victory screen's main button after Sky Rex. */
+export const ENDING_LABEL = "The ending ▶";
+
+export type EndButtonId = "map" | "next" | "keepExit" | "ending";
 
 export interface EndButton {
   id: EndButtonId;
@@ -154,7 +157,9 @@ export interface EndButton {
  * right (on to the next level, along a secret trail, or out of the Keep after
  * the Goat King). With nowhere to go next, Map is the main button.
  */
-export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean }): EndButton[] {
+export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean }): EndButton[] {
+  // Beating Sky Rex: the ending is the way on (it ends in the hub), so it is the only button.
+  if (o.ending) return [{ id: "ending", label: ENDING_LABEL, main: true }];
   const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : null;
   return go ? [{ id: "map", label: "Map", main: false }, go] : [{ id: "map", label: "Map", main: true }];
 }

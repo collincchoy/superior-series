@@ -36,6 +36,8 @@ export interface VictoryData {
   secretTo?: string;
   /** Who was beaten, on a boss level (Rex when not given). */
   boss?: BossId;
+  /** Preview: beating this level plays the ending (Sky Rex's); its button replaces the usual ones. */
+  ending?: boolean;
 }
 
 const FONT = "system-ui, sans-serif";
@@ -112,8 +114,9 @@ export class VictoryScene extends Phaser.Scene {
         if (next !== null) this.goTo(next);
       },
       keepExit: () => this.toGoatStatue(),
+      ending: () => this.toEnding(),
     };
-    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue }).map((b) => ({ ...b, go: go[b.id] }));
+    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending }).map((b) => ({ ...b, go: go[b.id] }));
     const w = buttons.length > 1 ? L.buttonW : L.buttonW + 40;
     buttons.forEach((b, i) => {
       const x = (i - (buttons.length - 1) / 2) * (L.buttonW + L.buttonGap);
@@ -267,6 +270,14 @@ export class VictoryScene extends Phaser.Scene {
     this.scene.stop();
     this.scene.stop("hud");
     level.scene.restart({ hub: { atGoatStatue: true } } satisfies LevelStartData);
+  }
+
+  /** Sky Rex is beaten: on to the ending (it ends back in the hub). */
+  private toEnding(): void {
+    this.scene.stop();
+    this.scene.stop("hud");
+    this.scene.stop("level");
+    this.scene.start("ending");
   }
 
   /** The level map (in the World Hub: this level's world list). */
