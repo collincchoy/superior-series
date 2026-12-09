@@ -7,6 +7,7 @@ import { freshPress } from "../input.js";
 import { CLASSIC_POWERS, type ClassicPower } from "../powerups.js";
 import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
+import { shopCardLayout } from "../shopLayout.js";
 import { buy, cosmeticId, equip, owns, shopStock, type ShopItem, type ShopKind } from "../shop.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -15,7 +16,6 @@ import { dressedArni, lookOf, type Look } from "./systems/Outfit.js";
 
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
-const CELL_W = 184;
 const CARD_Y = 300;
 const TABS: { kind: ShopKind; label: string }[] = [
   { kind: "hat", label: "Hats" },
@@ -109,8 +109,10 @@ export class ShopScene extends Phaser.Scene {
 
     const items = this.items();
     const look = lookOf(this.save, goatSkinLoaded(this));
+    const layout = shopCardLayout(items.length, CX);
+    const CELL_W = layout.cellW;
     items.forEach((item, i) => {
-      const x = CX + (i - (items.length - 1) / 2) * CELL_W;
+      const x = layout.xs[i];
       const frame = this.add.rectangle(x, CARD_Y, CELL_W - 16, 230, 0xfff8ea).setStrokeStyle(5, 0xd9a066);
       frame.setInteractive({ useHandCursor: true });
       // A tap or click only picks the card; the big button below buys (so one click never spends coins).

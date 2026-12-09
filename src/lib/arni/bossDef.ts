@@ -120,6 +120,8 @@ export interface BossDef<S> {
   /** Short mode name, for the voice (e.g. why a hit was shrugged off). */
   mode(s: S): string;
   texture(s: S): string;
+  /** Draw speed lines behind the boss right now (Sky Rex's split dash). Default: never. */
+  speedLines?(s: S): boolean;
   /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
   parts?(s: S): BossPart[];
   hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
@@ -180,6 +182,7 @@ export interface BossInstance {
   facing(): 1 | -1;
   mode(): string;
   texture(): string;
+  speedLines(): boolean;
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
 }
@@ -217,6 +220,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     facing: () => def.facing(state),
     mode: () => def.mode(state),
     texture: () => def.texture(state),
+    speedLines: () => (def.speedLines ? def.speedLines(state) : false),
     parts: () => (def.parts ? def.parts(state) : []),
     hitPart(i) {
       if (!def.hitPart) return "immune";

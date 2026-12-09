@@ -21,6 +21,8 @@ import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 
+/** How high above his feet each speed line trails (px). */
+const STREAK_Y = [28, 62, 96, 130];
 const GRAVITY = 1800;
 
 export type BossContact = "stomp" | "bounce" | "none";
@@ -44,6 +46,8 @@ export class Boss {
   private hitThisSwing = false;
   /** Views for a boss that fights in pieces (Banana Split's halves). */
   private partViews: Phaser.GameObjects.Image[] = [];
+  /** Speed lines trailing the boss during a dash (made the first time one is needed). */
+  private streaks: Phaser.GameObjects.Rectangle[] = [];
   /** Where the boss started (its throne): x of its middle. */
   private homeX = 0;
   /** Captain Plantain's cannonballs (only in his fight). */
@@ -244,6 +248,29 @@ export class Boss {
     this.view.setPosition(this.body.center.x, this.body.bottom);
     this.view.setFlipX(this.boss.facing() > 0);
     this.view.setTexture(this.boss.texture());
+    this.syncStreaks();
+  }
+
+  /** Speed lines streaming out behind a dashing boss: a few thin bars that flicker in length. */
+  private syncStreaks(): void {
+    const on = this.boss.speedLines();
+    if (!on && this.streaks.length === 0) return;
+    const { host: scene } = this.ctx;
+    if (on && this.streaks.length === 0) {
+      for (let i = 0; i < STREAK_Y.length; i++) this.streaks.push(scene.add.rectangle(0, 0, 90, 7, 0xffffff, 0.85).setDepth(7).setVisible(false));
+    }
+    const b = this.body!;
+    const dir = this.boss.facing();
+    const tick = Math.floor(scene.time.now / 60);
+    this.streaks.forEach((r, i) => {
+      r.setVisible(on);
+      if (!on) return;
+      const len = 70 + ((tick + i * 2) % 3) * 40;
+      r.setSize(len, 7);
+      // trail behind him (opposite the way he faces); origin at the boss's back
+      r.setOrigin(dir > 0 ? 1 : 0, 0.5);
+      r.setPosition(b.center.x - dir * (this.boss.width / 2 + 6), b.bottom - STREAK_Y[i]);
+    });
   }
 
   private start(): void {
@@ -455,6 +482,7 @@ export class Boss {
     const b = this.body!;
     b.enable = false;
     for (const p of this.partViews) p.setVisible(false);
+    for (const r of this.streaks) r.setVisible(false);
     v.setVisible(true).setPosition(b.center.x, b.bottom);
     scene.tweens.killTweensOf(v);
     v.setTexture(this.boss.defeatedTexture).setScale(this.boss.artScale);
