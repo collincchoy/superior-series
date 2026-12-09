@@ -69,13 +69,14 @@ export class VictoryScene extends Phaser.Scene {
         .text(0, L.titleY, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
-    panel.add(this.add.image(-150, L.artY + 12, "arni-idle").setScale(1.2));
-    panel.add(this.add.image(150, L.artY + 22, art.texture).setScale(art.scale));
-    panel.add(
-      this.add
-        .text(0, L.artY + 22, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })
-        .setOrigin(0.5),
-    );
+    // Arni and the level's picture, each fitted in its box, with the blurb wrapped (and shrunk if it must) between them.
+    panel.add(this.fitArt(this.add.image(-L.artX, L.artY, "arni-idle"), 1.2));
+    panel.add(this.fitArt(this.add.image(L.artX, L.artY, art.texture), art.scale));
+    const words = this.add
+      .text(0, L.artY, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
+      .setOrigin(0.5);
+    for (let size = 24; words.height > L.blurbMaxH && size > 16; size -= 2) words.setFontSize(size);
+    panel.add(words);
 
     // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
     const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
@@ -212,6 +213,12 @@ export class VictoryScene extends Phaser.Scene {
       art.setScale(0);
       this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });
     }
+  }
+
+  /** Scale a picture as asked, but never past its box (ENDCARD.artHalfW each side), so long blurbs keep clear of it. */
+  private fitArt(img: Phaser.GameObjects.Image, scale: number): Phaser.GameObjects.Image {
+    const box = 2 * ENDCARD.artHalfW;
+    return img.setScale(Math.min(scale, box / img.width, box / img.height));
   }
 
   private goTo(levelIndex: number): void {

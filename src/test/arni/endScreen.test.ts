@@ -36,4 +36,9 @@ describe("the end card's layout", () => {
     expect(bottomGap).toBeGreaterThanOrEqual(24);
     expect(Math.abs(bottomGap - sideGap)).toBeLessThanOrEqual(8);
   });
+
+  it("keeps the blurb's box between the two pictures", () => {
+    const art = ENDCARD.artX - ENDCARD.artHalfW;
+    expect(ENDCARD.blurbW / 2).toBeLessThanOrEqual(art - 8);
+  });
 });
