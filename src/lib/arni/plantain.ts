@@ -109,6 +109,7 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
   width: PLANTAIN.size.width,
   height: PLANTAIN.size.height,
   defeatedTexture: PLANTAIN_ART.defeated,
+  cannonballs: true,
   initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty), drop: 0 }),
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
