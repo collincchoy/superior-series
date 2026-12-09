@@ -4,7 +4,9 @@ import { TILE_SIZE } from "../../constants.js";
 import { isSolidTile } from "../../level/collision.js";
 import { tideWarning, tideWarningStarted, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
 import type { LevelContext } from "../context.js";
+import type { Level } from "../../level/parseLevel.js";
 import { sound } from "../sound.js";
+import { copyWaterFillKey, newWaterFillKey, waterFillChanged, waterFillKeyInto } from "../../redraw.js";
 
 /** A translucent overlay: over the world, under the HUD (its own scene). */
 const DEPTH = 12;
@@ -22,7 +24,12 @@ const WAVE_PX = 3;
  * drawn. `at()` is the hook swim physics and swimmers read.
  */
 export class Water {
+  /** The translucent fill: redrawn only when the surface, the tiles in view or the level's tiles change. */
   private gfx: Phaser.GameObjects.Graphics;
+  /** The rippling line: it animates every frame, so it is the only part drawn every frame. */
+  private lineGfx: Phaser.GameObjects.Graphics;
+  private drawnFill: ReturnType<typeof newWaterFillKey> | null = null;
+  private fillKey = newWaterFillKey();
   /** The level clock (tide), or the time since the flood last moved (steps). */
   private t = 0;
   private step = 0;
@@ -38,6 +45,7 @@ export class Water {
     private def: WaterDef,
   ) {
     this.gfx = ctx.host.add.graphics().setDepth(DEPTH);
+    this.lineGfx = ctx.host.add.graphics().setDepth(DEPTH);
     this.surface = waterSurfaceY(def, 0, 0);
   }
 
@@ -82,17 +90,23 @@ export class Water {
   }
 
   private draw(): void {
-    const g = this.gfx;
-    g.clear();
     const level = this.ctx.level;
     const view = this.ctx.host.cameras.main.worldView;
     const s = this.surface;
-    const bottom = Math.min(view.bottom, level.height * TILE_SIZE);
-    if (s >= bottom) return;
-    const tx0 = Math.max(0, Math.floor(view.x / TILE_SIZE));
-    const tx1 = Math.min(level.width - 1, Math.floor(view.right / TILE_SIZE));
-    const ty0 = Math.max(0, Math.floor(Math.max(s, view.y) / TILE_SIZE));
-    const ty1 = Math.min(level.height - 1, Math.floor((bottom - 1) / TILE_SIZE));
+    const key = waterFillKeyInto(this.fillKey, level, view, s);
+    if (waterFillChanged(this.drawnFill, key)) {
+      this.drawFill(key, level, s);
+      if (!this.drawnFill) this.drawnFill = newWaterFillKey();
+      copyWaterFillKey(this.drawnFill, key);
+    }
+    this.drawLine(key, level, view, s);
+  }
+
+  private drawFill(key: ReturnType<typeof newWaterFillKey>, level: Level, s: number): void {
+    const g = this.gfx;
+    g.clear();
+    if (key.empty) return;
+    const { tx0, tx1, ty0, ty1 } = key;
 
     // Fill: one rect per run of open cells down each column, from the line.
     g.fillStyle(FILL, FILL_ALPHA);
@@ -107,7 +121,13 @@ export class Water {
         }
       }
     }
+  }
 
+  private drawLine(key: ReturnType<typeof newWaterFillKey>, level: Level, view: Phaser.Geom.Rectangle, s: number): void {
+    const g = this.lineGfx;
+    g.clear();
+    if (key.empty) return;
+    const { tx0, tx1 } = key;
     // The surface line, over open cells only; it brightens as the tide is about to come in.
     const surfaceRow = Math.floor(s / TILE_SIZE);
     if (s < view.y - WAVE_PX || surfaceRow >= level.height) return;

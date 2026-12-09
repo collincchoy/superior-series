@@ -27,6 +27,7 @@ export class Mechanisms {
   private keys: KeyPickup[] = [];
   private switches = new Map<string, Phaser.GameObjects.Image>();
   private gatesWaiting = false;
+  private readonly gateBlockers: Rect[] = [];
   private hintAt = -Infinity;
   /** Other things a shutting gate must wait for (the walking minions). */
   blockers: () => Rect[] = () => [];
@@ -98,7 +99,13 @@ export class Mechanisms {
   }
 
   private setGates(): void {
-    const r = applyGates(this.ctx.level, this.state.gatesOpen, [this.ctx.arniRect(), ...this.blockers()]);
+    // Arni first, then the walkers: one array refilled each call (a waiting gate asks every frame).
+    const all = this.gateBlockers;
+    all.length = 0;
+    all.push(this.ctx.arniRect());
+    const others = this.blockers();
+    for (let i = 0; i < others.length; i++) all.push(others[i]);
+    const r = applyGates(this.ctx.level, this.state.gatesOpen, all);
     this.ctx.level = r.level;
     this.gatesWaiting = r.waiting;
     for (const p of r.changed) this.blocks.retile(p.tx, p.ty);

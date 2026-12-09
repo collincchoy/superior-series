@@ -101,7 +101,7 @@ import type { VictoryData } from "./VictoryScene.js";
 import { songForLevel } from "../audio/music.js";
 import { mergeInputs } from "../touch.js";
 import { BABY, MEGA, TUNING } from "../tuning.js";
-import { bodyRect, centerX, type LevelContext } from "./context.js";
+import { bodyRectInto, centerX, type LevelContext } from "./context.js";
 import { HUD_EVENTS, HUD_KEYS, isTouchMode } from "./HudScene.js";
 import { emberAt, groundRingAt, powerCue, powerHint, type EmberOut, type RingOut } from "../powerHud.js";
 import { sound } from "./sound.js";
@@ -354,8 +354,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return this.body;
   }
 
+  /** The one box `arniRect()` hands out, refilled on each call (it is asked for ~10 times a frame). */
+  private readonly arniBox: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
+
   arniRect(): Rect {
-    return bodyRect(this.body);
+    return bodyRectInto(this.arniBox, this.body);
   }
 
   waterAt(r: Rect): WaterContact {
