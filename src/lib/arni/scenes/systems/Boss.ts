@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { arenaTriggerX, bossFloor, findArena, type Arena } from "../../arena.js";
+import { arenaTriggerX, bossFloor, findArena, keepInArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
@@ -183,7 +183,10 @@ export class Boss {
       },
       dtMs,
     );
-    b.setVelocityX(out.vx);
+    // A boss held in the arena never gets carried past a wall, however long the frame (a fast dash tunnelled out through the gate).
+    const kept = boss.staysInArena ? keepInArena(b.left, b.width, out.vx, dtMs, edgeLeft, edgeRight) : null;
+    if (kept) b.x = kept.left;
+    b.setVelocityX(kept ? kept.vx : out.vx);
     if (out.jump) b.setVelocityY(out.jump);
     // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
     if (boss.staysInArena) {

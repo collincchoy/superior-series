@@ -1,13 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Sky ground (a floating rock with a cloud cap). Columns join seamlessly tile-to-tile, like ground-*. -->
-  <path d="M0 64 V3 H22 V64 Z" fill="#a39cc2"/>
-  <path d="M22 64 V0 H43 V64 Z" fill="#b3acd2"/>
-  <path d="M43 64 V5 H64 V64 Z" fill="#958eb6"/>
+  <!-- Sky ground (a floating rock under a soft cloud cap). Columns join seamlessly tile-to-tile, like ground-*. -->
+  <path d="M0 64 V10 H22 V64 Z" fill="#a39cc2"/>
+  <path d="M22 64 V10 H43 V64 Z" fill="#b3acd2"/>
+  <path d="M43 64 V10 H64 V64 Z" fill="#958eb6"/>
   <path d="M3 40 q6 -4 12 0 M26 28 q6 -4 12 0 M46 50 q6 -4 12 0" fill="none" stroke="#7d76a0" stroke-width="2" stroke-linecap="round"/>
-  <path d="M22 6 V64 M43 6 V64" stroke="#7d76a0" stroke-width="2"/>
-  <path d="M0 3 H22 V12 Q18 16 14 12 Q9 15 5 12 Q2 14 0 12 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M22 0 H43 V9 Q39 13 34 9 Q29 14 25 9 Q23 11 22 9 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M43 5 H64 V14 Q60 17 56 14 Q51 18 47 14 Q45 16 43 14 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="M24 2 H41" stroke="#dff1ff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M22 18 V64 M43 18 V64" stroke="#7d76a0" stroke-width="2"/>
+  <path d="M0 8 A11 11 0 0 1 18 8 A17 17 0 0 1 44 7 A12 12 0 0 1 64 8 L64 15 A14 14 0 0 1 44 16 A14 14 0 0 1 22 15 A12 12 0 0 1 0 15 Z" transform="translate(0 3)" fill="#6f6a96" opacity="0.3"/>
+  <path d="M0 8 A11 11 0 0 1 18 8 A17 17 0 0 1 44 7 A12 12 0 0 1 64 8 L64 15 A14 14 0 0 1 44 16 A14 14 0 0 1 22 15 A12 12 0 0 1 0 15 Z" fill="#f3f8fe" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M64 15 A14 14 0 0 1 44 16 A14 14 0 0 1 22 15 A12 12 0 0 1 0 15" transform="translate(0 -2.5)" fill="none" stroke="#d6e4f5" stroke-width="3.5" stroke-linecap="round" opacity="0.9"/>
+  <path d="M0 8 A11 11 0 0 1 18 8 A17 17 0 0 1 44 7 A12 12 0 0 1 64 8" transform="translate(0 3.2)" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="9 17"/>
     <g fill="#d9d3ee" opacity="0.85"><circle cx="9" cy="54" r="1.4"/><circle cx="55" cy="32" r="1.2"/><circle cx="34" cy="46" r="1.1"/></g>
 </svg>

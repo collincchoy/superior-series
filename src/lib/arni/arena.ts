@@ -45,3 +45,17 @@ export function bossFloor(a: Arena): Rect {
   const top = (a.floorTy + 1) * TILE_SIZE;
   return { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE, top, bottom: top + TILE_SIZE / 2 };
 }
+
+/**
+ * Keep a boss's box (`left`, `width`) between the arena's walls for the next
+ * physics step of `dtMs`: its position is clamped in, and its speed is limited
+ * so the step can't carry it past a wall (a fast dash on a long frame would
+ * otherwise tunnel out through the gate). Returns the position and speed to use.
+ */
+export function keepInArena(left: number, width: number, vx: number, dtMs: number, edgeLeft: number, edgeRight: number): { left: number; vx: number } {
+  const x = Math.max(edgeLeft, Math.min(edgeRight - width, left));
+  const dt = Math.max(1e-6, dtMs / 1000);
+  const room = vx < 0 ? (x - edgeLeft) / dt : (edgeRight - width - x) / dt;
+  const limit = Math.abs(vx) > room ? Math.sign(vx) * room : vx;
+  return { left: x, vx: limit || 0 };
+}
