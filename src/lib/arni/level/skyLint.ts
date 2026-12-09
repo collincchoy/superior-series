@@ -62,3 +62,38 @@ export function copterClearance(level: Level): { tx: number; ty: number }[] {
   }
   return out;
 }
+
+/** Minions that walk (or charge) along the ground, and how many tiles away on the start's floor they could reach Arni within ~5 s of his standing still. */
+const WALKER_TILES: Partial<Record<string, number>> = {
+  bunchling: 10, // 90 px/s for 5 s, plus its panic dashes
+  kid: 10,
+  peelback: 8, // sees 7 tiles and charges
+  billyRam: 8,
+  bruiser: 4,
+  mush: 4,
+  frostling: 5,
+  fainter: 3,
+  puffnana: 4,
+};
+
+/**
+ * Walking minions that could get to Arni within about 5 s of his idling at the
+ * start (same floor row, unbroken ground between, within their reach). Empty = a
+ * player who waits after the level loads isn't hurt.
+ */
+export function walkersNearStart(level: Level): { kind: string; tx: number; ty: number }[] {
+  const out: { kind: string; tx: number; ty: number }[] = [];
+  const start = level.playerStart;
+  const floored = (tx: number): boolean => {
+    const below = level.tiles[start.ty + 1]?.[tx];
+    return below !== null && below !== undefined && TILE_PROPS[below].standable;
+  };
+  for (const s of level.spawns) {
+    const reach = WALKER_TILES[s.kind];
+    if (reach === undefined || s.ty !== start.ty || Math.abs(s.tx - start.tx) > reach) continue;
+    let connected = true;
+    for (let tx = Math.min(s.tx, start.tx); tx <= Math.max(s.tx, start.tx); tx++) if (!floored(tx)) connected = false;
+    if (connected) out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+  }
+  return out;
+}
