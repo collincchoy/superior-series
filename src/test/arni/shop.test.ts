@@ -138,10 +138,10 @@ describe("upgrades", () => {
     expect(startHealth("bonusHeart", upgradesOf(s)).hearts).toBe(5);
   });
 
-  it("power-ups last 20% longer, and stack with the plesiosaur", () => {
+  it("Sticky Powers (the old Longer Powers purchase) no longer stretches timers", () => {
     const up = upgradesOf(buy(rich(), "up-powers").save);
-    expect(powerDuration(null, up)).toBe(POWER.durationMs * 1.2);
-    expect(powerDuration("longPowers", up)).toBe(POWER.durationMs * 1.25 * 1.2);
+    expect(up.sticky).toBe(true);
+    expect(powerDuration(null)).toBe(POWER.durationMs);
   });
 
   it("lucky amber sometimes turns coins into a power-up", () => {

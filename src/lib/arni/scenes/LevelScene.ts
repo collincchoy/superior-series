@@ -25,7 +25,9 @@ import {
   tryDig,
   tryBreathe,
   loseTimedPowers,
-  loseHitPowers,
+  takeHit,
+  refillTough,
+  CLASSIC_POWERS,
   burnJetFuel,
   canThrust,
   specialPower,
@@ -36,6 +38,7 @@ import {
   JETPACK_KEY,
   FINS_KEY,
   grantsUntilHit,
+  holdsUntilHit,
 } from "../powerups.js";
 import { LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
@@ -119,7 +122,7 @@ import { ShopStall } from "./systems/ShopStall.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
-import { NO_UPGRADES, grantPackPower, grantStartPower, upgradesOf, type Upgrades } from "../shop.js";
+import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar } from "../roccoBeam.js";
@@ -129,7 +132,7 @@ import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, guardHit, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, freezeMs, guardHit, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -460,8 +463,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
       const wasBaby = this.isBaby();
-      const duration = powerDuration(this.perks.perk, this.upgrades, this.buddyRarity);
-      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration, grantsUntilHit(this.powers, kind, isPreview()));
+      const duration = powerDuration(this.perks.perk, this.buddyRarity);
+      const untilHit = grantsUntilHit(this.powers, kind, isPreview());
+      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration, untilHit);
+      // Tough powers: a new classic power comes with the buddy's hit charges.
+      if (untilHit && (CLASSIC_POWERS as readonly string[]).indexOf(kind) >= 0) this.powers = refillTough(this.powers, toughHits(this.perks.perk, this.buddyRarity));
       if (this.isBaby() !== wasBaby) this.changeForm(leaving?.cx, leaving?.pose);
     }
     this.sparks(at.x, at.y, 24);
@@ -616,7 +622,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
     this.powers = initialPowers();
-    if (this.upgrades.startPower) this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity), isPreview());
+    if (this.upgrades.startPower) {
+      this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
+      this.powers = refillTough(this.powers, toughHits(this.perks.perk, this.buddyRarity));
+    }
     this.hudPowers = initialPowers().timers;
     this.hudGranted = initialPowers().grantedMs;
     this.prevPowerTimers = initialPowers().timers;
@@ -1015,6 +1024,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return this.upgrades.lucky;
   }
 
+  /** How long a frozen minion stays frozen (the plesiosaur stretches it). */
+  get freezeMs(): number {
+    return freezeMs(this.perks.perk, this.buddyRarity);
+  }
+
+  /** A placed minion was beaten at `at`: with Lucky Amber it may leave a power bubble (never fire over a level-long SPECIAL). */
+  minionBeaten(at: { x: number; y: number }): void {
+    const drop = minionDrop(this.upgrades.lucky, Math.random(), this.holdsSpecial);
+    if (drop) this.releasePowerUp(drop, at);
+  }
+
   /** A level-long SPECIAL is held: Lucky Amber must not roll fire. */
   get holdsSpecial(): boolean {
     return holdsLevelLongSpecial(this.powers);
@@ -1324,7 +1344,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     const { health, result } = damage(this.health);
     if (result === "ignored") return;
-    this.powers = loseHitPowers(this.powers); // preview: fire, pound and sword last until a hit
+    this.takeHitPowers(result === "dead"); // preview: fire, pound and sword last until a hit (Tough powers: some hits)
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") {
@@ -1457,18 +1477,31 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       return;
     }
     const { health, result } = damage({ ...this.health, invulnMs: 0 });
-    this.powers = loseHitPowers(this.powers); // a pit or the avalanche counts as a hit
+    this.takeHitPowers(result === "dead"); // a pit or the avalanche counts as a hit (it uses a Tough charge too)
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") this.die();
     else this.respawn(false);
   }
 
+  /**
+   * A heart was lost (or a pit or the avalanche took one): fire, pound and sword go unless a Tough charge takes
+   * the hit; Sticky Powers keeps them through the hit that ends the game.
+   */
+  private takeHitPowers(fatal: boolean): void {
+    const before = this.powers;
+    this.powers = takeHit(before, { sticky: this.upgrades.sticky, fatal });
+    if (this.powers.toughLeft < before.toughLeft) {
+      this.buddy?.cheer();
+      this.banner("Tough!", { x: this.body.center.x, y: this.body.top });
+    }
+  }
+
   /** The avalanche got him: a heart, and back to the checkpoint (no pterodactyl rescue: it would land him in the snow). */
   private caughtByChase(): void {
     this.cameras.main.shake(220, 0.01);
     const { health, result } = damage({ ...this.health, invulnMs: 0 });
-    this.powers = loseHitPowers(this.powers); // a pit or the avalanche counts as a hit
+    this.takeHitPowers(result === "dead"); // a pit or the avalanche counts as a hit (it uses a Tough charge too)
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") this.die();
@@ -1481,7 +1514,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.gameOver = true;
     // Running out of hearts loses the timed power-ups (falling in a pit doesn't).
     // Arni 2's movement powers last the whole level: levels need them to get through.
-    this.powers = loseTimedPowers(this.powers);
+    this.powers = loseTimedPowers(this.powers, this.upgrades.sticky);
     this.body.setVelocity(0, -500);
     this.player = { ...this.player, vy: -500, vx: 0 };
     this.tweens.add({ targets: this.view, angle: 720, alpha: 0, scale: 0.4, duration: RESPAWN_DELAY_MS * 0.8 });
@@ -1493,7 +1526,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     if (this.gameOver) {
       this.gameOver = false;
-      this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity), isPreview());
+      // Sticky Powers keeps the held power, and then the Power Pack gives nothing (it only fills an empty slot).
+      const had = holdsUntilHit(this.powers);
+      this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
+      if (!had) this.powers = refillTough(this.powers, toughHits(this.perks.perk, this.buddyRarity));
     }
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
@@ -1519,7 +1555,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       c.img.setTexture("checkpoint-on");
       sound(this).play("checkpoint");
       const perk = checkpointPerks(this.lit, c.pos, this.perks, this.health);
+      const firstLight = perk.lit.length > this.lit.length;
       this.lit = perk.lit;
+      if (firstLight) {
+        // Super-rare Tough powers: the hit charge comes back.
+        const back = toughAtCheckpoint(this.powers, this.perks.perk, this.buddyRarity);
+        if (back !== this.powers) {
+          this.powers = back;
+          this.buddy?.cheer();
+        }
+      }
       this.perks = perk.state;
       if (perk.health !== this.health) {
         this.health = perk.health;

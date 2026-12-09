@@ -58,7 +58,7 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   raptor: "Coin magnet: pulls in nearby coins",
   bolt: "Egg radar: chirps and points when an egg is on screen",
   woolly: "Fluff guard: blocks the first hit in each level",
-  plesio: "Power-up timers last 25% longer",
+  plesio: "Tough powers: your fire, sword and pound survive hits, and Mega Arni and ice last longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
   goat: "Head-start: begin each level with a golden bonus heart",
   golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",

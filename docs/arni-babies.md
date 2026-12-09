@@ -207,7 +207,7 @@ Buddy perk: Fluff guard: blocks the first hit in each level.
 
 ### Lagoon: Plesiosaurs (15)
 
-Buddy perk: Power-up timers last 25% longer.
+Buddy perk: Tough powers: your fire, sword and pound survive hits, and Mega Arni and ice last longer.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |

@@ -200,7 +200,7 @@ export const BABY = {
  * runs and jumps as normal Arni (TUNING); only his body is bigger.
  */
 export const MEGA = {
-  /** Base duration (ms); the plesiosaur perk and the shop upgrade stretch it (megaArni.megaDuration). */
+  /** Base duration (ms); the plesiosaur perk stretches it (megaArni.megaDuration). */
   durationMs: 10000,
   /** Hitbox per pose (px): exactly twice normal Arni's (player.ts BODIES). */
   bodies: {

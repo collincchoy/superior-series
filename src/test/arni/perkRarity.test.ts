@@ -165,21 +165,15 @@ describe("pterodactyl catch", () => {
   });
 });
 
-describe("plesiosaur long powers", () => {
+describe("plesiosaur tough powers: the timer stretch", () => {
   it("+25% / +40% / +60%", () => {
-    expect(powerDuration("longPowers", NO_UPGRADES, "common")).toBeCloseTo(POWER.durationMs * 1.25);
-    expect(powerDuration("longPowers", NO_UPGRADES, "rare")).toBeCloseTo(POWER.durationMs * 1.4);
-    expect(powerDuration("longPowers", NO_UPGRADES, "super")).toBeCloseTo(POWER.durationMs * 1.6);
-  });
-
-  it("stacks with the shop's +20% by multiplying, as before", () => {
-    const up = { ...NO_UPGRADES, longerPowers: true };
-    expect(powerDuration("longPowers", up, "super")).toBeCloseTo(POWER.durationMs * 1.6 * 1.2);
-    expect(powerDuration("longPowers", up)).toBeCloseTo(POWER.durationMs * 1.25 * 1.2);
+    expect(powerDuration("tough", "common")).toBeCloseTo(POWER.durationMs * 1.25);
+    expect(powerDuration("tough", "rare")).toBeCloseTo(POWER.durationMs * 1.4);
+    expect(powerDuration("tough", "super")).toBeCloseTo(POWER.durationMs * 1.6);
   });
 
   it("other perks leave the timer alone whatever the rarity", () => {
-    expect(powerDuration("magnet", NO_UPGRADES, "super")).toBe(POWER.durationMs);
+    expect(powerDuration("magnet", "super")).toBe(POWER.durationMs);
   });
 });
 
@@ -251,7 +245,7 @@ describe("goat kid head-start", () => {
 
 describe("checkpoint hook leaves other perks alone", () => {
   it("magnet, radar, long powers and no perk change nothing", () => {
-    for (const p of ["magnet", "radar", "longPowers", "roar", null] as const) {
+    for (const p of ["magnet", "radar", "tough", "roar", null] as const) {
       const st = startPerks(p, "super");
       const h = initialHealth();
       expect(perkAtCheckpoint(st, h)).toEqual({ state: st, health: h });

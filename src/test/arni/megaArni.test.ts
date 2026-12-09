@@ -6,7 +6,6 @@ import { BLEAT_VOICE, bleatFor } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { renderSfx } from "../../lib/arni/audio/synth.js";
 import { powerDuration } from "../../lib/arni/buddy.js";
-import { NO_UPGRADES } from "../../lib/arni/shop.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { initialHealth } from "../../lib/arni/health.js";
@@ -65,12 +64,11 @@ describe("the Mega Arni power", () => {
     expect(hasPower(p, "mega")).toBe(false);
   });
 
-  it("is timed, so the plesiosaur perk and the shop upgrade stretch it", () => {
+  it("is timed, so the plesiosaur perk stretches it", () => {
     expect(megaDuration(POWER.durationMs)).toBe(10000);
     expect(megaDuration(powerDuration(null))).toBe(10000);
-    expect(megaDuration(powerDuration("longPowers"))).toBeCloseTo(12500);
-    expect(megaDuration(powerDuration(null, { ...NO_UPGRADES, longerPowers: true }))).toBeCloseTo(12000);
-    const p = grantPower(initialPowers(), "mega", megaDuration(powerDuration("longPowers")));
+    expect(megaDuration(powerDuration("tough"))).toBeCloseTo(12500);
+    const p = grantPower(initialPowers(), "mega", megaDuration(powerDuration("tough")));
     expect(p.timers.mega).toBeCloseTo(12500);
   });
 
