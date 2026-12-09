@@ -1,3 +1,4 @@
+import { mapTitleY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
@@ -23,8 +24,6 @@ const FONT = "system-ui, sans-serif";
 const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = [290, 556];
-/** Region/world titles sit this far above their row, high enough that Arni's marker never covers them. */
-const LABEL_LIFT = 150;
 
 /** A level's trophy medals above its stop: radius and centre-to-centre gap. */
 const MEDAL_R = 20;
@@ -118,10 +117,9 @@ export class LevelSelectScene extends Phaser.Scene {
     const regionStyle = { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 };
     if (this.world) {
       const w = WORLDS.filter((x) => x.id === this.world)[0];
-      // Same height as the top row's label, clear of Arni's marker (the single row sits lower).
-      this.add.text(60, ROW_Y[0] - LABEL_LIFT, `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
+      this.add.text(60, mapTitleY("world", isPreview()), `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
     } else {
-      const rowY = [ROW_Y[0] - LABEL_LIFT, ROW_Y[1] - LABEL_LIFT];
+      const rowY = [mapTitleY("region0", isPreview()), mapTitleY("region1", isPreview())];
       const regions = ["Volcanic Jungle", "Rex's Banana Factory"];
       regions.forEach((label, r) => this.add.text(60, rowY[r], label, regionStyle).setOrigin(0, 0.5));
     }
