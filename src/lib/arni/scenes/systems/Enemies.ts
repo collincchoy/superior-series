@@ -240,7 +240,7 @@ export class Enemies {
     return out;
   }
 
-  /** Where the last placed minion stands, once it's the only foe left (the LAST ONE marker); null before that, or when it dies. */
+  /** Where the last placed minion stands, once it's the only foe left (the last-standing pointer); null before that, or when it dies. */
   lastStanding(left: number): { x: number; y: number } | null {
     return left === 1 ? soleFoe(this.standingFoes(), left) : null;
   }

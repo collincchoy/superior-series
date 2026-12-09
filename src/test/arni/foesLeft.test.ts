@@ -1,49 +1,67 @@
 import { describe, it, expect } from "vitest";
-import { foesLeftCue, foesLeftText, lastMinionPointer, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, inGateWarnZone, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
+import { pointerPlacement, foesLeftCue, foesLeftText, lastMinionPointer, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, inGateWarnZone, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
 import { SFX, SFX_IDS } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 
 describe("foesLeftCue", () => {
-  it("says 10 left when the count reaches 10, 5 left at 5, and last at 1", () => {
+  it("says 10 enemies remain at 10 and 3 at 3, and nothing at the last one", () => {
     expect(foesLeftCue(11, 10, 20)).toBe("ten");
-    expect(foesLeftCue(6, 5, 20)).toBe("five");
-    expect(foesLeftCue(2, 1, 20)).toBe("last");
+    expect(foesLeftCue(4, 3, 20)).toBe("three");
+    expect(foesLeftCue(2, 1, 20)).toBeNull();
   });
 
   it("says nothing for other counts or when the count didn't go down", () => {
     expect(foesLeftCue(20, 19, 20)).toBeNull();
     expect(foesLeftCue(10, 10, 20)).toBeNull();
-    expect(foesLeftCue(5, 5, 20)).toBeNull();
-    expect(foesLeftCue(1, 1, 20)).toBeNull();
+    expect(foesLeftCue(3, 3, 20)).toBeNull();
+    expect(foesLeftCue(5, 4, 20)).toBeNull();
     expect(foesLeftCue(3, 2, 20)).toBeNull();
     expect(foesLeftCue(1, 0, 20)).toBeNull();
-    expect(foesLeftCue(5, 6, 20)).toBeNull(); // never goes up, but a rise is not a cue
+    expect(foesLeftCue(3, 4, 20)).toBeNull();
   });
 
-  it("only cheers 10 left if the level had more than 10, and 5 left if more than 5", () => {
+  it("only cheers 10 if the level had more than 10, and 3 if more than 3", () => {
     expect(foesLeftCue(11, 10, 10)).toBeNull();
     expect(foesLeftCue(11, 10, 11)).toBe("ten");
-    expect(foesLeftCue(6, 5, 5)).toBeNull();
-    expect(foesLeftCue(6, 5, 6)).toBe("five");
+    expect(foesLeftCue(4, 3, 3)).toBeNull();
+    expect(foesLeftCue(4, 3, 4)).toBe("three");
   });
 
-  it("the last one only needs a level with more than one foe", () => {
-    expect(foesLeftCue(2, 1, 1)).toBeNull();
-    expect(foesLeftCue(2, 1, 2)).toBe("last");
-  });
-
-  it("a big drop (a pound, a Mush splitting) still gives the lowest cue it crossed, once", () => {
-    expect(foesLeftCue(12, 9, 20)).toBe("ten");
-    expect(foesLeftCue(12, 4, 20)).toBe("five");
-    expect(foesLeftCue(12, 1, 20)).toBe("last");
-    expect(foesLeftCue(7, 1, 20)).toBe("last");
+  it("a big drop that skips the count says nothing", () => {
+    expect(foesLeftCue(12, 9, 20)).toBeNull();
+    expect(foesLeftCue(12, 1, 20)).toBeNull();
   });
 
   it("has words for each cue", () => {
-    expect(foesLeftText("ten")).toBe("10 left!");
-    expect(foesLeftText("five")).toBe("5 left!");
-    expect(foesLeftText("last")).toBe("LAST ONE!");
-    expect(LEFT_CUES).toEqual(["ten", "five", "last"]);
+    expect(foesLeftText("ten")).toBe("10 enemies remain!");
+    expect(foesLeftText("three")).toBe("3 enemies remain!");
+    expect(LEFT_CUES).toEqual(["ten", "three"]);
+  });
+});
+
+describe("pointerPlacement (the last-standing chevron)", () => {
+  const view = { scrollX: 1000, scrollY: 0, width: 1280, height: 720 };
+  it("floats over the enemy's head when it is on screen, pointing down", () => {
+    const p = pointerPlacement({ x: 1400, y: 300 }, view, 60);
+    expect(p).toMatchObject({ onScreen: true, x: 400, y: 300, angle: Math.PI / 2 });
+  });
+  it("sits on the right edge pointing right when the enemy is off to the right", () => {
+    const p = pointerPlacement({ x: 5000, y: 360 }, view, 60);
+    expect(p.onScreen).toBe(false);
+    expect(p.x).toBe(1280 - 60);
+    expect(p.y).toBe(360);
+    expect(p.angle).toBeCloseTo(0);
+  });
+  it("sits on the left edge pointing left when the enemy is off to the left", () => {
+    const p = pointerPlacement({ x: 100, y: 360 }, view, 60);
+    expect(p.onScreen).toBe(false);
+    expect(p.x).toBe(60);
+    expect(Math.abs(p.angle)).toBeCloseTo(Math.PI);
+  });
+  it("clamps vertically too", () => {
+    const p = pointerPlacement({ x: 1640, y: 3000 }, view, 60);
+    expect(p.onScreen).toBe(false);
+    expect(p.y).toBe(720 - 60);
   });
 });
 

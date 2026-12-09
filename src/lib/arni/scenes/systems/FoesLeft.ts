@@ -1,7 +1,6 @@
 import type Phaser from "phaser";
-import { withBoss } from "../../accolades.js";
-import { behindGate, foesLeftCue, inGateWarnZone, foesLeftText, leftBehindText, reachable, stepGateWarning } from "../../foesLeft.js";
-import { VIEW_WIDTH } from "../../constants.js";
+import { behindGate, foesLeftCue, inGateWarnZone, pointerPlacement, foesLeftText, leftBehindText, reachable, stepGateWarning } from "../../foesLeft.js";
+import { VIEW_HEIGHT, VIEW_WIDTH } from "../../constants.js";
 import { centerX, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import type { Enemies } from "./Enemies.js";
@@ -9,14 +8,15 @@ import type { Enemies } from "./Enemies.js";
 const STYLE = { fontFamily: "system-ui, sans-serif", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", align: "center" };
 
 /**
- * The enemies-left flashes ("10 left!", "5 left!", "LAST ONE!") and the LAST
- * ONE marker that floats over the last standing minion (Arni 2 preview). No
- * permanent counter. The marker hides when that minion dies, and the boss is
- * never marked.
+ * The enemies-left flashes ("10 enemies remain!", "3 enemies remain!") and the
+ * flashing "last standing" chevron over the last minion, or on the screen edge
+ * toward it while it is off screen (Arni 2 preview). No permanent counter. The
+ * pointer hides when that minion dies. The boss is never counted or marked.
  */
 export class FoesLeft {
   private prev: number;
-  private marker: Phaser.GameObjects.Text | null = null;
+  private label: Phaser.GameObjects.Text | null = null;
+  private chevron: Phaser.GameObjects.Graphics | null = null;
   private warned = false;
   /** Worked out once a frame in update(); the buddy's radar reads it. */
   private last: { x: number; y: number } | null = null;
@@ -24,17 +24,15 @@ export class FoesLeft {
   constructor(
     private ctx: LevelContext,
     private enemies: Enemies,
-    private bossStanding: () => boolean | null,
     /** The boss arena's gate (boss levels): where it starts to rise and, once closed, its right edge. */
     private gate: () => { triggerX: number | null; gateRightX: number; closedX: number | null } | null = () => null,
   ) {
     this.prev = this.count().left;
   }
 
-  /** The level's foe count, with the boss when this is a boss level (null = no boss). */
+  /** The level's minion count. The boss is a mandatory fight, so it is never counted here. */
   private count() {
-    const boss = this.bossStanding();
-    return withBoss(this.enemies.foeCount, boss === null ? "none" : boss ? "standing" : "beaten");
+    return this.enemies.foeCount;
   }
 
   /** The last standing minion (reachable, and not the boss), as of this frame. */
@@ -48,13 +46,13 @@ export class FoesLeft {
     if (left !== this.prev) {
       const cue = foesLeftCue(this.prev, left, total);
       this.prev = left;
-      if (cue) this.flash(foesLeftText(cue), cue === "last");
+      if (cue) this.flash(foesLeftText(cue), false);
     }
     this.warnAtGate(g);
     // Only one foe left can be "the last one": skip the pass over the minions otherwise.
-    const last = left === 1 && !this.bossStanding() ? this.enemies.lastStanding(left) : null;
+    const last = left === 1 ? this.enemies.lastStanding(left) : null;
     this.last = last && reachable(last, g ? g.closedX : null) ? last : null;
-    this.moveMarker(this.last);
+    this.movePointer(this.last);
   }
 
   /** Before the boss gate can rise, say how many bananas it would shut out. */
@@ -81,18 +79,38 @@ export class FoesLeft {
     scene.tweens.add({ targets: t, alpha: 0, y: 120, delay: 900, duration: 400, onComplete: () => t.destroy() });
   }
 
-  private moveMarker(at: { x: number; y: number } | null): void {
+  private movePointer(at: { x: number; y: number } | null): void {
     if (!at) {
-      if (this.marker) this.marker.setVisible(false);
+      this.label?.setVisible(false);
+      this.chevron?.setVisible(false);
       return;
     }
-    if (!this.marker) {
-      this.marker = this.ctx.host.add
-        .text(at.x, at.y, "LAST ONE!", { ...STYLE, fontSize: "26px", color: "#ffd36a", strokeThickness: 6 })
+    const scene = this.ctx.host;
+    if (!this.chevron || !this.label) {
+      this.chevron = scene.add.graphics().setScrollFactor(0).setDepth(30);
+      this.label = scene.add
+        .text(0, 0, "LAST STANDING", { ...STYLE, fontSize: "24px", color: "#ffd36a", strokeThickness: 6 })
         .setOrigin(0.5, 1)
+        .setScrollFactor(0)
         .setDepth(30);
+      sound(scene).play("lastOne");
     }
-    // A gentle bob, worked out from the position (no tween to keep in step).
-    this.marker.setPosition(at.x, at.y - 14 - Math.sin(this.ctx.host.time.now / 180) * 5).setVisible(true);
+    const cam = scene.cameras.main;
+    const p = pointerPlacement({ x: at.x, y: at.y - 14 }, { scrollX: cam.scrollX, scrollY: cam.scrollY, width: VIEW_WIDTH, height: VIEW_HEIGHT }, 50);
+    const t = scene.time.now;
+    // Flash (a soft blink) and, on screen, a gentle bob.
+    const alpha = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t / 130));
+    const bob = p.onScreen ? Math.sin(t / 180) * 5 : 0;
+    // A chevron drawn pointing right, then turned toward the foe.
+    const c = Math.cos(p.angle);
+    const s = Math.sin(p.angle);
+    const pt = (x: number, y: number) => ({ x: p.x + x * c - y * s, y: p.y + bob + x * s + y * c });
+    const [a, b, d] = [pt(-12, -16), pt(8, 0), pt(-12, 16)];
+    this.chevron.clear().setVisible(true).setAlpha(alpha);
+    this.chevron.lineStyle(10, 0x271f40, 1).beginPath().moveTo(a.x, a.y).lineTo(b.x, b.y).lineTo(d.x, d.y).strokePath();
+    this.chevron.lineStyle(5, 0xffd36a, 1).beginPath().moveTo(a.x, a.y).lineTo(b.x, b.y).lineTo(d.x, d.y).strokePath();
+    // The words sit above the chevron, kept on screen when it is on an edge.
+    const lx = Math.min(VIEW_WIDTH - 130, Math.max(130, p.x));
+    this.label.setVisible(true).setAlpha(alpha).setPosition(lx, Math.max(40, p.y + bob - 34));
   }
 }

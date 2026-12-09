@@ -221,7 +221,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
-  /** The enemies-left flashes and the LAST ONE marker (Arni 2 preview, levels with a goal). */
+  /** The enemies-left flashes and the last-standing pointer (Arni 2 preview, levels with a goal). */
   private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
   private buddyRarity: Rarity = "common";
@@ -655,7 +655,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     };
     const startRow = preview && def ? startTrophies(preview, def.id) : null;
     if (startRow) this.showStartTrophies(startRow);
-    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => (this.goal === "boss" ? !this.boss.beaten : null), () => this.gateInfo()) : null;
+    this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
