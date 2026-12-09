@@ -10,6 +10,7 @@ import { levelById } from "../../lib/arni/level/levels/index.js";
 import { PEAKS_ART } from "../../lib/arni/peaksArt.js";
 import { KEEP_ART } from "../../lib/arni/keepArt.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
+import { LEVELS, LIVE_LEVEL_COUNT } from "../../lib/arni/level/levels/index.js";
 
 // Every boss is data: the shared runtime and screens read it, and never ask which boss they have.
 const IDS: BossId[] = ["rex", "bananaSplit", "goatKing"];
@@ -32,6 +33,43 @@ describe("summon spots (shared by every boss)", () => {
       { x: (a.rightTx - 2) * T, landY: (a.floorTy + 1) * T, facing: -1 },
     ]);
     expect(summonSpots(level, a, "spread", 0)).toEqual([]);
+  });
+
+  it("'spread' with the preview off is pinned to the old spots for every count (golden)", () => {
+    const left = a.leftTx + 2;
+    const step = a.rightTx - a.leftTx - 4;
+    for (const n of [1, 2, 3, 4]) {
+      const old = Array.from({ length: n }, (_, i) => ({ x: (left + i * step) * T, landY: (a.floorTy + 1) * T, facing: i % 2 === 0 ? 1 : -1 }));
+      expect(summonSpots(level, a, "spread", n), `n=${n}`).toEqual(old);
+      expect(summonSpots(level, a, "spread", n, false), `n=${n} explicit off`).toEqual(old);
+    }
+  });
+
+  it("preview: 'spread' keeps 1-4 summons inside the arena, evenly spaced, for every v1 Rex arena", () => {
+    const rexLevels = LEVELS.slice(0, LIVE_LEVEL_COUNT).filter((l) => l.goal === "boss" && (l.boss ?? "rex") === "rex");
+    expect(rexLevels.length).toBeGreaterThanOrEqual(5);
+    for (const l of rexLevels) {
+      const lv = parseLevel(l.rows);
+      const ar = findArena(lv)!;
+      const lo = (ar.leftTx + 2) * T;
+      const hi = (ar.rightTx - 2) * T;
+      for (const n of [1, 2, 3, 4]) {
+        const xs = summonSpots(lv, ar, "spread", n, true).map((p) => p.x);
+        expect(xs, `${l.id} n=${n}`).toHaveLength(n);
+        for (const x of xs) {
+          expect(x, `${l.id} n=${n}`).toBeGreaterThanOrEqual(lo);
+          expect(x, `${l.id} n=${n}`).toBeLessThanOrEqual(hi);
+        }
+        if (n >= 2) {
+          expect(xs[0]).toBe(lo);
+          expect(xs[n - 1]).toBe(hi);
+          const gap = xs[1] - xs[0];
+          for (let i = 1; i < n; i++) expect(xs[i] - xs[i - 1]).toBeCloseTo(gap, 6);
+        } else {
+          expect(xs[0]).toBe((lo + hi) / 2);
+        }
+      }
+    }
   });
 });
 

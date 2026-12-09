@@ -59,3 +59,8 @@ export function keepInArena(left: number, width: number, vx: number, dtMs: numbe
   const limit = Math.abs(vx) > room ? Math.sign(vx) * room : vx;
   return { left: x, vx: limit || 0 };
 }
+
+/** Is the boss held between the arena's walls? Every boss that asks for it; Rex too in the preview (his hop back after a hit slipped out through the gate). */
+export function bossHeldInArena(staysInArena: boolean, preview: boolean): boolean {
+  return staysInArena || preview;
+}

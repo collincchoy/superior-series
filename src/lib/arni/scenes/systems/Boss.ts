@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { arenaTriggerX, bossFloor, findArena, keepInArena, type Arena } from "../../arena.js";
+import { arenaTriggerX, bossFloor, bossHeldInArena, findArena, keepInArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
@@ -11,6 +11,7 @@ import { summonSpots } from "../../bossSummons.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { Cannonballs } from "./Cannonballs.js";
+import { isPreview } from "../../preview.js";
 import { plantainConfig } from "../../plantain.js";
 import { DepthBananas } from "./DepthBananas.js";
 import type { Water } from "./Water.js";
@@ -68,7 +69,8 @@ export class Boss {
     private water: Water | null = null,
   ) {
     this.boss = BOSSES[bossId](difficulty, { throne });
-    this.voice = BOSS_VOICES[bossId]();
+    // Preview: Rex only shouts for minions in a fight that summons some.
+    this.voice = BOSS_VOICES[bossId](isPreview() ? { difficulty } : undefined);
     this.voiceApi = this.makeVoiceApi();
     this.arena = findArena(ctx.level);
     const a = this.arena;
@@ -184,12 +186,13 @@ export class Boss {
       dtMs,
     );
     // A boss held in the arena never gets carried past a wall, however long the frame (a fast dash tunnelled out through the gate).
-    const kept = boss.staysInArena ? keepInArena(b.left, b.width, out.vx, dtMs, edgeLeft, edgeRight) : null;
+    const held = bossHeldInArena(boss.staysInArena, isPreview());
+    const kept = held ? keepInArena(b.left, b.width, out.vx, dtMs, edgeLeft, edgeRight) : null;
     if (kept) b.x = kept.left;
     b.setVelocityX(kept ? kept.vx : out.vx);
     if (out.jump) b.setVelocityY(out.jump);
     // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
-    if (boss.staysInArena) {
+    if (held) {
       if (b.left < edgeLeft) b.x = edgeLeft;
       else if (b.right > edgeRight) b.x = edgeRight - b.width;
     }
@@ -200,10 +203,6 @@ export class Boss {
         const hy = b.top + 20;
         // act.dx is relative to the boss (Arni's position plus a little spread).
         this.enemies.lobPeel(hx, hy, b.center.x + act.dx - hx, arni.top + 20 - hy);
-      } else if (act.kind === "crack") {
-        // The lake cracks under a crash or a landing (the tile just below the arena floor).
-        const x = this.partX(b.center.x + act.dx);
-        this.blocks.crackThinIce(Math.floor(x / TILE_SIZE), a.floorTy + 1);
       } else if (act.kind === "scream") {
         // From the King's mouth: rings across the arena, and every standing fainter startled.
         this.enemies.bossScream(b.center.x + boss.facing() * b.width * 0.4, b.top + b.height * 0.3, act.reachTiles * TILE_SIZE, act.power);
@@ -226,7 +225,7 @@ export class Boss {
         this.ctx.sparks(b.center.x, b.center.y, 20);
       } else {
         // Minions dropped in where the boss calls them (a kid herd comes in side by side, rippling).
-        summonSpots(this.ctx.level, a, act.at, act.count).forEach((p, i) => {
+        summonSpots(this.ctx.level, a, act.at, act.count, isPreview()).forEach((p, i) => {
           this.enemies.summon(act.enemy, p.x, p.landY - act.dropTiles * TILE_SIZE, p.facing, act.enemy === "kid" ? i * AI.kid.waveStepMs : 0);
         });
       }

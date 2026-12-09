@@ -1,4 +1,5 @@
 import type { SoundId } from "../../audio/sfx.js";
+import { bossConfig, type BossConfig } from "../../boss.js";
 import type { BossId, HitHow } from "../../bossDef.js";
 import type { SongId } from "../../audio/music.js";
 import { FINAL_BOSS_SONG } from "../../decorations.js";
@@ -34,7 +35,19 @@ export interface BossVoice {
 /** What Rex shouts from the throne while the guards fight. */
 const THRONE_TAUNTS = ["Guards! Get that dino!", "Ha! You'll never reach my throne!", "More bananas! Attack!", "Peel that dino!"];
 
-function rexVoice(): BossVoice {
+/** Does a Rex fight with this config ever summon minions? (Only the full 3-hit fight reaches phase 3.) */
+export function rexSummons(cfg: BossConfig): boolean {
+  return cfg.hits >= 3;
+}
+
+/** Given (preview only): the level's difficulty. Without it Rex is the live game's Rex. */
+export interface VoiceOpts {
+  difficulty: number;
+}
+
+/** With a difficulty whose fight summons nothing (a short fight): Rex doesn't call minions, so he doesn't say so. */
+function rexVoice(opts?: VoiceOpts): BossVoice {
+  const summons = opts ? rexSummons(bossConfig(opts.difficulty)) : true;
   let tauntIndex = 0;
   return {
     hitSound: "rexHit",
@@ -46,7 +59,7 @@ function rexVoice(): BossVoice {
       else if (mode !== "hurt" && mode !== "intro") v.say("Ha! Too slow!", "#ffd36a", 700);
     },
     onHit(hitsLeft, v) {
-      v.say(hitsLeft === 2 ? "OUCH! My peel!" : "Grr! Get them, minions!", "#ff4f7b", 1200);
+      v.say(hitsLeft === 2 ? "OUCH! My peel!" : summons ? "Grr! Get them, minions!" : "Grr! You got me!", "#ff4f7b", 1200);
     },
     onEvents(events, v) {
       const rising = events.indexOf("rise") >= 0;
@@ -332,7 +345,7 @@ function skyRexVoice(): BossVoice {
   };
 }
 
-export const BOSS_VOICES: Record<BossId, () => BossVoice> = {
+export const BOSS_VOICES: Record<BossId, (opts?: VoiceOpts) => BossVoice> = {
   plantain: plantainVoice,
   rex: rexVoice,
   bananaSplit: bananaSplitVoice,

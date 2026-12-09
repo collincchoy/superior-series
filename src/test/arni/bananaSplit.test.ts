@@ -12,16 +12,14 @@ import { jumpReach, reachableCells } from "../../lib/arni/level/reachability.js"
 const B = BANANA_SPLIT;
 const sense = (over: Partial<BossSense> = {}): BossSense => ({ arniDx: -300, arniDy: 0, wallAhead: false, grounded: true, ...over });
 
-function run(s: SplitState, ms: number, sn: BossSense = sense()): { s: SplitState; events: string[]; cracks: number } {
+function run(s: SplitState, ms: number, sn: BossSense = sense()): { s: SplitState; events: string[] } {
   const events: string[] = [];
-  let cracks = 0;
   for (let t = 0; t < ms; t += 16) {
     const out = B.step(s, sn, 16);
     s = out.state;
     events.push(...out.events);
-    cracks += out.actions.filter((a) => a.kind === "crack").length;
   }
-  return { s, events, cracks };
+  return { s, events };
 }
 
 /** Slide into a wall, get dizzy. */
@@ -55,7 +53,6 @@ describe("Banana Split", () => {
     const out = B.step(s, sense({ wallAhead: true }), 16);
     expect(B.mode(out.state)).toBe("dizzy");
     expect(out.events).toContain("crash");
-    expect(out.actions.some((a) => a.kind === "crack")).toBe(false);
     expect(B.vulnerable(out.state)).toBe(true);
     expect(B.harmless(out.state)).toBe(true);
   });
@@ -70,10 +67,9 @@ describe("Banana Split", () => {
     expect(r.dx).toBeGreaterThan(0);
   });
 
-  it("each half hops (dangerous), then wobbles where it lands (open to a hit), never cracking the ice it skates over", () => {
+  it("each half hops (dangerous), then wobbles where it lands (open to a hit)", () => {
     const s = B.hit(dizzy(B.initial(5, {}))).state;
-    const { s: mid, cracks } = run(s, 2000, sense({ arniDx: 0 }));
-    expect(cracks).toBe(0);
+    const { s: mid } = run(s, 2000, sense({ arniDx: 0 }));
     let seenHop = false;
     let x = mid;
     for (let i = 0; i < 200; i++) {
