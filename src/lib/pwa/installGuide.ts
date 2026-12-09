@@ -1,5 +1,5 @@
 /**
- * <install-guide>: an "Add to home screen" button plus a dialog with steps for
+ * <install-guide>: an "Install App" button plus a dialog with steps for
  * this browser, shared by Catan and Arni. A plain custom element (no Lit, no
  * shadow DOM) so it runs on Arni's Safari 12 iPad and each game can restyle it
  * with `--install-*` properties or the `install-guide__*` classes.
@@ -155,7 +155,7 @@ function define() {
       const installed = state.installed || isStandalone();
       const appName = this.getAttribute("app-name") || "the app";
 
-      this.button.textContent = this.text("button-label", "Add to home screen 📲");
+      this.button.textContent = this.text("button-label", "Install App 📲");
       this.button.hidden =
         this.hasAttribute("hide-button") ||
         !showsInstallButton({ installed, platform: this.platform, canPromptNatively: state.canPromptNatively });
@@ -165,7 +165,7 @@ function define() {
 
       (this.querySelector(".install-guide__title") as HTMLElement).textContent = this.text(
         "heading",
-        "📲 Add to your home screen",
+        "📲 Install App",
       );
       (this.querySelector(".install-guide__intro") as HTMLElement).textContent = this.text(
         "intro",

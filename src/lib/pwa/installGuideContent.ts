@@ -106,7 +106,7 @@ export function shouldAutoOpen(opts: {
   return opts.autoOpen && !opts.installed && opts.platform !== "desktop" && !opts.dismissed;
 }
 
-/** Whether the "Add to home screen" button shows: not once installed; on desktop only with a native prompt. */
+/** Whether the "Install App" button shows: not once installed; on desktop only with a native prompt. */
 export function showsInstallButton(opts: {
   installed: boolean;
   platform: InstallPlatform;
