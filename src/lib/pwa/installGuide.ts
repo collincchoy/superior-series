@@ -12,10 +12,13 @@
  * - `auto-open`: open once by itself on phones/tablets until installed or dismissed.
  * - `button-label`, `heading`, `intro`, `after-install`: replace the default copy.
  * - `hide-button`: no trigger button; open it from code with `el.open()`.
- * Closing it any way remembers the dismissal and fires `install-guide-close`.
+ * Closing it (Not now, Esc, backdrop) remembers the dismissal and fires
+ * `install-guide-close`. Tapping the native "Install app" button closes it
+ * without remembering: declining the browser's own prompt isn't "not now".
  *
- * The dialog is position: fixed inside the element, so don't place it under an
- * ancestor with transform/filter/contain (that would clip it to the ancestor).
+ * The dialog is a native <dialog> where supported (installGuideModal.ts), else a
+ * position: fixed fallback inside the element, so don't place it under an
+ * ancestor with transform/filter/contain (that would clip the fallback).
  */
 import {
   currentInstallPlatform,
@@ -30,6 +33,7 @@ import { escapeHtml, renderGuideBody } from "./installGuideHtml.js";
 import { INSTALL_GUIDE_CSS } from "./installGuideCss.js";
 import { getInstallState, listenForInstallPrompt, promptInstall, subscribeInstallState } from "./installPrompt.js";
 import { copyText } from "./copyText.js";
+import { createModal, type GuideModal } from "./installGuideModal.js";
 
 export const INSTALL_GUIDE_TAG = "install-guide";
 const APP_IDS: InstallAppId[] = ["catan", "arni"];
@@ -64,8 +68,8 @@ function define() {
     private returnFocus: HTMLElement | null = null;
     private copyTimer = 0;
     private button!: HTMLButtonElement;
-    private backdrop!: HTMLElement;
     private panel!: HTMLElement;
+    private modal!: GuideModal;
 
     get isOpen() {
       return this.opened;
@@ -77,8 +81,7 @@ function define() {
       this.platform = currentInstallPlatform();
       if (!this.built) this.build();
       if (!this.unsubscribe) this.unsubscribe = subscribeInstallState(() => this.render());
-      // Moved in the DOM while open: disconnect dropped the key listener.
-      if (this.opened) this.listenKeys(true);
+      this.modal.attach();
       this.render();
       if (!this.autoChecked) {
         this.autoChecked = true;
@@ -96,7 +99,7 @@ function define() {
     disconnectedCallback() {
       if (this.unsubscribe) this.unsubscribe();
       this.unsubscribe = null;
-      this.listenKeys(false);
+      if (this.built) this.modal.detach();
     }
 
     attributeChangedCallback() {
@@ -109,16 +112,20 @@ function define() {
       this.returnFocus = active instanceof HTMLElement ? active : null;
       this.opened = true;
       this.render();
-      this.listenKeys(true);
+      this.modal.open();
       this.panel.focus();
     }
 
     close() {
+      this.finish(true);
+    }
+
+    private finish(remember: boolean) {
       if (!this.opened) return;
       this.opened = false;
-      this.listenKeys(false);
+      this.modal.close();
       const appId = this.appId();
-      if (appId) markInstallDismissed(appId);
+      if (remember && appId) markInstallDismissed(appId);
       this.render();
       if (this.returnFocus && document.contains(this.returnFocus)) this.returnFocus.focus();
       this.dispatchEvent(new CustomEvent("install-guide-close", { bubbles: true }));
@@ -133,19 +140,19 @@ function define() {
     private build() {
       this.built = true;
       const titleId = `install-guide-title-${++nextId}`;
-      this.innerHTML =
-        '<button type="button" class="install-guide__button" data-action="open"></button>' +
-        '<div class="install-guide__backdrop" data-action="backdrop" hidden>' +
-        `<div class="install-guide__panel" role="dialog" aria-modal="true" aria-labelledby="${titleId}" tabindex="-1">` +
+      this.innerHTML = '<button type="button" class="install-guide__button" data-action="open"></button>';
+      this.button = this.querySelector(".install-guide__button") as HTMLButtonElement;
+      this.panel = document.createElement("div");
+      this.panel.className = "install-guide__panel";
+      this.panel.tabIndex = -1;
+      this.panel.innerHTML =
         `<h2 class="install-guide__title" id="${titleId}"></h2>` +
         '<p class="install-guide__intro"></p>' +
         '<div class="install-guide__body"></div>' +
         '<p class="install-guide__after"></p>' +
-        '<button type="button" class="install-guide__dismiss" data-action="close">Not now</button>' +
-        "</div></div>";
-      this.button = this.querySelector(".install-guide__button") as HTMLButtonElement;
-      this.backdrop = this.querySelector(".install-guide__backdrop") as HTMLElement;
-      this.panel = this.querySelector(".install-guide__panel") as HTMLElement;
+        '<button type="button" class="install-guide__dismiss" data-action="close">Not now</button>';
+      this.modal = createModal(this.panel, titleId, () => this.finish(true));
+      this.appendChild(this.modal.element);
       this.addEventListener("click", this.onClick);
     }
 
@@ -165,7 +172,6 @@ function define() {
         this.hasAttribute("hide-button") ||
         !showsInstallButton({ installed, platform: this.platform, canPromptNatively: state.canPromptNatively });
 
-      this.backdrop.hidden = !this.opened;
       if (!this.opened) return;
 
       (this.querySelector(".install-guide__title") as HTMLElement).textContent = this.text(
@@ -191,63 +197,13 @@ function define() {
       const action = target.getAttribute("data-action");
       if (action === "open") this.open();
       else if (action === "close") this.close();
-      // Only a tap on the dim backdrop itself, not inside the panel.
-      else if (action === "backdrop" && event.target === this.backdrop) this.close();
       else if (action === "install") {
-        this.close();
+        this.finish(false);
         promptInstall().catch(() => {
           // The browser refused (e.g. the prompt was already used); the button simply did nothing.
         });
       } else if (action === "copy") this.copyLink(target);
     };
-
-    /**
-     * While open, keys stop at `document`: games listen on `window` (Phaser,
-     * Catan's popovers), and Enter/Space/arrows/Esc in the dialog must not also
-     * start a level or close a popover behind it. Default actions (Tab, a
-     * focused button's Enter/Space) still happen.
-     */
-    private listenKeys(on: boolean) {
-      if (on) {
-        document.addEventListener("keydown", this.onKeyDown);
-        document.addEventListener("keyup", this.swallowKey);
-      } else {
-        document.removeEventListener("keydown", this.onKeyDown);
-        document.removeEventListener("keyup", this.swallowKey);
-      }
-    }
-
-    private swallowKey = (event: KeyboardEvent) => {
-      event.stopPropagation();
-    };
-
-    private onKeyDown = (event: KeyboardEvent) => {
-      event.stopPropagation();
-      if (event.key === "Escape" || event.key === "Esc") {
-        event.preventDefault();
-        this.close();
-      } else if (event.key === "Tab") {
-        this.trapFocus(event);
-      }
-    };
-
-    /** aria-modal: keep Tab inside the panel instead of walking into the page behind it. */
-    private trapFocus(event: KeyboardEvent) {
-      const focusable = Array.prototype.slice.call(
-        this.panel.querySelectorAll("button, [href], input, [tabindex]:not([tabindex='-1'])"),
-      ) as HTMLElement[];
-      if (focusable.length === 0) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || active === this.panel)) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && active === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    }
 
     private copyLink(button: Element) {
       const done = (label: string) => {

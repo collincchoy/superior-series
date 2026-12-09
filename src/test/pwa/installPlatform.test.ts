@@ -87,6 +87,13 @@ describe("isStandalone", () => {
     expect(isStandalone({ matchMedia: displayMode("fullscreen"), navigator: {} })).toBe(true);
   });
 
+  it("is false for a tab in Fullscreen-API fullscreen, and for minimal-ui", () => {
+    expect(
+      isStandalone({ matchMedia: displayMode("fullscreen"), navigator: {}, document: { fullscreenElement: {} } }),
+    ).toBe(false);
+    expect(isStandalone({ matchMedia: displayMode("minimal-ui"), navigator: {} })).toBe(false);
+  });
+
   it("is true on older iOS, which only reports navigator.standalone", () => {
     expect(isStandalone({ navigator: { standalone: true } })).toBe(true);
   });
