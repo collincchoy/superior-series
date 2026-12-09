@@ -272,8 +272,8 @@ describe("with the preview off (the live game)", () => {
     for (const def of live) expect(def.water).toBeUndefined();
   });
 
-  it("no level in play has water yet (the Lagoon's levels come later)", () => {
-    expect(LEVELS.filter((l) => l.water !== undefined)).toEqual([]);
+  it("only the Lagoon's levels have water, and all of them do", () => {
+    expect(LEVELS.filter((l) => l.water !== undefined).map((l) => l.id)).toEqual(LEVELS.filter((l) => l.world === "4").map((l) => l.id));
   });
 
   it("levelWater never builds water with the preview off, even for a def that has it", () => {

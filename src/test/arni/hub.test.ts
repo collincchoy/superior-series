@@ -158,8 +158,8 @@ describe("hub doors", () => {
 
   it("worlds without levels yet are 'coming soon', even when the one before is beaten", () => {
     const all = beat(emptySave("w1-1"), V1_LEVEL_IDS);
-    expect(doorState(all, "4")).toBe("soon");
-    expect(doorState(emptySave("w1-1"), "4")).toBe("soon");
+    expect(doorState(all, "5")).toBe("soon");
+    expect(doorState(emptySave("w1-1"), "5")).toBe("soon");
   });
 
   it("each door's level list is that world's levels, in order", () => {

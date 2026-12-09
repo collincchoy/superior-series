@@ -77,17 +77,20 @@ describe("the 10 levels", () => {
           expect(arena!.rightTx - arena!.leftTx).toBeGreaterThanOrEqual(14);
           expect(def.boss).toBeDefined();
         } else {
-          // At the far end: the right of a long level, the top of a climb.
+          // At the far end: the right of a long level, the top of a climb, the bottom of a fall (Coral Drop).
           const nest = findNest(level)!;
-          if (isTallLevel(level.height)) expect(nest.ty).toBeLessThan(8);
+          if (isTallLevel(level.height)) expect(nest.ty < 8 || nest.ty > level.height - 8).toBe(true);
           else expect(nest.tx).toBeGreaterThan(level.width - 10);
           expect(def.boss).toBeUndefined();
         }
       });
 
-      it("everything can be reached", () => {
-        expect(unreachableThings(level, jumpReach())).toEqual([]);
-      });
+      // A level with water is checked at its water levels below: its pools are too deep to climb out of on foot.
+      if (!def.water) {
+        it("everything can be reached", () => {
+          expect(unreachableThings(level, jumpReach())).toEqual([]);
+        });
+      }
 
       it("has a key for every locked door", () => {
         expect(enoughKeys(level)).toBe(true);
@@ -116,7 +119,7 @@ describe("the 10 levels", () => {
         });
 
         it("everything can be reached while swimming, at every water level (a tide: low and high)", () => {
-          for (const row of waterSurfaceRows(water)) expect(unreachableThings(level, jumpReach(), row), `surface row ${row}`).toEqual([]);
+          for (const row of waterSurfaceRows(water)) expect(unreachableThings(level, jumpReach(), Math.ceil(row)), `surface row ${row}`).toEqual([]);
         });
       }
     });

@@ -32,9 +32,14 @@ import { LEVEL_W3B_1 } from "./w3b-1.js";
 import { LEVEL_W3B_2 } from "./w3b-2.js";
 import { LEVEL_W3B_3 } from "./w3b-3.js";
 import { LEVEL_W3B_4 } from "./w3b-4.js";
+import { LEVEL_W4_1, W4_1_WATER } from "./w4-1.js";
+import { LEVEL_W4_2, W4_2_WATER } from "./w4-2.js";
+import { LEVEL_W4_3, W4_3_WATER } from "./w4-3.js";
+import { LEVEL_W4_4, W4_4_WATER } from "./w4-4.js";
+import { LEVEL_W4_5, W4_5_WATER } from "./w4-5.js";
 import type { WaterDef } from "../../water.js";
 
-/** The numbered worlds, in play order (4 and 5 aren't built yet). */
+/** The numbered worlds, in play order (5 isn't built yet). */
 const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
 
 /** A world's id: a numbered world, or a bonus world such as Goat Keep ("3b", world 3-B). */
@@ -63,11 +68,12 @@ export interface WorldDef {
  */
 export const KEEP_WORLD = "3b";
 
-/** Ids need not be consecutive: worlds 4–5 (Lagoon, Sky) aren't built yet. */
+/** Ids need not be consecutive: world 5 (Sky) isn't built yet. */
 export const WORLDS: readonly WorldDef[] = [
   { id: "1", name: "Volcanic Jungle", theme: "volcano" },
   { id: "2", name: "Banana Factory", theme: "factory" },
   { id: "3", name: "Frozen Peaks", theme: "peaks" },
+  { id: "4", name: "Lagoon", theme: "lagoon" },
   { id: KEEP_WORLD, name: "Goat Keep", label: "3-B", theme: "keep", secret: true },
 ];
 
@@ -179,9 +185,16 @@ export const LEVELS: readonly LevelDef[] = [
   }),
   // difficulty (1–10) scales the boss: 6 keeps Banana Split's first slide slower than Arni runs.
   { ...def(15, "Banana Split's Lake", "peaks", LEVEL_W3_5), boss: "bananaSplit", difficulty: 6 },
+  // World 4, the Lagoon: every level has water (a fixed line, a tide or the ship's flood).
+  nestLevel(16, "Banana Beach", "lagoon", LEVEL_W4_1, { water: W4_1_WATER }),
+  nestLevel(17, "Coral Drop", "lagoon", LEVEL_W4_2, { water: W4_2_WATER }),
+  nestLevel(18, "Sunken Ship", "lagoon", LEVEL_W4_3, { water: W4_3_WATER }),
+  nestLevel(19, "Tide Pools", "lagoon", LEVEL_W4_4, { water: W4_4_WATER }),
+  // Difficulty 7 scales Captain Plantain; the flood goes in three steps.
+  { ...def(20, "Captain Plantain's Ship", "ship", LEVEL_W4_5), boss: "plantain", difficulty: 7, water: W4_5_WATER },
   // Goat Keep (secret): the levels in docs/arni-keep-levels.md (placeholders where not built yet).
-  secretLevel(KEEP_WORLD, "w3b-1", 16, "The Goat Trail", "keep", LEVEL_W3B_1),
-  secretLevel(KEEP_WORLD, "w3b-2", 17, "The Ram Halls", "keep", LEVEL_W3B_2, {
+  secretLevel(KEEP_WORLD, "w3b-1", 21, "The Goat Trail", "keep", LEVEL_W3B_1),
+  secretLevel(KEEP_WORLD, "w3b-2", 22, "The Ram Halls", "keep", LEVEL_W3B_2, {
     // The upper hall's dead end (x 119–129, past the goat step, shelf included): Cutie sits in its
     // corner, and if Arni hangs about there (once he has the shelf's key) she leads him back west and
     // dives down the chute.
@@ -200,9 +213,9 @@ export const LEVELS: readonly LevelDef[] = [
       ],
     },
   }),
-  secretLevel(KEEP_WORLD, "w3b-3", 18, "The Screaming Tower", "keep", LEVEL_W3B_3),
+  secretLevel(KEEP_WORLD, "w3b-3", 23, "The Screaming Tower", "keep", LEVEL_W3B_3),
   // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
-  secretLevel(KEEP_WORLD, "w3b-4", 19, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
+  secretLevel(KEEP_WORLD, "w3b-4", 24, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

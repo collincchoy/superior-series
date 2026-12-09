@@ -14,13 +14,14 @@ export const WORLD_AREA: Record<WorldId, BabyArea> = { "1": "jungle", "2": "fact
 /**
  * Each level's enemies baby: a world's levels 1-4 take its 4 rares in roster
  * order, and its boss level (5) takes the super-rare. The Goat Keep has 2 rares
- * and a super-rare for K1-K3 (the throne has no eggs). Worlds 4 and 5 add
- * their rows when their levels arrive (pinned.test.ts fails until they do).
+ * and a super-rare for K1-K3 (the throne has no eggs). World 5 adds
+ * its row when its levels arrive (pinned.test.ts fails until they do).
  */
 export const PINNED_RARE: Readonly<Record<string, string>> = {
   "w1-1": "ember", "w1-2": "glowbug", "w1-3": "rumba", "w1-4": "vinny", "w1-5": "prismo",
   "w2-1": "glitch", "w2-2": "jukebolt", "w2-3": "professor-cog", "w2-4": "shiny", "w2-5": "astro",
   "w3-1": "twinkle", "w3-2": "avalanche", "w3-3": "fuzzbert", "w3-4": "icebeard", "w3-5": "lumi",
+  "w4-1": "patch", "w4-2": "glowfin", "w4-3": "coral", "w4-4": "tubular", "w4-5": "nessie",
   "w3b-1": "bonk", "w3b-2": "squeaker", "w3b-3": "princess-bleatrice",
 };
 
