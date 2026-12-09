@@ -70,10 +70,11 @@ const SPRITE = 64;
 
 /**
  * Where the beam leaves his mouth in the world. `feet`: the sprite's bottom
- * centre (origin 0.5, 1); `facing`: 1 right (the art's way), -1 mirrored.
+ * centre (origin 0.5, 1); `facing`: 1 right (the art's way), -1 mirrored;
+ * `goat`: goat mode's art, whose muzzle is somewhere else.
  */
-export function roarMouth(feet: { x: number; y: number }, facing: 1 | -1): { x: number; y: number } {
-  const [mx, my] = ROCCO_BEAM.beamFrom;
+export function roarMouth(feet: { x: number; y: number }, facing: 1 | -1, goat = false): { x: number; y: number } {
+  const [mx, my] = goat ? ROCCO_BEAM.beamFromGoat : ROCCO_BEAM.beamFrom;
   const x = facing === 1 ? feet.x - SPRITE / 2 + mx : feet.x + SPRITE / 2 - mx;
   return { x, y: feet.y - SPRITE + my };
 }

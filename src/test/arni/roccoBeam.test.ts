@@ -82,6 +82,15 @@ describe("where the beam is", () => {
     expect(left.y).toBe(right.y);
   });
 
+  it("in goat mode starts at the goat's muzzle instead, which sits lower and a little further out", () => {
+    const sprite = { x: 500, y: 300 };
+    const goat = roarMouth(sprite, 1, true);
+    expect(goat.x).toBe(500 - 32 + ROCCO_BEAM.beamFromGoat[0]);
+    expect(goat.y).toBe(300 - 64 + ROCCO_BEAM.beamFromGoat[1]);
+    expect(goat.y).toBeGreaterThan(roarMouth(sprite, 1).y);
+    expect(roarMouth(sprite, -1, true).x).toBe(500 + 32 - ROCCO_BEAM.beamFromGoat[0]);
+  });
+
   it("reaches across the screen from the mouth to the view's edge, in the direction he faces", () => {
     const view = { left: 1000, right: 2280 };
     const r = beamRect({ x: 1400, y: 500 }, 1, view);

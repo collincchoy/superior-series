@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS } from "../../lib/arni/assets.js";
-import { BABY_AREAS, BABIES } from "../../lib/arni/babies.js";
+import { BABY_AREAS, BABIES, ROCCO_BEAM } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
 import { megaArniAssetList } from "../../lib/arni/megaArni.js";
@@ -168,6 +168,13 @@ describe("goat mode art", () => {
         expect(committed, `${name} out of date: run \`node scripts/arni/build-goat-babies.ts\``).toBe(svg);
       }
     });
+    it("the goat roar face is drawn on the goat's own muzzle: the beam spark sits at beamFromGoat and nothing of the T. rex jaw is reused", () => {
+      const roar = goatBabyFiles()["rocco-roar.svg"];
+      const [bx, by] = ROCCO_BEAM.beamFromGoat;
+      expect(roar).toContain(`cx="${bx}" cy="${by}"`);
+      expect(roar).not.toContain("M44 28.5 Q53 28 62.5 21");
+    });
+
     it("Rocco is a goat kid too: his sprite and his roar frames are skinned and sized like his plush ones", () => {
       for (const k of ["baby-rocco", "rocco-lights-1", "rocco-lights-2", "rocco-lights-3", "rocco-roar"]) {
         expect(GOAT_SKINS[k], k).toBeDefined();

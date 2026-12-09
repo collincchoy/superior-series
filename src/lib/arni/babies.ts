@@ -873,6 +873,8 @@ export const ROCCO_BEAM = {
   roarMs: 550,
   beamMs: 900,
   beamFrom: [62, 27] as readonly [number, number],
+  /** The same spot on the goat kid's art (goat mode): the tip of its muzzle, lower than the T. rex snout. */
+  beamFromGoat: [61, 35] as readonly [number, number],
   /** Rocco follows behind Arni, so the beam often passes through Arni: it never hurts Arni. */
   hurtsArni: false,
 } as const;

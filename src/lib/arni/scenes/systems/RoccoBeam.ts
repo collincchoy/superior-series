@@ -1,6 +1,9 @@
 import type Phaser from "phaser";
 import { ROCCO_BEAM } from "../../babies.js";
 import { BEAM_HALF_HEIGHT, beamRect, roarAt, roarMouth, roarStep, type RoarEvent } from "../../roccoBeam.js";
+import { isPreview } from "../../preview.js";
+import { loadPreviewSave } from "../../saveStore.js";
+import { gameStorage } from "../../storage.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import type { Buddy } from "./Buddy.js";
@@ -22,6 +25,9 @@ export class RoccoBeam {
   private on = false;
   private facing: 1 | -1 = 1;
   private beam: Phaser.GameObjects.TileSprite | null = null;
+
+  /** Goat mode draws Rocco as a goat kid, so the beam leaves from the goat's muzzle. */
+  private goat = isPreview() && loadPreviewSave(gameStorage()).goatModeOn;
 
   constructor(
     private ctx: LevelContext,
@@ -96,7 +102,7 @@ export class RoccoBeam {
   private fire(dtMs: number): void {
     const tile = this.beam;
     if (!tile) return;
-    const mouth = roarMouth(this.buddy.position, this.facing);
+    const mouth = roarMouth(this.buddy.position, this.facing, this.goat);
     const view = this.ctx.host.cameras.main.worldView;
     const r = beamRect(mouth, this.facing, { left: view.left, right: view.right });
     tile.setPosition(mouth.x, mouth.y);
