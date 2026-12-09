@@ -55,7 +55,7 @@ It's a small walkable level built with the normal `LevelScene` and its physics, 
 
 | Place | What it does |
 | --- | --- |
-| **World doors** (1–5) | Walk up and press JUMP or ↑ to open that world's level list (today's `LevelSelectScene`, filtered to one world). A door opens when you beat the previous world's boss. |
+| **World doors** (1–5) | Walk up and press WHIP to open that world's level list (today's `LevelSelectScene`, filtered to one world). A door opens when you beat the previous world's boss. |
 | **The nest** | Hatched babies wander around. The **nest keeper** (a new friendly grown-up dino) stands here: she hatches any eggs you skipped on the end screen, lets you pick your **buddy**, and opens the Nest Book. |
 | **Shop** | A coin trader (an old Bunchling who switched sides?) sells cosmetics and upgrades. |
 | **Trophy hall / decorations** | Things appear on their own at milestones (see below). |

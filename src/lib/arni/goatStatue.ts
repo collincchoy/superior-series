@@ -1,6 +1,6 @@
 /**
  * The hub's goat statue (Arni 2 Milestone 5, preview only). Walk up and press
- * WHIP (or ↑): once goat mode is unlocked that switches it on or off,
+ * WHIP: once goat mode is unlocked that switches it on or off,
  * before that the statue only drops a hint. Pure: the scene saves the result
  * and reskins (goatArt.needsReskin / BootScene.reloadSkins).
  * Design: docs/arni-2-plan.md, "Hub decorations" and "Goat mode".

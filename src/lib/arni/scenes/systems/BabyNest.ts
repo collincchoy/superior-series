@@ -22,7 +22,7 @@ const ROAM = 4 * TILE_SIZE;
 /**
  * The babies' nest in the World Hub, with the nest keeper beside it. Rescued eggs
  * wait here (a bouncing "3 eggs!" bubble); stand at the nest or by her and
- * press WHIP (or ↑) to hatch them, or to open the Nest Book. Hatched babies
+ * press WHIP to hatch them, or to open the Nest Book. Hatched babies
  * wander and hop around it. She chats (a one-line bubble) when Arni walks up.
  */
 export class BabyNest {
@@ -105,7 +105,7 @@ export class BabyNest {
     scene.time.delayedCall(Math.random() * 1500, wander);
   }
 
-  /** `pressed`: WHIP or ↑ held this frame. Hatches on the press, not the hold. */
+  /** `pressed`: WHIP held this frame. Hatches on the press, not the hold. */
   update(pressed: boolean): void {
     if (!this.rect) return;
     const fresh = pressed && !this.wasPressed;

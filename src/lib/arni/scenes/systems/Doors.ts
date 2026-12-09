@@ -18,7 +18,7 @@ interface DoorView {
 }
 
 /**
- * World Hub's world doors. Stand in front of one and press WHIP (or ↑)
+ * World Hub's world doors. Stand in front of one and press WHIP
  * to open that world's level list. Locked doors say what opens them;
  * worlds without levels yet are boarded up ("coming soon"). A secret
  * world's door (Goat Keep) isn't there at all until it's found, then stands open.
@@ -118,7 +118,7 @@ export class Doors {
     }
   }
 
-  /** `pressed`: WHIP or ↑ held this frame. Enters on the press, not the hold. */
+  /** `pressed`: WHIP held this frame. Enters on the press, not the hold. */
   update(pressed: boolean): void {
     const arni = this.ctx.arniRect();
     const fresh = pressed && !this.wasPressed;

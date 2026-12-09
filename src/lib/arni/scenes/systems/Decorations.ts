@@ -38,7 +38,7 @@ export function hubSong(fallback: SongId): SongId {
  * unlocked (or all of them with ?dev=decor), a "Someday…" sign where each
  * locked one will stand (secret ones excepted), and a caption naming the
  * achievement (or what unlocks it) while Arni is near. Runs the jukebox: WHIP
- * (or ↑) at it plays the next song you've heard. The goat statue switches
+ * at it plays the next song you've heard. The goat statue switches
  * goat mode on and off the same way (or, until the Goat King, hints at why not).
  */
 export class Decorations {
@@ -143,7 +143,7 @@ export class Decorations {
     return top - 30;
   }
 
-  /** `pressed`: WHIP or ↑ held this frame. The jukebox plays on the press, not the hold. */
+  /** `pressed`: WHIP held this frame. The jukebox plays on the press, not the hold. */
   update(pressed: boolean): void {
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;

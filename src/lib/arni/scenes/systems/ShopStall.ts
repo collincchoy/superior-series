@@ -7,7 +7,7 @@ import type { LevelContext } from "../context.js";
 const FONT = "system-ui, sans-serif";
 
 /**
- * Barnaby's stall in the World Hub: stand at it and press WHIP (or ↑) to open
+ * Barnaby's stall in the World Hub: stand at it and press WHIP to open
  * the shop.
  */
 export class ShopStall {
@@ -31,7 +31,7 @@ export class ShopStall {
       .setVisible(false);
   }
 
-  /** `pressed`: WHIP or ↑ held this frame. Opens on the press, not the hold. */
+  /** `pressed`: WHIP held this frame. Opens on the press, not the hold. */
   update(pressed: boolean): void {
     if (!this.rect) return;
     const fresh = pressed && !this.wasPressed;

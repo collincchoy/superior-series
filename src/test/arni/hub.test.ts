@@ -227,10 +227,10 @@ describe("the World Hub level", () => {
 });
 
 describe("using things in the World Hub (doors, nest, shop, jukebox, statue)", () => {
-  it("is WHIP or ↑, never JUMP (jumping at a door shouldn't walk Arni in)", () => {
+  it("is WHIP only: neither JUMP nor ↑ (which also jumps) walks Arni in", () => {
     expect(hubInteract({ ...emptyInput(), jump: true })).toBe(false);
     expect(hubInteract({ ...emptyInput(), attack: true })).toBe(true);
-    expect(hubInteract({ ...emptyInput(), up: true })).toBe(true);
+    expect(hubInteract({ ...emptyInput(), up: true })).toBe(false);
     expect(hubInteract(emptyInput())).toBe(false);
   });
 });

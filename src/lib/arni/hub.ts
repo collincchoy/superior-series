@@ -158,11 +158,11 @@ export function findGoatKeep(s: SaveData): SaveData {
 
 /**
  * Using something in the hub (a door, the nest, the shop, the jukebox, the
- * goat statue): WHIP or ↑. Not JUMP, so hopping around near a door never
- * walks Arni in by accident.
+ * goat statue): WHIP only. Not JUMP, and not ↑ either (↑ jumps too), so
+ * hopping around near a door never walks Arni in by accident.
  */
 export function hubInteract(input: PlayerInput): boolean {
-  return input.attack || input.up;
+  return input.attack;
 }
 
 export interface HubDoor {

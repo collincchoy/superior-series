@@ -14,7 +14,7 @@ Status: `planned` → `building` → `done`
 
 ## World Hub
 - `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
-- `done` Walk up to a world's door and whip (or press ↑) to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
+- `done` Walk up to a world's door and whip to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
 - `done` The World Hub counts every coin you've saved and every baby you've rescued.
 - `done` Rescued eggs come home to the nest in the World Hub. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
