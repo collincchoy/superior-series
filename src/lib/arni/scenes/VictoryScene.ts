@@ -145,13 +145,13 @@ export class VictoryScene extends Phaser.Scene {
     ];
     items.forEach((it, i) => {
       const x = (i - 1) * 190;
-      const ring = this.add.circle(x, 40, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
+      const ring = this.add.circle(x, ENDCARD.trophyY, 48, it.got ? 0xffd36a : 0x271f40, it.got ? 1 : 0.6).setStrokeStyle(5, 0xffffff, it.got ? 1 : 0.4);
       const iconScale = it.key === "goal" ? (data.goal === "nest" ? 0.42 : 0.45) : it.key === "foes" ? 0.9 : 1.3;
       const iconKey = it.key === "goal" ? goalIcon : it.key === "egg" ? "egg" : it.key === "foes" ? "banana-bunchling" : "coin";
-      const icon = this.add.image(x, 40, iconKey).setOrigin(0.5).setScale(iconScale);
+      const icon = this.add.image(x, ENDCARD.trophyY, iconKey).setOrigin(0.5).setScale(iconScale);
       if (!it.got) icon.setAlpha(0.35);
       const label = this.add
-        .text(x, 104, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
+        .text(x, ENDCARD.trophyY + 64, it.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: it.got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 170 } })
         .setOrigin(0.5, 0);
       panel.add([ring, icon, label]);
       if (it.got) {
@@ -197,14 +197,14 @@ export class VictoryScene extends Phaser.Scene {
   private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, i: number): void {
     const got = slot.state !== "missing";
     // The level map's trophy medal, bigger.
-    const art = trophyMedal(this, x, 40, slot.accolade, got, 44);
+    const art = trophyMedal(this, x, ENDCARD.trophyY, slot.accolade, got, 44);
     const text = this.add
-      .text(x, 96, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
+      .text(x, ENDCARD.trophyY + 56, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
       .setOrigin(0.5, 0);
     layer.add([art, text]);
     // Only an egg still to hatch gets a note; no baby names or hints, to keep the card calm.
     const note = slotNote(slot);
-    if (note) layer.add(this.add.text(x, 120, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
+    if (note) layer.add(this.add.text(x, ENDCARD.trophyY + 80, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
     if (pop) {
       art.setScale(0);
       this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });

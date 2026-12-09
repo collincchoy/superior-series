@@ -63,19 +63,23 @@ export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secr
 
 /** The end card's layout (px, from the card's centre). */
 export const ENDCARD = {
+  // Even spacing: about 30 px (as drawn) above the title, between each block and under the
+  // buttons; the time sits a tighter 12 px over the trophies it belongs to.
   width: 640,
-  height: 560,
-  titleY: -230,
+  height: 548,
+  titleY: -222,
   /** Arni (left) and the level's picture (right), each fitted inside a box `2 × artHalfW` square. */
   artX: 220,
-  artY: -128,
+  artY: -120,
   artHalfW: 72,
   /** The blurb between them: wrapped to this width, shrunk until it fits this height. */
   blurbW: 270,
   blurbMaxH: 120,
-  timeY: -32,
-  buttonY: 202,
-  buttonW: 260,
+  timeY: -20,
+  /** The trophy medals' centre (their captions and notes hang below). */
+  trophyY: 50,
+  buttonY: 214,
+  buttonW: 282,
   buttonH: 60,
   buttonGap: 20,
 } as const;
