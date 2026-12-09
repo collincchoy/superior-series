@@ -10,6 +10,7 @@ import {
   levelsInPlay,
   nextLevelId,
   nextLevelIndex,
+  oldMapLevels,
   worldLabel,
   type LevelDef,
 } from "../../lib/arni/level/levels/index.js";
@@ -81,15 +82,15 @@ describe("Goat Keep: a secret world 3-B", () => {
 
   it("Next Level follows the play order, never into a world that isn't in play", () => {
     const idx = (id: string) => LEVELS.indexOf(levelById(id)!);
-    expect(nextLevelIndex(idx("w1-1"), false)).toBe(idx("w1-2"));
-    expect(nextLevelIndex(idx("w2-5"), false)).toBeNull(); // the live game ends at Rex's Throne
-    expect(nextLevelIndex(idx("w2-5"), true)).toBe(idx("w3-1"));
-    expect(nextLevelIndex(idx("w3-5"), true)).toBe(idx("w4-1"));
-    expect(nextLevelIndex(idx("w4-5"), true)).toBe(idx("w5-1"));
-    expect(nextLevelIndex(idx("w5-5"), true)).toBeNull();
-    expect(nextLevelIndex(idx("w3b-1"), true)).toBe(idx("w3b-2"));
-    expect(nextLevelIndex(idx("w3b-4"), true)).toBeNull();
-    expect(nextLevelIndex(-1, true)).toBeNull();
+    expect(nextLevelIndex(idx("w1-1"), false, true)).toBe(idx("w1-2"));
+    expect(nextLevelIndex(idx("w2-5"), false, true)).toBeNull(); // the live game ends at Rex's Throne
+    expect(nextLevelIndex(idx("w2-5"), true, true)).toBe(idx("w3-1"));
+    expect(nextLevelIndex(idx("w3-5"), true, true)).toBe(idx("w4-1"));
+    expect(nextLevelIndex(idx("w4-5"), true, true)).toBe(idx("w5-1"));
+    expect(nextLevelIndex(idx("w5-5"), true, true)).toBeNull();
+    expect(nextLevelIndex(idx("w3b-1"), true, true)).toBe(idx("w3b-2"));
+    expect(nextLevelIndex(idx("w3b-4"), true, true)).toBeNull();
+    expect(nextLevelIndex(-1, true, true)).toBeNull();
   });
 });
 
@@ -356,5 +357,26 @@ describe("reachability: goat steps", () => {
     const grazing = l.spawns.filter((s) => s.kind === "fainter" && grazesOn(l.tiles[s.ty + 1]?.[s.tx]));
     expect(grazing.length).toBeGreaterThanOrEqual(2);
     expect(unreachableThings(l, R)).toEqual([]);
+  });
+
+  it("before moving in, Next Level never leaves the 10 v1 levels (preview on)", () => {
+    const idx = (id: string) => LEVELS.indexOf(levelById(id)!);
+    expect(nextLevelIndex(idx("w2-5"), true, false)).toBeNull();
+    expect(nextLevelIndex(idx("w1-1"), true, false)).toBe(idx("w1-2"));
+    expect(nextLevelIndex(idx("w2-4"), true, false)).toBe(idx("w2-5"));
+    expect(nextLevelIndex(idx("w2-5"), true, true)).toBe(idx("w3-1"));
+    // Preview off is unchanged whatever the save says.
+    expect(nextLevelIndex(idx("w2-5"), false, true)).toBeNull();
+    expect(nextLevelIndex(idx("w1-1"), false, false)).toBe(idx("w1-2"));
+  });
+
+  it("the old map (before moving in) lists only the 10 v1 levels, even with the Keep found", () => {
+    const v1 = LEVELS.slice(0, LIVE_LEVEL_COUNT).map((_, i) => i);
+    expect(oldMapLevels(true, false, false)).toEqual(v1);
+    expect(oldMapLevels(true, false, true)).toEqual(v1);
+    expect(oldMapLevels(false, false, false)).toEqual(v1);
+    expect(oldMapLevels(false, true, true)).toEqual(v1);
+    // Moved in: the preview's map is the whole of what's in play.
+    expect(oldMapLevels(true, true, true)).toEqual(LEVELS.map((_, i) => i));
   });
 });

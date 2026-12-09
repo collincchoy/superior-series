@@ -281,10 +281,26 @@ export function nextLevelId(id: string): string | null {
   return next.id;
 }
 
-/** Next Level from this index into LEVELS: the next level in play order, if the game shows it; else null. */
-export function nextLevelIndex(index: number, preview: boolean): number | null {
+/**
+ * Next Level from this index into LEVELS: the next level in play order, if the game shows it; else null.
+ * Preview, before moving into the World Hub (`movedIn` false): only v1's ten levels are drawable, so the
+ * walk stops at the last of them (the end card then sends Arni back to the map, where Move-in shows).
+ */
+export function nextLevelIndex(index: number, preview: boolean, movedIn: boolean): number | null {
   if (index < 0 || index >= LEVELS.length) return null;
   const id = nextLevelId(LEVELS[index].id);
   const j = id ? LEVEL_IDS.indexOf(id) : -1;
-  return j >= 0 && (preview || j < LIVE_LEVEL_COUNT) ? j : null;
+  const reach = preview && movedIn;
+  return j >= 0 && (reach || j < LIVE_LEVEL_COUNT) ? j : null;
+}
+
+/**
+ * The indexes into LEVELS the old level map (the start screen before moving in) lists: v1's ten only, since
+ * its two rows can't draw any more. Once moved in (preview) the whole of what's in play, as the world lists draw it.
+ */
+export function oldMapLevels(preview: boolean, movedIn: boolean, keepFound: boolean): number[] {
+  const count = preview && movedIn ? levelsInPlay(preview, keepFound).length : LIVE_LEVEL_COUNT;
+  const out: number[] = [];
+  for (let i = 0; i < count; i++) out.push(i);
+  return out;
 }

@@ -64,7 +64,8 @@ export class VictoryScene extends Phaser.Scene {
     panel.add(card);
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
-    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
+    const movedIn = isPreview() && loadPreviewSave(gameStorage()).movedIn;
+    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss, movedIn });
     const heading = this.add
       .text(0, 0, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
       .setOrigin(0.5);
@@ -105,7 +106,7 @@ export class VictoryScene extends Phaser.Scene {
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
     const secretNext = data.secretTo ? LEVEL_IDS.indexOf(data.secretTo) : -1;
-    const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview());
+    const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview(), movedIn);
     // Out of Goat Keep after the Goat King: straight to the hub's statue, which has something to say.
     const toStatue = isPreview() && exitsToGoatStatue(levelId);
     const go: Record<EndButtonId, () => void> = {
