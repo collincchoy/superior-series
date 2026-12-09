@@ -11,7 +11,7 @@
  * drops as a normal Bunchling. The balloons are its hit points
  * (combat.ts enemyMaxHp), so it is still one foe for the All baddies trophy.
  */
-import type { Enemy } from "./combat.js";
+import { newEnemy, type Enemy } from "./combat.js";
 import type { MinionKind } from "./enemyAi.js";
 import { SKY_MINION_ART, type SkyMinionArtKey } from "./skyMinionArt.js";
 
@@ -53,12 +53,27 @@ export function skyMinionTexture(kind: MinionKind, balloons: number, nowMs: numb
   }
 }
 
-/** Walking into either one hurts. */
-export function skyContactHurts(_kind: SkyMinionKind): boolean {
-  return true;
+/** A Bunchling freed from its balloons can't be hit for this long, so the swing, roar or shatter that freed it doesn't beat it too. */
+export const DROP_IMMUNITY_MS = 400;
+
+/** Still inside its hit immunity (`ms` left)? */
+export function hitImmune(ms: number): boolean {
+  return ms > 0;
 }
 
-/** Landing on either is a plain hit (a Balloon Bunch loses a balloon) and bounces Arni. */
-export function skyStomp(_kind: SkyMinionKind): { bounce: boolean; effect: "hit" } {
-  return { bounce: true, effect: "hit" };
+/** What replaces a Balloon Bunch that has lost its last balloon: a normal Bunchling that is still the same one placed foe. */
+export function droppedBunchling(from: { placed: boolean }): { kind: "bunchling"; placed: boolean; enemy: Enemy } {
+  return { kind: "bunchling", placed: from.placed, enemy: newEnemy("bunchling") };
+}
+
+/** Shattering a frozen Balloon Bunch pops every balloon at once: it drops (and is not beaten). */
+export function shatterPop(e: Enemy): { enemy: Enemy; drops: true } {
+  return { enemy: { ...e, hp: 0 }, drops: true };
+}
+
+/** One propeller sound at a time: only near Arni (`dx`, `dy` px away), and `gapMs` after the last one anywhere. */
+export const WHIRR = { nearX: 600, nearY: 400, gapMs: 1100 } as const;
+
+export function whirrAudible(dx: number, dy: number, lastAtMs: number, nowMs: number): boolean {
+  return Math.abs(dx) <= WHIRR.nearX && Math.abs(dy) <= WHIRR.nearY && nowMs - lastAtMs >= WHIRR.gapMs;
 }

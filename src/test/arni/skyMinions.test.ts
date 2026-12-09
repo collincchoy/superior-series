@@ -24,9 +24,13 @@ import {
   balloonsLeft,
   isSkyMinion,
   popBalloon,
-  skyContactHurts,
+  DROP_IMMUNITY_MS,
+  droppedBunchling,
+  hitImmune,
+  shatterPop,
+  whirrAudible,
+  WHIRR,
   skyMinionTexture,
-  skyStomp,
   SKY_MINION_KINDS,
 } from "../../lib/arni/skyMinions.js";
 
@@ -232,13 +236,47 @@ describe("Balloon Bunch: popping", () => {
   it("a stomp bounces Arni and is a plain hit; touching hurts; ice breath freezes either in the air", () => {
     for (const k of SKY_MINION_KINDS) {
       for (const m of ["walk", "float"] as const) {
-        expect(skyStomp(k), `${k} ${m}`).toEqual({ bounce: true, effect: "hit" });
         expect(stompEffect(k, m), `${k} ${m}`).toEqual({ bounce: true, effect: "hit" });
-        expect(skyContactHurts(k), `${k} ${m}`).toBe(true);
         expect(contactHurts(k, m), `${k} ${m}`).toBe(true);
         expect(breathFreezes(k, m), `${k} ${m}`).toBe(true);
       }
     }
+  });
+});
+
+describe("Balloon Bunch: the drop", () => {
+  it("the dropped Bunchling keeps `placed` and is exactly one foe, so the foes-left count doesn't change", () => {
+    const d = droppedBunchling({ placed: true });
+    expect(d.kind).toBe("bunchling");
+    expect(d.placed).toBe(true);
+    expect(d.enemy).toEqual(newEnemy("bunchling"));
+    expect(foeWeight(d.kind)).toBe(foeWeight("balloonBunch"));
+    expect(droppedBunchling({ placed: false }).placed).toBe(false);
+  });
+
+  it("the new Bunchling shrugs off hits for a moment (the swing, roar or shatter that freed it must not beat it)", () => {
+    expect(DROP_IMMUNITY_MS).toBeGreaterThanOrEqual(300);
+    expect(hitImmune(DROP_IMMUNITY_MS)).toBe(true);
+    expect(hitImmune(1)).toBe(true);
+    expect(hitImmune(0)).toBe(false);
+    expect(hitImmune(-16)).toBe(false);
+  });
+
+  it("shattering the ice pops every balloon at once: it drops, but is not beaten", () => {
+    const s = shatterPop(newEnemy("balloonBunch"));
+    expect(s.drops).toBe(true);
+    expect(s.enemy.hp).toBe(0);
+    expect(shatterPop(popBalloon(newEnemy("balloonBunch")).enemy).drops).toBe(true);
+  });
+});
+
+describe("the propeller's whirr is limited", () => {
+  it("is heard only when it's near in both directions, and at most once per WHIRR.gapMs overall", () => {
+    expect(whirrAudible(100, 50, 0, WHIRR.gapMs)).toBe(true);
+    expect(whirrAudible(WHIRR.nearX + 1, 0, 0, WHIRR.gapMs)).toBe(false);
+    expect(whirrAudible(0, WHIRR.nearY + 1, 0, WHIRR.gapMs)).toBe(false);
+    expect(whirrAudible(0, 0, 1000, 1000 + WHIRR.gapMs - 1)).toBe(false);
+    expect(whirrAudible(0, 0, 1000, 1000 + WHIRR.gapMs)).toBe(true);
   });
 });
 
