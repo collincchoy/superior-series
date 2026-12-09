@@ -20,6 +20,11 @@ describe("showsInviteHandoff", () => {
     expect(showsInviteHandoff({ ...base, installed: true })).toBe(false);
   });
 
+  it("only shows for a short code someone can type into the app", () => {
+    expect(showsInviteHandoff({ ...base, roomCode: "hello" })).toBe(false);
+    expect(showsInviteHandoff({ ...base, roomCode: "3f2a9c1e-1b2c-4d5e-8f90-123456789abc" })).toBe(false);
+  });
+
   it("doesn't show without a room code, on desktop, or after choosing the browser", () => {
     expect(showsInviteHandoff({ ...base, roomCode: null })).toBe(false);
     expect(showsInviteHandoff({ ...base, platform: "desktop" })).toBe(false);

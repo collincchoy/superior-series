@@ -18,15 +18,26 @@
 
   let hostNameInput = $state("Player 1");
   let joinNameInput = $state("");
-  let joinCodeInput = $state("");
+  // Read the invite before the first render, so the start screen's auto-opening
+  // install guide never mounts (and opens) for a moment on an invite link.
+  const urlRoom = new URLSearchParams(window.location.search).get("room");
+  const urlCode = urlRoom ? parseRoomCode(urlRoom) : null;
+  let joinCodeInput = $state(urlCode ?? urlRoom ?? "");
   let pixelBgEnabled = $state(true);
-  let inviteMode = $state(false);
+  let inviteMode = $state(urlRoom !== null && urlRoom !== "");
   let showScanner = $state(false);
   let showJoinDiagnostics = $state(false);
   let diagnosticsCopied = $state(false);
   let joinNameInputEl: HTMLInputElement | undefined = $state();
   /** Issue #12: an invite opened in a phone's browser offers to hand the code to the installed app. */
-  let handoff = $state(false);
+  let handoff = $state(
+    showsInviteHandoff({
+      roomCode: urlCode,
+      installed: isStandalone(),
+      platform: currentInstallPlatform(),
+      skipped: hasSkippedInviteHandoff(),
+    }),
+  );
   let installGuideEl: InstallGuideElement | undefined = $state();
 
   const diagnosticsCopiedFlash = createCopiedFlash(
@@ -41,18 +52,7 @@
       joinNameInput = profile.playerName;
     }
 
-    const urlRoom = new URLSearchParams(window.location.search).get("room");
-    if (urlRoom) {
-      joinCodeInput = parseRoomCode(urlRoom) ?? urlRoom;
-      inviteMode = true;
-      handoff = showsInviteHandoff({
-        roomCode: joinCodeInput,
-        installed: isStandalone(),
-        platform: currentInstallPlatform(),
-        skipped: hasSkippedInviteHandoff(),
-      });
-      if (!handoff) tick().then(() => joinNameInputEl?.focus());
-    }
+    if (inviteMode && !handoff) tick().then(() => joinNameInputEl?.focus());
   });
 
   function handleJoinKeydown(e: KeyboardEvent) {
@@ -117,8 +117,7 @@
           <h2>🤝 You've been invited!</h2>
           <p class="invite-room">Room: <strong>{joinCodeInput}</strong></p>
           <p class="handoff-text">
-            Got Catan on your home screen? Invite links always open here in the
-            browser, so join from the app:
+            Got Catan on your home screen? Join from there instead:
           </p>
           <ol class="handoff-steps">
             <li>Open <strong>Catan C&amp;K</strong> from your home screen</li>
