@@ -6,7 +6,6 @@ import { BLEAT_VOICE, bleatFor } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { renderSfx } from "../../lib/arni/audio/synth.js";
 import { powerDuration } from "../../lib/arni/buddy.js";
-import { NO_UPGRADES } from "../../lib/arni/shop.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { initialHealth } from "../../lib/arni/health.js";

@@ -152,7 +152,7 @@ export function loseHitPowers(p: Powers): Powers {
  */
 export function takeHit(p: Powers, opts: { sticky: boolean; fatal: boolean }): Powers {
   if (!holdsUntilHit(p)) return p;
-  if (opts.sticky && opts.fatal) return p;
+  if (opts.fatal) return opts.sticky ? p : loseHitPowers(p); // the last heart: a charge would be wasted on the game over
   if (p.toughLeft > 0) return { ...p, toughLeft: p.toughLeft - 1 };
   return loseHitPowers(p);
 }

@@ -254,3 +254,13 @@ describe("Lucky Amber: minions drop power bubbles", () => {
     expect(Array.from(seen).sort()).toEqual(["pound", "sword"]);
   });
 });
+
+describe("a fatal hit without Sticky Powers spends no Tough charge", () => {
+  it("clears the power at once instead of using a charge that the game over would waste", async () => {
+    const { grantPower, initialPowers, takeHit, refillTough, hasPower } = await import("../../lib/arni/powerups.js");
+    const held = refillTough(grantPower(initialPowers(), "sword", 20000, true), 1);
+    const got = takeHit(held, { sticky: false, fatal: true });
+    expect(hasPower(got, "sword")).toBe(false);
+    expect(got.toughLeft).toBe(1);
+  });
+});
