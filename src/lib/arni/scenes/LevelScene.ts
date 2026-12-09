@@ -33,7 +33,7 @@ import {
   JETPACK_KEY,
   FINS_KEY,
 } from "../powerups.js";
-import { LEVELS, type WorldId } from "../level/levels/index.js";
+import { LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
@@ -581,7 +581,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
     this.deckFromCol = def?.deckFromCol;
     this.theme = def?.theme ?? (!this.hub && isPreview() ? DEV_THEME[this.devLevel] : undefined) ?? "volcano";
-    this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
+    this.level = parseLevel(this.hub ? HUB_LEVEL : (def ? levelRows(def, isPreview()) : DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
     // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in the World Hub).
