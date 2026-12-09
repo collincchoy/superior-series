@@ -19,6 +19,7 @@ export interface LevelContext {
   /** Current level grid — replaced (not mutated) when tiles change. */
   level: Level;
   arniBody: Phaser.Physics.Arcade.Body;
+  /** Arni's body box right now. One shared object, refilled on every call: use it at once, never keep or change it (copy it if you need to). */
   arniRect(): Rect;
   player: PlayerState;
   jumpHeld(): boolean;
@@ -58,6 +59,15 @@ export interface LevelContext {
 
 export const centerX = (r: Rect): number => (r.left + r.right) / 2;
 export const centerY = (r: Rect): number => (r.top + r.bottom) / 2;
+
+/** Like `bodyRect`, but writes into `out` (reused each call: nothing allocated) and returns it. */
+export function bodyRectInto(out: Rect, b: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody): Rect {
+  out.left = b.left;
+  out.top = b.top;
+  out.right = b.right;
+  out.bottom = b.bottom;
+  return out;
+}
 
 export function bodyRect(b: Phaser.Physics.Arcade.Body | Phaser.Physics.Arcade.StaticBody): Rect {
   return { left: b.left, top: b.top, right: b.right, bottom: b.bottom };

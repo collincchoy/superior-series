@@ -23,6 +23,7 @@ import {
   splitOnDefeat,
   stepAi,
   type AiEvent,
+  type AiSense,
   type AiState,
   type Facing,
   type MinionKind,
@@ -70,11 +71,14 @@ import {
   type GoatKind,
 } from "../../goats.js";
 import { spawnPoint, type Level } from "../../level/parseLevel.js";
-import { bodyRect, centerX, type LevelContext } from "../context.js";
+import { bodyRect, bodyRectInto, centerX, type LevelContext } from "../context.js";
+import { FxBudget } from "../../redraw.js";
 import { sound } from "../sound.js";
 import { BAA, BAA_RATE, baaWord, canHearBaa, nextBaaMs, stepBaa } from "../../goatBaas.js";
 import type { Blocks } from "./Blocks.js";
 
+/** Most hit, defeat and spin tweens running at once; past it the cosmetic ones are skipped (old iPads). */
+const FX_TWEEN_CAP = 12;
 const GRAVITY = 1800;
 const PEEL_GRAVITY = 1500;
 const PEEL_FLIGHT_MS = 950;
@@ -270,11 +274,26 @@ export class Enemies {
     return this.minions.filter((m) => countsAsFoe(m.kind) && !m.gone && !m.enemy.defeated && m.body.center.x >= x0 && m.body.center.x <= x1).length;
   }
 
-  /** Where the walking minions are (gates wait for them to pass before shutting). */
+  /** Rects handed out by `walkerRects`, refilled each call (grown only when a level has more walkers than before). */
+  private walkerOut: Rect[] = [];
+  private walkerPool: Rect[] = [];
+
+  /**
+   * Where the walking minions are (gates wait for them to pass before shutting). One shared
+   * array of shared rects, refilled on every call: use it at once, never keep it.
+   */
   walkerRects(): Rect[] {
-    return this.minions
-      .filter((m) => !m.gone && m.kind !== "crownie" && !isSkyMinion(m.kind) && m.body.enable)
-      .map((m) => bodyRect(m.body));
+    const out = this.walkerOut;
+    let n = 0;
+    for (let i = 0; i < this.minions.length; i++) {
+      const m = this.minions[i];
+      if (m.gone || m.kind === "crownie" || isSkyMinion(m.kind) || !m.body.enable) continue;
+      if (n >= this.walkerPool.length) this.walkerPool.push({ left: 0, top: 0, right: 0, bottom: 0 });
+      out[n] = bodyRectInto(this.walkerPool[n], m.body);
+      n++;
+    }
+    out.length = n;
+    return out;
   }
 
   private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean, phaseMs = 0, herd = -1, placed = false): Minion {
@@ -365,27 +384,34 @@ export class Enemies {
       const b = m.body;
       const halfW = b.width / 2;
       const facing = m.ai.facing;
-      const out = stepAi(
-        m.ai,
-        {
-          grounded: b.blocked.down,
-          wallAhead:
-            wallAhead(level, b.center.x, b.bottom, b.height, facing, halfW) ||
-            (facing < 0 ? b.blocked.left : b.blocked.right) ||
-            (m.kind === "billyRam" && blockedByObstacle(bodyRect(b), facing, goatBlocks)),
-          wallBehind:
-            wallAhead(level, b.center.x, b.bottom, b.height, -facing as Facing, halfW) ||
-            (facing < 0 ? b.blocked.right : b.blocked.left),
-          groundAhead: groundAhead(level, b.center.x, b.bottom, facing, halfW),
-          arniDx: centerX(arni) - b.center.x,
-          arniDy: arni.bottom - b.bottom,
-          ...(m.kind === "peelShark" ? this.swimSense(m, arni) : {}),
-          ...(isSkyMinion(m.kind) ? { homeDx: b.center.x - m.homeX, homeDy: b.bottom - m.homeY } : {}),
-          onIce: m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRect(b)),
-          grazing: m.kind === "fainter" && b.blocked.down && grazesOn(floorUnder(level, b.center.x, b.bottom)),
-        },
-        dtMs,
-      );
+      const sense = this.sense;
+      sense.grounded = b.blocked.down;
+      sense.wallAhead =
+        wallAhead(level, b.center.x, b.bottom, b.height, facing, halfW) ||
+        (facing < 0 ? b.blocked.left : b.blocked.right) ||
+        (m.kind === "billyRam" && blockedByObstacle(bodyRectInto(this.rectA, b), facing, goatBlocks));
+      sense.wallBehind =
+        wallAhead(level, b.center.x, b.bottom, b.height, -facing as Facing, halfW) ||
+        (facing < 0 ? b.blocked.right : b.blocked.left);
+      sense.groundAhead = groundAhead(level, b.center.x, b.bottom, facing, halfW);
+      sense.arniDx = centerX(arni) - b.center.x;
+      sense.arniDy = arni.bottom - b.bottom;
+      if (m.kind === "peelShark") this.swimSense(sense, m, arni);
+      else {
+        sense.submerged = undefined;
+        sense.waterAhead = undefined;
+        sense.arniInWater = undefined;
+      }
+      if (isSkyMinion(m.kind)) {
+        sense.homeDx = b.center.x - m.homeX;
+        sense.homeDy = b.bottom - m.homeY;
+      } else {
+        sense.homeDx = undefined;
+        sense.homeDy = undefined;
+      }
+      sense.onIce = m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRectInto(this.rectA, b));
+      sense.grazing = m.kind === "fainter" && b.blocked.down && grazesOn(floorUnder(level, b.center.x, b.bottom));
+      const out = stepAi(m.ai, sense, dtMs);
       m.ai = out.state;
       // Knocked aside by the Goat King's charge: flying until it lands.
       if (m.tossed && b.blocked.down && b.velocity.y >= 0) m.tossed = false;
@@ -421,17 +447,47 @@ export class Enemies {
     this.updateGoo(dtMs);
   }
 
+  /** Cosmetic hit, defeat and spin tweens running now: past the cap a new one is skipped (the gameplay effect of the hit still applies). */
+  private readonly fxTweens = new FxBudget<Phaser.Tweens.Tween>(
+    FX_TWEEN_CAP,
+    (t) => t.isPending() || t.isActive() || t.isStartDelayed() || t.isLoopDelayed() || t.isCompleteDelayed(),
+  );
+
+  /** A cosmetic tween, unless too many are already running. */
+  private fx(config: Phaser.Types.Tweens.TweenBuilderConfig): void {
+    if (!this.fxTweens.room()) return;
+    this.fxTweens.add(this.ctx.host.tweens.add(config));
+  }
+
+  /** A defeat tween that ends in `remove(m)`: over the cap, the minion is simply removed now (no fall or fade). */
+  private fxOrRemove(m: Minion, config: Phaser.Types.Tweens.TweenBuilderConfig): void {
+    if (!this.fxTweens.room()) {
+      this.remove(m);
+      return;
+    }
+    this.fxTweens.add(this.ctx.host.tweens.add(config));
+  }
+
+  /** One minion's senses, refilled for each minion every frame (stepAi only reads it). */
+  private readonly sense: AiSense = { grounded: false, wallAhead: false, wallBehind: false, groundAhead: false, arniDx: 0, arniDy: 0 };
+  /** Scratch boxes for the odd per-minion probe (used at once, never kept). */
+  private readonly rectA: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
+  private readonly rectB: Rect = { left: 0, top: 0, right: 0, bottom: 0 };
+
   /** A swimmer's senses of the water: how wet it is, whether the water goes on ahead, and whether Arni is in it. */
-  private swimSense(m: Minion, arni: Rect): { submerged: number; waterAhead: boolean; arniInWater: boolean } {
+  private swimSense(out: AiSense, m: Minion, arni: Rect): void {
     const b = m.body;
-    const r = bodyRect(b);
+    const r = bodyRectInto(this.rectA, b);
     const step = b.width / 2 + 8;
     const dx = m.ai.facing * step;
-    return {
-      submerged: this.ctx.waterAt(r).submerged,
-      waterAhead: this.ctx.waterAt({ left: r.left + dx, right: r.right + dx, top: r.top, bottom: r.bottom }).inWater,
-      arniInWater: this.ctx.waterAt(arni).inWater,
-    };
+    out.submerged = this.ctx.waterAt(r).submerged;
+    const ahead = this.rectB;
+    ahead.left = r.left + dx;
+    ahead.right = r.right + dx;
+    ahead.top = r.top;
+    ahead.bottom = r.bottom;
+    out.waterAhead = this.ctx.waterAt(ahead).inWater;
+    out.arniInWater = this.ctx.waterAt(arni).inWater;
   }
 
   syncViews(): void {
@@ -464,11 +520,11 @@ export class Enemies {
     const len = Math.hypot(dx, dy) || 1;
     const speed = AI.crownie.shotSpeed;
     const img = scene.add.image(x, y, "enemy-fire").setDepth(13).setScale(0.4);
-    scene.tweens.add({ targets: img, scale: 1, duration: 150, ease: "Back.out" });
-    scene.tweens.add({ targets: img, angle: 360, duration: 600, repeat: -1 });
+    this.fx({ targets: img, scale: 1, duration: 150, ease: "Back.out" });
+    this.fx({ targets: img, angle: 360, duration: 600, repeat: -1 });
     this.magic.push({ img, vx: (dx / len) * speed, vy: (dy / len) * speed, age: 0, dead: false });
     sound(scene).play("magicShot");
-    scene.tweens.add({ targets: m.view, scaleX: 1.25, scaleY: 0.85, duration: 90, yoyo: true });
+    this.fx({ targets: m.view, scaleX: 1.25, scaleY: 0.85, duration: 90, yoyo: true });
   }
 
   private updateMagic(dtMs: number, arni: Rect): void {
@@ -624,7 +680,7 @@ export class Enemies {
       m.ai = aiOnHit(m.ai);
       m.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       scene.time.delayedCall(90, () => m.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
-      scene.tweens.add({ targets: m.view, angle: { from: -16, to: 0 }, duration: 280, ease: "Back.out" });
+      this.fx({ targets: m.view, angle: { from: -16, to: 0 }, duration: 280, ease: "Back.out" });
       this.popText(m, "!!", "#ff4f7b");
       return;
     }
@@ -634,13 +690,13 @@ export class Enemies {
     const v = m.view;
     if (m.kind === "crownie" || m.kind === "bananacopter") {
       // A beaten crown (or copter) tumbles out of the sky.
-      scene.tweens.add({ targets: v, y: v.y + 260, angle: 400, alpha: 0, duration: 800, ease: "Quad.in", onComplete: () => this.remove(m) });
+      this.fxOrRemove(m, { targets: v, y: v.y + 260, angle: 400, alpha: 0, duration: 800, ease: "Quad.in", onComplete: () => this.remove(m) });
     } else if (how === "stomp") {
-      scene.tweens.add({ targets: v, scaleY: 0.25, scaleX: 1.4, duration: 90, ease: "Quad.out" });
-      scene.tweens.add({ targets: v, alpha: 0, delay: 350, duration: 250, onComplete: () => this.remove(m) });
+      this.fx({ targets: v, scaleY: 0.25, scaleX: 1.4, duration: 90, ease: "Quad.out" });
+      this.fxOrRemove(m, { targets: v, alpha: 0, delay: 350, duration: 250, onComplete: () => this.remove(m) });
     } else {
       const away = Math.sign(m.body.center.x - this.ctx.arniBody.center.x) || 1;
-      scene.tweens.add({
+      this.fxOrRemove(m, {
         targets: v,
         x: v.x + away * 220,
         y: v.y - 160,
@@ -685,7 +741,7 @@ export class Enemies {
     if (!pop.drops) {
       m.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
       scene.time.delayedCall(90, () => m.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
-      scene.tweens.add({ targets: m.view, angle: { from: -10, to: 0 }, duration: 260, ease: "Back.out" });
+      this.fx({ targets: m.view, angle: { from: -10, to: 0 }, duration: 260, ease: "Back.out" });
       return;
     }
     const next = droppedBunchling(m);
@@ -700,7 +756,7 @@ export class Enemies {
     const { host: scene } = this.ctx;
     sound(scene).play("locked");
     this.ctx.sparks(m.body.center.x, m.body.top + 10, 5);
-    scene.tweens.add({ targets: m.view, x: m.view.x + 4, duration: 40, yoyo: true, repeat: 2 });
+    this.fx({ targets: m.view, x: m.view.x + 4, duration: 40, yoyo: true, repeat: 2 });
   }
 
   private remove(m: Minion): void {
@@ -918,7 +974,7 @@ export class Enemies {
       m.body.setVelocity(-facing * 260, -520);
       sound(this.ctx.host).play("chirpGoat");
       this.popText(m, "!!", "#ffd36a");
-      this.ctx.host.tweens.add({ targets: m.view, angle: { from: 0, to: -facing * 360 }, duration: 500, onComplete: () => m.view.setAngle(0) });
+      this.fx({ targets: m.view, angle: { from: 0, to: -facing * 360 }, duration: 500, onComplete: () => m.view.setAngle(0) });
     }
   }
 

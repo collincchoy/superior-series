@@ -5,6 +5,7 @@ import { TILE_SIZE, VIEW_HEIGHT } from "../../constants.js";
 import { PEAKS_ART } from "../../peaksArt.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
+import { chaseBodyChanged, chaseFrontVisible, copyChaseBodyKey, newChaseBodyKey, type ChaseBodyKey } from "../../redraw.js";
 
 /** How far back the snow is drawn behind its front (px): always past the left edge of the screen. */
 const BODY_PX = 900;
@@ -21,7 +22,12 @@ const FRONT_H = 256;
  */
 export class Chase {
   private state: ChaseState;
+  /** The wall's body (and lightning wash): redrawn only when the front or the view top moved, or the flash toggled. */
   private gfx: Phaser.GameObjects.Graphics;
+  /** The churning lumps: they wobble with the clock, so they are redrawn every frame (while the wall can be seen). */
+  private frontGfx: Phaser.GameObjects.Graphics;
+  private bodyDrawn: ChaseBodyKey | null = null;
+  private drawnAny = false;
   private t = 0;
   private rumbleAt = 0;
   /** The drawn avalanche (when its art loaded): a tiled body, a churning front, and flung chunks and powder. */
@@ -52,6 +58,7 @@ export class Chase {
     const a = ctx.arniRect();
     this.state = startChase(def, (a.left + a.right) / 2, a.bottom);
     this.gfx = ctx.host.add.graphics().setDepth(14);
+    this.frontGfx = ctx.host.add.graphics().setDepth(14);
     this.warnGfx = ctx.host.add.graphics().setDepth(14.3).setScrollFactor(0);
     this.stormy = ctx.theme === "sky";
     const scene = ctx.host;
@@ -158,13 +165,20 @@ export class Chase {
       this.drawArt(moving);
       return;
     }
-    const g = this.gfx;
+    const g = this.frontGfx;
     const cam = this.ctx.host.cameras.main;
     const top = cam.scrollY - 40;
     const bottom = cam.scrollY + VIEW_HEIGHT + 40;
     const x = this.state.front;
+    if (this.cull(x, cam.scrollX)) {
+      if (moving && Math.floor(this.t / 80) % 2 === 0) this.ctx.dust(x - 10, cam.scrollY + VIEW_HEIGHT - 60 - Math.random() * 300, 1);
+      return;
+    }
+    if (chaseBodyChanged(this.bodyDrawn, x, top, false)) {
+      this.gfx.clear().fillStyle(0xdfeefa, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+      this.markBody(x, top, false);
+    }
     g.clear();
-    g.fillStyle(0xdfeefa, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
     // The churning front: a column of snowballs that wobble.
     for (let y = top, i = 0; y < bottom; y += 46, i++) {
       const wob = moving ? Math.sin(this.t / 90 + i * 1.7) * 10 : 0;
@@ -175,6 +189,26 @@ export class Chase {
     if (moving && Math.floor(this.t / 80) % 2 === 0) this.ctx.dust(x - 10, cam.scrollY + VIEW_HEIGHT - 60 - Math.random() * 300, 1);
   }
 
+  /** True (after clearing what was drawn, once) while no part of the wall can be on screen. */
+  private cull(front: number, scrollX: number): boolean {
+    if (chaseFrontVisible(front, scrollX)) {
+      this.drawnAny = true;
+      return false;
+    }
+    if (this.drawnAny) {
+      this.gfx.clear();
+      this.frontGfx.clear();
+      this.bodyDrawn = null;
+      this.drawnAny = false;
+    }
+    return true;
+  }
+
+  private markBody(x: number, top: number, flash: boolean): void {
+    if (!this.bodyDrawn) this.bodyDrawn = newChaseBodyKey();
+    copyChaseBodyKey(this.bodyDrawn, x, top, flash);
+  }
+
   /** A wall of dark storm clouds with a bumpy front that churns, and the odd flash of lightning behind it. */
   private drawStorm(moving: boolean): void {
     const g = this.gfx;
@@ -182,8 +216,6 @@ export class Chase {
     const top = cam.scrollY - 40;
     const bottom = cam.scrollY + VIEW_HEIGHT + 40;
     const x = this.state.front;
-    g.clear();
-    g.fillStyle(0x3b4262, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
     // Lightning: now and then the whole wall flashes (and a bolt zigzags down it).
     if (moving) {
       if (this.flashMs > 0) this.flashMs -= this.dt;
@@ -192,26 +224,35 @@ export class Chase {
         this.nextFlashAt = this.t + 2500 + Math.random() * 2500;
       }
     }
-    if (this.flashMs > 0) {
-      g.fillStyle(0xfff6c2, 0.55).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
-      g.lineStyle(6, 0xffffff, 0.9);
-      let bx = x - 140;
-      let by = top;
-      g.beginPath().moveTo(bx, by);
-      for (let i = 0; i < 6; i++) {
-        bx += (i % 2 ? -1 : 1) * 36;
-        by += (bottom - top) / 6;
-        g.lineTo(bx, by);
+    if (this.cull(x, cam.scrollX)) return;
+    const flash = this.flashMs > 0;
+    if (chaseBodyChanged(this.bodyDrawn, x, top, flash)) {
+      g.clear();
+      g.fillStyle(0x3b4262, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+      if (flash) {
+        g.fillStyle(0xfff6c2, 0.55).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+        g.lineStyle(6, 0xffffff, 0.9);
+        let bx = x - 140;
+        let by = top;
+        g.beginPath().moveTo(bx, by);
+        for (let i = 0; i < 6; i++) {
+          bx += (i % 2 ? -1 : 1) * 36;
+          by += (bottom - top) / 6;
+          g.lineTo(bx, by);
+        }
+        g.strokePath();
       }
-      g.strokePath();
+      this.markBody(x, top, flash);
     }
     // The churning front: a column of dark clouds that wobble.
+    const f = this.frontGfx;
+    f.clear();
     for (let y = top, i = 0; y < bottom; y += 50, i++) {
       const wob = moving ? Math.sin(this.t / 110 + i * 1.7) * 12 : 0;
-      g.fillStyle(i % 2 ? 0x2a2f4a : 0x4a5278, 1).fillCircle(x - 30 + wob, y, 50);
+      f.fillStyle(i % 2 ? 0x2a2f4a : 0x4a5278, 1).fillCircle(x - 30 + wob, y, 50);
     }
-    g.fillStyle(0x1f2338, 0.55);
-    for (let y = top + 20, i = 0; y < bottom; y += 80, i++) g.fillCircle(x - 130 + Math.sin(this.t / 160 + i) * 18, y, 34);
+    f.fillStyle(0x1f2338, 0.55);
+    for (let y = top + 20, i = 0; y < bottom; y += 80, i++) f.fillCircle(x - 130 + Math.sin(this.t / 160 + i) * 18, y, 34);
   }
 
   /** The drawn avalanche: the front's leading edge at the chase's front, rolling downward, flinging snow ahead. */
