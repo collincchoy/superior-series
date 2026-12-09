@@ -3,6 +3,7 @@ import { ASSETS } from "../../lib/arni/assets.js";
 import {
   bookPages,
   buddyPerk,
+  catchSpot,
   BUDDY_REST_GAP,
   BUDDY_SIZE,
   canBeBuddy,
@@ -24,6 +25,7 @@ import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { initialHealth, hasBonusHeart, isInvulnerable } from "../../lib/arni/health.js";
 import { POWER } from "../../lib/arni/powerups.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { TILE_SIZE } from "../../lib/arni/constants.js";
 
 const ALL = { eggs: [true, true, true], coins: 0, trophies: { goal: true, eggs: true, coins: false, foes: true } };
 
@@ -165,5 +167,30 @@ describe("where the buddy rests", () => {
     expect(BUDDY_REST_GAP).toBeGreaterThanOrEqual(arniHalf + babyHalf);
     // …but stays close enough to read as following him.
     expect(BUDDY_REST_GAP).toBeLessThanOrEqual(arniHalf + babyHalf + 24);
+  });
+});
+
+describe("where the pterodactyl may put Arni back", () => {
+  it("never onto a balloon (it pops)", () => {
+    const level = parseLevel(["......", "..P...", "#0####"]);
+    expect(isSafeGround(level, 0, 1)).toBe(true);
+    expect(isSafeGround(level, 1, 1)).toBe(false);
+  });
+
+  const spot = { tx: 10, ty: 5 };
+  it("uses the spot when nothing is in the way", () => {
+    expect(catchSpot(spot, { chaseFront: null, closedGateRightX: null })).toEqual(spot);
+  });
+  it("has no spot when there was no safe ground yet", () => {
+    expect(catchSpot(null, { chaseFront: null, closedGateRightX: null })).toBeNull();
+  });
+  it("never puts him behind (or at) a chase front", () => {
+    expect(catchSpot(spot, { chaseFront: 10 * TILE_SIZE + 5, closedGateRightX: null })).toBeNull();
+    expect(catchSpot(spot, { chaseFront: 10 * TILE_SIZE, closedGateRightX: null })).toBeNull();
+    expect(catchSpot(spot, { chaseFront: 9 * TILE_SIZE, closedGateRightX: null })).toEqual(spot);
+  });
+  it("never puts him outside a closed boss gate (left of it)", () => {
+    expect(catchSpot(spot, { chaseFront: null, closedGateRightX: 20 * TILE_SIZE })).toBeNull();
+    expect(catchSpot(spot, { chaseFront: null, closedGateRightX: 10 * TILE_SIZE })).toEqual(spot);
   });
 });

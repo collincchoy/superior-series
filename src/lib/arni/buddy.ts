@@ -279,14 +279,27 @@ export function radarTarget(
   return null;
 }
 
-/** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt, crumble or crack. */
+/** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt, crumble, crack or pop. */
 export function isSafeGround(level: Level, tx: number, ty: number): boolean {
   if (ty + 1 >= level.height || tx < 0 || tx >= level.width) return false;
   if (level.tiles[ty]?.[tx]) return false;
   const below = level.tiles[ty + 1][tx];
-  if (!below || below === "crumble" || below === "thinIce") return false;
+  if (!below || below === "crumble" || below === "thinIce" || below === "balloon") return false;
   const p = TILE_PROPS[below];
   return p.standable && !p.hazard;
+}
+
+/**
+ * The remembered safe spot, if it is still a fair place to be put back:
+ * never behind a chase front (he'd be caught at once) and never outside a
+ * closed boss gate. Null means no catch: he goes back to the checkpoint.
+ */
+export function catchSpot(spot: TilePos | null, ctx: { chaseFront: number | null; closedGateRightX: number | null }): TilePos | null {
+  if (!spot) return null;
+  const left = spot.tx * TILE_SIZE;
+  if (ctx.chaseFront !== null && left <= ctx.chaseFront) return null;
+  if (ctx.closedGateRightX !== null && left < ctx.closedGateRightX) return null;
+  return spot;
 }
 
 // ── What a perk says ────────────────────────────────────────────────

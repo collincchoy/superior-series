@@ -113,7 +113,7 @@ import { ShopStall } from "./systems/ShopStall.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
-import { NO_UPGRADES, grantStartPower, upgradesOf, type Upgrades } from "../shop.js";
+import { NO_UPGRADES, grantPackPower, grantStartPower, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar } from "../roccoBeam.js";
@@ -123,7 +123,7 @@ import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, guardHit, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, guardHit, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -313,6 +313,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private won = false;
   private startedAt = 0;
   private dying = false;
+  /** The queued respawn after a death spin; the pause menu's "Back to Checkpoint" cancels it. */
+  private respawnTimer: Phaser.Time.TimerEvent | null = null;
+  /** Out of hearts and not respawned yet: the Power Pack's power comes back with him. */
+  private gameOver = false;
   /** Mega Arni's body is on (he has the power AND there was room to grow). */
   private megaForm = false;
   private hurtFlashUntil = 0;
@@ -602,6 +606,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.checkpoints = [];
     this.lit = [];
     this.dying = false;
+    this.respawnTimer = null;
+    this.gameOver = false;
     // Per-run state must be reset here: scene.restart() reuses this instance,
     // and old Key objects die with the previous run's keyboard plugin.
     this.keys = new Map();
@@ -1019,6 +1025,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   /** "Back to Checkpoint": full hearts, last checkpoint, keep coins & eggs. */
   restartFromCheckpoint(): void {
+    // A death spin may still have its own respawn queued: don't respawn twice.
+    this.respawnTimer?.remove(false);
+    this.respawnTimer = null;
     this.respawn(true);
   }
 
@@ -1406,9 +1415,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Pterodactyl buddy: catches the first fall (a pit or lava, on purpose:
     // the same rescue) and sets Arni back on safe ground.
     const c = tryCatch(this.perks);
-    if (c.caught && this.lastSafe) {
+    const spot = catchSpot(this.lastSafe, { chaseFront: this.chase ? this.chase.front : null, closedGateRightX: this.boss.closedGateRightX });
+    if (c.caught && spot) {
       this.perks = c.state;
-      this.placeArniAt(this.lastSafe);
+      this.placeArniAt(spot);
       this.health = { ...this.health, invulnMs: TUNING.invulnMs };
       sound(this).play("respawn");
       this.buddy?.cheer();
@@ -1435,16 +1445,23 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private die(): void {
     sound(this).play("death");
     this.dying = true;
+    this.gameOver = true;
     // Running out of hearts loses the timed power-ups (falling in a pit doesn't).
     // Arni 2's movement powers last the whole level: levels need them to get through.
     this.powers = loseTimedPowers(this.powers);
     this.body.setVelocity(0, -500);
     this.player = { ...this.player, vy: -500, vx: 0 };
     this.tweens.add({ targets: this.view, angle: 720, alpha: 0, scale: 0.4, duration: RESPAWN_DELAY_MS * 0.8 });
-    this.time.delayedCall(RESPAWN_DELAY_MS, () => this.respawn(true));
+    this.respawnTimer = this.time.delayedCall(RESPAWN_DELAY_MS, () => this.respawn(true));
   }
 
   private respawn(refill: boolean): void {
+    this.respawnTimer = null;
+    this.lastSafe = null;
+    if (this.gameOver) {
+      this.gameOver = false;
+      this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
+    }
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
     this.chase?.restart(this.body.center.x, this.body.bottom);
