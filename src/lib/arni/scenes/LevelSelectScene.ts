@@ -4,6 +4,8 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
+import { tapOnLevel } from "../mapTap.js";
+import { isTouchMode } from "./HudScene.js";
 import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
@@ -67,6 +69,8 @@ export class LevelSelectScene extends Phaser.Scene {
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
   private summary: Phaser.GameObjects.Text | null = null;
   private selected = 0;
+  /** Touch: the level a first tap selected; a second tap on it plays. */
+  private armed: number | null = null;
   /** The preview save as this visit began (the trophy medals read it). */
   private previewSave = emptySave("");
   private marker!: Phaser.GameObjects.Image;
@@ -93,6 +97,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.summary = null;
     // Start on the furthest unlocked level.
     this.selected = 0;
+    this.armed = null;
     this.shown.forEach((i, slot) => {
       if (this.open(i)) this.selected = slot;
     });
@@ -194,7 +199,12 @@ export class LevelSelectScene extends Phaser.Scene {
     if (open) {
       circle.setInteractive({ useHandCursor: true });
       circle.on("pointerover", () => this.select(slot));
-      circle.on("pointerdown", () => this.play(slot));
+      circle.on("pointerdown", (p: Phaser.Input.Pointer) => {
+        const tap = tapOnLevel({ touch: isPreview() && (p.wasTouch || isTouchMode(this.registry)), armed: this.armed, slot });
+        this.armed = tap.armed;
+        if (tap.play) this.play(slot);
+        else this.select(slot);
+      });
       this.add.text(x, y, String(def.number), { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5);
     } else {
       // padlock
@@ -348,6 +358,7 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   private step(delta: number): void {
+    this.armed = null;
     const target = Phaser.Math.Clamp(this.selected + delta, 0, this.shown.length - 1);
     if (this.open(this.shown[target])) this.select(target);
   }

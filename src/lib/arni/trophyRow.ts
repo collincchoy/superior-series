@@ -6,7 +6,7 @@
  * then (drawn by scenes/systems/TrophyMedal.ts). Pure: the scenes only draw it.
  */
 import { ACCOLADES, accoladesEarned, awardsEggs, type Accolade } from "./accolades.js";
-import { levelById } from "./level/levels/index.js";
+import { levelById, LEVELS, type WorldId } from "./level/levels/index.js";
 import type { SaveData } from "./save.js";
 
 /** The icon on each trophy's medal: the exit gate, an egg, a banana. */
@@ -34,6 +34,20 @@ export function levelTrophies(save: SaveData, levelId: string): Trophy[] | null 
   const rec = save.levels[levelId];
   const earned = rec ? accoladesEarned(rec.trophies) : [];
   return ACCOLADES.map((accolade) => ({ accolade, earned: earned.indexOf(accolade) >= 0 }));
+}
+
+/** A world's trophies earned and possible (3 per level; the Goat King's throne has none), for its hub door. */
+export function worldTrophyCount(save: SaveData, world: WorldId): { earned: number; total: number } {
+  let earned = 0;
+  let total = 0;
+  for (const l of LEVELS) {
+    if (l.world !== world) continue;
+    const row = levelTrophies(save, l.id);
+    if (!row) continue;
+    total += row.length;
+    earned += row.filter((t) => t.earned).length;
+  }
+  return { earned, total };
 }
 
 /** The row shown as a level starts: its trophies, until it has all 3. */

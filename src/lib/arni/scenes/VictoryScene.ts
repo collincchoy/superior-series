@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, ENDCARD, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
+import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { awardsEggs, type Accolade } from "../accolades.js";
@@ -16,7 +16,7 @@ import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/le
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
-import { endCaption } from "../trophyRow.js";
+import { endCaption, levelTrophies } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 
 export interface VictoryData {
@@ -42,7 +42,7 @@ export interface VictoryData {
 
 const FONT = "system-ui, sans-serif";
 
-/** "You beat Rex!" / "Nest reached!" — results, three trophies, Next Level / Play Again / Level Map. */
+/** "You beat Rex!" / "Nest reached!" — results, three trophies, Map / Retry (preview, a trophy still missing) / Next. */
 export class VictoryScene extends Phaser.Scene {
   private devLevel: DevLevel = "test";
 
@@ -111,16 +111,20 @@ export class VictoryScene extends Phaser.Scene {
     const toStatue = isPreview() && exitsToGoatStatue(levelId);
     const go: Record<EndButtonId, () => void> = {
       map: () => this.toMap(data.levelIndex),
+      retry: () => this.goTo(data.levelIndex),
       next: () => {
         if (next !== null) this.goTo(next);
       },
       keepExit: () => this.toGoatStatue(),
       ending: () => this.toEnding(),
     };
-    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending }).map((b) => ({ ...b, go: go[b.id] }));
-    const w = buttons.length > 1 ? L.buttonW : L.buttonW + 40;
+    // Preview: Retry while the level still has a trophy missing in the save (this run included).
+    const trophyRow = isPreview() && levelId !== undefined && data.levelIndex >= 0 ? levelTrophies(loadPreviewSave(gameStorage()), levelId) : null;
+    const missing = !!trophyRow && trophyRow.some((t) => !t.earned);
+    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending, missing }).map((b) => ({ ...b, go: go[b.id] }));
+    const w = endButtonW(buttons.length);
     buttons.forEach((b, i) => {
-      const x = (i - (buttons.length - 1) / 2) * (L.buttonW + L.buttonGap);
+      const x = (i - (buttons.length - 1) / 2) * (w + L.buttonGap);
       const rect = this.add
         .rectangle(x, lay.buttonY, w, L.buttonH, b.main ? 0xffd36a : 0x4b3e74)
         .setStrokeStyle(4, 0xffffff)

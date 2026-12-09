@@ -6,6 +6,7 @@ import { WORLDS, isSecretWorld, worldLabel, type WorldId } from "../../level/lev
 import { KEEP_EXTRA_ART } from "../../keepExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { SaveData } from "../../save.js";
+import { worldTrophyCount } from "../../trophyRow.js";
 import type { LevelContext } from "../context.js";
 
 const FONT = "system-ui, sans-serif";
@@ -40,7 +41,7 @@ export class Doors {
       const state = doorState(save, d.world);
       if (state === "hidden") continue;
       if (isSecretWorld(d.world)) {
-        this.addSecretDoor(d.world, x, y);
+        this.addSecretDoor(save, d.world, x, y);
         continue;
       }
       const img = scene.add.image(x, y, "hub-door").setOrigin(a.originX, a.originY).setDepth(3);
@@ -51,16 +52,17 @@ export class Doors {
         .setDepth(4);
       const world = WORLDS.filter((w) => w.id === d.world)[0];
       scene.add
-        .text(x, y - a.height - 22, world ? world.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+        .text(x, y - a.height - 42, world ? world.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
         .setOrigin(0.5)
         .setDepth(4);
+      if (state === "open") this.addCount(save, d.world, x, y - a.height);
       if (state === "locked") this.drawLock(x, y - 40);
       if (state === "soon") {
         img.setTint(0x9a90b0);
         this.drawBoards(x, y);
       }
       const prompt = scene.add
-        .text(x, y - a.height - 58, this.promptText(state, d.world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
+        .text(x, y - a.height - 78, this.promptText(state, d.world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
         .setOrigin(0.5)
         .setDepth(30)
         .setVisible(false);
@@ -72,21 +74,32 @@ export class Doors {
    * A secret world's door: the Keep's gatehouse (same size and anchor as
    * hub-door), always open, with the world's name instead of a number.
    */
-  private addSecretDoor(world: WorldId, x: number, y: number): void {
+  private addSecretDoor(save: SaveData, world: WorldId, x: number, y: number): void {
     const scene = this.ctx.host;
     const img = scene.add.image(x, y, KEEP_EXTRA_ART.hubDoor).setOrigin(0.5, 1).setDepth(3);
     const h = img.displayHeight;
     const w = WORLDS.filter((v) => v.id === world)[0];
     scene.add
-      .text(x, y - h - 22, w ? w.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+      .text(x, y - h - 42, w ? w.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
       .setOrigin(0.5)
       .setDepth(4);
+    this.addCount(save, world, x, y - h);
     const prompt = scene.add
-      .text(x, y - h - 58, this.promptText("open", world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
+      .text(x, y - h - 78, this.promptText("open", world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
       .setOrigin(0.5)
       .setDepth(30)
       .setVisible(false);
     this.doors.push({ world, state: "open", prompt, rect: { left: x - 36, right: x + 36, top: y - h, bottom: y } });
+  }
+
+  /** The world's trophies earned of possible ("11/15"), just under its name above the door. */
+  private addCount(save: SaveData, world: WorldId, x: number, top: number): void {
+    const { earned, total } = worldTrophyCount(save, world);
+    if (total === 0) return;
+    this.ctx.host.add
+      .text(x, top - 2, `${earned}/${total}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: earned === total ? "#ffd36a" : "#d6ccff", stroke: "#271f40", strokeThickness: 4 })
+      .setOrigin(0.5, 1)
+      .setDepth(4);
   }
 
   private promptText(state: DoorState, world: WorldId): string {
