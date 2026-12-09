@@ -11,7 +11,7 @@
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
 import { babyById } from "./babies.js";
-import { eggsExpected, levelById } from "./level/levels/index.js";
+import { eggsExpected, levelById, nextLevelId } from "./level/levels/index.js";
 import { areaOfLevel, earnedEggs } from "./nest.js";
 import type { ClassicPower } from "./powerups.js";
 import { cleanShop } from "./shop.js";
@@ -264,6 +264,13 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   const base = emptySave(levelIds[0]);
   const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
+  const levels = cleanRecords(raw.levels, levelIds);
+  // The level after every beaten one is open (a save from before its level existed, like the Lagoon's boss before World 5, never unlocked it).
+  for (const id of Object.keys(levels)) {
+    const next = nextLevelId(id);
+    if (next && levelIds.indexOf(next) >= 0 && unlocked.indexOf(next) < 0) unlocked.push(next);
+  }
+  unlocked.sort((a, b) => levelIds.indexOf(a) - levelIds.indexOf(b));
   const eq = isObj(raw.equipped) ? raw.equipped : {};
   const shop = cleanShop(Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [], {
     hat: str(eq.hat),
@@ -271,7 +278,6 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     trail: str(eq.trail),
     power: str(eq.power),
   });
-  const levels = cleanRecords(raw.levels, levelIds);
   const hatched = cleanHatched(raw.hatched, levels);
   return {
     ...base,

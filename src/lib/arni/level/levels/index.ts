@@ -212,7 +212,7 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(23, "Storm Tower", "sky", LEVEL_W5_3, { backdrop: "skyTall" }),
   // The storm is a little over half Arni's run speed (340): keep moving and it never catches up. It stops on the airship's deck.
   nestLevel(24, "The Airship Chase", "sky", LEVEL_W5_4, {
-    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 150 },
+    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 144 },
   }),
   // Sky Rex, the final boss: difficulty 8 scales him (hard mode will pass a higher one in Milestone 8). The deck's run-up plays the Sky tune.
   { ...def(25, "Rex's Airship", "airship", LEVEL_W5_5), boss: "skyRex", difficulty: 8 },

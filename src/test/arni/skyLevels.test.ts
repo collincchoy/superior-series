@@ -6,11 +6,15 @@ import { findNest } from "../../lib/arni/goal.js";
 import { findArena } from "../../lib/arni/arena.js";
 import { chaseProblems } from "../../lib/arni/chase.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
-import { jumpReach, reachableCells, unreachableThings } from "../../lib/arni/level/reachability.js";
+import { TILE_PROPS } from "../../lib/arni/level/legend.js";
+import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { copterClearance, hasMegaAmber, withoutBreakables } from "../../lib/arni/level/skyLint.js";
+import { keyRouteProblems } from "../../lib/arni/level/towerLint.js";
+import { updraftApexFeet, updraftProblems } from "../../lib/arni/level/updraftLint.js";
+import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { islandClearance } from "../../lib/arni/sky.js";
 import { doorState } from "../../lib/arni/hub.js";
-import { emptySave, recordWin } from "../../lib/arni/save.js";
+import { emptySave, loadSave, recordWin } from "../../lib/arni/save.js";
 import { heardSongs } from "../../lib/arni/decorations.js";
 import { songForLevel } from "../../lib/arni/audio/music.js";
 import { PINNED_RARE, pinnedBaby } from "../../lib/arni/pinned.js";
@@ -67,6 +71,18 @@ describe("World 5: Sky (preview only)", () => {
     expect(levelsInPlay(true, false).filter((l) => l.world === "5")).toHaveLength(5);
   });
 
+  it("an old preview save that beat Captain Plantain before World 5 existed gets Cloud Steps unlocked on load", () => {
+    const rec = { eggs: [false, false, false], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } };
+    const ids = LEVELS.map((l) => l.id);
+    const old = { version: 2, unlocked: ids.slice(0, ids.indexOf("w4-5") + 1), levels: Object.fromEntries(ids.slice(0, ids.indexOf("w4-5") + 1).filter((id) => !id.startsWith("w3b")).map((id) => [id, rec])) };
+    const loaded = loadSave({ getItem: () => JSON.stringify(old), setItem: () => undefined }, ids);
+    expect(doorState(loaded, "5")).toBe("open");
+    expect(loaded.unlocked).toContain("w5-1");
+    expect(loaded.unlocked).not.toContain("w5-2");
+    // …and a fresh or v1-only save gains nothing.
+    expect(loadSave({ getItem: () => null, setItem: () => undefined }, ids).unlocked).toEqual(["w1-1"]);
+  });
+
   it("the Sky door opens when Captain Plantain's ship is beaten", () => {
     const fresh = emptySave("w1-1");
     expect(doorState(fresh, "5")).toBe("locked");
@@ -119,6 +135,8 @@ describe("World 5: Sky (preview only)", () => {
     expect(def.chase).toBeDefined();
     expect(chaseProblems(l, def.chase!)).toEqual([]);
     expect(l.width).toBeGreaterThan(150);
+    // The airship deck is safe ground: its checkpoint is past the line where the storm stops, and the storm stops at the deck's start.
+    expect(def.chase!.stopCol).toBeLessThanOrEqual(Math.min(...l.spawns.filter((x) => x.kind === "checkpoint" && x.tx > 140).map((x) => x.tx)));
     expect(def.secretExit).toBeUndefined();
     expect(kinds("w5-4")).not.toContain("secretExit");
   });
@@ -145,6 +163,16 @@ describe("World 5: Sky (preview only)", () => {
       expect(p.height, `${l.id} height`).toBeLessThanOrEqual(maxHeight);
       expect(p.spawns.length, `${l.id} spawns`).toBeLessThanOrEqual(maxSpawns);
       expect(p.spawns.filter((s) => isEnemyKind(s.kind)).length, `${l.id} minions`).toBeLessThanOrEqual(maxMinions);
+    }
+  });
+
+  it("no checkpoint floats: something stands right under each one", () => {
+    for (const l of sky) {
+      const p = parseLevel(l.rows);
+      for (const c of p.spawns.filter((x) => x.kind === "checkpoint")) {
+        const under = p.tiles[c.ty + 1][c.tx];
+        expect(under !== null && TILE_PROPS[under].standable, `${l.id} checkpoint ${c.tx},${c.ty}`).toBe(true);
+      }
     }
   });
 
@@ -203,52 +231,46 @@ describe("Sky level lints (every level in play)", () => {
   });
 });
 
-/**
- * Key levels: the doors open in turn. With every door still shut (a solid block), find the keys Arni can get to
- * and the doors he can touch; each key opens the door he touches (one whole stack), and then he can go on.
- * Returns what is left shut when he runs out of keys or doors.
- */
-function keyChainProblems(level: Level): string[] {
-  const keys = level.spawns.filter((s) => s.kind === "key");
-  const powers = new Set(Object.values(level.amberContents).filter((p) => p === "wings" || p === "jetpack"));
-  let tiles = level.tiles.map((r) => r.slice());
-  const locked = () => {
-    const out: { tx: number; ty: number }[] = [];
-    tiles.forEach((row, ty) => row.forEach((k, tx) => k === "lockedDoor" && out.push({ tx, ty })));
-    return out;
+describe("Storm Tower's keys and updrafts (a route lint that respects walls, ceilings and doors)", () => {
+  const rows = levelById("w5-3")!.rows;
+  const withChange = (edits: [number, number, string][]) => {
+    const copy = rows.map((r) => r.split(""));
+    for (const [tx, ty, ch] of edits) copy[ty][tx] = ch;
+    return parseLevel(copy.map((r) => r.join("")));
   };
-  let opened = 0;
-  for (let round = 0; round < 10 && locked().length; round++) {
-    const reach = reachableCells({ ...level, tiles }, jumpReach(), powers);
-    // A key is his if a cell within a jump of it is reachable (as for a coin).
-    const have = keys.filter((k) => [...reach].some((c) => {
-      const [x, y] = c.split(",").map(Number);
-      return Math.abs(x - k.tx) <= 2 && y - k.ty >= 0 && y - k.ty <= 3;
-    })).length;
-    const touched = locked().filter((d) => [[-1, 0], [1, 0], [0, -1], [0, 1]].some(([dx, dy]) => reach.has(`${d.tx + dx},${d.ty + dy}`)));
-    if (have <= opened || !touched.length) break;
-    // Open the whole stack the first touched door belongs to.
-    const stack = new Set<string>();
-    const walk = (tx: number, ty: number) => {
-      if (stack.has(`${tx},${ty}`) || tiles[ty]?.[tx] !== "lockedDoor") return;
-      stack.add(`${tx},${ty}`);
-      walk(tx, ty - 1);
-      walk(tx, ty + 1);
-    };
-    walk(touched[0].tx, touched[0].ty);
-    tiles = tiles.map((r) => r.slice());
-    for (const c of stack) {
-      const [x, y] = c.split(",").map(Number);
-      tiles[y][x] = null;
-    }
-    opened++;
-  }
-  return locked().length ? [`${locked().length} locked tiles are never opened (${opened} doors opened, ${keys.length} keys)`] : [];
-}
 
-describe("Storm Tower's keys", () => {
-  it("the doors open in turn: every key is reachable before the door it opens, and nothing is stuck behind a door", () => {
-    expect(keyChainProblems(parsed("w5-3"))).toEqual([]);
+  it("the doors open in turn: every key is reachable before the door it opens, and the nest is reached", () => {
+    expect(keyRouteProblems(parsed("w5-3"))).toEqual([]);
+  });
+
+  it("flags a key behind its own door (floor 1's key moved past door 1, floor 3's past door 3)", () => {
+    expect(keyRouteProblems(withChange([[6, 39, "."], [21, 44, "q"]])).length).toBeGreaterThan(0);
+    expect(keyRouteProblems(withChange([[9, 20, "."], [20, 24, "q"]])).length).toBeGreaterThan(0);
+  });
+
+  it("a jump never goes up through a floor (it would pass the old model)", () => {
+    const l = parseLevel(["...", "..N", "###", "P..", "###"]);
+    expect(keyRouteProblems(l).length).toBeGreaterThan(0);
+    const open = parseLevel(["...", "..N", "..#", "P..", "###"]);
+    expect(keyRouteProblems(open)).toEqual([]);
+  });
+
+  it("every updraft in every level lifts Arni onto the ledge beside its top, over the start of every gust", () => {
+    for (const def of levelsInPlay(true, true)) expect(updraftProblems(parseLevel(def.rows)), def.id).toEqual([]);
+  });
+
+  it("the physics: a short column falls short of its ledge, and one up through the hole's row gets him above it", () => {
+    const column = (topRow: number) => {
+      const r = ["........", "........", "........", "...#....", "........", "........", "........", "........", "........", "########"];
+      r[8] = "....P...";
+      for (let ty = topRow; ty <= 8; ty++) r[ty] = r[ty].slice(0, 2) + "'" + r[ty].slice(3);
+      return parseLevel(r);
+    };
+    expect(updraftProblems(column(3))).toEqual([]);
+    expect(updraftProblems(column(4)).length).toBeGreaterThan(0);
+    const high = updraftApexFeet(column(3), 2, 9 * TILE_SIZE, 0, false);
+    expect(high).toBeLessThan(3 * TILE_SIZE);
+    expect(updraftApexFeet(column(8), 2, 9 * TILE_SIZE, 0, false)).toBeGreaterThan(7 * TILE_SIZE);
   });
 });
 
