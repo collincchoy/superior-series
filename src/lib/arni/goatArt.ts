@@ -13,7 +13,7 @@
  * Goat Arni's head top and eyes sit exactly where Arni's do (cosmetics.ts
  * ANCHORS), so the equipped hat needs no new anchor.
  */
-import { BABIES, type Baby } from "./babies.js";
+import { BABIES, GOLDEN_BABY, ROCCO_BEAM, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
 import { MEGA_ART } from "./megaArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
@@ -153,7 +153,19 @@ export function goatAssetList(): GoatAsset[] {
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
   );
-  return drawn.concat(babies);
+  return drawn.concat(babies, roccoGoats());
+}
+
+/** Rocco's frames as a goat kid: the sprite, his three tummy lights and the roar (same sizes as his plush frames). */
+export const GOAT_ROCCO_KEYS = { baby: goatBabyKey(GOLDEN_BABY.id), lights: ROCCO_BEAM.lights.map((_, i) => `goat-rocco-lights-${i + 1}`), roar: "goat-rocco-roar" } as const;
+
+function roccoGoats(): GoatAsset[] {
+  const g = (key: string, file: string): GoatAsset => ({ key, file: `goat/${file}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } });
+  return [
+    g(GOAT_ROCCO_KEYS.baby, `baby-${GOLDEN_BABY.id}`),
+    ...GOAT_ROCCO_KEYS.lights.map((k, i) => g(k, `${GOLDEN_BABY.id}-lights-${i + 1}`)),
+    g(GOAT_ROCCO_KEYS.roar, `${GOLDEN_BABY.id}-roar`),
+  ];
 }
 
 /** Original texture key → its goat. Keys not listed stay as they are in goat mode. */
@@ -210,6 +222,10 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     m[`arni-${c.id}-crouch`] = G.arniCrouch;
   }
   for (const b of BABIES) if (babyNeedsGoat(b)) m[`baby-${b.id}`] = goatBabyKey(b.id);
+  // Rocco is a goat kid in goat mode too (the buddy, the hatch, the cards, the credits parade, his roar frames).
+  m[`baby-${GOLDEN_BABY.id}`] = GOAT_ROCCO_KEYS.baby;
+  ROCCO_BEAM.lights.forEach((_, i) => (m[`rocco-lights-${i + 1}`] = GOAT_ROCCO_KEYS.lights[i]));
+  m["rocco-roar"] = GOAT_ROCCO_KEYS.roar;
   return m;
 })();
 

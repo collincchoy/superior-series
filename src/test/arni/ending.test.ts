@@ -14,6 +14,7 @@ import {
   creditsScroll,
   endingAutoAdvanceMs,
   endingCards,
+  endingOwed,
   endingPlays,
   endingTap,
   layoutCredits,
@@ -54,6 +55,34 @@ describe("when the ending plays (a pure function of the level def and the save)"
 
   it("v1's Rex levels (no boss named, or Rex) never play it", () => {
     expect(endingPlays({ goal: "boss" }, fresh(), true)).toBeNull();
+  });
+});
+
+describe("an ending still owed (the app was closed before the hatch)", () => {
+  // A stand-in for w5-5 (it lands in PR F): found through FINAL_BOSS, never by id.
+  const levels = [
+    { id: "w1-5", goal: "boss" as const, boss: "rex" as const },
+    { id: "wx-9", goal: "boss" as const, boss: FINAL_BOSS },
+  ];
+  const beaten = (id: string): SaveData => ({ ...fresh(), levels: { [id]: { eggs: [], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } } } });
+
+  it("is owed when the final boss's level is beaten and the ending never saved", () => {
+    expect(endingOwed(beaten("wx-9"), true, levels)).toBe(true);
+  });
+
+  it("not before the final boss is beaten (another boss doesn't count), nor once the ending has played", () => {
+    expect(endingOwed(fresh(), true, levels)).toBe(false);
+    expect(endingOwed(beaten("w1-5"), true, levels)).toBe(false);
+    expect(endingOwed({ ...beaten("wx-9"), hardUnlocked: true }, true, levels)).toBe(false);
+  });
+
+  it("never with the preview off, or with no final-boss level in the game yet", () => {
+    expect(endingOwed(beaten("wx-9"), false, levels)).toBe(false);
+    expect(endingOwed(beaten("wx-9"), true, [levels[0]])).toBe(false);
+  });
+
+  it("plays as a first viewing, because Rocco is not saved yet", () => {
+    expect(endingPlays(levels[1], beaten("wx-9"), true)).toEqual({ first: true });
   });
 });
 
@@ -145,11 +174,11 @@ describe("the Golden Egg hatch and what can be skipped", () => {
     expect(t.doneMs).toBeGreaterThanOrEqual(t.chirpMs);
   });
 
-  it("first viewing: a tap does nothing until the hatch is done, then goes card to card, and skips the credits", () => {
+  it("first viewing: a tap does nothing until the hatch is done, then goes card to card, and does nothing in the credits (they play out)", () => {
     expect(endingTap(true, "hatch", false)).toBe("none");
     expect(endingTap(true, "hatch", true)).toBe("next");
     expect(endingTap(true, "cards", true)).toBe("next");
-    expect(endingTap(true, "credits", true)).toBe("skipAll");
+    expect(endingTap(true, "credits", true)).toBe("none");
   });
 
   it("later viewings: a tap skips the whole thing, at any moment", () => {

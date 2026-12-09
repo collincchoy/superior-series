@@ -113,7 +113,7 @@ Plus a small coin prize (say 50, tuned in Milestone 9). Optional: a free species
 
 Rocco is a buddy too, and his perk is the only one you trigger yourself. The rest are passive.
 
-1. **Press SPECIAL.** With Rocco as the buddy, the SPECIAL button shows a Rocco icon while it's charged. A timed power-up that uses SPECIAL takes priority, and Rocco's beam waits until it runs out.
+1. **Press SPECIAL.** With Rocco as the buddy, the SPECIAL button shows a Rocco icon while it's charged. A power-up that uses SPECIAL takes priority: while a timed one is on, or a level-long one (dig, ice breath, jetpack) is held, the beam is blocked. It returns when the timed power-up runs out; a level-long one blocks it for the whole level.
 2. **Three tummy lights** come on one at a time (chest, belly, side), each with a rising "ping". Then all three flash together.
 3. **He roars:** the jaw opens wide, the brows go down, and he shakes.
 4. **The beam:** a wide, bright beam fires straight ahead from his mouth across the screen.

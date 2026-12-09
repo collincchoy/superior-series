@@ -116,7 +116,7 @@ import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar } from "../roccoBeam.js";
-import { endingPlays } from "../ending.js";
+import { endingOwed, endingPlays } from "../ending.js";
 import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
@@ -238,6 +238,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private buddy: Buddy | null = null;
   /** Rocco's roar beam (Arni 2 preview): only with Rocco as the buddy, in a level. */
   private roccoBeam: RoccoBeam | null = null;
+  private lastRoccoReady: boolean | null = null;
   /** The enemies-left flashes and the last-standing pointer (Arni 2 preview, levels with a goal). */
   private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
@@ -568,6 +569,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   create(data: LevelStartData = {}): void {
     // -1 = a dev sandbox level (dev only); otherwise an index into LEVELS.
     this.hub = !!data.hub;
+    // Sky Rex was beaten but the app closed before the ending was saved: the hub plays it first.
+    if (this.hub && isPreview() && endingOwed(loadPreviewSave(gameStorage()), true)) {
+      this.scene.stop("hud");
+      this.scene.start("ending");
+      return;
+    }
     this.levelIndex = this.hub ? -1 : (data.levelIndex ?? 0);
     this.devLevel = data.devLevel ?? "test";
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
@@ -703,7 +710,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
     this.roccoBeam = this.buddy && this.perks.perk === "roar" ? new RoccoBeam(this, this.buddy, this.enemies) : null;
-    this.registry.set(HUD_KEYS.roccoReady, !!this.roccoBeam);
+    this.lastRoccoReady = !!this.roccoBeam;
+    this.registry.set(HUD_KEYS.roccoReady, this.lastRoccoReady);
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
     this.platforms.addArniCollider();
@@ -830,7 +838,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.foesLeft?.update();
     if (this.roccoBeam) {
       this.roccoBeam.update(dt);
-      this.registry.set(HUD_KEYS.roccoReady, canRoar(this.perks.perk, specialPower(this.powers), this.roccoBeam.running));
+      const ready = canRoar(this.perks.perk, specialPower(this.powers), this.roccoBeam.running);
+      if (ready !== this.lastRoccoReady) {
+        this.lastRoccoReady = ready;
+        this.registry.set(HUD_KEYS.roccoReady, ready);
+      }
     }
     this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
     this.updateCamera();

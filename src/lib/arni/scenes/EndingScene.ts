@@ -49,8 +49,9 @@ const PARADE_SCALE = 0.45;
  * cards and the credits are all decided in ending.ts; this only draws them.
  *
  * The first viewing can't be tapped past the hatch; later ones are skipped
- * with one tap. Rocco and `hardUnlocked` are saved at the pop, so closing the
- * game mid-hatch loses nothing.
+ * with one tap. Rocco and `hardUnlocked` are saved at the pop. Closing the
+ * game before that is safe: the save still says Sky Rex's level is beaten, so
+ * the hub plays the ending again (endingOwed).
  */
 export class EndingScene extends Phaser.Scene {
   private first = true;

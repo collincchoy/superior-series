@@ -10,6 +10,7 @@
 import { BABIES, GOLDEN_BABY, ROCCO_BEAM } from "./babies.js";
 import { BABY_LOAD_SIZE, SHELL_SCALE, babyKey } from "./babyAssets.js";
 import { FINAL_BOSS, type BossId } from "./bossDef.js";
+import { LEVELS } from "./level/levels/index.js";
 import { hatchedBabies } from "./nest.js";
 import { hasRocco, type SaveData } from "./save.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
@@ -44,6 +45,17 @@ export function endingPlays(def: EndingLevel | undefined, save: SaveData, previe
 }
 
 /**
+ * Is the ending still owed? The final boss's level is beaten but the ending
+ * never got saved (the app was closed on the victory card or early in the
+ * hatch). The hub plays it, as a first viewing, when it loads. The level is
+ * found through FINAL_BOSS (`levels` is LEVELS in the game).
+ */
+export function endingOwed(save: SaveData, preview: boolean, levels: readonly (EndingLevel & { id: string })[] = LEVELS): boolean {
+  if (!preview || hasRocco(save)) return false;
+  return levels.some((l) => l.goal === "boss" && l.boss === FINAL_BOSS && !!save.levels[l.id]);
+}
+
+/**
  * The Golden Egg has hatched: the ending has been seen (`hardUnlocked`, which
  * is also Rocco's record), and the first time Rocco becomes the buddy. A later
  * viewing leaves the buddy as the player chose it.
@@ -71,13 +83,13 @@ export type EndingStage = "hatch" | "cards" | "credits";
 
 /**
  * What a tap does. First viewing: nothing during the hatch, then it moves on
- * card by card, and in the credits it skips them. Later viewings: a tap at
+ * card by card, and nothing in the credits (they play out on their own). Later viewings: a tap at
  * any moment skips the whole ending.
  */
 export function endingTap(first: boolean, stage: EndingStage, hatchDone: boolean): "none" | "next" | "skipAll" {
   if (!first) return "skipAll";
   if (stage === "hatch") return hatchDone ? "next" : "none";
-  return stage === "cards" ? "next" : "skipAll";
+  return stage === "cards" ? "next" : "none";
 }
 
 /**
