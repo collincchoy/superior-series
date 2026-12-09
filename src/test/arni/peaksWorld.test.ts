@@ -8,6 +8,7 @@ import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { TUNING } from "../../lib/arni/tuning.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
+import { bodyFor } from "../../lib/arni/player.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach } from "../../lib/arni/level/reachability.js";
 
@@ -121,5 +122,36 @@ describe("The Big Climb's icy ledge", () => {
       const step = level.tiles.findIndex((r, y) => y < stand && stand - (y - 1) <= R.rise && cols.some((x) => r[x] === "branch"));
       expect(step, `a step above the thin ice in row ${row}`).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("The Big Climb's left gap", () => {
+  const rows = () => levelById("w3-2")!.rows;
+  // The ledge under the middle checkpoint: the row just below the first "C" checkpoint's standing row, on the left.
+  const ledgeRow = () => {
+    const c = rows().findIndex((r) => r.indexOf("C") >= 0);
+    return c + 1;
+  };
+
+  it("the hole in the ledge under the checkpoint is wide enough for Arni to pass, with room to spare", () => {
+    const row = rows()[ledgeRow()];
+    let holeStart = 2;
+    while (row[holeStart] === ".") holeStart++;
+    const hole = holeStart - 2;
+    const arniTiles = bodyFor("stand").width / TILE_SIZE;
+    expect(hole).toBeGreaterThanOrEqual(Math.ceil(arniTiles + 1));
+    // It stays a hole in a ledge, not the end of it: solid tiles follow, then open air on the right.
+    expect(row.slice(holeStart, holeStart + 3)).toBe("###");
+  });
+
+  it("the pocket under the ledge has an egg and a gem trail worth the trip, and the level keeps its 3 eggs", () => {
+    const level = parseLevel(rows());
+    const eggs = level.spawns.filter((s) => s.kind === "egg");
+    expect(eggs.length).toBe(3);
+    const top = ledgeRow() + 1;
+    const inPocket = (s: { tx: number; ty: number }) => s.tx >= 2 && s.tx <= 7 && s.ty >= top && s.ty < top + 5;
+    expect(eggs.filter(inPocket).length).toBe(1);
+    const gems = level.spawns.filter((s) => s.kind === "coin" && inPocket(s));
+    expect(gems.length).toBeGreaterThanOrEqual(3);
   });
 });
