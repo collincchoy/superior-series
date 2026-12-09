@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { caughtByChase, chaseCameraLeft, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
+import { caughtByChase, chaseCameraLeft, chaseWarning, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
 import type { Rect } from "../../combat.js";
 import { VIEW_HEIGHT } from "../../constants.js";
 import { PEAKS_ART } from "../../peaksArt.js";
@@ -39,13 +39,20 @@ export class Chase {
   private flashMs = 0;
   private nextFlashAt = 0;
   private dt = 16;
+  /** Drawn at the left edge of the view while the front is still off screen. */
+  private warnGfx: Phaser.GameObjects.Graphics;
+  private warnShown = false;
+  /** Called once when the chase gets going (Arni moved, or the wait ran out): show the "RUN!" cue. */
+  onGo: (() => void) | null = null;
 
   constructor(
     private ctx: LevelContext,
     private def: ChaseDef,
   ) {
-    this.state = startChase(def, (ctx.arniRect().left + ctx.arniRect().right) / 2);
+    const a = ctx.arniRect();
+    this.state = startChase(def, (a.left + a.right) / 2, (a.top + a.bottom) / 2);
     this.gfx = ctx.host.add.graphics().setDepth(14);
+    this.warnGfx = ctx.host.add.graphics().setDepth(14.3);
     this.stormy = ctx.theme === "sky";
     const scene = ctx.host;
     const P = PEAKS_ART;
@@ -93,19 +100,52 @@ export class Chase {
   update(dtMs: number, arni: Rect): boolean {
     this.t += dtMs;
     this.dt = dtMs;
-    const moving = this.state.ms >= this.def.startDelayMs;
-    this.state = stepChase(this.state, this.def, dtMs, (arni.left + arni.right) / 2);
-    if (moving && this.t >= this.rumbleAt) {
-      this.rumbleAt = this.t + RUMBLE_EVERY_MS;
+    this.state = stepChase(this.state, this.def, dtMs, (arni.left + arni.right) / 2, (arni.top + arni.bottom) / 2);
+    if (this.state.started) this.onGo?.();
+    const moving = !this.state.waiting && this.state.ms >= this.def.startDelayMs;
+    const cam = this.ctx.host.cameras.main;
+    const warn = chaseWarning(this.state.front, cam.scrollX);
+    if ((moving || warn > 0) && this.t >= this.rumbleAt) {
+      // Off screen the rumble comes quicker the nearer it gets.
+      this.rumbleAt = this.t + (moving && warn === 0 ? RUMBLE_EVERY_MS : RUMBLE_EVERY_MS * (1.6 - warn));
       sound(this.ctx.host).play("rumble");
     }
     this.draw(moving);
+    this.drawWarning(warn, cam.scrollX, cam.scrollY);
     return caughtByChase(this.state, arni);
   }
 
   /** Arni is back at a checkpoint: start over behind him. */
-  restart(arniX: number): void {
-    this.state = restartChase(this.def, arniX);
+  restart(arniX: number, arniY = 0): void {
+    this.state = restartChase(this.def, arniX, arniY);
+  }
+
+  /**
+   * Before the front is on screen: a shaking edge and a spray of snow (storm
+   * puffs in the sky) at the left of the view, bigger as it nears. A few
+   * circles on one reused Graphics: nothing is allocated per frame.
+   */
+  private drawWarning(warn: number, camX: number, camY: number): void {
+    const g = this.warnGfx;
+    if (warn <= 0) {
+      if (this.warnShown) g.clear();
+      this.warnShown = false;
+      return;
+    }
+    this.warnShown = true;
+    g.clear();
+    const col = this.stormy ? 0x4a5278 : 0xf2f8ff;
+    const dark = this.stormy ? 0x2a2f4a : 0xc9def0;
+    // A soft edge that thickens, and shudders a little.
+    const shake = Math.sin(this.t / 45) * 3 * warn;
+    g.fillStyle(dark, 0.35 * warn).fillRect(camX + shake, camY, 14 + 46 * warn, VIEW_HEIGHT);
+    const n = 4 + Math.round(warn * 6);
+    for (let i = 0; i < n; i++) {
+      const phase = (this.t / (700 - 300 * warn) + i / n) % 1;
+      const x = camX + phase * (30 + 150 * warn);
+      const y = camY + ((i * 97) % VIEW_HEIGHT) * 0.9 + Math.sin(this.t / 130 + i * 2.3) * 14;
+      g.fillStyle(col, (1 - phase) * (0.35 + 0.5 * warn)).fillCircle(x, y, (8 + 14 * warn) * (0.6 + phase));
+    }
   }
 
   /** A wall of tumbling snow, its bumpy front churning. */

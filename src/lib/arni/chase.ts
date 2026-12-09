@@ -28,31 +28,63 @@ export const CHASE = {
   cameraBehindPx: 120,
   /** A fair chase is at most this fraction of Arni's run speed. */
   maxSpeedFraction: 0.8,
+  /** The chase waits for Arni to move this far (px, either way) before it starts. */
+  moveThresholdPx: 8,
+  /** ...but starts anyway after this long, so it can't wait forever (ms). */
+  maxWaitMs: 6000,
+  /** The rumble and spray begin when the front is this far off the left edge of the view (px). */
+  warnRangePx: 900,
 } as const;
 
 export interface ChaseState {
   /** Where the front is (px); it only moves right. */
   front: number;
-  /** Time since (re)starting. */
+  /** Time since it got going (after Arni's first move). */
   ms: number;
+  /** Still waiting for Arni to move (at the start and after every respawn). */
+  waiting: boolean;
+  /** How long it has waited (ms), for the cap. */
+  waitMs: number;
+  /** Where Arni stood when the wait began (px). */
+  originX: number;
+  originY: number;
+  /** True for the one step in which the wait ended: show the "RUN!" cue. */
+  started: boolean;
 }
 
-export function startChase(def: ChaseDef, arniX: number): ChaseState {
-  return { front: arniX - def.startGapPx, ms: 0 };
+export function startChase(def: ChaseDef, arniX: number, arniY = 0): ChaseState {
+  return { front: arniX - def.startGapPx, ms: 0, waiting: true, waitMs: 0, originX: arniX, originY: arniY, started: false };
 }
 
-/** After a respawn, it starts over behind wherever Arni comes back. */
-export function restartChase(def: ChaseDef, arniX: number): ChaseState {
-  return startChase(def, arniX);
+/** After a respawn, it starts over behind wherever Arni comes back, and waits for him to move again. */
+export function restartChase(def: ChaseDef, arniX: number, arniY = 0): ChaseState {
+  return startChase(def, arniX, arniY);
 }
 
-export function stepChase(s: ChaseState, def: ChaseDef, dtMs: number, arniX: number): ChaseState {
+/**
+ * How loud the warning is (0..1) while the front is off the left edge of the
+ * view: 0 once it's on screen or too far to hear, growing as it nears.
+ */
+export function chaseWarning(front: number, cameraLeft: number): number {
+  const dist = cameraLeft - front;
+  if (dist <= 0 || dist >= CHASE.warnRangePx) return 0;
+  return 1 - dist / CHASE.warnRangePx;
+}
+
+export function stepChase(s: ChaseState, def: ChaseDef, dtMs: number, arniX: number, arniY: number = s.originY): ChaseState {
+  if (s.waiting) {
+    const waitMs = s.waitMs + dtMs;
+    const moved = Math.abs(arniX - s.originX) >= CHASE.moveThresholdPx || Math.abs(arniY - s.originY) >= CHASE.moveThresholdPx;
+    if (moved || waitMs >= CHASE.maxWaitMs) return { ...s, waiting: false, waitMs, ms: 0, started: true };
+    return { ...s, waitMs, started: false };
+  }
+  if (s.started) s = { ...s, started: false };
   const ms = s.ms + dtMs;
   const stop = def.stopCol * TILE_SIZE;
   if (ms < def.startDelayMs) return { ...s, ms };
   let front = s.front + (def.speed * dtMs) / 1000;
   front = Math.max(front, arniX - def.maxGapPx);
-  return { ms, front: Math.min(stop, Math.max(s.front, front)) };
+  return { ...s, ms, front: Math.min(stop, Math.max(s.front, front)) };
 }
 
 /** Caught: Arni's back edge is behind the front. */
