@@ -15,6 +15,7 @@
  */
 import { BABIES, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
+import { MEGA_ART } from "./megaArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
@@ -27,6 +28,9 @@ export const GOAT_ART = {
   // Baby Arni as a baby goat kid in a diaper (96×96, same head spots as baby-arni/*.svg)
   arniBabyIdle: "goat-arni-baby-idle",
   arniBabyCrouch: "goat-arni-baby-crouch",
+  // Mega Arni as a giant goat (192×192: Arni's own goat at twice the size, in a golden glow)
+  arniMegaIdle: "goat-mega-arni-idle",
+  arniMegaCrouch: "goat-mega-arni-crouch",
   // Minions, coloured by ripeness (feet at the bottom edge, like banana-*.svg)
   bunchling: "goat-bunchling",
   peelback: "goat-peelback",
@@ -99,6 +103,8 @@ export function goatAssetList(): GoatAsset[] {
     a(G.arniCrouch, 96, 96),
     a(G.arniBabyIdle, 96, 96),
     a(G.arniBabyCrouch, 96, 96),
+    a(G.arniMegaIdle, 192, 192),
+    a(G.arniMegaCrouch, 192, 192),
     a(G.bunchling, 56, 72),
     a(G.peelback, 56, 72),
     a(G.bruiser, 72, 80),
@@ -148,6 +154,8 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     "arni-crouch": G.arniCrouch,
     [BABY_ART.idle]: G.arniBabyIdle,
     [BABY_ART.crouch]: G.arniBabyCrouch,
+    [MEGA_ART.idle]: G.arniMegaIdle,
+    [MEGA_ART.crouch]: G.arniMegaCrouch,
     "banana-bunchling": G.bunchling,
     "banana-peelback": G.peelback,
     "banana-bruiser": G.bruiser,

@@ -2,7 +2,8 @@ import Phaser from "phaser";
 import { arenaTriggerX, bossFloor, findArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
-import { overlaps, resolveEnemyContact, type Rect } from "../../combat.js";
+import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
+import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
 import { blockedByObstacle } from "../../goats.js";
@@ -273,6 +274,11 @@ export class Boss {
     this.hitThisSwing = false;
   }
 
+  /** Mega Arni isn't hurt by touching a boss: a stomp or a whip is the normal hit, nothing more. */
+  private forArni(result: ContactResult): ContactResult {
+    return this.ctx.isMega() ? megaBossContact(result) : result;
+  }
+
   /** Resolve Arni vs the boss this frame. Stomping it while it's not vulnerable just bounces Arni off — no damage. */
   contact(whip: Rect | null, prevBottom: number): BossContact {
     if (!this.active || !this.body) return "none";
@@ -280,13 +286,15 @@ export class Boss {
     const parts = this.boss.parts();
     if (parts.length) return this.partsContact(parts, whip, prevBottom);
     const foe = this.bossRect();
-    const result = resolveEnemyContact({
-      arni: this.ctx.arniRect(),
-      arniPrevBottom: prevBottom,
-      arniVy: this.ctx.arniBody.velocity.y,
-      whip: whip && !this.hitThisSwing ? whip : null,
-      enemy: foe,
-    });
+    const result = this.forArni(
+      resolveEnemyContact({
+        arni: this.ctx.arniRect(),
+        arniPrevBottom: prevBottom,
+        arniVy: this.ctx.arniBody.velocity.y,
+        whip: whip && !this.hitThisSwing ? whip : null,
+        enemy: foe,
+      }),
+    );
     if (result === "whip") {
       this.hitThisSwing = true;
       this.tryHit(undefined, "whip");
@@ -385,13 +393,15 @@ export class Boss {
       const p = parts[i];
       if (p.down) continue;
       const foe = this.partRect(p);
-      const result = resolveEnemyContact({
-        arni,
-        arniPrevBottom: prevBottom,
-        arniVy: this.ctx.arniBody.velocity.y,
-        whip: whip && !this.hitThisSwing ? whip : null,
-        enemy: foe,
-      });
+      const result = this.forArni(
+        resolveEnemyContact({
+          arni,
+          arniPrevBottom: prevBottom,
+          arniVy: this.ctx.arniBody.velocity.y,
+          whip: whip && !this.hitThisSwing ? whip : null,
+          enemy: foe,
+        }),
+      );
       if (result === "whip") {
         this.hitThisSwing = true;
         this.tryHit(i);

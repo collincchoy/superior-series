@@ -1,4 +1,6 @@
 import { TILE_SIZE } from "../constants.js";
+import type { Pose } from "../player.js";
+import { MEGA } from "../tuning.js";
 import { isSolidTile, rectHitsSolid } from "./collision.js";
 import type { Level } from "./parseLevel.js";
 
@@ -32,4 +34,30 @@ export function fitBodyX(level: Level, cx: number, bottom: number, width: number
   const right = (rx + 1) * TILE_SIZE;
   if (right - left < width) return null;
   return Math.min(Math.max(cx, left + hw), right - hw);
+}
+
+/**
+ * Room to be Mega Arni (a body twice his size) standing on `bottom` near `cx`:
+ * the centre to grow on (slid clear of a wall beside him, as `fitBodyX` does),
+ * or null if the space is too low or too narrow. The test is the standing
+ * height at the widest of the standing and current (`pose`) bodies, since a
+ * crouch or slide is wider than standing: so he can also stand up, and
+ * change pose, wherever he grows.
+ */
+export function megaRoomX(level: Level, cx: number, bottom: number, pose: Pose = "stand"): number | null {
+  const { width, height } = MEGA.bodies.stand;
+  return fitBodyX(level, cx, bottom, Math.max(width, MEGA.bodies[pose].width), height);
+}
+
+/**
+ * Is it too tight for him to stay Mega here: would his standing body (at the
+ * widest of standing and `pose`) overlap a solid tile? (A few pixels of
+ * overlap, the sort physics leaves against a wall, don't count, and neither
+ * does his feet's own row.)
+ */
+export function megaTooTight(level: Level, cx: number, bottom: number, pose: Pose = "stand"): boolean {
+  const { width, height } = MEGA.bodies.stand;
+  const w = Math.max(width, MEGA.bodies[pose].width);
+  const slop = MEGA.tightSlop;
+  return rectHitsSolid(level, cx - w / 2 + slop, bottom - height + slop, cx + w / 2 - slop, bottom - 1);
 }

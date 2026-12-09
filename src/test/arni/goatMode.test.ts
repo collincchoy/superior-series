@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { ASSETS, goatified, goatSkinned } from "../../lib/arni/assets.js";
 import { BABY_AREAS } from "../../lib/arni/babies.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
+import { megaArniAssetList } from "../../lib/arni/megaArni.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
 import { ARNI_COLORS, colorFile, cosmeticAssetList } from "../../lib/arni/cosmetics.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList, goatLook, needsReskin, plainArniAssetList, plainArniKey } from "../../lib/arni/goatArt.js";
@@ -44,7 +45,7 @@ describe("goatSkinned (what the loader loads under each key)", () => {
     const a = ASSETS[key as keyof typeof ASSETS];
     return { key, file: a.file, width: a.width, height: a.height };
   });
-  const preview = [...cosmeticAssetList(), ...babyAssetList(BABY_AREAS), ...babyArniAssetList(), ...peaksAssetList(), ...peaksExtraAssetList(), ...lagoonAssetList(), ...plantainAssetList(), ...skyRexAssetList()];
+  const preview = [...cosmeticAssetList(), ...babyAssetList(BABY_AREAS), ...babyArniAssetList(), ...megaArniAssetList(), ...peaksAssetList(), ...peaksExtraAssetList(), ...lagoonAssetList(), ...plantainAssetList(), ...skyRexAssetList()];
 
   it("is the asset itself with goat mode off", () => {
     for (const a of live.concat(preview)) expect(goatSkinned(a, false)).toEqual(a);
