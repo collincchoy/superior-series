@@ -9,10 +9,12 @@
  * the banana's head: somewhere to dodge a slide from above.
  */
 import type { BossAction, BossDef, BossPart, BossSense } from "./bossDef.js";
+import { clampDifficulty, pushOf, tuningOf, type BossTuning, type TuningInput } from "./bossTuning.js";
 import { PEAKS_ART } from "./peaksArt.js";
 
 export const SPLIT = {
   introMs: 1200,
+  /** The windows below are today's; `splitWindows` tightens them past difficulty 10 or in hard mode. */
   dizzyMs: 2400,
   rejoinMs: 900,
   /** Sliding speed (px/s) at difficulty 0, plus this much per difficulty. */
@@ -27,6 +29,30 @@ export const SPLIT = {
   wobbleMs: 1100,
   half: { width: 96, height: 160 },
 } as const;
+
+export interface SplitWindows {
+  dizzyMs: number;
+  wobbleMs: number;
+  hopMs: number;
+}
+
+/**
+ * The windows for a fight, by `pushOf` (0 today, up to 8): dizzy 2400 - 100/push (min 1600),
+ * a half's wobble 1100 - 40/push (min 800), a hop 700 - 12/push (min 600).
+ */
+export function splitWindows(tuning: TuningInput): SplitWindows {
+  const p = pushOf(tuningOf(tuning), 0, false);
+  return {
+    dizzyMs: Math.max(1600, SPLIT.dizzyMs - 100 * p),
+    wobbleMs: Math.max(800, SPLIT.wobbleMs - 40 * p),
+    hopMs: Math.max(600, SPLIT.hopMs - 12 * p),
+  };
+}
+
+/** Sliding speed (px/s): 240 + 12 per difficulty, the difficulty capped at 15 (420). */
+export function splitSpeed(t: BossTuning): number {
+  return SPLIT.baseSpeed + SPLIT.speedPerDifficulty * clampDifficulty(t.difficulty, 0, false);
+}
 
 /** Arni counts as standing on a ledge when he's within this much of its height. */
 const LEDGE_SLACK_PX = 24;
@@ -56,6 +82,8 @@ export interface SplitState {
   speed: number;
   /** 1 in the first round, faster after each rejoin. */
   pace: number;
+  /** This fight's windows (see splitWindows). */
+  win: SplitWindows;
   halves: Half[];
 }
 
@@ -82,8 +110,8 @@ function newHop(h: Half, side: -1 | 1, sense: BossSense): Half {
 }
 
 function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: BossAction[], events: string[]): Half[] {
-  const hopMs = SPLIT.hopMs / s.pace;
-  const wobbleMs = SPLIT.wobbleMs / s.pace;
+  const hopMs = s.win.hopMs / s.pace;
+  const wobbleMs = s.win.wobbleMs / s.pace;
   return s.halves.map((h, i) => {
     if (h.down) return h;
     // A hop that hasn't left the ground yet takes aim at Arni as he is now.
@@ -102,9 +130,9 @@ function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: Boss
   });
 }
 
-function hopY(h: Half, pace: number): number {
+function hopY(h: Half, pace: number, hopMs: number): number {
   if (h.phase !== "hop" || h.down) return 0 - h.rise;
-  return 0 - h.rise - Math.sin(Math.PI * Math.min(1, h.t / (SPLIT.hopMs / pace))) * (SPLIT.hopHeight + Math.abs(h.toRise - h.fromRise) / 3);
+  return 0 - h.rise - Math.sin(Math.PI * Math.min(1, h.t / (hopMs / pace))) * (SPLIT.hopHeight + Math.abs(h.toRise - h.fromRise) / 3);
 }
 
 export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitState>, "parts" | "hitPart">> = {
@@ -113,16 +141,20 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
   width: 150,
   height: 184,
   defeatedTexture: PEAKS_ART.bananaSplit,
-  initial: (difficulty) => ({
-    mode: "intro",
-    t: 0,
-    facing: -1,
-    round: 0,
-    rounds: difficulty >= 8 ? 3 : 2,
-    speed: SPLIT.baseSpeed + SPLIT.speedPerDifficulty * difficulty,
-    pace: 1,
-    halves: [],
-  }),
+  initial: (tuning) => {
+    const t = tuningOf(tuning);
+    return {
+      mode: "intro",
+      t: 0,
+      facing: -1,
+      round: 0,
+      rounds: t.difficulty >= 8 ? 3 : 2,
+      speed: splitSpeed(t),
+      pace: 1,
+      win: splitWindows(t),
+      halves: [],
+    };
+  },
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
     const actions: BossAction[] = [];
@@ -140,7 +172,7 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
         }
         return out({ ...s, t }, s.facing * s.speed * s.pace);
       case "dizzy":
-        if (t < SPLIT.dizzyMs) return out({ ...s, t });
+        if (t < s.win.dizzyMs) return out({ ...s, t });
         events.push("slide");
         return out({ ...s, mode: "slide", t: 0, facing: toward(sense.arniDx) });
       case "split":
@@ -171,7 +203,7 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
     return s.halves.map(
       (h, i): BossPart => ({
         dx: h.dx,
-        dy: hopY(h, s.pace),
+        dy: hopY(h, s.pace, s.win.hopMs),
         width: SPLIT.half.width,
         height: SPLIT.half.height,
         texture: i === 0 ? PEAKS_ART.bananaSplitLeft : PEAKS_ART.bananaSplitRight,

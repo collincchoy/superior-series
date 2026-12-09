@@ -22,6 +22,7 @@
  * it senses and turns its actions into goats, rings and barges.
  */
 import type { BossAction, BossDef, HitHow, SummonSpot } from "./bossDef.js";
+import { pushOf, rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 import { KEEP_ART } from "./keepArt.js";
 
 /** Fixed facts about the King and his arena. */
@@ -33,6 +34,7 @@ export const KING = {
   artScale: 1.2,
   /** His throne stands this far right of where he sits (keep-goat-throne, 240 wide: x 92–96, against the arena wall). */
   throneDx: 190,
+  /** Hits to win each phase today; `goatKingConfig` adds one past a push of 3. */
   hitsPerPhase: 2,
   /** He keeps at least this many fainting goats in the arena, and calls no more past the cap. */
   fainterMin: 2,
@@ -42,6 +44,8 @@ export const KING = {
 } as const;
 
 export interface KingConfig {
+  /** Hits to win each phase (he is beaten after three phases of these). */
+  hitsPerPhase: number;
   throneTauntMs: number;
   riseMs: number;
   stampMs: number;
@@ -68,28 +72,33 @@ export interface KingConfig {
 }
 
 /**
- * The King for a level of this difficulty (1–10; his throne is 8). Higher is
+ * The King for a level of this difficulty (1–15; his throne is 8). Higher is
  * a faster charge, shorter tells and windows, and bigger herds, but the dizzy
  * and out-of-breath windows never drop below 2 s and herds stay 4–6.
+ * Hits per phase: 2, or 3 at a `pushOf` of 3 or more (difficulty 13+, or hard mode).
+ * Past difficulty 10 the linear terms run on `rampOf`; the charge is capped at 720 px/s,
+ * the paw and scream tells at 500 / 600 ms.
  */
-export function goatKingConfig(difficulty: number): KingConfig {
-  const d = Math.max(1, Math.min(10, Math.round(difficulty)));
+export function goatKingConfig(tuning: TuningInput): KingConfig {
+  const t = tuningOf(tuning);
+  const d = rampOf(t);
   return {
+    hitsPerPhase: KING.hitsPerPhase + (pushOf(t) >= 3 ? 1 : 0),
     throneTauntMs: 4000,
     riseMs: 1300,
     stampMs: 800,
-    pawMs: 1000 - 30 * d,
-    chargeSpeed: 420 + 20 * d,
+    pawMs: Math.round(Math.max(500, 1000 - 30 * d)),
+    chargeSpeed: Math.round(Math.min(720, 420 + 20 * d)),
     chargeMaxMs: 4500,
-    dizzyMs: Math.max(2000, 3200 - 100 * d),
+    dizzyMs: Math.round(Math.max(2000, 3200 - 100 * d)),
     hurtMs: 1200,
     hopSpeed: 240,
     hopVelocity: -600,
     walkSpeed: 180,
-    screamWindupMs: 1100 - 30 * d,
+    screamWindupMs: Math.round(Math.max(600, 1100 - 30 * d)),
     screamMs: 700,
     herdGapMs: 1600,
-    breathMs: Math.max(2000, 3400 - 100 * d),
+    breathMs: Math.round(Math.max(2000, 3400 - 100 * d)),
     herdSize: Math.min(KING.kidCap, 3 + Math.ceil(d / 3)),
     screamPower: 1.6,
     screamReachTiles: 16,
@@ -174,12 +183,12 @@ export const GOAT_KING: BossDef<KingState> = {
   throne: { texture: KEEP_ART.goatThrone, dx: KING.throneDx },
   // Crownless and bewildered, he sits down.
   defeatedTexture: KEEP_ART.goatKingSeated,
-  initial: (difficulty, opts) => {
-    const cfg = goatKingConfig(difficulty);
+  initial: (tuning, opts) => {
+    const cfg = goatKingConfig(tuning);
     return {
       cfg,
       phase: 1,
-      hitsLeft: 3 * KING.hitsPerPhase,
+      hitsLeft: 3 * cfg.hitsPerPhase,
       hitsThisPhase: 0,
       mode: opts.throne ? "throne" : "rise",
       t: opts.throne ? cfg.throneTauntMs : cfg.riseMs,
@@ -187,7 +196,7 @@ export const GOAT_KING: BossDef<KingState> = {
       screams: 0,
       summonCooldownMs: 0,
       bag: [],
-      seed: 4242 + Math.round(difficulty),
+      seed: 4242 + Math.round(tuningOf(tuning).difficulty),
       pending: opts.throne ? [] : ["rise"],
       hopPending: false,
     };
@@ -377,7 +386,7 @@ export const GOAT_KING: BossDef<KingState> = {
     if (how !== "stomp" || OPEN.indexOf(s.mode) < 0) return { state: s, result: "immune" };
     const hitsLeft = s.hitsLeft - 1;
     if (hitsLeft <= 0) return { state: { ...s, hitsLeft: 0, mode: "defeated", t: 0 }, result: "defeated" };
-    const next = s.hitsThisPhase + 1 >= KING.hitsPerPhase;
+    const next = s.hitsThisPhase + 1 >= s.cfg.hitsPerPhase;
     return {
       state: {
         ...s,
@@ -398,7 +407,7 @@ export const GOAT_KING: BossDef<KingState> = {
   waitingForGuards: (s) => s.mode === "throne",
   guardsBeaten: (s) => (s.mode === "throne" ? { ...s, mode: "rise", t: s.cfg.riseMs, pending: ["rise"] } : s),
   hitsLeft: (s) => s.hitsLeft,
-  maxHits: () => 3 * KING.hitsPerPhase,
+  maxHits: (s) => 3 * s.cfg.hitsPerPhase,
   facing: (s) => s.facing,
   mode: (s) => s.mode,
   texture(s) {

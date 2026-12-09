@@ -105,7 +105,7 @@ describe("Sky Rex: his numbers", () => {
 
   it("clamps an out-of-range difficulty", () => {
     expect(skyRexConfig(0)).toEqual(skyRexConfig(1));
-    expect(skyRexConfig(99)).toEqual(skyRexConfig(10));
+    expect(skyRexConfig(99)).toEqual(skyRexConfig(15));
     expect(skyRexConfig(4.4)).toEqual(skyRexConfig(4));
   });
 

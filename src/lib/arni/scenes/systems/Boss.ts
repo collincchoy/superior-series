@@ -12,6 +12,7 @@ import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { Cannonballs } from "./Cannonballs.js";
 import { isPreview } from "../../preview.js";
+import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
 import { DepthBananas } from "./DepthBananas.js";
 import type { Water } from "./Water.js";
@@ -61,16 +62,16 @@ export class Boss {
     private blocks: Blocks,
     private enemies: Enemies,
     bossId: BossId = "rex",
-    /** 1–10: how tough the boss is in this level. */
-    private difficulty = 3,
+    /** How tough the boss is in this level: difficulty 1–15 and the hard-mode flag. */
+    private tuning: BossTuning = { difficulty: 3, hard: false },
     /** The boss starts on a throne behind the arena's guards. */
     throne = false,
     /** The level's water, for a boss that floods it (Captain Plantain). */
     private water: Water | null = null,
   ) {
-    this.boss = BOSSES[bossId](difficulty, { throne });
+    this.boss = BOSSES[bossId](tuning, { throne });
     // Preview: Rex only shouts for minions in a fight that summons some.
-    this.voice = BOSS_VOICES[bossId](isPreview() ? { difficulty } : undefined);
+    this.voice = BOSS_VOICES[bossId](isPreview() ? { difficulty: tuning.difficulty } : undefined);
     this.voiceApi = this.makeVoiceApi();
     this.arena = findArena(ctx.level);
     const a = this.arena;
@@ -216,7 +217,7 @@ export class Boss {
         if (act.step === "warn") this.water?.warn();
         else this.water?.advance();
       } else if (act.kind === "depthBanana") {
-        const cfg = plantainConfig(this.difficulty);
+        const cfg = plantainConfig(this.tuning);
         if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
       } else if (act.kind === "perch") {
         b.x += act.dx;
