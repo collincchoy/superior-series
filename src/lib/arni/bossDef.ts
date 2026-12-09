@@ -51,8 +51,6 @@ export type BossAction =
   | { kind: "lob"; dx: number; dy: number }
   /** Call in minions: where they appear, dropped in from `dropTiles` above where they land. */
   | { kind: "summon"; enemy: MinionKind; count: number; at: SummonSpot; dropTiles: number }
-  /** Crack the thin ice under a point on the floor (relative to the boss's middle). */
-  | { kind: "crack"; dx: number }
   /** A huge scream: shockwave rings that shove (`power` × a Screamer's) out to `reachTiles`; with `startleAll`, every fainting goat in the arena. */
   | { kind: "scream"; power: number; reachTiles: number; startleAll: boolean }
   /** Charging: standing fainting goats in the way are knocked aside. */

@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { arenaGuards, findArena } from "../../lib/arni/arena.js";
+import { arenaGuards, bossHeldInArena, findArena, keepInArena } from "../../lib/arni/arena.js";
 import { LEVELS as ALL_LEVELS, LIVE_LEVEL_COUNT } from "../../lib/arni/level/levels/index.js";
 
 /** v1's ten levels (Arni 2's worlds come after them). */
 const LEVELS = ALL_LEVELS.slice(0, LIVE_LEVEL_COUNT);
+import { bossConfig, bossHit, initialBoss, stepBoss } from "../../lib/arni/boss.js";
+import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { trophies } from "../../lib/arni/victory.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { TEST_LEVEL } from "../../lib/arni/level/levels/testLevel.js";
@@ -81,5 +83,47 @@ describe("trophies", () => {
 
   it("gives no foes trophy in a level without minions", () => {
     expect(trophies({ coins: 0, eggs: 0, eggsTotal: 0, eggsFound: [] }, 40, none).foes).toBe(false);
+  });
+});
+
+describe("Rex's hop back after a hit against the gate", () => {
+  const edgeLeft = 10 * T;
+  const edgeRight = 40 * T;
+  const dt = 16;
+
+  /** Rex dizzy at the left edge, Arni to his right hits him; run the hop and return his lowest left edge. */
+  function lowestLeft(clamp: boolean): number {
+    let s = bossHit({ ...initialBoss(bossConfig(6)), mode: "dizzy", timerMs: 3000, phase: 1, hitsLeft: 3 }).state;
+    expect(s.mode).toBe("hurt");
+    let left = edgeLeft;
+    let min = left;
+    const width = bossConfig(6).width;
+    for (let i = 0; i < 100; i++) {
+      const out = stepBoss(s, { arniDx: 80, arniDy: 0, wallAhead: false, grounded: true }, dt);
+      s = out.state;
+      if (clamp) {
+        const kept = keepInArena(left, width, out.vx, dt, edgeLeft, edgeRight);
+        left = kept.left + kept.vx * (dt / 1000);
+      } else left += out.vx * (dt / 1000);
+      min = Math.min(min, left);
+    }
+    return min;
+  }
+
+  it("carries an unheld Rex out through the gate (what the live game does)", () => {
+    expect(lowestLeft(false)).toBeLessThan(edgeLeft - 100);
+  });
+
+  it("keeps a held Rex at or inside the arena's left bound", () => {
+    expect(lowestLeft(true)).toBeGreaterThanOrEqual(edgeLeft);
+  });
+});
+
+describe("which bosses are held in the arena", () => {
+  it("preview off: exactly the bosses that always were (golden); preview on: Rex too", () => {
+    expect(bossHeldInArena(false, false)).toBe(false);
+    expect(bossHeldInArena(true, false)).toBe(true);
+    expect(bossHeldInArena(false, true)).toBe(true);
+    expect(bossHeldInArena(true, true)).toBe(true);
   });
 });

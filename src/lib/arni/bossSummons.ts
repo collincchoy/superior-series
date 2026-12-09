@@ -52,18 +52,25 @@ function floorRow(arena: Arena, n: number): SummonPoint[] {
 /**
  * Where `count` summoned minions appear (`landY` is the surface they land on;
  * the boss's action says how far above it they drop in):
- * - `spread`: either side of the arena floor, facing in turn (Rex's minions);
+ * - `spread`: spread along the arena floor, facing in turn (Rex's minions; the live game's spacing runs past the right wall for 3+, so only the preview spaces them evenly);
  * - `throne`: dropped onto the floor before the throne;
  * - `scaffolds`: on the arena's scaffolds, plus the floor by the throne;
  * - `row`: in a row across the floor;
  * - `right`: side by side, coming in from the right wall (a kid herd).
  */
-export function summonSpots(level: Level, arena: Arena, at: SummonSpot, count: number): SummonPoint[] {
+export function summonSpots(level: Level, arena: Arena, at: SummonSpot, count: number, preview = false): SummonPoint[] {
   if (count <= 0) return [];
   const floor = (arena.floorTy + 1) * T;
   const out: SummonPoint[] = [];
   switch (at) {
     case "spread":
+      if (preview) {
+        // Spread evenly inside the arena (the old spacing put the 3rd and 4th past the right wall).
+        const lo = arena.leftTx + 2;
+        const hi = arena.rightTx - 2;
+        for (let i = 0; i < count; i++) out.push({ x: (count === 1 ? (lo + hi) / 2 : lo + ((hi - lo) * i) / (count - 1)) * T, landY: floor, facing: i % 2 === 0 ? 1 : -1 });
+        return out;
+      }
       for (let i = 0; i < count; i++) out.push({ x: (arena.leftTx + 2 + i * (arena.rightTx - arena.leftTx - 4)) * T, landY: floor, facing: i % 2 === 0 ? 1 : -1 });
       return out;
     case "throne":
