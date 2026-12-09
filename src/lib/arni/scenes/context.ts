@@ -36,7 +36,8 @@ export interface LevelContext {
   /** An amber block cracked open with a power-up inside: pop it out. */
   releasePowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
   /** Arni touched a power-up pickup. */
-  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
+  /** False when the bubble can't be taken right now (it stays put). */
+  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): boolean;
   sparks(x: number, y: number, n: number): void;
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;

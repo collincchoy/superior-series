@@ -9,7 +9,7 @@ import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth,
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
 import { BABY_ART, popBaby, pushOutOfTight } from "../babyArni.js";
-import { MEGA_ART, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
+import { MEGA_ART, babyPickupSpot, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
 import { fitBodyX } from "../level/bodyFit.js";
 import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
@@ -409,7 +409,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.pickups.spawnPowerUp(kind, at);
   }
 
-  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): void {
+  /** Take a power-up bubble. False when it can't be taken now (Mega as a Baby Arni with no room for normal Arni): it stays where it is. */
+  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): boolean {
+    // Mega swaps a Baby Arni out of his tiny body: only where normal Arni fits (not in a mouse hole or a hole-only room).
+    const leaving = kind === "mega" && this.isBaby() ? babyPickupSpot(this.level, this.body.center.x, this.body.bottom, true) : null;
+    if (kind === "mega" && this.isBaby() && !leaving) return false;
     sound(this).play(kind === "heart" ? "heal" : kind === "baby" || kind === "mega" ? "transform" : "powerUp");
     if (kind === "heart") {
       this.health = heal(this.health);
@@ -418,12 +422,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const wasBaby = this.isBaby();
       const duration = powerDuration(this.perks.perk, this.upgrades, this.buddyRarity);
       this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration);
-      if (this.isBaby() !== wasBaby) this.changeForm();
+      if (this.isBaby() !== wasBaby) this.changeForm(leaving?.cx, leaving?.pose);
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
     this.squashView(1.3, 0.8, 120);
     this.banner(POWER_UP_LABELS[kind], at);
+    return true;
   }
 
   /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
@@ -1262,7 +1267,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const power = hasPower(this.powers, "mega");
     if (!power && !this.megaForm) return;
     const b = this.body;
-    const step = megaStep(this.level, b.center.x, b.bottom, power, this.megaForm);
+    const step = megaStep(this.level, b.center.x, b.bottom, power, this.megaForm, this.player.pose);
     if (step.action === "grow") {
       this.megaForm = true;
       this.changeForm(step.cx);

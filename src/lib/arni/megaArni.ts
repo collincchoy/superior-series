@@ -14,13 +14,15 @@
  * in a golden glow, in a 192×192 frame with the feet at the bottom edge) and
  * goat/mega-arni-*.svg (the giant goat Arni). Keys never collide with the live manifest.
  */
-import { tilesInRect, type TileHit } from "./blocks.js";
+import { TILE_SIZE } from "./constants.js";
+import type { TileHit } from "./blocks.js";
+import { pushOutOfTight, type PopPose } from "./babyArni.js";
 import type { ContactResult, Rect } from "./combat.js";
 import { fitBodyX, megaRoomX, megaTooTight } from "./level/bodyFit.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level } from "./level/parseLevel.js";
 import { bodyFor, type Pose } from "./player.js";
-import { POWER } from "./powerups.js";
+import { POWER, POWER_INFO } from "./powerups.js";
 import { MEGA } from "./tuning.js";
 
 export const MEGA_ART = {
@@ -60,10 +62,10 @@ export type MegaStep = { action: "none" } | { action: "grow"; cx: number } | { a
  * clear of any wall); with the power and no room he waits small; a big Mega
  * Arni who finds the space too tight, or whose power ran out, shrinks.
  */
-export function megaStep(level: Level, cx: number, bottom: number, power: boolean, grown: boolean): MegaStep {
-  if (grown) return power && !megaTooTight(level, cx, bottom) ? { action: "none" } : { action: "shrink" };
+export function megaStep(level: Level, cx: number, bottom: number, power: boolean, grown: boolean, pose: Pose = "stand"): MegaStep {
+  if (grown) return power && !megaTooTight(level, cx, bottom, pose) ? { action: "none" } : { action: "shrink" };
   if (!power) return { action: "none" };
-  const x = megaRoomX(level, cx, bottom);
+  const x = megaRoomX(level, cx, bottom, pose);
   return x === null ? { action: "none" } : { action: "grow", cx: x };
 }
 
@@ -84,12 +86,40 @@ export function megaShrinkTo(level: Level, cx: number, bottom: number, pose: Pos
 
 /**
  * Blocks Mega Arni smashes while he touches them (his body, a few pixels
- * wider): breakables, amber and crumbly rock. Never terrain.
+ * wider at the sides and top, but not the row under his feet: he smashes what
+ * he runs into, not what he stands on): breakables, amber and crumbly rock.
+ * Never terrain, and never a transform amber (Baby or Mega), so a passing bump
+ * can't end his own power. Fills and returns `out` (cleared first), so a caller
+ * can reuse one array every frame.
  */
-export function megaSmashTargets(level: Level, body: Rect): TileHit[] {
+export function megaSmashTargets(level: Level, body: Rect, out: TileHit[] = []): TileHit[] {
+  out.length = 0;
   const r = MEGA.smashReach;
-  const hits = tilesInRect(level, { left: body.left - r, right: body.right + r, top: body.top - r, bottom: body.bottom + r });
-  return hits.filter((t) => TILE_PROPS[t.kind].breakable || t.kind === "amber" || t.kind === "crumble");
+  const tx0 = Math.max(0, Math.floor((body.left - r) / TILE_SIZE));
+  const tx1 = Math.min(level.width - 1, Math.ceil((body.right + r) / TILE_SIZE) - 1);
+  const ty0 = Math.max(0, Math.floor((body.top - r) / TILE_SIZE));
+  const ty1 = Math.min(level.height - 1, Math.ceil((body.bottom - 1) / TILE_SIZE) - 1);
+  for (let ty = ty0; ty <= ty1; ty++) {
+    for (let tx = tx0; tx <= tx1; tx++) {
+      const kind = level.tiles[ty][tx];
+      if (!kind) continue;
+      if (kind === "amber") {
+        const power = level.amberContents[tx + "," + ty];
+        if (power && power !== "heart" && POWER_INFO[power].slot === "transform") continue;
+      } else if (!TILE_PROPS[kind].breakable && kind !== "crumble") continue;
+      out.push({ tx, ty, kind });
+    }
+  }
+  return out;
+}
+
+/**
+ * Where normal Arni goes if a Baby Arni picks Mega up here (the pickup swaps him out of the baby body
+ * first): the same push-out as a hit uses (`pushOutOfTight`), or null when there's no room for normal Arni
+ * (a mouse hole, a room only holes lead to): he stays Baby and the bubble stays where it is. Not a baby: always fine.
+ */
+export function babyPickupSpot(level: Level, cx: number, bottom: number, isBaby: boolean): { cx: number; bottom: number; pose: PopPose } | null {
+  return isBaby ? pushOutOfTight(level, cx, bottom) : { cx, bottom, pose: "stand" };
 }
 
 /**

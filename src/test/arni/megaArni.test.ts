@@ -17,7 +17,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { abilitiesInReach, jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { fitBodyX, megaRoomX, megaTooTight } from "../../lib/arni/level/bodyFit.js";
 import { rectHitsSolid } from "../../lib/arni/level/collision.js";
-import { MEGA_ART, megaArniAssetList, megaBossContact, megaDuration, megaShrinkTo, megaSmashTargets, megaStep } from "../../lib/arni/megaArni.js";
+import { MEGA_ART, babyPickupSpot, megaArniAssetList, megaBossContact, megaDuration, megaShrinkTo, megaSmashTargets, megaStep } from "../../lib/arni/megaArni.js";
 import { bodyFor, type Pose } from "../../lib/arni/player.js";
 import {
   CLASSIC_POWERS,
@@ -382,5 +382,50 @@ describe("flag off: the live game is unchanged", () => {
     expect(hasPower(p, "jetpack")).toBe(false);
     expect(hasPower(p, "fire")).toBe(false);
     expect(hasPower(p, "dig")).toBe(true);
+  });
+});
+
+describe("review round 1", () => {
+  it("growing while crouched or sliding next to a wall clears the wall (crouch and slide are wider)", () => {
+    for (const pose of ["crouch", "slide"] as const) {
+      const w = MEGA.bodies[pose].width;
+      const step = megaStep(roomy, T + 10, roomyFloor, true, false, pose);
+      expect(step.action, pose).toBe("grow");
+      const cx = (step as { cx: number }).cx;
+      expect(cx - w / 2, pose).toBeGreaterThanOrEqual(T);
+      expect(rectHitsSolid(roomy, cx - w / 2, roomyFloor - MEGA.bodies[pose].height, cx + w / 2, roomyFloor - 1), pose).toBe(false);
+    }
+    // standing is unchanged
+    expect(megaStep(roomy, T + 10, roomyFloor, true, false)).toEqual({ action: "grow", cx: T + stand.width / 2 });
+  });
+
+  it("picking Mega up as Baby Arni needs somewhere for normal Arni: a mouse-hole-only room doesn't have it", () => {
+    expect(babyPickupSpot(roomy, 3.5 * T, roomyFloor, false)).toEqual({ cx: 3.5 * T, bottom: roomyFloor, pose: "stand" });
+    expect(babyPickupSpot(roomy, 3.5 * T, roomyFloor, true)).toEqual({ cx: 3.5 * T, bottom: roomyFloor, pose: "stand" });
+    const sealed = parseLevel(["##########", "#P...#...#", "#....O...#", "#....#...#", "##########"]);
+    expect(babyPickupSpot(sealed, 7.5 * T, 4 * T, true)).toBeNull();
+    expect(babyPickupSpot(sealed, 7.5 * T, 4 * T, false)).not.toBeNull(); // normal Arni isn't affected
+  });
+
+  it("doesn't smash what he stands on: a crate bridge survives, side crates don't", () => {
+    const bridge = parseLevel(["P.........", "XXXXXXXXXX", "##########"]);
+    const feet = { left: 2 * T, right: 2 * T + 88, top: -100, bottom: T };
+    expect(megaSmashTargets(bridge, feet)).toEqual([]);
+    const wall = parseLevel(["PX", "##"]);
+    expect(megaSmashTargets(wall, { left: 0, right: T - 4, top: -100, bottom: T }).map((t) => t.kind)).toEqual(["crate"]);
+  });
+
+  it("skips transform ambers (Baby and Mega) in the side smash, but smashes the others", () => {
+    const row = parseLevel(["PxrAh", "#####"]);
+    const kinds = megaSmashTargets(row, { left: 0, right: 5 * T, top: 0, bottom: T }).map((t) => `${t.tx}`);
+    expect(kinds).toEqual(["3", "4"]);
+  });
+
+  it("reuses the array it's given", () => {
+    const row = parseLevel(["PX", "##"]);
+    const out: unknown[] = [1, 2, 3];
+    const r = megaSmashTargets(row, { left: 0, right: T - 4, top: 0, bottom: T }, out as never);
+    expect(r).toBe(out);
+    expect(r).toHaveLength(1);
   });
 });
