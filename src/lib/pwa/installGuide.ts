@@ -12,7 +12,7 @@
  * - `auto-open`: open once by itself on phones/tablets until installed or dismissed.
  * - `button-label`, `heading`, `intro`, `after-install`: replace the default copy.
  * - `hide-button`: no trigger button; open it from code with `el.open()`.
- * Closing it (Not now, Esc, backdrop) remembers the dismissal and fires
+ * Closing it (the × button, Esc, backdrop) remembers the dismissal and fires
  * `install-guide-close`. Tapping the native "Install app" button closes it
  * without remembering: declining the browser's own prompt isn't "not now".
  *
@@ -146,11 +146,11 @@ function define() {
       this.panel.className = "install-guide__panel";
       this.panel.tabIndex = -1;
       this.panel.innerHTML =
+        '<button type="button" class="install-guide__close" data-action="close" aria-label="Close">&times;</button>' +
         `<h2 class="install-guide__title" id="${titleId}"></h2>` +
         '<p class="install-guide__intro"></p>' +
         '<div class="install-guide__body"></div>' +
-        '<p class="install-guide__after"></p>' +
-        '<button type="button" class="install-guide__dismiss" data-action="close">Not now</button>';
+        '<p class="install-guide__after"></p>';
       this.modal = createModal(this.panel, titleId, () => this.finish(true));
       this.appendChild(this.modal.element);
       this.addEventListener("click", this.onClick);
