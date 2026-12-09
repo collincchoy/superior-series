@@ -64,17 +64,17 @@ export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secr
 /** The end card's layout (px, from the card's centre). */
 export const ENDCARD = {
   width: 640,
-  height: 580,
-  titleY: -240,
+  height: 560,
+  titleY: -230,
   /** Arni (left) and the level's picture (right), each fitted inside a box `2 × artHalfW` square. */
   artX: 220,
-  artY: -134,
+  artY: -128,
   artHalfW: 72,
   /** The blurb between them: wrapped to this width, shrunk until it fits this height. */
   blurbW: 270,
   blurbMaxH: 120,
-  timeY: 157,
-  buttonY: 212,
+  timeY: -32,
+  buttonY: 202,
   buttonW: 260,
   buttonH: 60,
   buttonGap: 20,
