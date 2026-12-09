@@ -16,6 +16,7 @@ import { keepAssetList } from "../keepArt.js";
 import { babyArniAssetList } from "../babyArni.js";
 import { megaArniAssetList } from "../megaArni.js";
 import { lagoonAssetList } from "../lagoonArt.js";
+import { skyAssetList } from "../skyArt.js";
 import { skyMinionAssetList } from "../skyMinionArt.js";
 import { plantainAssetList } from "../plantainArt.js";
 import { skyRexAssetList } from "../skyRexArt.js";
@@ -80,6 +81,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of peaksTerrainAssetList()) svg(a);
       for (const a of keepAssetList()) svg(a);
       for (const a of lagoonAssetList()) svg(a);
+      for (const a of skyAssetList()) svg(a);
       for (const a of skyMinionAssetList()) svg(a);
       for (const a of plantainAssetList()) svg(a);
       for (const a of skyRexAssetList()) svg(a);

@@ -71,6 +71,9 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   icicleCrack: "tiny",
   icicleShatter: "grunt",
   iceBreak: "grunt",
+  cloudPuff: "tiny",
+  skyBalloonWobble: "tiny",
+  skyBalloonPop: "meh",
   bounce: "hop",
   // Pickups
   coin: "happy",

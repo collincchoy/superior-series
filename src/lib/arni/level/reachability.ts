@@ -9,6 +9,7 @@
 import { TILE_SIZE } from "../constants.js";
 import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
+import { ISLAND } from "../sky.js";
 import { bodyFor } from "../player.js";
 import { BABY, SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
@@ -75,7 +76,7 @@ export function babyReach(normal: JumpReach = jumpReach()): JumpReach {
 
 /**
  * Cells Arni can stand in while riding a moving platform, anywhere along
- * its path. The slab's top is the top of its spawn cell, so riders stand
+ * its path (a bobbing island: only at rest). The slab's top is the top of its spawn cell, so riders stand
  * in the row above.
  */
 function platformCells(level: Level): { tx: number; ty: number }[] {
@@ -86,6 +87,10 @@ function platformCells(level: Level): { tx: number; ty: number }[] {
     } else if (s.kind === "platformV") {
       for (let ty = s.ty - 1; ty >= s.ty - 1 - PLATFORM.rangeTiles; ty--)
         for (let tx = s.tx; tx < s.tx + PLATFORM.widthTiles; tx++) cells.push({ tx, ty });
+    } else if (s.kind === "island") {
+      // A bobbing island (World 5) counts only at its rest position, the one place it always passes
+      // through: its top is the top of its spawn cell, so riders stand in the row above.
+      for (let tx = s.tx; tx < s.tx + ISLAND.widthTiles; tx++) cells.push({ tx, ty: s.ty - 1 });
     }
   }
   return cells.filter((c) => c.ty >= 0 && c.tx >= 0 && c.tx < level.width);
@@ -482,6 +487,15 @@ function explore(
   const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
   const onSpring = (c: { tx: number; ty: number }) => isSpringTile(level.tiles[c.ty + 1]?.[c.tx] ?? null);
 
+  // Bobbing islands (World 5) are solid: Arni gets onto one from above or the side, never up or down through it.
+  const islands = level.spawns.filter((sp) => sp.kind === "island");
+  const throughIsland = (a: { tx: number; ty: number }, b: { tx: number; ty: number }) =>
+    islands.some(
+      (i) =>
+        a.tx >= i.tx && a.tx < i.tx + ISLAND.widthTiles && b.tx >= i.tx && b.tx < i.tx + ISLAND.widthTiles &&
+        ((a.ty >= i.ty && b.ty < i.ty) || (a.ty < i.ty && b.ty >= i.ty)),
+    );
+
   const seen = new Set(seeds.map((c) => key(c.tx, c.ty)));
   const queue = seeds.slice();
   const flooded = new Set<string>();
@@ -533,6 +547,7 @@ function explore(
     for (const b of spots) {
       const k = key(b.tx, b.ty);
       if (seen.has(k)) continue;
+      if (islands.length > 0 && throughIsland(a, b)) continue;
       // Into an updraft: anywhere along the column will do, so aim for the nearest row of it.
       const liftBottom = lifts.get(k);
       const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };
@@ -642,7 +657,7 @@ export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: n
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
-    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
+    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "island" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
     // Behind a mouse hole without the baby power: a wall is between them, however close the cells are.
     if (behindHoles.has(key(s.tx, s.ty))) {
       out.push({ what: s.kind, tx: s.tx, ty: s.ty });

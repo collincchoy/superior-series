@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Sky ground (a floating rock with a cloud cap). Columns join seamlessly tile-to-tile, like ground-*. -->
+  <path d="M2 64 V21 L14 3 H22 V64 Z" fill="#a39cc2"/>
+  <path d="M22 64 V0 H43 V64 Z" fill="#b3acd2"/>
+  <path d="M43 64 V5 H64 V64 Z" fill="#958eb6"/>
+  <path d="M3 40 q6 -4 12 0 M26 28 q6 -4 12 0 M46 50 q6 -4 12 0" fill="none" stroke="#7d76a0" stroke-width="2" stroke-linecap="round"/>
+  <path d="M22 6 V64 M43 6 V64" stroke="#7d76a0" stroke-width="2"/>
+  <path d="M14 3 H22 V12 Q19 15 16 12 L6 24 Q3 25 2 21 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M22 0 H43 V9 Q39 13 34 9 Q29 14 25 9 Q23 11 22 9 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M43 5 H64 V14 Q60 17 56 14 Q51 18 47 14 Q45 16 43 14 Z" fill="#ffffff" stroke="#8fa8cc" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M24 2 H41" stroke="#dff1ff" stroke-width="3" stroke-linecap="round"/>
+    <g fill="#d9d3ee" opacity="0.85"><circle cx="9" cy="54" r="1.4"/><circle cx="55" cy="32" r="1.2"/><circle cx="34" cy="46" r="1.1"/></g>
+</svg>

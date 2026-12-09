@@ -100,7 +100,7 @@ describe("parseLevel", () => {
   });
 
   it("rejects unknown characters with their position", () => {
-    expect(() => parseLevel(["P.Q.", "####"])).toThrow(/'Q'.*row 1.*col 3/i);
+    expect(() => parseLevel(["P.&.", "####"])).toThrow(/'&'.*row 1.*col 3/i);
   });
 
   it("requires exactly one player start", () => {

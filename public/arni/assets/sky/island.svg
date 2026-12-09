@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="40" viewBox="0 0 192 40">
+  <!-- A bobbing island: a floating rock under a cloud cap. Its top is the collision top (y=2). -->
+  <path d="M6 10 H186 Q191 14 184 19 L152 33 Q142 40 130 35 Q116 39 100 36 Q84 40 68 35 Q54 40 44 33 L8 19 Q1 14 6 10 Z" fill="#a39cc2" stroke="#6f6a96" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M30 22 q10 -4 20 0 M80 28 q10 -4 20 0 M130 22 q10 -4 20 0" fill="none" stroke="#7d76a0" stroke-width="2" stroke-linecap="round"/>
+  <g fill="#ffffff" stroke="#8fa8cc" stroke-width="2"><circle cx="18" cy="9" r="8"/><circle cx="40" cy="7" r="9"/><circle cx="68" cy="8" r="9"/><circle cx="96" cy="6" r="10"/><circle cx="124" cy="8" r="9"/><circle cx="152" cy="7" r="9"/><circle cx="176" cy="10" r="8"/></g>
+  <rect x="9" y="8" width="174" height="8" fill="#ffffff"/>
+  <path d="M12 3 H180" stroke="#dff1ff" stroke-width="3" stroke-linecap="round"/>
+</svg>
