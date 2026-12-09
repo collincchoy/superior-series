@@ -90,6 +90,9 @@ export const SFX = {
   },
   powerUp: { wave: "square", freq: 262, ms: 620, volume: 0.26, arp: [0, 4, 7, 12, 7, 12, 16, 19], duty: 0.25 },
   heal: { wave: "sine", freq: 660, ms: 420, volume: 0.38, arp: [0, 5, 9, 12] },
+  // A timed power running out: a soft tick each second of its last 3, and a sagging fizzle when it ends
+  powerTick: { wave: "square", freq: 1500, freqEnd: 1300, ms: 50, volume: 0.16, duty: 0.2 },
+  powerFizzle: { wave: "triangle", freq: 640, freqEnd: 150, ms: 300, volume: 0.3, vibrato: { hz: 18, depth: 0.1 }, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.14 }] },
   checkpoint: { wave: "triangle", freq: 659, ms: 420, volume: 0.36, arp: [0, 5, 12] },
 
   // Minions

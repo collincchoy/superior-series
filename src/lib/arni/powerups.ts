@@ -95,6 +95,8 @@ export const POWER = {
 export interface Powers {
   /** Time left on each power (0 = not active). */
   timers: Record<TimedPower, number>;
+  /** The time each power was last granted for (perk and upgrade included): what the HUD ring divides by. */
+  grantedMs: Record<TimedPower, number>;
   fireCooldownMs: number;
   /** Jet pack thrust left (ms). */
   jetFuelMs: number;
@@ -115,8 +117,12 @@ const WHOLE_LEVEL = Number.POSITIVE_INFINITY;
 
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
-  for (const k of TIMED_POWERS) timers[k] = 0;
-  return { timers, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0, breathCooldownMs: 0 };
+  const grantedMs = {} as Record<TimedPower, number>;
+  for (const k of TIMED_POWERS) {
+    timers[k] = 0;
+    grantedMs[k] = k === "mega" ? MEGA.durationMs : POWER.durationMs;
+  }
+  return { timers, grantedMs, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0, breathCooldownMs: 0 };
 }
 
 /**
@@ -137,7 +143,8 @@ export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = ki
   if (slot !== "contextual")
     for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || slot === "transform" || !lastsWholeLevel(k))) timers[k] = 0;
   timers[kind] = long ? WHOLE_LEVEL : durationMs;
-  return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
+  const grantedMs = { ...p.grantedMs, [kind]: durationMs };
+  return { ...p, timers, grantedMs, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
 /** Is a level-long SPECIAL (jet pack, dig claws, ice breath) held? A classic fire must never sit on top of it. */
@@ -170,11 +177,12 @@ export function tickPowers(p: Powers, dtMs: number): Powers {
 export function loseTimedPowers(p: Powers): Powers {
   const timers = { ...p.timers };
   for (const k of TIMED_POWERS) if (!lastsWholeLevel(k)) timers[k] = 0;
-  return { ...initialPowers(), timers };
+  return { ...initialPowers(), timers, grantedMs: p.grantedMs };
 }
 
 /** How full a power's HUD badge ring is (0..1): full for a level-long power. `of`: the full time (v1's 20 s; Mega's is 10 s). */
 export function badgeFraction(timeLeft: number, of: number = POWER.durationMs): number {
+  if (!(of > 0)) of = POWER.durationMs;
   return Math.max(0, Math.min(1, timeLeft / of));
 }
 

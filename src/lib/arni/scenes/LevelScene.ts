@@ -18,6 +18,7 @@ import {
   holdsLevelLongSpecial,
   hasPower,
   initialPowers,
+  TIMED_POWERS,
   POWER,
   tickPowers,
   tryFire,
@@ -101,7 +102,8 @@ import { songForLevel } from "../audio/music.js";
 import { mergeInputs } from "../touch.js";
 import { BABY, MEGA, TUNING } from "../tuning.js";
 import { bodyRect, centerX, type LevelContext } from "./context.js";
-import { HUD_EVENTS, HUD_KEYS } from "./HudScene.js";
+import { HUD_EVENTS, HUD_KEYS, isTouchMode } from "./HudScene.js";
+import { emberAt, groundRingAt, powerCue, powerHint, type EmberOut, type RingOut } from "../powerHud.js";
 import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
@@ -142,6 +144,7 @@ const LOOKAHEAD_X = 110;
 const CHARGE_TINT = 0xfff27a;
 const HURT_TINT = 0xff4f7b;
 const RESPAWN_DELAY_MS = 900;
+const EMBER_COUNT = 4;
 
 /** Shown when a power-up is picked up — names it and teaches the button. */
 const POWER_UP_LABELS: Record<PowerUpKind, string> = {
@@ -270,6 +273,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private finsView: Phaser.GameObjects.Image | null = null;
   private splashFx: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private bubbleAt = 0;
+  /** Power HUD (preview): last frame's timers for the tick/fizzle cue, the granted lengths for the ring, and the glow's pooled pieces. */
+  private prevPowerTimers: Record<TimedPower, number> = initialPowers().timers;
+  private hudGranted: Record<TimedPower, number> = initialPowers().grantedMs;
+  private embers: Phaser.GameObjects.Arc[] = [];
+  private groundRing: Phaser.GameObjects.Ellipse | null = null;
+  private readonly emberOut: EmberOut = { x: 0, y: 0, alpha: 0 };
+  private readonly ringOut: RingOut = { scale: 1, alpha: 0 };
   private scarfView: Phaser.GameObjects.Image | null = null;
   private clawDustAt = 0;
   /** Arni 2 preview: the jet pack's fuel gauge over Arni's head. */
@@ -449,7 +459,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
     this.squashView(1.3, 0.8, 120);
-    this.banner(POWER_UP_LABELS[kind], at);
+    this.banner(isPreview() ? powerHint(kind, isTouchMode(this.registry)) : POWER_UP_LABELS[kind], at);
     return true;
   }
 
@@ -600,6 +610,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.powers = initialPowers();
     if (this.upgrades.startPower) this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
     this.hudPowers = initialPowers().timers;
+    this.hudGranted = initialPowers().grantedMs;
+    this.prevPowerTimers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
     this.score = initialScore(this.level);
@@ -770,6 +782,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.registry.set(HUD_KEYS.eggsTotal, totalEggs(save.goatKeepFound));
     }
     this.registry.set(HUD_KEYS.powers, this.hudPowers);
+    this.registry.set(HUD_KEYS.powerGranted, this.hudGranted);
     this.touchInput = emptyInput(); // the HUD writes pressed touch buttons into this each frame
     this.registry.set(HUD_KEYS.touchInput, this.touchInput);
     this.registry.set(HUD_KEYS.bossHits, -1); // hidden until the fight starts
@@ -799,6 +812,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.powers = tickPowers(this.powers, dt);
     if (!this.dying) this.syncMegaForm();
     Object.assign(this.hudPowers, this.powers.timers);
+    Object.assign(this.hudGranted, this.powers.grantedMs);
+    if (isPreview()) this.powerCues(dt);
 
     const input = this.dying ? emptyInput() : this.readInput();
     this.platforms.update(dt);
@@ -1654,6 +1669,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.syncWings();
     this.syncJetPack();
     this.syncScarf();
+    this.syncGlow();
     this.syncFins();
     // Swimming tucks Arni in (the crouch art), nose tilted the way he's heading.
     const pose = p.pose === "stand" && !p.pounding && !p.swimming ? "stand" : "crouch";
@@ -1722,6 +1738,40 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.bubbleAt = now + 500;
       this.splash(this.body.center.x + p.facing * 14, this.body.top + 14, 1);
     }
+  }
+
+  /** A tick each second of a timed power's last 3 s, and a fizzle when it ends (preview). */
+  private powerCues(dt: number): void {
+    const cue = powerCue(this.prevPowerTimers, this.powers.timers, dt);
+    if (cue && !this.dying) sound(this).play(cue === "tick" ? "powerTick" : "powerFizzle");
+    for (const k of TIMED_POWERS) this.prevPowerTimers[k] = this.powers.timers[k];
+  }
+
+  /** A few embers drifting up from Arni while fire is on, and a faint dust ring under his feet while pound is on (preview; a fixed pool, nothing made per frame). */
+  private syncGlow(): void {
+    if (!isPreview()) return;
+    if (this.embers.length === 0) {
+      for (let i = 0; i < EMBER_COUNT; i++) this.embers.push(this.add.circle(0, 0, 3, 0xffa030, 1).setDepth(12).setVisible(false));
+      this.groundRing = this.add.ellipse(0, 0, 64, 14, 0xe8d8b0, 0).setDepth(9).setVisible(false);
+    }
+    const fire = hasPower(this.powers, "fire") && !this.dying;
+    const pound = hasPower(this.powers, "pound") && !this.dying;
+    const now = this.time.now;
+    const x = this.body.center.x;
+    const y = this.body.bottom;
+    for (let i = 0; i < this.embers.length; i++) {
+      const e = this.embers[i];
+      if (e.visible !== fire) e.setVisible(fire);
+      if (!fire) continue;
+      emberAt(this.emberOut, i, this.embers.length, now);
+      e.setPosition(x + this.emberOut.x, y + this.emberOut.y).setAlpha(this.emberOut.alpha);
+    }
+    const ring = this.groundRing;
+    if (!ring) return;
+    if (ring.visible !== pound) ring.setVisible(pound);
+    if (!pound) return;
+    groundRingAt(this.ringOut, now);
+    ring.setPosition(x, y - 2).setScale(this.ringOut.scale, 1).setAlpha(this.ringOut.alpha);
   }
 
   /** Ice breath: a frosty scarf round Arni's neck, its tail flapping behind him. */
