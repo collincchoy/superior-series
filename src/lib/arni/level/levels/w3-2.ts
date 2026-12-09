@@ -6,6 +6,10 @@
  * updraft beside the right wall, thin-ice and icy ledges, icicles under the
  * rocks, a Snowpeel guarding the middle checkpoint. Rocks jut out of the
  * side walls every few rows, so claws can't just climb one side to the top.
+ * The ledge under the middle checkpoint has a two-tile hole at its left end
+ * (Arni is under a tile wide, so one tile was too tight to jump or claw up
+ * through); the nook below it holds an egg and a trail of gems for anyone
+ * who drops in or climbs the left wall.
  * Small scaffold steps sit above the icy ledge and above each thin-ice strip:
  * ice is slippery, and thin ice gives way in 0.8 s (less than a charged jump
  * takes), so the way up from either is a normal jump, never a charged one.
@@ -36,12 +40,12 @@ export const LEVEL_W3_2: readonly string[] = [
   "##........-----.....##",
   "###.................##",
   "##..C...............##",
-  "##.#####............##",
-  "##..!.!...........E.##",
-  "##........o......==.##",
-  "##......=====.......##",
-  "##.................###",
-  "##..........==......##",
+  "##..####............##",
+  "##.o.!.!............##",
+  "##o.......o......==.##",
+  "##.E....=====.......##",
+  "##.o...............###",
+  "##.o........==......##",
   "##....E.........o.''##",
   "##...##.......####''##",
   "##...##...........''##",
