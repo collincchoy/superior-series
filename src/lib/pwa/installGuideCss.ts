@@ -65,7 +65,7 @@ dialog.install-guide__dialog {
   border-top: 2px solid var(--install-border, rgba(0, 0, 0, 0.2));
 }
 .install-guide__center { text-align: center; }
-.install-guide__install, .install-guide__copy, .install-guide__dismiss {
+.install-guide__install, .install-guide__copy {
   display: block; box-sizing: border-box; width: 100%; margin: 8px 0 0; padding: 0.7em 1em;
   font: inherit; cursor: pointer; border-radius: var(--install-radius, 10px);
 }
@@ -73,9 +73,15 @@ dialog.install-guide__dialog {
   border: 0; font-weight: 700; font-size: 1.1em;
   background: var(--install-accent, #2563eb); color: var(--install-accent-fg, #fff);
 }
-.install-guide__copy, .install-guide__dismiss {
+.install-guide__copy {
   background: transparent; color: inherit;
   border: 2px solid var(--install-border, rgba(0, 0, 0, 0.2));
 }
-.install-guide__dismiss { margin-top: 16px; }
+.install-guide__close {
+  position: sticky; top: 0; float: right; z-index: 1;
+  width: 40px; height: 40px; margin: -10px -10px 0 8px; padding: 0;
+  font: inherit; font-size: 28px; line-height: 1; cursor: pointer; border-radius: var(--install-radius, 10px);
+  background: transparent; color: inherit; border: 2px solid var(--install-border, rgba(0, 0, 0, 0.2));
+}
+.install-guide__title { margin-right: 36px; }
 `;
