@@ -2,6 +2,8 @@ import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { PEAKS_ART } from "../../peaksArt.js";
 import { gustStarted, gustStrength, gustWarning, streakAlpha, streakCount, windAt, windZones, type WindZone } from "../../wind.js";
+import { TILE_SIZE } from "../../constants.js";
+import { updraftSigns } from "../../level/updraftLint.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
@@ -61,6 +63,19 @@ export class Wind {
           .setAngle(ANGLE[zone.dir])
           .setAlpha(0);
         this.arrows.push(arrow);
+      }
+    }
+    // In the sky, a little arrow sign on the ledge beside each updraft's top, pointing onto the ledge.
+    if (ctx.theme === "sky") {
+      for (const sign of updraftSigns(ctx.level)) {
+        const x = (sign.tx + 0.5) * TILE_SIZE;
+        const y = (sign.ty + 1) * TILE_SIZE;
+        const g = scene.add.graphics().setDepth(6);
+        g.fillStyle(0x7a4a2b, 1).fillRect(x - 3, y - 34, 6, 34);
+        g.fillStyle(0xffe28a, 1).fillRoundedRect(x - 24, y - 62, 48, 28, 5);
+        g.lineStyle(3, 0x7a4a2b, 1).strokeRoundedRect(x - 24, y - 62, 48, 28, 5);
+        const d = sign.dir;
+        g.fillStyle(0xd2522b, 1).fillRect(x - d * 14, y - 52, d * 20, 8).fillTriangle(x + d * 6, y - 60, x + d * 6, y - 36, x + d * 18, y - 48);
       }
     }
     if (this.zones.length && scene.textures.exists(PEAKS_ART.windFlurry)) {

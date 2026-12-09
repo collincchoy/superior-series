@@ -14,6 +14,8 @@ export interface LevelContext {
   host: Phaser.Scene;
   /** Visual theme of the current level (volcano or factory). */
   theme: Theme;
+  /** From this column on, ground tiles use the airship deck art (see assets.groundTheme). */
+  deckFromCol?: number;
   /** Current level grid — replaced (not mutated) when tiles change. */
   level: Level;
   arniBody: Phaser.Physics.Arcade.Body;

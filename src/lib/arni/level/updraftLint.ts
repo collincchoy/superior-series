@@ -89,3 +89,42 @@ export function updraftProblems(level: Level, windowMs = 400): string[] {
   }
   return out;
 }
+
+export interface UpdraftSign {
+  /** The ledge cell the sign stands on (beside the column's top). */
+  tx: number;
+  ty: number;
+  /** Which way its arrow points: away from the column, onto the ledge (-1 left, 1 right). */
+  dir: -1 | 1;
+}
+
+/**
+ * Where to put an arrow sign for each updraft: on the ledge beside its top, on
+ * the side with more floor to walk onto (the left on a tie), pointing away
+ * from the column. Zones with no ledge beside the top get none.
+ */
+export function updraftSigns(level: Level): UpdraftSign[] {
+  const out: UpdraftSign[] = [];
+  const standable = (tx: number, ty: number): boolean => {
+    if (tx < 0 || tx >= level.width || ty < 0 || ty + 1 >= level.height) return false;
+    const here = level.tiles[ty][tx];
+    if (here !== null && TILE_PROPS[here].solid) return false;
+    const below = level.tiles[ty + 1][tx];
+    return below !== null && TILE_PROPS[below].standable;
+  };
+  for (const z of windZones(level)) {
+    if (z.dir !== "up") continue;
+    const top = z.top / T;
+    const sides = [
+      { tx: z.left / T - 1, dir: -1 as const },
+      { tx: z.right / T, dir: 1 as const },
+    ];
+    // Ledges on both sides get a sign each.
+    for (const s of sides) {
+      const ty = [top - 1, top].filter((y) => standable(s.tx, y))[0];
+      if (ty === undefined) continue;
+      if (standable(s.tx + s.dir, ty)) out.push({ tx: s.tx, ty, dir: s.dir });
+    }
+  }
+  return out;
+}

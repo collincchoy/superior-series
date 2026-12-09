@@ -413,6 +413,14 @@ const AIRSHIP: Partial<Record<string, SkyRexArtKey>> = {
   "branch-solo": SKY_REX_TERRAIN.plankSolo,
 };
 
+/**
+ * The theme a ground tile is drawn in: a level may switch to the airship's deck art from a column on
+ * (`LevelDef.deckFromCol`: The Airship Chase's safe deck), so the deck reads as the ship.
+ */
+export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: number): Theme {
+  return deckFromCol !== undefined && tx >= deckFromCol ? "airship" : theme;
+}
+
 /** The texture to draw for `key` in a level of the given theme. */
 export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;

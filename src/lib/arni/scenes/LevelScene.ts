@@ -222,6 +222,7 @@ const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
   theme: Theme = "volcano";
+  deckFromCol?: number;
   private levelIndex = 0;
   private devLevel: DevLevel = "test";
   /** null in the World Hub, which has no goal. */
@@ -578,6 +579,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.levelIndex = this.hub ? -1 : (data.levelIndex ?? 0);
     this.devLevel = data.devLevel ?? "test";
     const def = this.levelIndex >= 0 ? LEVELS[this.levelIndex] : undefined;
+    this.deckFromCol = def?.deckFromCol;
     this.theme = def?.theme ?? (!this.hub && isPreview() ? DEV_THEME[this.devLevel] : undefined) ?? "volcano";
     this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);

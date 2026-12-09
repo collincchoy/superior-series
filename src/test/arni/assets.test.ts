@@ -10,6 +10,7 @@ import {
   ASSETS,
   ASSET_DIR,
   powerUpTextureKey,
+  groundTheme,
   themed,
   tileTextureKey,
   spawnTextureKey,
@@ -123,5 +124,15 @@ describe("asset manifest", () => {
 
   it("has a texture for Arni", () => {
     expect(ASSETS["arni-idle"]).toBeDefined();
+  });
+});
+
+describe("groundTheme (The Airship Chase's deck)", () => {
+  it("switches to the airship deck art from the given column on, and only then", () => {
+    expect(groundTheme("sky", 144, 143)).toBe("sky");
+    expect(groundTheme("sky", 144, 144)).toBe("airship");
+    expect(groundTheme("sky", 144, 200)).toBe("airship");
+    expect(groundTheme("sky", undefined, 200)).toBe("sky");
+    expect(themed("ground-top", groundTheme("sky", 144, 150))).not.toBe(themed("ground-top", "sky"));
   });
 });

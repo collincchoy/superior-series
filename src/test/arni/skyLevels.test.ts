@@ -8,9 +8,9 @@ import { chaseProblems } from "../../lib/arni/chase.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
-import { copterClearance, hasMegaAmber, withoutBreakables } from "../../lib/arni/level/skyLint.js";
+import { copterClearance, hasMegaAmber, walkersNearStart, withoutBreakables } from "../../lib/arni/level/skyLint.js";
 import { keyRouteProblems } from "../../lib/arni/level/towerLint.js";
-import { updraftApexFeet, updraftProblems } from "../../lib/arni/level/updraftLint.js";
+import { updraftApexFeet, updraftProblems, updraftSigns } from "../../lib/arni/level/updraftLint.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { islandClearance } from "../../lib/arni/sky.js";
 import { doorState } from "../../lib/arni/hub.js";
@@ -316,5 +316,57 @@ describe("Sky's music, pins and the airship tune", () => {
     expect(["w5-1", "w5-2", "w5-3", "w5-4"].map((id) => PINNED_RARE[id])).toEqual(["captain-cumulus", "stormy", "dusky", "plume"]);
     expect(PINNED_RARE["w5-5"]).toBe("comet");
     for (const l of sky) expect(pinnedBaby(l.id)!.area).toBe("sky");
+  });
+});
+
+describe("updraft signs and a safe start", () => {
+  it("every updraft in Storm Tower gets a sign on each ledge beside its top, pointing away from the column", () => {
+    const l = parsed("w5-3");
+    const signs = updraftSigns(l);
+    expect(signs).toHaveLength(6);
+    for (const s of signs) {
+      const below = l.tiles[s.ty + 1][s.tx];
+      expect(below !== null && TILE_PROPS[below].standable).toBe(true);
+      // the cell the sign points at is more ledge, and the cell behind it is the column
+      expect(l.tiles[s.ty][s.tx + s.dir]).toBeNull();
+      // the column is on the other side: the first updraft cell along the row below the ledge's top
+      expect([1, 2].some((k) => l.tiles[s.ty + 1]?.[s.tx - s.dir * k] === "windUp" || l.tiles[s.ty]?.[s.tx - s.dir * k] === "windUp")).toBe(true);
+    }
+  });
+
+  it("no walking minion can reach the start spot within ~5 s of idling (Peaks, Lagoon, Sky, and the Keep but w3b-2)", () => {
+    const known = ["w1-5", "w2-1", "w2-2", "w2-3", "w2-5", "w3-2", "w3b-2"];
+    for (const d of LEVELS) {
+      if (known.indexOf(d.id) >= 0) continue;
+      expect(walkersNearStart(parseLevel(d.rows)), d.id).toEqual([]);
+    }
+  });
+
+  it("the start lint sees a Bunchling beside the start and ignores one across a gap, on another floor, or a flyer", () => {
+    expect(walkersNearStart(parseLevel(["P..g.", "#####"])).length).toBe(1);
+    expect(walkersNearStart(parseLevel(["P..g.", "##.##"])).length).toBe(0);
+    expect(walkersNearStart(parseLevel(["P........g.", "###########"])).length).toBe(1);
+    expect(walkersNearStart(parseLevel(["P.............g", "###############"])).length).toBe(0);
+    expect(walkersNearStart(parseLevel(["....f.e.", "P.......", "########"])).length).toBe(0);
+  });
+
+  it("a walker penned on the start floor by walls is flagged at any distance (Storm Tower's old start pen)", () => {
+    expect(walkersNearStart(parseLevel(["#P" + ".".repeat(14) + "g.#", "#".repeat(19)])).length).toBe(1);
+    // open at the far end (a drop): only the reach rule applies
+    expect(walkersNearStart(parseLevel(["#P" + ".".repeat(14) + "g..", "#".repeat(19)])).length).toBe(0);
+  });
+
+  it("a walker on a ledge that overhangs the start floor is flagged (Cloud Steps' old cloud)", () => {
+    // ledge over cols 10-13; the start floor runs to col 12
+    expect(walkersNearStart(parseLevel([".".repeat(10) + "g...", ".".repeat(10) + "++++", "P" + ".".repeat(13), "#".repeat(13) + "."])).length).toBe(1);
+    // the ledge is well right of where the start floor ends
+    expect(walkersNearStart(parseLevel([".".repeat(14) + "g...", ".".repeat(14) + "++++", "P" + ".".repeat(17), "#".repeat(7) + ".".repeat(11)])).length).toBe(0);
+  });
+});
+
+describe("The Airship Chase deck", () => {
+  it("draws the safe deck stretch as the airship from the chase's stop column", () => {
+    const def = LEVELS.filter((l) => l.name === "The Airship Chase")[0];
+    expect(def.deckFromCol).toBe(def.chase?.stopCol);
   });
 });

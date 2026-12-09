@@ -1,5 +1,5 @@
 import Phaser from "phaser";
-import { themed, thinIceTexture, tileTextureKey } from "../../assets.js";
+import { groundTheme, themed, thinIceTexture, tileTextureKey } from "../../assets.js";
 import { hitAmber, breakTile, bonkTile, digTarget, digTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
@@ -93,7 +93,7 @@ export class Blocks {
   private createTile(kind: TileKind, tx: number, ty: number): void {
     if (TILE_PROPS[kind].wind || TILE_PROPS[kind].current) return; // just air (the Wind and Currents systems draw it)
     const { x, y } = tileCenter(tx, ty);
-    const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), this.ctx.theme);
+    const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), kind === "ground" ? groundTheme(this.ctx.theme, this.ctx.deckFromCol, tx) : this.ctx.theme);
     const props = TILE_PROPS[kind];
     const group = props.oneWay ? this.oneWays : props.hazard ? this.hazards : props.babyPass ? this.holes : this.solids;
     const s = group.create(x, y, tex) as TileSprite;
