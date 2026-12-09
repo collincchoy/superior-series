@@ -13,7 +13,7 @@
   const copiedFlash = createCopiedFlash((v) => (copied = v), onDestroy);
 
   // Native share sheet (iMessage etc.) where available; otherwise copy the
-  // invite text. The text leads with the code so the joiner can paste it into
+  // invite text. The text leads with the code so the joiner can type it into
   // the installed app — links open in the browser, not the home-screen app.
   async function shareInvite() {
     const text = shareInviteText(roomCode, joinUrlFor(roomCode, window.location));

@@ -9,7 +9,6 @@
   import { parseRoomCode } from "../../lib/catan/roomCode.js";
   import "../../lib/pwa/installGuide.js";
   import type { InstallGuideElement } from "../../lib/pwa/installGuide.js";
-  import { copyText } from "../../lib/pwa/copyText.js";
   import { currentInstallPlatform, isStandalone } from "../../lib/pwa/installPlatform.js";
   import {
     hasSkippedInviteHandoff,
@@ -24,14 +23,11 @@
   let inviteMode = $state(false);
   let showScanner = $state(false);
   let showJoinDiagnostics = $state(false);
-  let pasteHint = $state<string | null>(null);
   let diagnosticsCopied = $state(false);
   let joinNameInputEl: HTMLInputElement | undefined = $state();
   /** Issue #12: an invite opened in a phone's browser offers to hand the code to the installed app. */
   let handoff = $state(false);
-  let handoffCopied = $state(false);
   let installGuideEl: InstallGuideElement | undefined = $state();
-  const onPhoneInBrowser = !isStandalone() && currentInstallPlatform() !== "desktop";
 
   const diagnosticsCopiedFlash = createCopiedFlash(
     (v) => (diagnosticsCopied = v),
@@ -51,7 +47,7 @@
       inviteMode = true;
       handoff = showsInviteHandoff({
         roomCode: joinCodeInput,
-        installed: !onPhoneInBrowser,
+        installed: isStandalone(),
         platform: currentInstallPlatform(),
         skipped: hasSkippedInviteHandoff(),
       });
@@ -77,7 +73,7 @@
     );
   }
 
-  /** Got a code from a scan or paste: join right away if we have a name. */
+  /** Got a code from a scan: join right away if we have a name. */
   async function acceptRoomCode(roomCode: string) {
     joinCodeInput = roomCode;
     inviteMode = true;
@@ -96,35 +92,6 @@
     if (!roomCode) return; // not one of ours — keep scanner open
     showScanner = false;
     void acceptRoomCode(roomCode);
-  }
-
-  // Reads an invite (code, link or message text) pasted from another app.
-  // iOS shows its own "Paste" confirmation for this call.
-  async function pasteAndJoin() {
-    pasteHint = null;
-    let text = "";
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      pasteHint = "Couldn't read the clipboard — type the code instead.";
-      return;
-    }
-    const roomCode = parseRoomCode(text);
-    if (!roomCode) {
-      pasteHint = "No room code found on the clipboard.";
-      return;
-    }
-    void acceptRoomCode(roomCode);
-  }
-
-  function copyInviteCode() {
-    void copyText(joinCodeInput).then(() => (handoffCopied = true));
-  }
-
-  /** Copy the code first: after installing, the app's Paste invite picks it up. */
-  function installThenPaste() {
-    copyInviteCode();
-    installGuideEl?.open();
   }
 
   async function continueInBrowser() {
@@ -151,18 +118,14 @@
           <p class="invite-room">Room: <strong>{joinCodeInput}</strong></p>
           <p class="handoff-text">
             Got Catan on your home screen? Invite links always open here in the
-            browser, so hand the code over to the app:
+            browser, so join from the app:
           </p>
           <ol class="handoff-steps">
-            <li>Copy the room code</li>
             <li>Open <strong>Catan C&amp;K</strong> from your home screen</li>
-            <li>Tap <strong>📋 Paste invite</strong></li>
+            <li>Enter room code <strong>{joinCodeInput}</strong></li>
           </ol>
-          <button class="btn-primary handoff-copy" onclick={copyInviteCode}>
-            {handoffCopied ? "✓ Copied! Now open the app" : `📋 Copy ${joinCodeInput}`}
-          </button>
           <div class="join-shortcuts">
-            <button class="btn-scan-qr" onclick={installThenPaste}>📲 No app yet? Install it</button>
+            <button class="btn-scan-qr" onclick={() => installGuideEl?.open()}>📲 Install App</button>
             <button class="btn-scan-qr" onclick={continueInBrowser}>Continue in browser</button>
           </div>
           <install-guide
@@ -170,7 +133,7 @@
             app-id="catan"
             app-name="Catan C&K"
             hide-button
-            after-install="Then open Catan C&K from your home screen and tap 📋 Paste invite. The room code is already copied."
+            after-install={`Then open Catan C&K from your home screen and enter room code ${joinCodeInput}.`}
           ></install-guide>
         </div>
       {:else if inviteMode}
@@ -193,11 +156,9 @@
               Join Game
             </button>
           </div>
-          {#if onPhoneInBrowser}
-            <div class="join-shortcuts">
-              <button class="btn-scan-qr" onclick={() => (handoff = true)}>📲 Play in the app instead</button>
-            </div>
-          {/if}
+          <div class="install-row invite-install">
+            <install-guide app-id="catan" app-name="Catan C&K"></install-guide>
+          </div>
         </div>
       {:else}
         <div class="start-section">
@@ -249,16 +210,12 @@
             </button>
           </div>
           <div class="join-shortcuts">
-            <button class="btn-scan-qr" onclick={pasteAndJoin}>📋 Paste invite</button>
             <button
               class="btn-scan-qr"
               onclick={() => (showScanner = !showScanner)}
               aria-pressed={showScanner}
             >{showScanner ? "✕ Close Scanner" : "📷 Scan QR Code"}</button>
           </div>
-          {#if pasteHint}
-            <p class="paste-hint" aria-live="polite">{pasteHint}</p>
-          {/if}
           {#if showScanner}
             <QRScanner onScan={handleScan} />
           {/if}
@@ -380,9 +337,8 @@
     line-height: 1.6;
   }
 
-  .handoff-copy {
-    width: 100%;
-    margin-bottom: 0.6rem;
+  .invite-install {
+    margin-top: 0.8rem;
   }
 
   .start-bg.pixel {
@@ -657,12 +613,6 @@
     display: flex;
     gap: 0.5rem;
     flex-wrap: wrap;
-  }
-
-  .paste-hint {
-    margin: 0.4rem 0 0;
-    font-size: 0.8rem;
-    color: #c8b47a;
   }
 
   .room-code-input {

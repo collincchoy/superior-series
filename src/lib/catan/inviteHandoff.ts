@@ -3,8 +3,8 @@ import type { InstallPlatform } from "../pwa/installPlatform.js";
 /**
  * Issue #12: on iOS an invite link or QR scan always opens Safari, never the
  * installed home-screen app, and the two don't share storage. So when a phone
- * opens an invite in the browser, offer to hand the room code over to the app
- * (copy it, open the app, Paste invite) before joining here.
+ * opens an invite in the browser, tell them to open the app and enter the
+ * room code there (or install it first) before joining here.
  */
 export function showsInviteHandoff(opts: {
   roomCode: string | null;
