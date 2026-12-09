@@ -54,7 +54,7 @@ describe("Banana Split", () => {
     const out = B.step(s, sense({ wallAhead: true }), 16);
     expect(B.mode(out.state)).toBe("dizzy");
     expect(out.events).toContain("crash");
-    expect(out.actions.some((a) => a.kind === "crack")).toBe(true);
+    expect(out.actions.some((a) => a.kind === "crack")).toBe(false);
     expect(B.vulnerable(out.state)).toBe(true);
     expect(B.harmless(out.state)).toBe(true);
   });
@@ -69,10 +69,10 @@ describe("Banana Split", () => {
     expect(r.dx).toBeGreaterThan(0);
   });
 
-  it("each half hops (dangerous), then wobbles where it lands (open to a hit), cracking the ice", () => {
+  it("each half hops (dangerous), then wobbles where it lands (open to a hit), never cracking the ice it skates over", () => {
     const s = B.hit(dizzy(B.initial(5, {}))).state;
     const { s: mid, cracks } = run(s, 2000, sense({ arniDx: 0 }));
-    expect(cracks).toBeGreaterThan(0);
+    expect(cracks).toBe(0);
     let seenHop = false;
     let x = mid;
     for (let i = 0; i < 200; i++) {
@@ -139,16 +139,13 @@ describe("its lake (w3-5)", () => {
     expect(Math.abs(B.step(s, sense(), 16).vx)).toBeLessThan(TUNING.runSpeed);
   });
 
-  it("the arena floor is a frozen lake: thin ice over slush, with solid ice at both ends", () => {
+  it("the arena floor is a frozen lake: thin ice and slush wall to wall, except the one solid tile Arni respawns on", () => {
     const a = findArena(level)!;
     const floor = level.tiles[a.floorTy + 1].slice(a.leftTx, a.rightTx + 1);
-    expect(floor.filter((k) => k === "thinIce").length).toBeGreaterThanOrEqual(8);
-    expect(floor[0]).not.toBe("thinIce");
-    expect(floor[floor.length - 1]).not.toBe("thinIce");
+    expect(floor[0]).toBe("ice");
+    expect(floor.slice(1).every((k) => k === "thinIce")).toBe(true);
     const under = level.tiles[a.floorTy + 2].slice(a.leftTx, a.rightTx + 1);
-    floor.forEach((k, i) => {
-      if (k === "thinIce") expect(under[i]).toBe("lava");
-    });
+    expect(under.slice(1).every((k) => k === "lava")).toBe(true);
   });
 
   it("the boss has its own floor across the whole lake, so broken ice never drops it into the slush", () => {

@@ -3,9 +3,10 @@
  *
  * A last run past the ice, a Snowpeel and the icicles, then the frozen lake.
  * Banana Split slides at you and only stops by crashing into a wall; hit it
- * while it's dizzy and it splits in two. The lake cracks with every crash
- * and landing, and on a boss's lake the holes stay: keep to the solid ice
- * at the ends when you can.
+ * while it's dizzy and it splits in two. The lake is all thin ice: it
+ * breaks under Arni a moment after he stands on it and freezes over again
+ * a few seconds later, so keep moving. Only the first tile is solid:
+ * it's where Arni comes back after a fall.
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
@@ -24,6 +25,6 @@ export const LEVEL_W3_5: readonly string[] = [
   "........................====.............W.....==.....................'...........................................######",
   "........o.o.o.......o.o........o.o......###...........................'.....o.o...o...............................######",
   "...P........................F...........###...................g...F...'.........C.....|...................K.......######",
-  "##################IIIIIIIIIIIIIIIII####################################################IIII-------------------IIII######",
-  "###########################################################################################~~~~~~~~~~~~~~~~~~~##########",
+  "##################IIIIIIIIIIIIIIIII####################################################I--------------------------######",
+  "########################################################################################~~~~~~~~~~~~~~~~~~~~~~~~~~######",
 ];

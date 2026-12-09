@@ -4,8 +4,8 @@
  * crashing into a wall, which leaves it dizzy. Hit it then and it splits
  * into two halves that hop at Arni from both sides; each wobbles where it
  * lands, open to a hit. Knock both down and it joins back together, faster.
- * Every crash and landing cracks the lake (its holes stay: thin ice on a
- * boss's lake doesn't grow back).
+ * The lake is thin ice that breaks under Arni (not under the boss) and
+ * freezes over again, so Arni has to keep moving.
  */
 import type { BossAction, BossDef, BossPart, BossSense } from "./bossDef.js";
 import { PEAKS_ART } from "./peaksArt.js";
@@ -67,7 +67,6 @@ function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: Boss
       const p = Math.min(1, t / hopMs);
       const dx = h.from + (h.to - h.from) * p;
       if (p < 1) return { ...h, t, dx };
-      actions.push({ kind: "crack", dx });
       events.push("land");
       return { ...h, dx, phase: "wobble", t: 0 };
     }
@@ -110,7 +109,6 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
       case "slide":
         if (sense.wallAhead) {
           events.push("crash");
-          actions.push({ kind: "crack", dx: 0 });
           return out({ ...s, mode: "dizzy", t: 0 });
         }
         return out({ ...s, t }, s.facing * s.speed * s.pace);

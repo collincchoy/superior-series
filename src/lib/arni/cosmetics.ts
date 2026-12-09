@@ -96,8 +96,8 @@ const ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: numb
  * head spots): his head top and eyes in baby-arni/idle.svg and crouch.svg.
  */
 const BABY_ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: number }>> = {
-  head: { stand: { x: 16, y: -51 }, crouch: { x: 18, y: -31 } },
-  face: { stand: { x: 25, y: -39 }, crouch: { x: 25, y: -20 } },
+  head: { stand: { x: 8, y: -49 }, crouch: { x: 16, y: -36 } },
+  face: { stand: { x: 12, y: -31 }, crouch: { x: 17, y: -20 } },
 };
 
 /** Hats are drawn smaller on Baby Arni (he has a smaller head). */

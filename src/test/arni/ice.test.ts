@@ -4,7 +4,7 @@ import { TILE_CHARS, TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { exposedFaces } from "../../lib/arni/level/collision.js";
 import { withTile } from "../../lib/arni/blocks.js";
 import { isSafeGround } from "../../lib/arni/buddy.js";
-import { onSlipperyGround, THIN_ICE, thinIceRegrows, thinIceStage } from "../../lib/arni/ice.js";
+import { onSlipperyGround, THIN_ICE, thinIceRegrowMs, thinIceStage } from "../../lib/arni/ice.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { ICE_TEST_LEVEL } from "../../lib/arni/level/levels/iceTestLevel.js";
@@ -84,9 +84,10 @@ describe("thin ice cracking", () => {
     expect(THIN_ICE.regrowMs).toBeGreaterThan(3000);
   });
 
-  it("grows back in levels, but a boss's frozen lake stays broken", () => {
-    expect(thinIceRegrows("nest")).toBe(true);
-    expect(thinIceRegrows("boss")).toBe(false);
+  it("always grows back; a boss's frozen lake a little sooner, so the fight keeps its floor", () => {
+    expect(thinIceRegrowMs("nest")).toBe(THIN_ICE.regrowMs);
+    expect(thinIceRegrowMs("boss")).toBe(THIN_ICE.bossRegrowMs);
+    expect(THIN_ICE.bossRegrowMs).toBeLessThan(THIN_ICE.regrowMs);
   });
 
   it("a broken patch opens the faces of the blocks beside and under it", () => {

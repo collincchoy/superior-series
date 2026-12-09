@@ -6,7 +6,7 @@ import type { Level } from "./level/parseLevel.js";
 /**
  * World 3's ice (Arni 2, preview-only levels). Plain ice (`I`) is slippery;
  * thin ice (`-`) cracks when Arni stands on it, breaks a moment later and
- * grows back, except on a boss's frozen lake, where the hole stays.
+ * grows back.
  */
 export const THIN_ICE = {
   /** From the first step: the cracks spread until it starts to give way. */
@@ -15,6 +15,8 @@ export const THIN_ICE = {
   goneAtMs: 800,
   /** How long a hole stays open before the ice freezes over again. */
   regrowMs: 4000,
+  /** On a boss's lake. */
+  bossRegrowMs: 3000,
 } as const;
 
 export type ThinIceStage = "cracked" | "breaking" | "gone";
@@ -25,9 +27,9 @@ export function thinIceStage(ms: number): ThinIceStage {
   return ms >= THIN_ICE.breakingAtMs ? "breaking" : "cracked";
 }
 
-/** Thin ice grows back in ordinary levels; on a boss's lake the arena shrinks for good. */
-export function thinIceRegrows(goal: "boss" | "nest"): boolean {
-  return goal !== "boss";
+/** Thin ice always grows back; on a boss's lake it takes a little less time, so the fight keeps its floor. */
+export function thinIceRegrowMs(goal: "boss" | "nest"): number {
+  return goal === "boss" ? THIN_ICE.bossRegrowMs : THIN_ICE.regrowMs;
 }
 
 /** Is Arni standing on slippery ground? Goes by the tile under the middle of his feet. */

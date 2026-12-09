@@ -295,7 +295,7 @@ export class Blocks {
       this.shatter(sprite, 0xd8f1ff);
       sound(scene).play("iceBreak");
       sprite.setAlpha(0);
-      if (this.ctx.thinIceRegrows) scene.time.delayedCall(THIN_ICE.regrowMs, () => this.regrow(tx, ty, sprite, "thinIce"));
+      scene.time.delayedCall(this.ctx.thinIceRegrowMs, () => this.regrow(tx, ty, sprite, "thinIce"));
     });
   }
 
