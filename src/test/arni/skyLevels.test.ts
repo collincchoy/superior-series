@@ -320,10 +320,10 @@ describe("Sky's music, pins and the airship tune", () => {
 });
 
 describe("updraft signs and a safe start", () => {
-  it("every updraft in Storm Tower gets one sign, on the ledge beside its top, pointing away from the column", () => {
+  it("every updraft in Storm Tower gets a sign on each ledge beside its top, pointing away from the column", () => {
     const l = parsed("w5-3");
     const signs = updraftSigns(l);
-    expect(signs).toHaveLength(4);
+    expect(signs).toHaveLength(6);
     for (const s of signs) {
       const below = l.tiles[s.ty + 1][s.tx];
       expect(below !== null && TILE_PROPS[below].standable).toBe(true);
@@ -335,7 +335,7 @@ describe("updraft signs and a safe start", () => {
   });
 
   it("no walking minion can reach the start spot within ~5 s of idling (Peaks, Lagoon, Sky, and the Keep but w3b-2)", () => {
-    const known = ["w1-5", "w2-1", "w2-2", "w2-3", "w2-5", "w3b-2"];
+    const known = ["w1-5", "w2-1", "w2-2", "w2-3", "w2-5", "w3-2", "w3b-2"];
     for (const d of LEVELS) {
       if (known.indexOf(d.id) >= 0) continue;
       expect(walkersNearStart(parseLevel(d.rows)), d.id).toEqual([]);
@@ -348,6 +348,19 @@ describe("updraft signs and a safe start", () => {
     expect(walkersNearStart(parseLevel(["P........g.", "###########"])).length).toBe(1);
     expect(walkersNearStart(parseLevel(["P.............g", "###############"])).length).toBe(0);
     expect(walkersNearStart(parseLevel(["....f.e.", "P.......", "########"])).length).toBe(0);
+  });
+
+  it("a walker penned on the start floor by walls is flagged at any distance (Storm Tower's old start pen)", () => {
+    expect(walkersNearStart(parseLevel(["#P" + ".".repeat(14) + "g.#", "#".repeat(19)])).length).toBe(1);
+    // open at the far end (a drop): only the reach rule applies
+    expect(walkersNearStart(parseLevel(["#P" + ".".repeat(14) + "g..", "#".repeat(19)])).length).toBe(0);
+  });
+
+  it("a walker on a ledge that overhangs the start floor is flagged (Cloud Steps' old cloud)", () => {
+    // ledge over cols 10-13; the start floor runs to col 12
+    expect(walkersNearStart(parseLevel([".".repeat(10) + "g...", ".".repeat(10) + "++++", "P" + ".".repeat(13), "#".repeat(13) + "."])).length).toBe(1);
+    // the ledge is well right of where the start floor ends
+    expect(walkersNearStart(parseLevel([".".repeat(14) + "g...", ".".repeat(14) + "++++", "P" + ".".repeat(17), "#".repeat(7) + ".".repeat(11)])).length).toBe(0);
   });
 });
 

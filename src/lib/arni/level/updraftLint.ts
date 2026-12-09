@@ -119,15 +119,12 @@ export function updraftSigns(level: Level): UpdraftSign[] {
       { tx: z.left / T - 1, dir: -1 as const },
       { tx: z.right / T, dir: 1 as const },
     ];
-    let best: (UpdraftSign & { run: number }) | null = null;
+    // Ledges on both sides get a sign each.
     for (const s of sides) {
       const ty = [top - 1, top].filter((y) => standable(s.tx, y))[0];
       if (ty === undefined) continue;
-      let run = 0;
-      while (standable(s.tx + s.dir * (run + 1), ty)) run++;
-      if (!best || run > best.run) best = { tx: s.tx, ty, dir: s.dir, run };
+      if (standable(s.tx + s.dir, ty)) out.push({ tx: s.tx, ty, dir: s.dir });
     }
-    if (best) out.push({ tx: best.tx, ty: best.ty, dir: best.dir });
   }
   return out;
 }

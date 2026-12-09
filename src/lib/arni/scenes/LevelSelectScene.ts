@@ -1,4 +1,4 @@
-import { mapTitleY } from "../mapLabels.js";
+import { MAP_ROW_Y, WORLD_ROW_Y, mapTitleY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
@@ -23,7 +23,7 @@ import { sound, soundBank } from "./sound.js";
 const FONT = "system-ui, sans-serif";
 const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
-const ROW_Y = [290, 556];
+const ROW_Y = MAP_ROW_Y;
 
 /** A level's trophy medals above its stop: radius and centre-to-centre gap. */
 const MEDAL_R = 20;
@@ -178,7 +178,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private pos(slot: number): { x: number; y: number } {
     const row = Math.floor(slot / 5);
     const col = slot % 5;
-    const y = this.world ? 420 : ROW_Y[row];
+    const y = this.world ? WORLD_ROW_Y : ROW_Y[row];
     return { x: 180 + col * 230, y: y + (col % 2) * 30 };
   }
 

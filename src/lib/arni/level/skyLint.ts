@@ -78,22 +78,65 @@ const WALKER_TILES: Partial<Record<string, number>> = {
 
 /**
  * Walking minions that could get to Arni within about 5 s of his idling at the
- * start (same floor row, unbroken ground between, within their reach). Empty = a
- * player who waits after the level loads isn't hurt.
+ * start. Flagged: a walker on the start's floor row within its reach (unbroken
+ * ground between); any walker penned on that floor by walls at both ends (it
+ * patrols into him whatever the distance); and a walker on a ledge or cloud
+ * above whose edge overhangs the start floor (walkers don't see ledge ends, so
+ * it drops onto the floor). Empty = a player who waits after the level loads
+ * isn't hurt.
  */
 export function walkersNearStart(level: Level): { kind: string; tx: number; ty: number }[] {
   const out: { kind: string; tx: number; ty: number }[] = [];
   const start = level.playerStart;
+  const tileAt = (tx: number, ty: number) => level.tiles[ty]?.[tx];
   const floored = (tx: number): boolean => {
-    const below = level.tiles[start.ty + 1]?.[tx];
+    const below = tileAt(tx, start.ty + 1);
     return below !== null && below !== undefined && TILE_PROPS[below].standable;
   };
+  const wall = (tx: number): boolean => {
+    const t = tileAt(tx, start.ty);
+    return t !== null && t !== undefined && TILE_PROPS[t].solid;
+  };
+  // The start floor: the run of floored, wall-free cells around the start.
+  let lo = start.tx;
+  let hi = start.tx;
+  while (floored(lo - 1) && !wall(lo - 1)) lo--;
+  while (floored(hi + 1) && !wall(hi + 1)) hi++;
+  const penned = wall(lo - 1) && wall(hi + 1);
+  const onStartFloor = (tx: number): boolean => tx >= lo && tx <= hi;
   for (const s of level.spawns) {
     const reach = WALKER_TILES[s.kind];
-    if (reach === undefined || s.ty !== start.ty || Math.abs(s.tx - start.tx) > reach) continue;
-    let connected = true;
-    for (let tx = Math.min(s.tx, start.tx); tx <= Math.max(s.tx, start.tx); tx++) if (!floored(tx)) connected = false;
-    if (connected) out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+    if (reach === undefined) continue;
+    if (s.ty === start.ty) {
+      if (penned && onStartFloor(s.tx)) {
+        out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+        continue;
+      }
+      if (Math.abs(s.tx - start.tx) > reach) continue;
+      let connected = true;
+      for (let tx = Math.min(s.tx, start.tx); tx <= Math.max(s.tx, start.tx); tx++) if (!floored(tx)) connected = false;
+      if (connected) out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+    } else if (s.ty < start.ty) {
+      const standable = (tx: number): boolean => {
+        const b = tileAt(tx, s.ty + 1);
+        return b !== null && b !== undefined && TILE_PROPS[b].standable;
+      };
+      if (!standable(s.tx)) continue;
+      let a = s.tx;
+      let b = s.tx;
+      while (standable(a - 1)) a--;
+      while (standable(b + 1)) b++;
+      // Dropping off an end (up to two cells out) must land on the start floor with nothing solid in the way.
+      const clearFall = (c: number): boolean => {
+        for (let y = s.ty + 1; y <= start.ty; y++) {
+          const t = tileAt(c, y);
+          if (t !== null && t !== undefined && TILE_PROPS[t].solid) return false;
+        }
+        return true;
+      };
+      const drops = [a - 2, a - 1, b + 1, b + 2].some((c) => onStartFloor(c) && clearFall(c));
+      if (drops) out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+    }
   }
   return out;
 }
