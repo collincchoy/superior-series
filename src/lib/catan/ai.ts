@@ -105,6 +105,8 @@ export function chooseBotAction(state: GameState, pid: PlayerId): GameAction {
       }
       if (state.pendingCommercialHarbor?.remainingPids.includes(pid))
         return chooseBotCommercialHarborResponse(state, pid);
+      if (state.pendingEspionage?.pid === pid)
+        return { type: "PROGRESS_ESPIONAGE_STEAL", pid, cardIndex: 0 };
       if (state.pendingTreasonOpponentRemoveKnight?.opponentPid === pid)
         return chooseBotTreasonOpponentRemoval(state, pid);
       if (state.pendingTreason?.pid === pid)
@@ -1972,7 +1974,7 @@ function resolveProgressCard(
         type: "PLAY_PROGRESS",
         pid,
         card: "Espionage",
-        params: { targetPid, cardIndex: 0 },
+        params: { targetPid },
       };
     }
     case "GuildDues": {

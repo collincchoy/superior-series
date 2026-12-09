@@ -295,6 +295,10 @@
           <code>{formatPending(gameState.pendingCommercialHarbor)}</code>
           <button class="btn small" onclick={() => clearPendingField("pendingCommercialHarbor")}>Clear</button>
 
+          <span>pendingEspionage</span>
+          <code>{formatPending(gameState.pendingEspionage)}</code>
+          <button class="btn small" onclick={() => clearPendingField("pendingEspionage")}>Clear</button>
+
           <span>pendingBarbarian</span>
           <code>{formatPending(gameState.pendingBarbarian)}</code>
           <button class="btn small" onclick={() => clearPendingField("pendingBarbarian")}>Clear</button>

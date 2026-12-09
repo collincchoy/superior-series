@@ -383,9 +383,9 @@ export const PROGRESS_CARD_INFO: Record<ProgressCardName, ProgressCardInfo> = {
   },
   Espionage: {
     title: "Espionage",
-    short: "Peek at an opponent's progress hand and optionally steal one.",
+    short: "Look at an opponent's progress cards and steal one.",
     effect:
-      "Choose one opponent, view their progress cards, and optionally take one non-VP card.",
+      "Choose one opponent (you see only how many cards of each track they hold), then view their progress cards and take one non-VP card.",
     requiresTarget: true,
   },
   Intrigue: {

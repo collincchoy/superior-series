@@ -9,6 +9,7 @@ import type {
   KnightStrength,
   TerrainType,
   GameState,
+  ProgressCard,
 } from "./types.js";
 import type { CatanGraph } from "./board.js";
 import { BUILD_COSTS, TRACK_COMMODITY } from "./constants.js";
@@ -436,6 +437,18 @@ export function canImproveCityInState(
  * Standard: if hand > 7 (or modified by city walls), discard half rounded down.
  * City walls each increase limit by 2.
  */
+/**
+ * Espionage target preview: how many stealable (non-VP) progress cards a
+ * player holds per track, without revealing which cards they are.
+ */
+export function stealableProgressCountsByTrack(
+  cards: readonly ProgressCard[],
+): Record<ImprovementTrack, number> {
+  const counts: Record<ImprovementTrack, number> = { science: 0, trade: 0, politics: 0 };
+  for (const c of cards) if (!c.isVP) counts[c.track] += 1;
+  return counts;
+}
+
 /** How many non-VP progress cards the player must discard to be at most 4. */
 export function progressDiscardCount(player: Player): number {
   const nonVp = player.progressCards.filter((c) => !c.isVP).length;

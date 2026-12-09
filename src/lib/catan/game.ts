@@ -495,6 +495,7 @@ export function createInitialState(
     pendingFreeRoads: null,
     pendingKnightPromotions: null,
     pendingCommercialHarbor: null,
+    pendingEspionage: null,
     pendingTreason: null,
     pendingTreasonOpponentRemoveKnight: null,
     pendingVpCardAnnouncement: null,
@@ -1581,6 +1582,32 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     }
 
 
+    case "PROGRESS_ESPIONAGE_STEAL": {
+      const { pid, cardIndex } = action;
+      const pending = s.pendingEspionage;
+      if (!pending || pending.pid !== pid) return s;
+      const target = s.players[pending.targetPid]!;
+      const entry = target.progressCards
+        .map((c, i) => ({ c, i }))
+        .filter(({ c }) => !c.isVP)[cardIndex];
+      if (!entry) return s;
+      const targetCards = [...target.progressCards];
+      targetCards.splice(entry.i, 1);
+      const thief = s.players[pid]!;
+      s = {
+        ...s,
+        pendingEspionage: null,
+        players: {
+          ...s.players,
+          [pending.targetPid]: { ...target, progressCards: targetCards },
+          [pid]: { ...thief, progressCards: [...thief.progressCards, entry.c] },
+        },
+      };
+      return log(s, `${thief.name} stole a progress card from ${target.name}.`, {
+        actor: pid,
+      });
+    }
+
     case "PROGRESS_RESPOND_COMMERCIAL_HARBOR": {
       const { pid, commodity } = action;
       const pending = s.pendingCommercialHarbor;
@@ -2139,6 +2166,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     case "END_TURN": {
       const { pid } = action;
       if (s.phase !== "ACTION" || s.currentPlayerId !== pid) return s;
+      if (s.pendingEspionage) return s;
       const idx = s.playerOrder.indexOf(pid);
       const nextIdx = (idx + 1) % s.playerOrder.length;
       s = {
@@ -2733,6 +2761,7 @@ function applyProgressCard(
   }
 
   if (s.currentPlayerId !== pid) return s;
+  if (s.pendingEspionage) return s;
 
   // Remove card from hand
   const cardIdx = player.progressCards.findIndex((c) => c.name === cardName);
@@ -3275,32 +3304,13 @@ function applyProgressCard(
       break;
     }
     case "Espionage": {
+      // Step 1 of 2: lock in the target. Their hand is revealed only once
+      // pendingEspionage is set, so the choice can't be changed afterwards.
       const espTarget = getParam<PlayerId>("targetPid");
-      if (!espTarget || espTarget === pid) {
-        return s;
-      }
+      if (!espTarget || espTarget === pid) return state;
       const espTargetPlayer = s.players[espTarget];
-      if (!espTargetPlayer) break;
-      const espCardIndex = getParam<number>("cardIndex");
-      if (espCardIndex === undefined) break;
-      const nonVP = espTargetPlayer.progressCards
-        .map((c, i) => ({ c, i }))
-        .filter(({ c }) => !c.isVP);
-      const entry = nonVP[espCardIndex];
-      if (!entry) break;
-      const newTargetCards = [...espTargetPlayer.progressCards];
-      newTargetCards.splice(entry.i, 1);
-      s = {
-        ...s,
-        players: {
-          ...s.players,
-          [espTarget]: { ...espTargetPlayer, progressCards: newTargetCards },
-          [pid]: {
-            ...s.players[pid]!,
-            progressCards: [...s.players[pid]!.progressCards, entry.c],
-          },
-        },
-      };
+      if (!espTargetPlayer?.progressCards.some((c) => !c.isVP)) return state;
+      s = { ...s, pendingEspionage: { pid, targetPid: espTarget } };
       break;
     }
     case "GuildDues": {
