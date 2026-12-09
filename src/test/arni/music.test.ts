@@ -38,8 +38,8 @@ describe("parsePattern", () => {
 });
 
 describe("songs", () => {
-  it("there's a volcano tune, a factory tune and a boss theme, plus World 3's two, Goat Keep's two and the Lagoon's one", () => {
-    expect(Object.keys(SONGS).sort()).toEqual(["bananaSplit", "boss", "factory", "goatKeep", "goatKing", "lagoon", "peaks", "volcano"]);
+  it("there's a volcano tune, a factory tune and a boss theme, plus World 3's two, Goat Keep's two, the Lagoon's one and Milestone 7's three (Sky, final boss, ending)", () => {
+    expect(Object.keys(SONGS).sort()).toEqual(["bananaSplit", "boss", "ending", "factory", "finalBoss", "goatKeep", "goatKing", "lagoon", "peaks", "sky", "volcano"]);
   });
 
   for (const [id, song] of Object.entries(SONGS) as [string, Song][]) {

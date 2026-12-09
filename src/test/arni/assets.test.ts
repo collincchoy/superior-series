@@ -15,6 +15,7 @@ import {
   spawnTextureKey,
   thinIceTexture,
 } from "../../lib/arni/assets.js";
+import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
@@ -112,7 +113,7 @@ describe("asset manifest", () => {
   });
 
   it("every spawn kind has a texture", () => {
-    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...skyMinionAssetList(), ...babyArniAssetList()].map((a) => a.key);
     preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of SPAWN_KINDS) {
       const k = spawnTextureKey(kind);

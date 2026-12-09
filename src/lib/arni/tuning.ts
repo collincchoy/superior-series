@@ -193,3 +193,25 @@ export const BABY = {
   gearScale: 0.62,
   hatScale: 0.7,
 } as const;
+
+/**
+ * Mega Arni (a timed transform; Arni 2 preview only): twice his size, for
+ * 10 s, invincible, smashing minions and breakable blocks as he goes. He
+ * runs and jumps as normal Arni (TUNING); only his body is bigger.
+ */
+export const MEGA = {
+  /** Base duration (ms); the plesiosaur perk and the shop upgrade stretch it (megaArni.megaDuration). */
+  durationMs: 10000,
+  /** Hitbox per pose (px): exactly twice normal Arni's (player.ts BODIES). */
+  bodies: {
+    stand: { width: 88, height: 156 },
+    crouch: { width: 120, height: 88 },
+    slide: { width: 120, height: 80 },
+  },
+  /** Gear (wings, jet pack, fins…) and hats are drawn at this size on him. */
+  gearScale: 2,
+  /** How far past his body (px) he smashes blocks he's pressed against. */
+  smashReach: 8,
+  /** Overlap (px) with a wall that physics leaves behind and isn't "too tight". */
+  tightSlop: 6,
+} as const;

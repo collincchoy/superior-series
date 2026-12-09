@@ -6,6 +6,8 @@ import { isSafeGround } from "../../lib/arni/buddy.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { SKY_TEST_LEVEL } from "../../lib/arni/level/levels/skyTestLevel.js";
+import { megaSmashTargets } from "../../lib/arni/megaArni.js";
+import { MEGA } from "../../lib/arni/tuning.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import {
   BALLOON,
@@ -439,5 +441,28 @@ describe("islandCollides: solid, but never crushing", () => {
 
   it("doesn't shove him if he's already overlapping it", () => {
     expect(islandCollides(box(60, 310, 44, 78), slab, 0, 0, false)).toBe(false);
+  });
+});
+
+describe("Mega Arni and the sky terrain", () => {
+  const level = parseLevel(["P.....", ".+0...", "#####."]);
+  const mega = MEGA.bodies.stand;
+
+  it("his smash leaves clouds, balloons and the ground alone", () => {
+    const body = { left: 0, right: mega.width, top: 3 * T - mega.height, bottom: 3 * T };
+    const hit = megaSmashTargets(level, body, []).map((t) => t.kind);
+    expect(hit).not.toContain("cloud");
+    expect(hit).not.toContain("balloon");
+    expect(hit).not.toContain("ground");
+  });
+
+  it("a popped balloon waits for a Mega-sized Arni overhanging its cell, but never for good", () => {
+    const cell = { tx: 2, ty: 1 };
+    // Wide enough that his body reaches into the cell from the side while his centre is a column away.
+    const body = { left: cell.tx * T - mega.width + 10, right: cell.tx * T + 10, top: cell.ty * T - 10, bottom: cell.ty * T - 10 + mega.height };
+    expect(balloonCellBlocked(cell.tx, cell.ty, body)).toBe(true);
+    const popped: BalloonState = { phase: "popped", ms: BALLOON.regrowMs + 5 };
+    expect(stepBalloon(popped, 16, { blocked: true }).event).toBeNull();
+    expect(stepBalloon(popped, 16, { blocked: balloonCellBlocked(cell.tx, cell.ty, { ...body, left: body.left - 200, right: body.right - 200 }) }).event).toBe("grow");
   });
 });

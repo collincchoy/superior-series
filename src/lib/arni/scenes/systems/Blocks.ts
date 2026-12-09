@@ -8,6 +8,7 @@ import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
 import { THIN_ICE } from "../../ice.js";
 import { BALLOON, CLOUD, balloonCellBlocked, balloonWobbleAngle, landOnBalloon, stepBalloon, type BalloonState } from "../../sky.js";
+import { megaSmashTargets } from "../../megaArni.js";
 import { bumpedFromSide } from "../../mechanisms.js";
 import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
@@ -43,6 +44,8 @@ export class Blocks {
   private crumbling = new Set<string>();
   /** Balloon platforms (World 5) in the middle of their wobble, pop and regrowth. */
   private balloons: BalloonEntry[] = [];
+  /** Reused every frame Mega Arni smashes (no per-frame array). */
+  private smashScratch: TileHit[] = [];
   /** Set by the bounce-mushroom collider; consumed by the scene each frame. */
   springHit: TileSprite | null = null;
   /** Minions standing about (the scene sets it once Enemies exist): a balloon won't grow back around one. */
@@ -198,6 +201,16 @@ export class Blocks {
   smashBelow(feet: Rect): void {
     const strip = { left: feet.left + 4, right: feet.right - 4, top: feet.bottom + 1, bottom: feet.bottom + 12 };
     for (const t of whipTargets(this.ctx.level, strip)) this.strike(t);
+  }
+
+  /** Mega Arni touching blocks: crates, boulders and amber break, crumbly rock goes; terrain never does. */
+  smashTouching(body: Rect): void {
+    for (const t of megaSmashTargets(this.ctx.level, body, this.smashScratch)) {
+      const sprite = this.sprites.get(key(t.tx, t.ty));
+      if (!sprite) continue;
+      if (t.kind === "crumble") this.startCrumble(t.tx, t.ty, sprite);
+      else this.strike(t);
+    }
   }
 
   /**

@@ -7,7 +7,7 @@
  * arcs are fully controlled and testable.
  */
 import type { PlayerInput } from "./input.js";
-import { BABY, CURRENT, SWIM, TUNING as T } from "./tuning.js";
+import { BABY, CURRENT, MEGA, SWIM, TUNING as T } from "./tuning.js";
 
 export type Pose = "stand" | "crouch" | "slide";
 export type Facing = 1 | -1;
@@ -126,8 +126,9 @@ const BODIES: Record<Pose, { width: number; height: number }> = {
   slide: { width: 60, height: 40 },
 };
 
-/** Collision box for a pose (Baby Arni's, if `baby`). Feet stay at the bottom of the sprite. */
-export function bodyFor(pose: Pose, baby = false): { width: number; height: number } {
+/** Collision box for a pose (Baby Arni's, if `baby`; Mega Arni's, if `mega`). Feet stay at the bottom of the sprite. */
+export function bodyFor(pose: Pose, baby = false, mega = false): { width: number; height: number } {
+  if (mega) return MEGA.bodies[pose];
   return baby ? BABY.bodies[pose] : BODIES[pose];
 }
 

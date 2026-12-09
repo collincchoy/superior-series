@@ -23,7 +23,10 @@ export type MinionKind =
   | "kid" // tiny, hops in herds
   // World 4, the Lagoon (Arni 2 preview only)
   | "peelShark" // swims, telegraphs, lunges; flops when the tide leaves it
-  | "puffnana"; // puffs up into spikes when Arni gets close
+  | "puffnana" // puffs up into spikes when Arni gets close
+  // World 5, the Sky (Arni 2 preview only)
+  | "bananacopter" // flies a sine-wave patrol on a propeller
+  | "balloonBunch"; // a bunchling floating under balloons; pop them and it drops (as a bunchling)
 export type Facing = 1 | -1;
 export type AiMode =
   | "walk"
@@ -45,7 +48,8 @@ export type AiMode =
   | "lunge" // peel shark: the dash at Arni
   | "flop" // peel shark: stranded out of the water
   | "puffed" // puffnana: spikes out
-  | "deflate"; // puffnana: spikes going down again
+  | "deflate" // puffnana: spikes going down again
+  | "float"; // balloon bunch: hanging in the air
 
 export const AI = {
   bunchling: { speed: 90, decideMs: 700, panicChance: 0.35, panicMs: 450 },
@@ -104,6 +108,14 @@ export const AI = {
   /** Puffs when Arni is within `triggerTiles` across and `triggerDyTiles` up or down; spiky only while `puffed`. */
   puffnana: { walkSpeed: 40, triggerTiles: 3, triggerDyTiles: 2, windupMs: 500, puffedMs: 2200, deflateMs: 500, restMs: 1500 },
   miniMush: { speed: 85 },
+  /**
+   * Flies a wave: `bobPx` up and down every `wavePeriodMs`, and back and forth `rangeTiles` either side of
+   * where it was placed. `pull` (1/s) eases it back onto the wave if something shoves it off. It whirrs
+   * every `whirrEveryMs`.
+   */
+  bananacopter: { speed: 80, rangeTiles: 4, bobPx: 36, wavePeriodMs: 1800, pull: 4, whirrEveryMs: 1100 },
+  /** Hangs in place, bobbing `bobPx` gently every `wavePeriodMs`; `pull` (1/s) holds it to its spot. */
+  balloonBunch: { bobPx: 10, wavePeriodMs: 2600, pull: 4 },
   crownie: {
     speed: 70,
     turnEveryMs: 2200,
@@ -131,6 +143,8 @@ export interface AiState {
   vx: number;
   /** Peel shark: the lunge's vertical speed. */
   vy: number;
+  /** Sky minions: how far through their bobbing wave they are (ms); the first one's starting point. */
+  phaseMs: number;
 }
 
 export interface AiSense {
@@ -152,6 +166,9 @@ export interface AiSense {
   waterAhead?: boolean;
   /** Swimmers: is Arni in the water? */
   arniInWater?: boolean;
+  /** Sky minions: how far (px) it is from the spot it was placed at (x right, y down). Missing means home. */
+  homeDx?: number;
+  homeDy?: number;
 }
 
 export type AiEvent =
@@ -175,7 +192,8 @@ export type AiEvent =
   | "strand" // a swimmer left out of the water
   | "refloat" // …and the water came back
   | "puff" // a puffnana's spikes come out
-  | "deflate"; // …and go down again
+  | "deflate" // …and go down again
+  | "whirr"; // a propeller turns over (the sound; the scene decides if it's near enough to hear)
 
 export interface AiOutput {
   state: AiState;
@@ -196,11 +214,11 @@ const EPS = 1e-6;
 
 /** `phaseMs`: kid goats wait this long before their first hop (see goats.ts kidHopPhase). */
 export function initialAi(kind: MinionKind, facing: Facing = -1, phaseMs = 0): AiState {
-  const mode: AiMode = kind === "spotter" || kind === "snowpeel" || kind === "screamer" ? "sleep" : "walk";
+  const mode: AiMode = kind === "spotter" || kind === "snowpeel" || kind === "screamer" ? "sleep" : kind === "balloonBunch" ? "float" : "walk";
   const timerMs =
-    kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : kind === "kid" ? AI.kid.hopEveryMs / 2 + phaseMs : 0;
+    kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : kind === "kid" ? AI.kid.hopEveryMs / 2 + phaseMs : kind === "bananacopter" ? AI.bananacopter.whirrEveryMs : 0;
   const throwMs = kind === "crownie" ? AI.crownie.firstShotMs : 0;
-  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0, vy: 0 };
+  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0, vy: 0, phaseMs: kind === "bananacopter" || kind === "balloonBunch" ? phaseMs : 0 };
 }
 
 /** React to being hit but not defeated. */
@@ -223,6 +241,16 @@ export function splitOnDefeat(kind: MinionKind): MinionKind[] {
 export function lobVelocity(dx: number, dy: number, flightMs: number, g: number): { vx: number; vy: number } {
   const t = flightMs / 1000;
   return { vx: dx / t, vy: (dy - 0.5 * g * t * t) / t };
+}
+
+/**
+ * A body on the wave `bobPx * sin(2π t / periodMs)` about its home height: the speed that traces it (its
+ * slope), minus a pull back toward where it should be now, so a body knocked off the wave (or drifting from
+ * frame rounding) settles back onto it. `homeDy` is how far below home it is (px).
+ */
+function waveVy(phaseMs: number, bobPx: number, periodMs: number, pull: number, homeDy: number): number {
+  const w = (2 * Math.PI) / periodMs;
+  return bobPx * w * 1000 * Math.cos(w * phaseMs) - (homeDy - bobPx * Math.sin(w * phaseMs)) * pull;
 }
 
 export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => number = Math.random): AiOutput {
@@ -452,6 +480,31 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
         s.mode = "walk";
         s.throwMs = A.restMs;
       }
+      break;
+    }
+
+    case "bananacopter": {
+      // Flies: a sine wave up and down while it patrols back and forth. Ignores gravity, Arni and ledges.
+      const A = AI.bananacopter;
+      s.phaseMs += dtMs;
+      out.vy = waveVy(s.phaseMs, A.bobPx, A.wavePeriodMs, A.pull, sense.homeDy ?? 0);
+      const dx = sense.homeDx ?? 0;
+      if (sense.wallAhead && sense.wallBehind) break; // boxed in: wait
+      if (sense.wallAhead || (s.facing > 0 && dx >= A.rangeTiles * T) || (s.facing < 0 && dx <= -A.rangeTiles * T)) turn();
+      out.vx = s.facing * A.speed;
+      if (s.timerMs <= EPS) {
+        s.timerMs = A.whirrEveryMs;
+        out.events.push("whirr");
+      }
+      break;
+    }
+
+    case "balloonBunch": {
+      // Hangs under its balloons: bobs gently on the spot and is held there.
+      const A = AI.balloonBunch;
+      s.phaseMs += dtMs;
+      out.vy = waveVy(s.phaseMs, A.bobPx, A.wavePeriodMs, A.pull, sense.homeDy ?? 0);
+      out.vx = -(sense.homeDx ?? 0) * A.pull;
       break;
     }
 
