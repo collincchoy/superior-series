@@ -12,6 +12,7 @@ const PRECACHE_URLS = [
   "/superior-series/catan-manifest.json",
   "/superior-series/catan-icons/icon-192.png",
   "/superior-series/catan-icons/icon-512.png",
+  "/superior-series/catan-icons/icon-maskable-512.png",
   "/superior-series/catan-icons/icon-192.svg",
   "/superior-series/catan-icons/icon-512.svg",
   "/superior-series/catan-icons/apple-touch-icon.png",
@@ -48,15 +49,21 @@ self.addEventListener("fetch", (event) => {
 
   // Own origin
   if (url.origin === self.location.origin) {
-    // Network-first for navigation (HTML pages) so Cmd+R always gets fresh content
-    if (event.request.mode === "navigate") {
+    // Network-first for navigation (HTML pages) so Cmd+R always gets fresh content,
+    // and for the manifest, whose URL isn't hashed: cache-first would pin installed
+    // users to an old one (icons, id) forever.
+    const isManifest = url.pathname.endsWith("/catan-manifest.json");
+    if (event.request.mode === "navigate" || isManifest) {
       event.respondWith(
         fetch(event.request)
           .then((response) => {
-            const clone = response.clone();
-            caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put(event.request, clone));
+            // Only cache good responses: a 404/5xx must not replace the last good copy.
+            if (response.ok) {
+              const clone = response.clone();
+              caches
+                .open(CACHE_NAME)
+                .then((cache) => cache.put(event.request, clone));
+            }
             return response;
           })
           .catch(() => caches.match(event.request)),
