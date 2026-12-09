@@ -32,6 +32,9 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   dig: "grunt",
   transform: "happy",
   popBack: "hop",
+  megaGrow: "bellow",
+  megaStomp: "grunt",
+  megaShrink: "meh",
   fins: "meh",
   splash: "grunt",
   stroke: "tiny",
@@ -63,9 +66,14 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   reflect: "hop",
   floodRumble: "bellow",
   plantainHit: "ouch",
+  skyRexDash: "grunt",
+  skyRexHit: "ouch",
   icicleCrack: "tiny",
   icicleShatter: "grunt",
   iceBreak: "grunt",
+  cloudPuff: "tiny",
+  skyBalloonWobble: "tiny",
+  skyBalloonPop: "meh",
   bounce: "hop",
   // Pickups
   coin: "happy",
@@ -82,6 +90,8 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   puff: "meh",
   flop: "grunt",
   deflate: "meh",
+  propeller: "tiny",
+  balloonPop: "tiny",
   plunk: "tiny",
   // The boss
   rexTaunt: "bellow",
@@ -113,6 +123,10 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   chirpPtero: "kid",
   chirpGoat: "kid",
   chirpRocco: "happy",
+  // Rocco's roar beam: a rising ping per light, a big roar, the beam
+  roccoPing: "tiny",
+  roccoRoar: "bellow",
+  roccoBeam: "bellow",
 };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));

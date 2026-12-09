@@ -57,11 +57,11 @@ export function isDevKey(e: { key: string; ctrlKey: boolean; metaKey: boolean; a
 // ── Jump to a level ────────────────────────────────────────────────
 
 /** Dev sandbox levels (LevelScene's devLevel). */
-export const DEV_SANDBOXES = ["test", "nest", "powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides", "plantain"] as const;
+export const DEV_SANDBOXES = ["test", "nest", "powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides", "plantain", "skyrex", "mega", "skyMinions", "sky"] as const;
 export type DevSandbox = (typeof DEV_SANDBOXES)[number];
 
 /** Sandboxes for Arni 2 mechanics: their art only loads with the preview on. */
-export const PREVIEW_SANDBOXES: readonly DevSandbox[] = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides", "plantain"];
+export const PREVIEW_SANDBOXES: readonly DevSandbox[] = ["powers", "tall", "keys", "special", "ice", "wind", "breath", "frost", "chase", "goats", "cutie", "water", "lagoon", "tides", "plantain", "skyrex", "mega", "skyMinions", "sky"];
 
 export function isDevSandbox(s: string): s is DevSandbox {
   return (DEV_SANDBOXES as readonly string[]).indexOf(s) >= 0;
@@ -79,6 +79,16 @@ export function parseLevelJump(param: string, levelCount: number): LevelJump | n
 
 /** Session storage: a jump the panel asked for, taken by the next boot. */
 export const DEV_JUMP_KEY = "arni-dev-jump";
+
+/**
+ * The panel's "Beat Sky Rex (play the ending)": rides the queued jump with its
+ * own name, which is not a level or a sandbox (parseLevelJump ignores it).
+ */
+export const DEV_ENDING_JUMP = "ending";
+
+export function isEndingJump(param: string | null): boolean {
+  return param === DEV_ENDING_JUMP;
+}
 
 export function queueLevelJump(session: KeyValue, param: string): void {
   try {

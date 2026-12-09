@@ -28,6 +28,8 @@ export class Buddy {
   private stillMs = 0;
   private lastX = 0;
   private lastY = 0;
+  /** Rocco's roar: he faces the way Arni does while it plays (otherwise he faces the way he walks). */
+  private heldFacing: 1 | -1 | null = null;
   private radar: Phaser.GameObjects.Graphics | null = null;
   /** Eggs the radar has already chirped about this level (it points at them again, but only cheers once). */
   private announced: string[] = [];
@@ -54,7 +56,7 @@ export class Buddy {
     const dx = target.x - img.x;
     const next = followStep(img, target, dtMs);
     img.setPosition(next.x, next.y);
-    if (Math.abs(dx) > 2) img.setFlipX(dx < 0);
+    if (this.heldFacing === null && Math.abs(dx) > 2) img.setFlipX(dx < 0);
 
     const moved = Math.abs(arni.x - this.lastX) + Math.abs(arni.y - this.lastY) > 1;
     this.lastX = arni.x;
@@ -79,6 +81,26 @@ export class Buddy {
   cheer(): void {
     this.quirk();
     this.ctx.sparks(this.img.x, this.img.y - 32, 10);
+  }
+
+  /** Rocco's roar: show another frame of him (null: back to his usual look), and face this way until released. */
+  pose(key: string | null, facing?: 1 | -1): void {
+    if (facing !== undefined) {
+      this.heldFacing = facing;
+      this.img.setFlipX(facing < 0);
+    }
+    this.img.setTexture(key ?? babyKey(this.baby.id));
+  }
+
+  /** The roar is over: he goes back to facing the way he walks. */
+  release(): void {
+    this.heldFacing = null;
+    this.img.setAngle(0).setTexture(babyKey(this.baby.id));
+  }
+
+  /** A shake while he roars (degrees off upright). */
+  wobble(deg: number): void {
+    this.img.setAngle(deg);
   }
 
   get position(): { x: number; y: number } {

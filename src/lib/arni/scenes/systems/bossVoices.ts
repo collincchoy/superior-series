@@ -1,6 +1,7 @@
 import type { SoundId } from "../../audio/sfx.js";
 import type { BossId, HitHow } from "../../bossDef.js";
 import type { SongId } from "../../audio/music.js";
+import { FINAL_BOSS_SONG } from "../../decorations.js";
 
 /** What a boss's voice can do to the scene. */
 export interface VoiceApi {
@@ -246,9 +247,95 @@ function plantainVoice(): BossVoice {
   };
 }
 
+/** What Sky Rex shouts between moves (one short line each, as Rex's taunts always were). */
+const SKY_REX_TAUNTS = ["Ha! Up here I'm unbeatable!", "No peel can touch me up here!", "Wind in my scarf!", "You'll never catch me, dino!"];
+
+/** Sky Rex: Rex again, delighted with his new helmet and still smug about everything else. */
+function skyRexVoice(): BossVoice {
+  let tauntIndex = 0;
+  return {
+    music: FINAL_BOSS_SONG,
+    hitSound: "skyRexHit",
+    defeatSound: "rexDefeat",
+    defeatLine: "My airship! My helmet!",
+    onImmune(mode, v) {
+      // A kid who stomps too early learns to wait for the stars (or whip the ball back).
+      if (mode === "pause" || mode === "aim") v.say("Ha! Too slow!", "#ffd36a", 700);
+    },
+    onHit(hitsLeft, v, how) {
+      if (how === "reflect") v.say("My own cannonball?!", "#ff4f7b", 1100);
+      else if (hitsLeft > 0) v.say("OUCH! My helmet!", "#ff4f7b", 1100);
+    },
+    onEvents(events, v) {
+      for (const e of events) {
+        switch (e) {
+          case "taunt":
+            v.play("rexTaunt");
+            v.say(SKY_REX_TAUNTS[tauntIndex++ % SKY_REX_TAUNTS.length], "#ffd36a", 1500);
+            break;
+          case "jump":
+            v.play("rexCharge");
+            break;
+          case "land":
+            v.play("rexSlam");
+            v.shake(180, 0.008);
+            v.dust(0, 0, 10);
+            break;
+          case "windup":
+            v.say("Here I come!", "#ff7a2e", 600);
+            break;
+          case "dashWindup":
+            v.play("rexTaunt");
+            break;
+          case "charge":
+            v.play("rexCharge");
+            v.say("SKY CHARGE!", "#ff7a2e", 700);
+            v.dust(0, 0, 10);
+            break;
+          case "dash":
+            v.play("skyRexDash");
+            v.say("ZOOM!", "#9be3ff", 600);
+            break;
+          case "slam":
+          case "crash":
+            v.play("rexSlam");
+            v.shake(250, 0.012);
+            v.dust(40, 40, 16);
+            break;
+          case "dizzy":
+            v.wobble();
+            break;
+          case "aim":
+            v.say("Fire the cannon!", "#ffd36a", 700);
+            break;
+          case "fire":
+            v.play("cannon");
+            v.shake(160, 0.006);
+            v.dust(40, 40, 8);
+            break;
+          case "recover":
+            v.say("Hmph. Again!", "#ffd36a", 800);
+            break;
+          case "phase2":
+            v.say("Time for the cannon!", "#ff7a2e", 1500);
+            v.shake(300, 0.01);
+            break;
+          case "phase3":
+            v.say("Now I'm REALLY mad!", "#ff4f7b", 1500);
+            v.shake(300, 0.01);
+            break;
+          default:
+            break;
+        }
+      }
+    },
+  };
+}
+
 export const BOSS_VOICES: Record<BossId, () => BossVoice> = {
   plantain: plantainVoice,
   rex: rexVoice,
   bananaSplit: bananaSplitVoice,
   goatKing: goatKingVoice,
+  skyRex: skyRexVoice,
 };

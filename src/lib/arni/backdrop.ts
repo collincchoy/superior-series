@@ -4,9 +4,11 @@ import { PEAKS_EXTRA_ART, peaksExtraAssetList } from "./peaksExtraArt.js";
 import { KEEP_ART, keepAssetList } from "./keepArt.js";
 import { LAGOON_ART, lagoonAssetList } from "./lagoonArt.js";
 import { PLANTAIN_ART, plantainAssetList } from "./plantainArt.js";
+import { SKY_ART, skyAssetList } from "./skyArt.js";
+import { SKY_REX_ART, skyRexAssetList } from "./skyRexArt.js";
 
 /** A level's own backdrop, in place of its theme's (Arni 2 preview levels only). */
-export type BackdropId = "climb" | "cave";
+export type BackdropId = "climb" | "cave" | "skyTall";
 
 export interface Backdrop {
   /** Full-screen, fixed behind everything (origin 0,0). */
@@ -14,10 +16,13 @@ export interface Backdrop {
   /** The far strip that scrolls slowly (origin 0,1), tiling sideways. */
   far: string;
   farHeight: number;
+  /** The far strip is a screen-high layer that tiles vertically and scrolls with the camera (tall sky levels). */
+  tileY?: boolean;
 }
 
 function heightOf(key: string): number {
-  for (const a of [...peaksAssetList(), ...peaksExtraAssetList(), ...keepAssetList(), ...lagoonAssetList(), ...plantainAssetList()]) if (a.key === key) return a.height;
+  for (const a of [...peaksAssetList(), ...peaksExtraAssetList(), ...keepAssetList(), ...lagoonAssetList(), ...plantainAssetList(), ...skyAssetList()]) if (a.key === key) return a.height;
+  for (const a of skyRexAssetList()) if (a.key === key) return a.height;
   return key in ASSETS ? ASSETS[key as keyof typeof ASSETS].height : 0;
 }
 
@@ -30,6 +35,8 @@ export function backdropFor(theme: Theme, own?: BackdropId): Backdrop {
   if (theme === "keep") return make(KEEP_ART.bgSky, KEEP_ART.bgWalls);
   if (theme === "lagoon") return make(LAGOON_ART.bgSky, LAGOON_ART.bgReef);
   if (theme === "ship") return make(PLANTAIN_ART.bgSky, PLANTAIN_ART.bgShips);
+  if (theme === "sky") return own === "skyTall" ? { ...make(SKY_ART.bgSky, SKY_ART.bgCloudsTall), tileY: true } : make(SKY_ART.bgSky, SKY_ART.bgClouds);
+  if (theme === "airship") return make(SKY_REX_ART.bgSky, SKY_REX_ART.bgClouds);
   if (own === "climb") return make(PEAKS_ART.bgSky, PEAKS_EXTRA_ART.bgClimb);
   if (own === "cave") return make(PEAKS_EXTRA_ART.bgCave, PEAKS_EXTRA_ART.bgCaveFar);
   return make(PEAKS_ART.bgSky, PEAKS_ART.bgMountains);

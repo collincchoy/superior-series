@@ -14,6 +14,8 @@ export interface LevelContext {
   host: Phaser.Scene;
   /** Visual theme of the current level (volcano or factory). */
   theme: Theme;
+  /** From this column on, ground tiles use the airship deck art (see assets.groundTheme). */
+  deckFromCol?: number;
   /** Current level grid — replaced (not mutated) when tiles change. */
   level: Level;
   arniBody: Phaser.Physics.Arcade.Body;
@@ -22,6 +24,8 @@ export interface LevelContext {
   jumpHeld(): boolean;
   /** Arni is Baby Arni right now (mouse holes let him through). */
   isBaby(): boolean;
+  /** Arni is Mega Arni right now (giant, invincible: he beats minions he touches and smashes breakable blocks). */
+  isMega(): boolean;
   /** `knock` scales the knockback (a charging Billy Ram hits hard). */
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): void;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */
@@ -34,7 +38,8 @@ export interface LevelContext {
   /** An amber block cracked open with a power-up inside: pop it out. */
   releasePowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
   /** Arni touched a power-up pickup. */
-  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): void;
+  /** False when the bubble can't be taken right now (it stays put). */
+  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): boolean;
   sparks(x: number, y: number, n: number): void;
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;

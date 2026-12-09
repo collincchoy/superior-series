@@ -37,9 +37,14 @@ import { LEVEL_W4_2, W4_2_WATER } from "./w4-2.js";
 import { LEVEL_W4_3, W4_3_WATER } from "./w4-3.js";
 import { LEVEL_W4_4, W4_4_WATER } from "./w4-4.js";
 import { LEVEL_W4_5, W4_5_WATER } from "./w4-5.js";
+import { LEVEL_W5_1 } from "./w5-1.js";
+import { LEVEL_W5_2 } from "./w5-2.js";
+import { LEVEL_W5_3 } from "./w5-3.js";
+import { LEVEL_W5_4 } from "./w5-4.js";
+import { LEVEL_W5_5 } from "./w5-5.js";
 import type { WaterDef } from "../../water.js";
 
-/** The numbered worlds, in play order (5 isn't built yet). */
+/** The numbered worlds, in play order. */
 const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
 
 /** A world's id: a numbered world, or a bonus world such as Goat Keep ("3b", world 3-B). */
@@ -68,12 +73,13 @@ export interface WorldDef {
  */
 export const KEEP_WORLD = "3b";
 
-/** Ids need not be consecutive: world 5 (Sky) isn't built yet. */
+/** The worlds in play order; Goat Keep (a secret world) sits among them but isn't reached by play order. */
 export const WORLDS: readonly WorldDef[] = [
   { id: "1", name: "Volcanic Jungle", theme: "volcano" },
   { id: "2", name: "Banana Factory", theme: "factory" },
   { id: "3", name: "Frozen Peaks", theme: "peaks" },
   { id: "4", name: "Lagoon", theme: "lagoon" },
+  { id: "5", name: "Sky", theme: "sky" },
   { id: KEEP_WORLD, name: "Goat Keep", label: "3-B", theme: "keep", secret: true },
 ];
 
@@ -104,6 +110,8 @@ export interface LevelDef {
   difficulty: number;
   /** Its own backdrop instead of its theme's (a climb's cliff, a cave). */
   backdrop?: BackdropId;
+  /** From this column on, ground tiles are drawn as the airship's deck (The Airship Chase's safe deck). */
+  deckFromCol?: number;
   /** A scrolling chase (Avalanche Pass, Sky's airship): see chase.ts. */
   chase?: ChaseDef;
   /** A second way out (`@`, a cave mouth): beats the level, and leads on to this level instead. */
@@ -144,7 +152,10 @@ const nestLevel = (number: number, name: string, theme: Theme, rows: readonly st
  * derive it from the play number. Numbers follow on from the last world's.
  */
 const secretLevel = (world: WorldId, id: string, number: number, name: string, theme: Theme, rows: readonly string[], extra: Partial<LevelDef> = {}): LevelDef => ({
-  ...nestLevel(number, name, theme, rows),
+  // `nestLevel` only knows the numbered worlds' play numbers: the rest is set here.
+  ...nestLevel(NUMBERED_WORLDS.length * 5, name, theme, rows),
+  number,
+  difficulty: number,
   id,
   world,
   ...extra,
@@ -197,9 +208,20 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(19, "Tide Pools", "lagoon", LEVEL_W4_4, { water: W4_4_WATER }),
   // Difficulty 7 scales Captain Plantain; the flood goes in three steps.
   { ...def(20, "Captain Plantain's Ship", "ship", LEVEL_W4_5), boss: "plantain", difficulty: 7, water: W4_5_WATER },
+  // World 5, the Sky (Milestone 7): clouds, balloons and islands; the last is the airship, where Sky Rex waits.
+  nestLevel(21, "Cloud Steps", "sky", LEVEL_W5_1),
+  nestLevel(22, "Skyfall", "sky", LEVEL_W5_2, { backdrop: "skyTall" }),
+  nestLevel(23, "Storm Tower", "sky", LEVEL_W5_3, { backdrop: "skyTall" }),
+  // The storm is a little over half Arni's run speed (340): keep moving and it never catches up. It stops on the airship's deck.
+  nestLevel(24, "The Airship Chase", "sky", LEVEL_W5_4, {
+    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 144 },
+    deckFromCol: 144,
+  }),
+  // Sky Rex, the final boss: difficulty 8 scales him (hard mode will pass a higher one in Milestone 8). The deck's run-up plays the Sky tune.
+  { ...def(25, "Rex's Airship", "airship", LEVEL_W5_5), boss: "skyRex", difficulty: 8 },
   // Goat Keep (secret): the levels in docs/arni-keep-levels.md (placeholders where not built yet).
-  secretLevel(KEEP_WORLD, "w3b-1", 21, "The Goat Trail", "keep", LEVEL_W3B_1),
-  secretLevel(KEEP_WORLD, "w3b-2", 22, "The Ram Halls", "keep", LEVEL_W3B_2, {
+  secretLevel(KEEP_WORLD, "w3b-1", 26, "The Goat Trail", "keep", LEVEL_W3B_1),
+  secretLevel(KEEP_WORLD, "w3b-2", 27, "The Ram Halls", "keep", LEVEL_W3B_2, {
     // The upper hall's dead end (x 119–129, past the goat step, shelf included): Cutie sits in its
     // corner, and if Arni hangs about there (once he has the shelf's key) she leads him back west and
     // dives down the chute.
@@ -218,9 +240,9 @@ export const LEVELS: readonly LevelDef[] = [
       ],
     },
   }),
-  secretLevel(KEEP_WORLD, "w3b-3", 23, "The Screaming Tower", "keep", LEVEL_W3B_3),
+  secretLevel(KEEP_WORLD, "w3b-3", 28, "The Screaming Tower", "keep", LEVEL_W3B_3),
   // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
-  secretLevel(KEEP_WORLD, "w3b-4", 24, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
+  secretLevel(KEEP_WORLD, "w3b-4", 29, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
 ];
 
 /** v1's ten levels: the live game (preview off) knows only these. */

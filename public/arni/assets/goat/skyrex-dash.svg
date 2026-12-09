@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Goat Sky Rex, dash: Goat Rex as a big, mean, crowned billy goat aviator: brass goggles, curly horns, a beard and a red scarf round his neck. Faces left; hooves at the bottom edge. -->
+  <g stroke="#7a5200" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="rotate(-14 64 150)">
+    <g transform="translate(86 90) scale(0.85) translate(-68 -98)"><path d="M68 96 Q84 82 102 94 T126 86 L124 98 Q106 106 90 100 T70 108 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M68 104 Q86 98 106 110 T128 106 L124 118 Q108 122 90 116 T70 114 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/></g>
+    <rect x="38" y="122" width="16" height="26" rx="6" fill="#f0c932"/>
+    <rect x="72" y="122" width="16" height="26" rx="6" fill="#f0c932"/>
+    <path d="M36 144 h20 v12 h-20 Z M70 144 h20 v12 h-20 Z" fill="#6b4320" stroke="#3d2814"/>
+    <path d="M46 154 v-9 M80 154 v-9" stroke="#3d2814" stroke-width="2.5"/>
+    <path d="M96 108 Q118 96 116 84 Q108 96 94 100 Z" fill="#ffe14d"/>
+    <ellipse cx="66" cy="110" rx="34" ry="30" fill="#ffe14d"/>
+    <ellipse cx="60" cy="118" rx="18" ry="16" fill="#fff3a0" stroke="none"/>
+    <g fill="#c49a00" stroke="none"><circle cx="86" cy="100" r="3"/><circle cx="90" cy="120" r="3.5"/><circle cx="78" cy="132" r="2.5"/></g>
+    <path d="M35 86 Q60 103 89 84 L92 96 Q62 115 37 100 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M54 101 q9 5 19 -1" fill="none" stroke="#7a1a10" stroke-width="2" stroke-linecap="round"/>
+    <path d="M38 104 Q22 114 18 128" fill="none" stroke="#c49a00" stroke-width="8"/><path d="M12 130 h12 v8 h-12 Z" fill="#6b4320" stroke="#3d2814" stroke-width="3"/>
+    <ellipse cx="30" cy="58" rx="12" ry="5" transform="rotate(25 30 58)" fill="#f0c932"/>
+    <ellipse cx="86" cy="56" rx="12" ry="5" transform="rotate(-25 86 56)" fill="#f0c932"/>
+    <g>
+      <path d="M44 46 Q20 40 18 60 Q18 76 32 74 Q40 72 38 64 Q34 70 28 66 Q24 58 32 54 Q40 52 46 56 Z" fill="#8a6a4a" stroke="#4a3520"/>
+      <path d="M74 44 Q98 36 102 56 Q104 72 90 72 Q82 70 84 62 Q88 68 94 64 Q98 56 90 52 Q82 50 74 56 Z" fill="#8a6a4a" stroke="#4a3520"/>
+    </g>
+    <ellipse cx="58" cy="64" rx="24" ry="24" fill="#ffe14d"/>
+    <ellipse cx="50" cy="82" rx="17" ry="12" fill="#fff6d0"/>
+    <path d="M40 92 Q48 118 54 110 Q58 118 64 94 Z" fill="#6b4423" stroke="#3d2814" stroke-width="3" stroke-linejoin="round"/>
+    <g transform="translate(-12 24) rotate(0 70 16)"><path d="M52 22 L56 4 L64 16 L72 0 L78 16 L88 4 L88 24 Q70 30 52 22 Z" fill="#ffd36a" stroke="#a36b00"/><g fill="#3ef0d0" stroke="none"><circle cx="64" cy="20" r="3"/><circle cx="78" cy="20" r="3"/></g></g>
+  </g></g>
+  <g transform="rotate(-14 64 150)" stroke-linejoin="round"><path d="M26 66 Q52 59 80 66" fill="none" stroke="#3d2814" stroke-width="5" stroke-linecap="round"/><circle cx="44" cy="66" r="9.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M39 62 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="63" cy="66" r="9.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M58 62 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><rect x="40.8" y="65" width="6.4" height="2.8" rx="1.4" fill="#1b1b1b"/><rect x="59.8" y="65" width="6.4" height="2.8" rx="1.4" fill="#1b1b1b"/><path d="M31 53 l17 8 M76 52 l-16 9" stroke="#3d2814" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M40 88 Q50 96 62 86" fill="#7a2a1a" stroke="#4d3600" stroke-width="3" stroke-linejoin="round"/><path d="M44 88.5 h4 v4 h-4 Z M53 89 h4 v4 h-4 Z" fill="#fff"/><path d="M34 82 Q42 76 50 82 Q58 76 66 82 Q58 86 50 84 Q42 86 34 82 Z" fill="#6b4423"/><ellipse cx="44" cy="77" rx="1.8" ry="1.3" fill="#4d3600"/><ellipse cx="54" cy="77" rx="1.8" ry="1.3" fill="#4d3600"/></g>
+<g stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.85"><path d="M104 100 h22 M100 118 h26 M106 136 h20"/></g>
+</svg>

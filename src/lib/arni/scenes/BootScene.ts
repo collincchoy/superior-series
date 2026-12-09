@@ -14,15 +14,20 @@ import { peaksExtraAssetList } from "../peaksExtraArt.js";
 import { peaksTerrainAssetList } from "../peaksTerrainArt.js";
 import { keepAssetList } from "../keepArt.js";
 import { babyArniAssetList } from "../babyArni.js";
+import { megaArniAssetList } from "../megaArni.js";
 import { lagoonAssetList } from "../lagoonArt.js";
+import { skyAssetList } from "../skyArt.js";
+import { skyMinionAssetList } from "../skyMinionArt.js";
 import { plantainAssetList } from "../plantainArt.js";
+import { skyRexAssetList } from "../skyRexArt.js";
 import { keepExtraAssetList } from "../keepExtraArt.js";
 import { scatterAssetList } from "../intro.js";
+import { roccoAssetList } from "../ending.js";
 import { nestKeeperAssetList } from "../nestKeeper.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
-import { PREVIEW_SANDBOXES, parseLevelJump } from "../devTools.js";
+import { PREVIEW_SANDBOXES, isEndingJump, parseLevelJump } from "../devTools.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -77,10 +82,15 @@ export class BootScene extends Phaser.Scene {
       for (const a of peaksTerrainAssetList()) svg(a);
       for (const a of keepAssetList()) svg(a);
       for (const a of lagoonAssetList()) svg(a);
+      for (const a of skyAssetList()) svg(a);
+      for (const a of skyMinionAssetList()) svg(a);
       for (const a of plantainAssetList()) svg(a);
+      for (const a of skyRexAssetList()) svg(a);
       for (const a of babyArniAssetList()) svg(a);
+      for (const a of megaArniAssetList()) svg(a);
       for (const a of keepExtraAssetList()) svg(a);
       for (const a of nestKeeperAssetList()) svg(a);
+      for (const a of roccoAssetList()) svg(a);
       for (const a of scatterAssetList()) if (!this.textures.exists(a.key)) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.
       if (this.goat) for (const a of plainArniAssetList()) svg(a);
@@ -104,6 +114,11 @@ export class BootScene extends Phaser.Scene {
     const bank = soundBank(this);
     if (bank) bank.goat = this.goat;
     this.registry.set(GOAT_SKIN_KEY, this.goat);
+    // Dev panel: "Beat Sky Rex (play the ending)". Preview only (the ending's art only loads with it).
+    if (isPreview() && !this.reskin && isEndingJump(this.jump)) {
+      this.scene.start("ending");
+      return;
+    }
     // Dev jump (devTools.parseLevelJump): "3" into level 3 (Goat Keep's too, found or not), "ice" into a sandbox.
     const jump = this.jump && !this.reskin ? parseLevelJump(this.jump, levelsInPlay(isPreview(), true).length) : null;
     if (jump && jump.devLevel && PREVIEW_SANDBOXES.indexOf(jump.devLevel) >= 0 && !isPreview()) {

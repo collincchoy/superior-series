@@ -1,3 +1,4 @@
+import { MAP_ROW_Y, WORLD_ROW_Y, mapTitleY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, levelsInPlay, worldLabel, type WorldId } from "../level/levels/index.js";
@@ -11,6 +12,7 @@ import { levelTrophies, trophySummary } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { LAGOON_ART } from "../lagoonArt.js";
+import { SKY_ART } from "../skyArt.js";
 import { KEEP_ART } from "../keepArt.js";
 import { emptySave, resetSave } from "../save.js";
 import { gameStorage } from "../storage.js";
@@ -21,7 +23,7 @@ import { sound, soundBank } from "./sound.js";
 const FONT = "system-ui, sans-serif";
 const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
-const ROW_Y = [290, 556];
+const ROW_Y = MAP_ROW_Y;
 
 /** A level's trophy medals above its stop: radius and centre-to-centre gap. */
 const MEDAL_R = 20;
@@ -102,6 +104,7 @@ export class LevelSelectScene extends Phaser.Scene {
     else if (theme === "peaks") this.add.image(0, VIEW_HEIGHT, PEAKS_ART.bgMountains).setOrigin(0, 1);
     else if (theme === "keep") this.add.image(0, VIEW_HEIGHT, KEEP_ART.bgWalls).setOrigin(0, 1);
     else if (theme === "lagoon") this.add.image(0, VIEW_HEIGHT, LAGOON_ART.bgReef).setOrigin(0, 1);
+    else if (theme === "sky") this.add.image(0, VIEW_HEIGHT, SKY_ART.bgClouds).setOrigin(0, 1);
     else this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.25).setOrigin(0);
 
@@ -114,9 +117,9 @@ export class LevelSelectScene extends Phaser.Scene {
     const regionStyle = { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 };
     if (this.world) {
       const w = WORLDS.filter((x) => x.id === this.world)[0];
-      this.add.text(60, this.pos(0).y - 140, `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
+      this.add.text(60, mapTitleY("world", isPreview()), `World ${worldLabel(this.world)}: ${w ? w.name : ""}`, regionStyle).setOrigin(0, 0.5);
     } else {
-      const rowY = [ROW_Y[0] - 140, ROW_Y[1] - 140];
+      const rowY = [mapTitleY("region0", isPreview()), mapTitleY("region1", isPreview())];
       const regions = ["Volcanic Jungle", "Rex's Banana Factory"];
       regions.forEach((label, r) => this.add.text(60, rowY[r], label, regionStyle).setOrigin(0, 0.5));
     }
@@ -175,7 +178,7 @@ export class LevelSelectScene extends Phaser.Scene {
   private pos(slot: number): { x: number; y: number } {
     const row = Math.floor(slot / 5);
     const col = slot % 5;
-    const y = this.world ? 420 : ROW_Y[row];
+    const y = this.world ? WORLD_ROW_Y : ROW_Y[row];
     return { x: 180 + col * 230, y: y + (col % 2) * 30 };
   }
 
@@ -184,7 +187,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const def = LEVELS[i];
     const name = def.name;
     const open = this.open(i);
-    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : def.theme === "lagoon" ? 0x2fa6c6 : 0xd06a3c;
+    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : def.theme === "lagoon" ? 0x2fa6c6 : def.theme === "sky" ? 0x6fb7ff : def.theme === "airship" ? 0x9a7bd6 : 0xd06a3c;
     const circle = this.add
       .circle(x, y, NODE_R, open ? colour : 0x3a2f66)
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);

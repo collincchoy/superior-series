@@ -10,8 +10,8 @@
  * than breaking the game.
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
-import { babyById } from "./babies.js";
-import { eggsExpected, levelById } from "./level/levels/index.js";
+import { GOLDEN_BABY, babyById } from "./babies.js";
+import { eggsExpected, levelById, nextLevelId } from "./level/levels/index.js";
 import { areaOfLevel, earnedEggs } from "./nest.js";
 import type { ClassicPower } from "./powerups.js";
 import { cleanShop } from "./shop.js";
@@ -78,6 +78,19 @@ export interface SaveData {
    * any left over keep their old key (see rekeyOldHatches).
    */
   hatched: Record<string, string>;
+  /**
+   * The ending has been seen to the end (Milestone 7): the credits finished.
+   * It puts the hard mode door in the hub and the ending song in the jukebox,
+   * and means later viewings of the ending can be skipped. (Rocco is saved
+   * earlier, at the hatch: `roccoHome`.)
+   */
+  hardUnlocked: boolean;
+  /**
+   * Rocco has hatched and is home: saved at the hatch's pop, so closing the app
+   * mid-ending never loses him. The ending counts as seen (hardUnlocked) only
+   * when the credits finish; until then it replays as a first viewing.
+   */
+  roccoHome: boolean;
 }
 
 export interface StorageLike {
@@ -102,7 +115,18 @@ export function emptySave(firstLevelId: string): SaveData {
     tourDone: false,
     movedIn: false,
     hatched: {},
+    hardUnlocked: false,
+    roccoHome: false,
   };
+}
+
+/**
+ * Rocco, the Golden Egg's baby, is yours once he has hatched (`roccoHome`; an
+ * older save with the finished ending has him too). He is not in any level's
+ * egg, so `hatched` never holds him: this is his record.
+ */
+export function hasRocco(s: SaveData): boolean {
+  return s.roccoHome || s.hardUnlocked;
 }
 
 /** Goat mode on or off (the hub's goat statue; `?dev=goat` for testing). Nothing else changes. */
@@ -264,6 +288,13 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   const base = emptySave(levelIds[0]);
   const unlocked = Array.isArray(raw.unlocked) ? levelIds.filter((id) => (raw.unlocked as unknown[]).indexOf(id) >= 0) : [];
   if (unlocked.indexOf(levelIds[0]) < 0) unlocked.unshift(levelIds[0]);
+  const levels = cleanRecords(raw.levels, levelIds);
+  // The level after every beaten one is open (a save from before its level existed, like the Lagoon's boss before World 5, never unlocked it).
+  for (const id of Object.keys(levels)) {
+    const next = nextLevelId(id);
+    if (next && levelIds.indexOf(next) >= 0 && unlocked.indexOf(next) < 0) unlocked.push(next);
+  }
+  unlocked.sort((a, b) => levelIds.indexOf(a) - levelIds.indexOf(b));
   const eq = isObj(raw.equipped) ? raw.equipped : {};
   const shop = cleanShop(Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [], {
     hat: str(eq.hat),
@@ -271,8 +302,9 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     trail: str(eq.trail),
     power: str(eq.power),
   });
-  const levels = cleanRecords(raw.levels, levelIds);
   const hatched = cleanHatched(raw.hatched, levels);
+  const hardUnlocked = bool(raw.hardUnlocked);
+  const roccoHome = bool(raw.roccoHome) || hardUnlocked;
   return {
     ...base,
     unlocked,
@@ -288,8 +320,10 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     tourDone: bool(raw.tourDone),
     movedIn: bool(raw.movedIn),
     hatched,
-    // The buddy must be a hatched baby (buddy.ts decides who may become one).
-    buddy: typeof raw.buddy === "string" && Object.keys(hatched).some((k) => hatched[k] === raw.buddy) ? raw.buddy : null,
+    hardUnlocked,
+    roccoHome,
+    // The buddy must be a hatched baby, or Rocco once he is home (buddy.ts decides who may become one).
+    buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (roccoHome && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
   };
 }
 

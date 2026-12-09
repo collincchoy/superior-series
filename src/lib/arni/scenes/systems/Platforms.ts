@@ -2,13 +2,19 @@ import type Phaser from "phaser";
 import { themed } from "../../assets.js";
 import { TILE_SIZE } from "../../constants.js";
 import { PLATFORM, platformOffset, platformVelocity, type PlatformKind } from "../../platforms.js";
+import { ISLAND, islandCollides, islandOffset, islandPhaseMs, islandVelocity } from "../../sky.js";
+import { SKY_ART } from "../../skyArt.js";
 import { landsOnMovingTop, type LevelContext } from "../context.js";
 
 /** How strongly (per second) a slab is pulled back onto its path if it drifts. */
 const CORRECTION = 4;
 
 interface Slab {
-  kind: PlatformKind;
+  kind: PlatformKind | "island";
+  /** Bobbing islands (World 5) are solid on every side; stone slabs are one-way. */
+  solid: boolean;
+  /** Where in its bob an island starts (ms into its period); 0 for slabs. */
+  phase: number;
   x0: number;
   y0: number;
   img: Phaser.GameObjects.Image;
@@ -22,6 +28,8 @@ export interface Ride {
   body: Phaser.Physics.Arcade.Body;
   /** Horizontal distance the slab moved this frame — the rider moves with it. */
   movedX: number;
+  /** A solid island (World 5) rather than a one-way stone slab. */
+  solid: boolean;
 }
 
 const W = PLATFORM.widthTiles * TILE_SIZE;
@@ -37,16 +45,19 @@ export class Platforms {
   constructor(private ctx: LevelContext) {
     const { host: scene } = ctx;
     for (const s of ctx.level.spawns) {
-      if (s.kind !== "platformH" && s.kind !== "platformV") continue;
+      if (s.kind !== "platformH" && s.kind !== "platformV" && s.kind !== "island") continue;
+      const island = s.kind === "island";
       const x0 = s.tx * TILE_SIZE;
       const y0 = s.ty * TILE_SIZE;
-      const img = scene.add.image(x0, y0, themed("platform", ctx.theme)).setOrigin(0, 0).setDepth(5);
-      const body = scene.physics.add.body(x0, y0, W, PLATFORM.heightPx);
+      const phase = island ? islandPhaseMs(s.tx) : 0;
+      const start = island ? y0 + islandOffset(0, phase).dy : y0;
+      const img = scene.add.image(x0, start, island ? SKY_ART.island : themed("platform", ctx.theme)).setOrigin(0, 0).setDepth(5);
+      const body = scene.physics.add.body(x0, start, island ? ISLAND.widthTiles * TILE_SIZE : W, island ? ISLAND.heightPx : PLATFORM.heightPx);
       body.setAllowGravity(false).setImmovable(true);
       body.pushable = false;
       // We carry riders ourselves (see glue); Arcade's friction carry would double it.
       body.setFriction(0, 0);
-      this.slabs.push({ kind: s.kind, x0, y0, img, body, lastX: x0, movedX: 0 });
+      this.slabs.push({ kind: s.kind, solid: island, phase, x0, y0, img, body, lastX: x0, movedX: 0 });
     }
   }
 
@@ -59,9 +70,17 @@ export class Platforms {
         () => {
           if (arniBody.touching.down) this.touched = slab;
         },
-        () => landsOnMovingTop(arniBody, slab.body),
+        () => (slab.solid ? this.islandStops(slab) : landsOnMovingTop(arniBody, slab.body)),
       );
     }
+  }
+
+  /** A solid island: does it stop Arni this step? (It never crushes him; see islandCollides.) */
+  private islandStops(slab: Slab): boolean {
+    const a = this.ctx.arniBody;
+    const s = slab.body;
+    const box = (x: number, y: number, w: number, h: number) => ({ left: x, top: y, right: x + w, bottom: y + h });
+    return islandCollides(box(a.prev.x, a.prev.y, a.width, a.height), box(s.prev.x, s.prev.y, s.width, s.height), s.velocity.y, a.velocity.y, a.blocked.down || a.wasTouching.down);
   }
 
   /**
@@ -83,7 +102,7 @@ export class Platforms {
     const onX = arni.right > b.left + 4 && arni.left < b.right - 4;
     const gap = arni.bottom - b.top;
     this.lastRiding = onX && gap > -24 && gap < 14 ? cand : null;
-    return this.lastRiding && { body: b, movedX: moved.get(this.lastRiding) ?? 0 };
+    return this.lastRiding && { body: b, movedX: moved.get(this.lastRiding) ?? 0, solid: this.lastRiding.solid };
   }
 
   /**
@@ -94,8 +113,8 @@ export class Platforms {
   update(dtMs: number): void {
     this.t += dtMs;
     for (const s of this.slabs) {
-      const { dx, dy } = platformOffset(s.kind, this.t);
-      const { vx, vy } = platformVelocity(s.kind, this.t);
+      const { dx, dy } = s.kind === "island" ? islandOffset(this.t, s.phase) : platformOffset(s.kind, this.t);
+      const { vx, vy } = s.kind === "island" ? islandVelocity(this.t, s.phase) : platformVelocity(s.kind, this.t);
       s.body.setVelocity(vx + (s.x0 + dx - s.body.x) * CORRECTION, vy + (s.y0 + dy - s.body.y) * CORRECTION);
     }
   }

@@ -44,6 +44,10 @@ export const SFX = {
   // Baby Arni: a rising twinkle for the change, a bubbly pop when a hit turns him back
   transform: { wave: "sine", freq: 520, freqEnd: 1320, ms: 260, volume: 0.3, vibrato: { hz: 16, depth: 0.05 }, layers: [{ wave: "triangle", freq: 1040, freqEnd: 1980, ms: 220, volume: 0.14 }] },
   popBack: { wave: "sine", freq: 1000, freqEnd: 180, ms: 130, volume: 0.36, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.28 }] },
+  // Mega Arni: a rising rumble as he grows, a big thump when he smashes through, a deflating wobble when he shrinks
+  megaGrow: { wave: "saw", freq: 90, freqEnd: 420, ms: 520, volume: 0.3, vibrato: { hz: 11, depth: 0.1 }, layers: [{ wave: "sine", freq: 180, freqEnd: 840, ms: 480, volume: 0.22 }, { wave: "noise", freq: 0, ms: 160, volume: 0.18 }] },
+  megaStomp: { wave: "sine", freq: 130, freqEnd: 38, ms: 300, volume: 0.6, layers: [{ wave: "noise", freq: 0, ms: 170, volume: 0.42 }, { wave: "square", freq: 220, freqEnd: 70, ms: 140, volume: 0.2, duty: 0.3 }] },
+  megaShrink: { wave: "triangle", freq: 700, freqEnd: 140, ms: 380, volume: 0.3, vibrato: { hz: 14, depth: 0.12 }, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.14 }] },
   dig: { wave: "noise", freq: 0, ms: 140, volume: 0.3, layers: [{ wave: "triangle", freq: 220, freqEnd: 110, ms: 120, volume: 0.25 }] },
   key: { wave: "triangle", freq: 880, ms: 260, volume: 0.32, arp: [0, 7, 12, 19] },
   unlock: { wave: "square", freq: 330, ms: 360, volume: 0.24, arp: [0, 4, 7, 12], duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.25 }] },
@@ -68,6 +72,10 @@ export const SFX = {
   icicleCrack: { wave: "triangle", freq: 2100, freqEnd: 1700, ms: 160, volume: 0.18, vibrato: { hz: 30, depth: 0.08 } },
   icicleShatter: { wave: "noise", freq: 0, ms: 260, volume: 0.3, layers: [{ wave: "triangle", freq: 2600, freqEnd: 900, ms: 220, volume: 0.22, arp: [0, 7, -5] }] },
   iceBreak: { wave: "noise", freq: 0, ms: 320, volume: 0.32, layers: [{ wave: "triangle", freq: 2400, freqEnd: 600, ms: 260, volume: 0.22, arp: [0, -5, -12] }] },
+  // World 5's terrain: a soft puff landing on a cloud, a balloon platform's squeaky wobble, and its pop
+  cloudPuff: { wave: "noise", freq: 0, ms: 110, volume: 0.12, layers: [{ wave: "sine", freq: 420, freqEnd: 260, ms: 110, volume: 0.1 }] },
+  skyBalloonWobble: { wave: "triangle", freq: 640, freqEnd: 760, ms: 160, volume: 0.14, vibrato: { hz: 30, depth: 0.12 } },
+  skyBalloonPop: { wave: "noise", freq: 0, ms: 130, volume: 0.34, layers: [{ wave: "square", freq: 900, freqEnd: 180, ms: 90, volume: 0.2, duty: 0.3 }] },
   bounce: { wave: "sine", freq: 190, freqEnd: 720, ms: 260, volume: 0.45, vibrato: { hz: 18, depth: 0.12 } },
 
   // Pickups
@@ -95,6 +103,9 @@ export const SFX = {
   flop: { wave: "noise", freq: 0, ms: 110, volume: 0.2, layers: [{ wave: "sine", freq: 200, freqEnd: 90, ms: 100, volume: 0.3 }] },
   deflate: { wave: "sine", freq: 700, freqEnd: 240, ms: 280, volume: 0.22, vibrato: { hz: 26, depth: 0.08 } },
   plunk: { wave: "sine", freq: 520, freqEnd: 150, ms: 180, volume: 0.28, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.14 }] },
+  // Sky minions: a Bananacopter's propeller whirr (a low buzzing chop), and a balloon popping (a sharp snap with a squeaky rush of air)
+  propeller: { wave: "saw", freq: 95, freqEnd: 120, ms: 230, volume: 0.11, vibrato: { hz: 38, depth: 0.22 }, layers: [{ wave: "noise", freq: 0, ms: 200, volume: 0.06 }] },
+  balloonPop: { wave: "noise", freq: 0, ms: 110, volume: 0.34, layers: [{ wave: "square", freq: 1000, freqEnd: 180, ms: 70, volume: 0.14 }, { wave: "sine", freq: 520, freqEnd: 760, ms: 160, volume: 0.1 }] },
   minionAlert: { wave: "square", freq: 880, ms: 90, volume: 0.18, arp: [0, 5], duty: 0.2 },
   // Goat Keep: the Screamer's huge, wobbly "MAAAAAHHH" (a rising then cracking bleat)
   goatScream: {
@@ -145,6 +156,9 @@ export const SFX = {
   reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
   floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
   plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
+  // Sky Rex: the whoosh of his dash, and his hit (a higher, huffier cousin of Rex's)
+  skyRexDash: { wave: "noise", freq: 0, ms: 380, volume: 0.28, layers: [{ wave: "saw", freq: 220, freqEnd: 520, ms: 380, volume: 0.16 }] },
+  skyRexHit: { wave: "square", freq: 360, freqEnd: 100, ms: 320, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.28 }] },
   gateClose: { wave: "noise", freq: 0, ms: 650, volume: 0.32, layers: [{ wave: "square", freq: 72, freqEnd: 50, ms: 650, volume: 0.22 }] },
 
   // Menus & results
@@ -180,6 +194,10 @@ export const SFX = {
   chirpPlesio: { wave: "sine", freq: 480, freqEnd: 760, ms: 260, volume: 0.42, vibrato: { hz: 16, depth: 0.06 } },
   chirpPtero: { wave: "saw", freq: 1300, freqEnd: 760, ms: 200, volume: 0.16 },
   chirpGoat: { wave: "saw", freq: 420, freqEnd: 380, ms: 360, volume: 0.2, vibrato: { hz: 7, depth: 0.06 } },
+  // Rocco's roar beam: a rising ping per tummy light (played faster each time), a big roar, then the beam
+  roccoPing: { wave: "sine", freq: 660, freqEnd: 880, ms: 150, volume: 0.32, layers: [{ wave: "triangle", freq: 1320, ms: 120, volume: 0.12 }] },
+  roccoRoar: { wave: "saw", freq: 150, freqEnd: 60, ms: 520, volume: 0.42, vibrato: { hz: 22, depth: 0.12 }, layers: [{ wave: "noise", freq: 0, ms: 420, volume: 0.28 }, { wave: "square", freq: 90, freqEnd: 45, ms: 480, volume: 0.2, duty: 0.3 }] },
+  roccoBeam: { wave: "saw", freq: 220, freqEnd: 880, ms: 900, volume: 0.28, vibrato: { hz: 40, depth: 0.05 }, layers: [{ wave: "noise", freq: 0, ms: 900, volume: 0.2 }, { wave: "sine", freq: 110, freqEnd: 330, ms: 900, volume: 0.3 }] },
   chirpRocco: { wave: "triangle", freq: 523, ms: 630, volume: 0.3, arp: [0, 4, 7, 12, 7, 12, 16] },
 } satisfies Record<string, SfxRecipe>;
 

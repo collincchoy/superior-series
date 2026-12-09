@@ -10,6 +10,7 @@
  */
 import type Phaser from "phaser";
 import {
+  DEV_ENDING_JUMP,
   DEV_HOLD_MS,
   DEV_SANDBOXES,
   DEV_SAVE_ACTIONS,
@@ -179,6 +180,14 @@ function buildPanel(close: () => void): HTMLElement {
     grid.appendChild(b);
   }
   saveBits.push(grid);
+
+  // Plays the ending (Golden Egg, Rocco, party cards, credits) as if Sky Rex had just been beaten: the next boot opens it.
+  const ending = button("Beat Sky Rex (play the ending)", () => {
+    queueLevelJump(session, DEV_ENDING_JUMP);
+    reload();
+  });
+  ending.disabled = !preview;
+  saveBits.push(ending);
 
   const decor = el("input", { type: "checkbox" }) as HTMLInputElement;
   decor.checked = showsAllDecor("", session);

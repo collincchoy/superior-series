@@ -6,7 +6,7 @@
  * Old-Safari safe on purpose: only paths, basic shapes, one clipPath and
  * transforms. No filters, CSS, masks or CSS variables.
  */
-import type { BabyArt, BabySpecies, Eyes, Mouth, Pattern, Wear } from "../../src/lib/arni/babies.ts";
+import { ROCCO_BEAM, type BabyArt, type BabySpecies, type Eyes, type Mouth, type Pattern, type Wear } from "../../src/lib/arni/babies.ts";
 
 type P = [number, number];
 interface Box { cx: number; cy: number; rx: number; ry: number }
@@ -899,8 +899,30 @@ function torsoLight([x, y]: readonly [number, number]): string {
   return `<circle cx="${x}" cy="${y}" r="5" fill="${BEAM_GLOW}" opacity="0.45" stroke="none"/><circle cx="${x}" cy="${y}" r="2.4" fill="#ffffff" stroke="${BEAM_EDGE}" stroke-width="1"/>`;
 }
 
+/**
+ * The goat kid's roar: the snout (centred 53,35) opens into a dark mouth that
+ * ends at the muzzle tip, with the beam spark there (ROCCO_BEAM.beamFromGoat).
+ * Placed from the goat's own eyes and mouth, clear of both eyes.
+ */
+function goatRoarFace(g: Geo, c: Colors): string {
+  const [mx, my] = g.mouth;
+  const [bx, by] = ROCCO_BEAM.beamFromGoat;
+  const brows = g.eyes
+    .map(([x, y], i) => `<path d="M${x - 2.6} ${y - (i === 0 ? 4.6 : 3)} L${x + 2.6} ${y - (i === 0 ? 3 : 4.6)}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`)
+    .join("");
+  return (
+    `<path d="M${mx - 5} ${my - 4} Q${mx + 2} ${my - 5.5} ${bx - 1} ${my - 5.5} L${bx - 1} ${my + 3.5} Q${mx + 2} ${my + 5} ${mx - 4.5} ${my + 1.5} Z" fill="${MOUTH_DARK}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>` +
+    `<ellipse cx="${mx + 1}" cy="${my + 1.5}" rx="3.4" ry="1.4" fill="#ff7aa8" stroke="none"/>` +
+    `<path d="M${mx - 1.6} ${my - 3.6} l1.6 2.6 l1.6 -2.6 Z M${mx + 3.4} ${my - 4.2} l1.6 2.6 l1.6 -2.6 Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>` +
+    brows +
+    `<circle cx="${bx}" cy="${by}" r="5" fill="${BEAM_GLOW}" opacity="0.5" stroke="none"/><circle cx="${bx}" cy="${by}" r="2.6" fill="#ffffff" stroke="none"/>` +
+    `<path d="M${g.above[0]} ${g.above[1] - 2} l2 -3 M${g.above[0] + 5} ${g.above[1]} l3 -2.5" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>`
+  );
+}
+
 /** A wide-open roaring jaw over the snout, angry brows, and the beam's spark at the mouth. */
-function roarFace(g: Geo, c: Colors): string {
+function roarFace(g: Geo, c: Colors, species: BabySpecies): string {
+  if (species === "goat") return goatRoarFace(g, c);
   const tooth = (x: number, y: number, dir: 1 | -1) =>
     `<path d="M${x - 1.6} ${y} L${x} ${y + 2.8 * dir} L${x + 1.6} ${y} Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>`;
   const brows = g.eyes
@@ -957,7 +979,7 @@ export function renderBaby(species: BabySpecies, art: BabyArt, comment: string, 
     g.drawHeadFront(c),
     `</g>`,
     opts.lights ? opts.lights.map(torsoLight).join("") : "",
-    sil ? "" : opts.roar ? face({ ...art, mouth: "flat" }, g, c, species, false) + roarFace(g, c) : face(art, g, c, species),
+    sil ? "" : opts.roar ? face({ ...art, mouth: "flat" }, g, c, species, false) + roarFace(g, c, species) : face(art, g, c, species),
     slot("chin"),
     slot("eyes"),
     slot("head"),

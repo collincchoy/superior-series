@@ -15,8 +15,9 @@ const FRONT_W = 192;
 const FRONT_H = 256;
 
 /**
- * A scrolling chase in the level (chase.ts): here, World 3's avalanche.
- * Sky's airship chase reuses the logic with its own look (`draw`).
+ * A scrolling chase in the level (chase.ts): World 3's avalanche, or in the
+ * sky theme (The Airship Chase) a wall of storm clouds with lightning, drawn
+ * from shapes (`drawStorm`) so it needs no art of its own.
  */
 export class Chase {
   private state: ChaseState;
@@ -32,6 +33,12 @@ export class Chase {
   } | null = null;
   private nextChunkMs = 0;
   private nextPuffMs = 0;
+  /** The sky's storm instead of the avalanche. */
+  private stormy: boolean;
+  /** Time left in the current lightning flash (ms). */
+  private flashMs = 0;
+  private nextFlashAt = 0;
+  private dt = 16;
 
   constructor(
     private ctx: LevelContext,
@@ -39,9 +46,10 @@ export class Chase {
   ) {
     this.state = startChase(def, (ctx.arniRect().left + ctx.arniRect().right) / 2);
     this.gfx = ctx.host.add.graphics().setDepth(14);
+    this.stormy = ctx.theme === "sky";
     const scene = ctx.host;
     const P = PEAKS_ART;
-    if ([P.avalancheFront, P.avalancheBody, P.avalancheChunk1, P.avalanchePuff].every((k) => scene.textures.exists(k))) {
+    if (!this.stormy && [P.avalancheFront, P.avalancheBody, P.avalancheChunk1, P.avalanchePuff].every((k) => scene.textures.exists(k))) {
       const h = VIEW_HEIGHT + FRONT_H;
       const body = scene.add.tileSprite(0, 0, BODY_PX, h, P.avalancheBody).setOrigin(1, 0).setDepth(14);
       const front = scene.add.tileSprite(0, 0, FRONT_W, h, P.avalancheFront).setOrigin(0, 0).setDepth(14.1);
@@ -84,6 +92,7 @@ export class Chase {
   /** Advance; true if it caught Arni this frame. */
   update(dtMs: number, arni: Rect): boolean {
     this.t += dtMs;
+    this.dt = dtMs;
     const moving = this.state.ms >= this.def.startDelayMs;
     this.state = stepChase(this.state, this.def, dtMs, (arni.left + arni.right) / 2);
     if (moving && this.t >= this.rumbleAt) {
@@ -101,6 +110,10 @@ export class Chase {
 
   /** A wall of tumbling snow, its bumpy front churning. */
   private draw(moving: boolean): void {
+    if (this.stormy) {
+      this.drawStorm(moving);
+      return;
+    }
     if (this.art) {
       this.drawArt(moving);
       return;
@@ -120,6 +133,45 @@ export class Chase {
     g.fillStyle(0xb9d7ee, 0.6);
     for (let y = top + 20, i = 0; y < bottom; y += 70, i++) g.fillCircle(x - 120 + Math.sin(this.t / 140 + i) * 16, y, 30);
     if (moving && Math.floor(this.t / 80) % 2 === 0) this.ctx.dust(x - 10, cam.scrollY + VIEW_HEIGHT - 60 - Math.random() * 300, 1);
+  }
+
+  /** A wall of dark storm clouds with a bumpy front that churns, and the odd flash of lightning behind it. */
+  private drawStorm(moving: boolean): void {
+    const g = this.gfx;
+    const cam = this.ctx.host.cameras.main;
+    const top = cam.scrollY - 40;
+    const bottom = cam.scrollY + VIEW_HEIGHT + 40;
+    const x = this.state.front;
+    g.clear();
+    g.fillStyle(0x3b4262, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+    // Lightning: now and then the whole wall flashes (and a bolt zigzags down it).
+    if (moving) {
+      if (this.flashMs > 0) this.flashMs -= this.dt;
+      else if (this.t >= this.nextFlashAt) {
+        this.flashMs = 140;
+        this.nextFlashAt = this.t + 2500 + Math.random() * 2500;
+      }
+    }
+    if (this.flashMs > 0) {
+      g.fillStyle(0xfff6c2, 0.55).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+      g.lineStyle(6, 0xffffff, 0.9);
+      let bx = x - 140;
+      let by = top;
+      g.beginPath().moveTo(bx, by);
+      for (let i = 0; i < 6; i++) {
+        bx += (i % 2 ? -1 : 1) * 36;
+        by += (bottom - top) / 6;
+        g.lineTo(bx, by);
+      }
+      g.strokePath();
+    }
+    // The churning front: a column of dark clouds that wobble.
+    for (let y = top, i = 0; y < bottom; y += 50, i++) {
+      const wob = moving ? Math.sin(this.t / 110 + i * 1.7) * 12 : 0;
+      g.fillStyle(i % 2 ? 0x2a2f4a : 0x4a5278, 1).fillCircle(x - 30 + wob, y, 50);
+    }
+    g.fillStyle(0x1f2338, 0.55);
+    for (let y = top + 20, i = 0; y < bottom; y += 80, i++) g.fillCircle(x - 130 + Math.sin(this.t / 160 + i) * 18, y, 34);
   }
 
   /** The drawn avalanche: the front's leading edge at the chase's front, rolling downward, flinging snow ahead. */

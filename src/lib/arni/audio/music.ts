@@ -113,6 +113,11 @@ function calypso(root: string, fifth: string): string {
   return `${root} . . ${root} . . ${fifth} . ${root} . . ${root} . . ${fifth} .`;
 }
 
+/** A gentle bar of bass: root and fifth on the four beats, root-fifth-root-fifth, with room to breathe. */
+function lilt(root: string, fifth: string): string {
+  return `${root} . . . ${fifth} . . . ${root} . . . ${fifth} . . .`;
+}
+
 export const SONGS = {
   /** Bouncy and sunny — the volcanic jungle (levels 1–5). */
   volcano: {
@@ -420,6 +425,135 @@ export const SONGS = {
       },
     ],
   },
+  /**
+   * Breezy and airy — World 5, the Sky. F major, 108 bpm, 8 bars.
+   * A (bars 1–4): F · Dm · Bb · C. B (bars 5–8): F · Am · Bb · C. The lead is
+   * mostly long held notes (clouds drifting by) with little skips between
+   * them; the Bb chords lift it (F lydian). The bass is a slow root-fifth
+   * rock and the drums stay soft. Bar 8 walks down to G5 and lands back on
+   * the opening A5 when it loops.
+   */
+  sky: {
+    bpm: 108,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "A5 - - . C6 - - . A5 . G5 . F5 - - .",
+          "F5 - - . A5 - - . D5 . F5 . A5 - - .",
+          "D5 . F5 . Bb5 - - . F5 . A5 . D5 - - .",
+          "C6 - - . G5 - - . E5 . G5 . C5 - - .",
+          "A5 . C6 . A5 . G5 . A5 - - . C6 - - .",
+          "E5 . A5 . C6 - - . B5 . A5 . E5 - - .",
+          "D5 . F5 . Bb5 - A5 . F5 - - . D5 . F5 .",
+          "G5 - - . E5 . D5 . C5 . D5 . E5 . G5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          lilt("F2", "C3"),
+          lilt("D3", "A2"),
+          lilt("Bb2", "F2"),
+          lilt("C3", "G2"),
+          lilt("F2", "C3"),
+          lilt("A2", "E3"),
+          lilt("Bb2", "F2"),
+          lilt("C3", "G2"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [...Array(7).fill("k . h . . . h . . . h . s . h ."), "k . h . . . h . k . h . s . s s"].join(" | "),
+      },
+    ],
+  },
+
+  /**
+   * Big and dramatic — the final boss, Sky Rex. Rex's theme remixed: E minor,
+   * 168 bpm, 8 bars. Bars 1–4 are Rex's own tune (his stomping octave bass
+   * included), Em · Em · C · B. Bars 5–8 are the remix: the melody climbs
+   * higher (to C6) over a galloping bass, Em · C · Am · B, and a D#5 leading
+   * note pulls it back to the opening E5.
+   */
+  finalBoss: {
+    bpm: 168,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "E5 . E5 . G5 . E5 . B5 . A5 . G5 . F#5 .",
+          "E5 . E5 . G5 . E5 . D5 - . . B4 - . .",
+          "C5 . C5 . E5 . C5 . G5 . F#5 . E5 . D5 .",
+          "B4 . D5 . F#5 . A5 . B5 - - - . . . .",
+          "B5 - - . E5 . G5 . B5 - - . C6 - B5 .",
+          "C6 - - . E5 . G5 . C6 - - . G5 - A5 .",
+          "A5 - - . A5 . C6 - B5 - A5 - G5 - F#5 .",
+          "D#5 - - . B5 - - . A5 . G5 . F#5 - D#5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          "E2 . E3 . E2 . E3 . E2 . E3 . E2 . E3 .",
+          "E2 . E3 . E2 . E3 . E2 - - - E3 . E2 .",
+          "C2 . C3 . C2 . C3 . C2 - - - C3 . C2 .",
+          "B1 . B2 . B1 . B2 . B1 - - - B2 . B1 .",
+          gallop("E2", "E3"),
+          gallop("C2", "C3"),
+          gallop("A1", "A2"),
+          gallop("B1", "B2"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [...Array(7).fill("k . h . s . h . k . h . s . h h"), "k . s . k . s . k s k s s s s s"].join(" | "),
+      },
+    ],
+  },
+
+  /**
+   * Warm and a little sentimental — the ending: the Golden Egg, then the
+   * credits. C major, 92 bpm, 8 bars. A (bars 1–4): C · G · Am · F, a gentle
+   * rising melody that stays on long notes. B (bars 5–8): F · G · F · C, it
+   * reaches up to C6 and then settles home. A slow root-fifth bass and a soft
+   * heartbeat of drums; bar 8 resolves to E5 and loops back to the start.
+   */
+  ending: {
+    bpm: 92,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "E5 - - . G5 - - . C6 - - - B5 . A5 .",
+          "G5 - - . D5 . G5 . B5 - - - A5 - G5 .",
+          "A5 - - . E5 . A5 . C6 - - - B5 - A5 .",
+          "A5 - - . G5 . F5 . A5 - - - G5 - - .",
+          "C6 - - - A5 - - . F5 . A5 . C6 - - .",
+          "B5 - - - G5 - - . D5 . G5 . B5 - - .",
+          "A5 - - . C6 - B5 . A5 - G5 . F5 - - .",
+          "G5 - - . E5 . D5 . C5 - - - D5 . E5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          lilt("C3", "G2"),
+          lilt("G2", "D3"),
+          lilt("A2", "E3"),
+          lilt("F2", "C3"),
+          lilt("F2", "C3"),
+          lilt("G2", "D3"),
+          lilt("F2", "C3"),
+          lilt("C3", "G2"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [...Array(7).fill("k . . . . . h . . . k . s . h ."), "k . . . h . . . k . h . s . s s"].join(" | "),
+      },
+    ],
+  },
 } satisfies Record<string, Song>;
 
 export type SongId = keyof typeof SONGS;
@@ -429,5 +563,8 @@ export function songForLevel(theme: Theme): SongId {
   // The ship arena's theme ("ship") is a boss fight: Boss.ts plays the boss tune once the gate closes;
   // before that (the dock walk) it plays the Lagoon tune.
   if (theme === "lagoon" || theme === "ship") return "lagoon";
+  // World 5 (Milestone 7). Sky Rex's level asks for FINAL_BOSS_SONG itself, the way the ship fight keeps the boss tune.
+  // The airship (Sky Rex's level) plays it for the run-up along the deck, before the fight.
+  if (theme === "sky" || theme === "airship") return "sky";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }

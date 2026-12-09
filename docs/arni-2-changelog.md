@@ -10,7 +10,7 @@ Status: `planned` → `building` → `done`
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
 - `done` A new intro when you move into the World Hub: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
 - `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
-- `planned` A new ending once you beat Rex for good.
+- `done` A new ending once you beat Rex for good: the Golden Egg hatches, the World Hub throws a party, and the credits roll. If the game closes before it's over, it plays again next time you come home.
 
 ## World Hub
 - `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
@@ -23,14 +23,18 @@ Status: `planned` → `building` → `done`
 - `done` Barnaby's shop in the World Hub: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
 - `done` Every decoration still to earn has a "?" signpost where it will stand: walk up to one to see what unlocks it ("Someday… Rescue 25 babies"), and walk past an unlocked one to see the achievement it marks. Secret ones stay hidden until you find them.
-- `planned` More decorations as the new worlds arrive: statues of the other bosses, the other sets' toys, and a night sky after hard mode.
+- `done` Statues of Banana Split, Captain Plantain and Sky Rex join Rex's in the World Hub once you beat them.
+- `planned` More decorations: the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
 - `done` New World 3 minions: Frostlings that slide across the ice and can't stop, and Snowpeels that throw snowballs which grow as they roll.
 - `done` Boss: Banana Split, a giant frozen banana on an icy lake with thin-ice patches that break under you and freeze over again. It splits into two halves you fight at once, then joins back together, faster. Climb onto a ledge above him and both halves hop up after you!
 - `done` World 4, Lagoon: five new levels in the sea. Stroll Banana Beach, drop down the reef in Coral Drop, find the keys in the flooded Sunken Ship, and ride the tide through Tide Pools, then face Captain Plantain on his ship. (Still to check on the real iPad.)
-- `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
+- `done` World 5, Sky: five levels in the clouds. Hop up Cloud Steps, fall through Skyfall, find the keys in Storm Tower, race Rex's airship in The Airship Chase, then the final showdown on Rex's Airship. (Still to check on the real iPad.)
+- `done` Sky's look: fluffy clouds you jump up through and land softly on, floating islands that bob, and balloon platforms that pop a moment after you land (and come back).
+- `done` Sky minions: Bananacopters that patrol the air, and Balloon Bunches floating on balloons (pop them all and the Bunchling drops). In goat mode they're goats in propeller caps and goats on balloons.
+- `done` Sky music: a breezy tune for the Sky, a new final boss theme, and an ending song.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
 - `done` Swimming: in water Arni paddles, strokes up with JUMP and hops out at the surface (you can't drown or get stuck).
 - `done` Water currents: streams of water that push a swimmer along (only underwater). Swim fins can swim against one; the doggy-paddle can barely hold its own.
@@ -40,8 +44,7 @@ Status: `planned` → `building` → `done`
 - `done` Lagoon sound: a beachy, bouncy steel-drum tune for the Lagoon (the ship fight keeps the boss music), a low rumble as the tide is about to come in, and little sounds for a stranded shark flopping, a Puffnana letting its air out and a cannonball plunking into the water. In goat mode they are all bleats.
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
 - `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. Underwater, he also drops slow, sinking depth bananas to dodge (one heart each); landing in his crow's nest never costs a heart. Face him at the end of World 4, on his ship.
-- `planned` A new boss at the end of the last world: Sky Rex.
-- `planned` New banana minions in every world.
+- `done` The final boss, Sky Rex, on the deck of his airship: he's learned tricks from Banana Split and Captain Plantain, and uses them all in three phases.
 
 ## Power-ups
 - `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
@@ -53,7 +56,7 @@ Status: `planned` → `building` → `done`
 - `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
 - `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. Find them in the Lagoon.
 - `done` Baby Arni: tiny big-headed Arni in a puffy diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size: squeeze through one in the Sunken Ship to find a hidden egg.
-- `planned` Mega Arni: go giant and stomp everything.
+- `done` Mega Arni: go giant for 10 seconds, smash blocks and stomp every banana in your way. Too tight a squeeze? Crouch and you shrink back.
 
 ## Buddies & rewards
 - `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
@@ -77,8 +80,8 @@ Status: `planned` → `building` → `done`
 - `done` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
 - `done` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
 - `done` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
-- `planned` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
-- `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
+- `done` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
+- `done` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like (unless you're carrying a jet pack, dig claws or ice breath, which keep the SPECIAL button for that level).
 
 ## Goats 🐐
 - `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… listen for bleating near the end of Avalanche Pass, then follow Cutie and the coins up a hidden climb to a cave high on the mountain.
@@ -98,7 +101,9 @@ Status: `planned` → `building` → `done`
 - `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Tap to hatch!" when there's an egg waiting.
 - `planned` Your best time for each level, shown on the end card next to this run's time.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
+- `done` The ending unlocks a Hard mode door in the World Hub (coming soon).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
 
 ## Moves & fixes
 - `done` Crawling no longer cancels your super jump: hold ↓ and the charge keeps building while you crawl left or right, so it is easy to line up a super jump in the direction you want.
+- `done` Crumbly rock and thin ice that grow back are solid all the way across again: you no longer sink into a regrown tile or slip off its edges.

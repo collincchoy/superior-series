@@ -2,14 +2,18 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS } from "../../lib/arni/assets.js";
-import { BABY_AREAS, BABIES } from "../../lib/arni/babies.js";
+import { BABY_AREAS, BABIES, ROCCO_BEAM } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
+import { megaArniAssetList } from "../../lib/arni/megaArni.js";
 import { cosmeticAssetList, HATS } from "../../lib/arni/cosmetics.js";
+import { roccoAssetList } from "../../lib/arni/ending.js";
 import { decorAssetList } from "../../lib/arni/decorations.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
+import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
 import { plantainAssetList } from "../../lib/arni/plantainArt.js";
+import { skyRexAssetList } from "../../lib/arni/skyRexArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
@@ -17,6 +21,7 @@ import { goatBabyFiles } from "../../../scripts/arni/goat-baby-build.ts";
 
 const assetDir = join(__dirname, "../../../public/arni/assets");
 const list = goatAssetList();
+const goatsByKey = new Map(list.map((a) => [a.key, a]));
 
 /** Every real (non-goat) texture with its loaded size. */
 const sources = new Map<string, { width: number; height: number }>();
@@ -25,11 +30,14 @@ for (const a of [
   ...mechanismAssetList(),
   ...powerAssetList(),
   ...peaksAssetList(),
-  ...lagoonAssetList(), ...plantainAssetList(),
+  ...lagoonAssetList(), ...skyMinionAssetList(), ...plantainAssetList(),
+  ...skyRexAssetList(),
   ...cosmeticAssetList(),
   ...decorAssetList(),
   ...babyAssetList(BABY_AREAS),
   ...babyArniAssetList(),
+  ...megaArniAssetList(),
+  ...roccoAssetList(),
 ]) {
   sources.set(a.key, { width: a.width, height: a.height });
 }
@@ -160,8 +168,23 @@ describe("goat mode art", () => {
         expect(committed, `${name} out of date: run \`node scripts/arni/build-goat-babies.ts\``).toBe(svg);
       }
     });
+    it("the goat roar face is drawn on the goat's own muzzle: the beam spark sits at beamFromGoat and nothing of the T. rex jaw is reused", () => {
+      const roar = goatBabyFiles()["rocco-roar.svg"];
+      const [bx, by] = ROCCO_BEAM.beamFromGoat;
+      expect(roar).toContain(`cx="${bx}" cy="${by}"`);
+      expect(roar).not.toContain("M44 28.5 Q53 28 62.5 21");
+    });
+
+    it("Rocco is a goat kid too: his sprite and his roar frames are skinned and sized like his plush ones", () => {
+      for (const k of ["baby-rocco", "rocco-lights-1", "rocco-lights-2", "rocco-lights-3", "rocco-roar"]) {
+        expect(GOAT_SKINS[k], k).toBeDefined();
+        expect(goatsByKey.get(GOAT_SKINS[k])?.width, k).toBe(192);
+      }
+      // …but the beam's stripes and the Golden Egg's shell have no goat (they aren't a creature).
+      for (const k of ["rocco-beam", "shell-egg-golden", "shell-egg-golden-top", "shell-egg-golden-bottom"]) expect(GOAT_SKINS[k], k).toBeUndefined();
+    });
     it("makes exactly the listed baby goats", () => {
-      const listed = list.filter((a) => a.key.startsWith("goat-baby-")).map((a) => a.file.slice("goat/".length));
+      const listed = list.filter((a) => a.key.startsWith("goat-baby-") || a.key.startsWith("goat-rocco-")).map((a) => a.file.slice("goat/".length));
       expect(Object.keys(files).sort()).toEqual(listed.sort());
     });
   });

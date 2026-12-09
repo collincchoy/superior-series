@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Sky Rex, idle: Rex in a leather flying helmet, brass goggles and a red scarf. Faces left; feet at the bottom edge. -->
+  <g stroke="#7a5200" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <ellipse cx="46" cy="153" rx="16" ry="7" fill="#6b4320" stroke="#3d2814"/><ellipse cx="80" cy="153" rx="16" ry="7" fill="#6b4320" stroke="#3d2814"/>
+    <g transform="rotate(0 64 150)">
+    <path d="M68 98 Q92 90 118 98 L110 103 L116 108 Q92 102 70 108 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M68 106 Q90 108 108 120 L100 122 L100 128 Q86 116 68 114 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M70 26 C26 44 18 104 40 138 C52 154 82 154 100 140 C74 124 66 82 80 30 Z" fill="#ffe14d"/><path d="M70 34 C40 54 36 100 52 130" fill="none" stroke="#fff3a0" stroke-width="6"/><g fill="#c49a00" stroke="none"><circle cx="44" cy="90" r="3"/><circle cx="40" cy="112" r="3.5"/><circle cx="60" cy="130" r="2.5"/></g>
+    <path d="M27 99 Q50 113 77 96 L79 108 Q52 125 29 112 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M44 110 q9 5 19 0" fill="none" stroke="#7a1a10" stroke-width="2" stroke-linecap="round"/>
+    <g transform="rotate(0 66 30) translate(0 0)"><path d="M44 36 Q40 6 68 4 Q98 4 92 36 Q80 28 68 30 Q54 28 44 36 Z" fill="#8a5a2b" stroke="#3d2814" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 14 Q68 8 86 14" fill="none" stroke="#c68a4a" stroke-width="3"/><path d="M44 36 Q38 52 48 58 Q52 46 52 36 Z" fill="#6b4423" stroke="#3d2814" stroke-width="3" stroke-linejoin="round"/><path d="M92 36 Q98 50 90 56 Q86 46 86 36 Z" fill="#6b4423" stroke="#3d2814" stroke-width="3" stroke-linejoin="round"/><path d="M68 4 V30" stroke="#3d2814" stroke-width="3"/></g>
+    <path d="M36 100 Q14 92 12 76" fill="none" stroke="#c49a00" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g transform="rotate(0 64 150)" stroke="none"><path d="M36 58 l14 4 M58 62 l14 -2" stroke="#4d3600" stroke-width="4" stroke-linecap="round"/><path d="M32 66 Q54 60 78 66" fill="none" stroke="#3d2814" stroke-width="5"/><circle cx="45" cy="68" r="10.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M40 64 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="63" cy="68" r="10.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M58 64 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="45" cy="68" r="3" fill="#1b1b1b"/><circle cx="63" cy="68" r="3" fill="#1b1b1b"/><path d="M42 90 Q54 100 68 88" fill="#7a2a1a" stroke="#4d3600" stroke-width="3" stroke-linejoin="round"/><path d="M46 91 h4 v4 h-4 Z M56 92 h4 v4 h-4 Z" fill="#fff"/><path d="M38 84 Q46 78 54 84 Q62 78 70 84 Q62 88 54 86 Q46 88 38 84 Z" fill="#6b4423"/></g>
+  
+</svg>

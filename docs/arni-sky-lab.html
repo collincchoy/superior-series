@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Sky art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #eaf4fb; color: #17345a; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #4f6c8f; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #17345a; border-radius: 8px;
+    background: url(../public/arni/assets/sky/bg-clouds.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/sky/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #c4d6e8; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#e0eaf3 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #6f89a6; font-size: 11px; }
+  .strip { height: 210px; background: url(../public/arni/assets/sky/bg-clouds.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/sky/bg-sky.svg) center / cover; border: 3px solid #17345a; border-radius: 8px; position: relative; }
+  .tall { height: 420px; width: 320px; overflow: hidden; border: 3px solid #17345a; border-radius: 8px; position: relative;
+    background: url(../public/arni/assets/sky/bg-clouds-tall.svg) repeat-x left bottom / 320px 320px,
+    url(../public/arni/assets/sky/bg-sky.svg) center / cover; }
+</style>
+</head>
+<body>
+<h1>Sky art lab (World 5)</h1>
+<p class="note">Preview only. Tiles in <code>public/arni/assets/sky-terrain/</code>, the island and backdrops in <code>public/arni/assets/sky/</code>; texture keys in <code>src/lib/arni/skyArt.ts</code>. Tiles are 64×64.</p>
+
+<h2>Sample scene (1×)</h2>
+<p class="note">A floating rock with a cloud cap, a staircase of one-way clouds (jump up through them, stand on them), a row of balloon platforms over a gap, and a bobbing island (the dashed line shows how far it travels: about 1.5 tiles up and down).</p>
+<div class="scene" id="scene" style="width:1024px;height:448px"></div>
+
+<h2>Every new SVG at 1× and 2×</h2>
+<div class="gallery" id="gallery"></div>
+
+<h2>Backdrop (clouds repeat-x at 50% over the sky; the dashed line marks the tile seam)</h2>
+<div class="strip"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+
+<h2>Tall-level backdrop (clouds scattered the whole height; shown at 25%)</h2>
+<div class="tall"></div>
+
+<script>
+  var A = "../public/arni/assets/";
+  var P = A + "sky/", Tt = A + "sky-terrain/";
+  var list = [
+    ["t", "ground-top"], ["t", "ground-top-left"], ["t", "ground-top-right"], ["t", "ground-top-solo"], ["t", "ground-fill"],
+    ["t", "cloud-mid"], ["t", "cloud-left"], ["t", "cloud-right"], ["t", "cloud-solo"], ["t", "balloon"],
+    ["d", "island", 192, 40],
+    ["d", "bg-sky", 1280, 720], ["d", "bg-clouds", 1280, 420], ["d", "bg-clouds-tall", 1280, 1280]
+  ];
+  var g = document.getElementById("gallery");
+  list.forEach(function (a) {
+    var w = a[2] || 64, h = a[3] || 64, big = w > 400;
+    var card = document.createElement("div");
+    card.className = "card";
+    var pair = document.createElement("div");
+    pair.className = "pair";
+    [1, 2].forEach(function (s) {
+      if (big && s === 2) return;
+      var img = document.createElement("img");
+      img.src = (a[0] === "t" ? Tt : P) + a[1] + ".svg";
+      img.width = w * s; img.height = h * s;
+      if (big) { img.style.maxWidth = "100%"; img.style.height = "auto"; }
+      pair.appendChild(img);
+    });
+    card.appendChild(pair);
+    card.insertAdjacentHTML("beforeend", "<b>sky-" + (a[0] === "t" ? "t-" : "") + a[1] + "</b><small>" + w + "×" + h + (big ? " (1× shown)" : " · 1× and 2×") + "</small>");
+    if (big) card.style.flexBasis = "100%";
+    g.appendChild(card);
+  });
+
+  var T = 64, s = document.getElementById("scene");
+  function put(file, x, y, w, h, style) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    if (style) img.style.cssText += style;
+    s.appendChild(img);
+  }
+  // Ground at the bottom: left shelf, a gap, right shelf.
+  var map = [
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "................",
+    "ltttr......ltttr",
+    "FFFFF......FFFFF"
+  ];
+  var tiles = { l: "ground-top-left", t: "ground-top", r: "ground-top-right", F: "ground-fill" };
+  map.forEach(function (row, y) { row.split("").forEach(function (ch, x) { if (tiles[ch]) put(Tt + tiles[ch] + ".svg", x * T, y * T); }); });
+  // A cloud staircase on the left.
+  put(Tt + "cloud-left.svg", 1 * T, 4 * T); put(Tt + "cloud-right.svg", 2 * T, 4 * T);
+  put(Tt + "cloud-solo.svg", 4 * T, 2 * T);
+  put(Tt + "cloud-left.svg", 6 * T, 1 * T); put(Tt + "cloud-mid.svg", 7 * T, 1 * T); put(Tt + "cloud-right.svg", 8 * T, 1 * T);
+  // Balloon platforms over the gap, and a bobbing island with its travel marked.
+  [5, 6, 7, 8].forEach(function (x, i) { put(Tt + "balloon.svg", x * T + (i % 2 ? 20 : 0), 6 * T - (i % 2 ? 20 : 0)); });
+  put(P + "island.svg", 9 * T, 3 * T + 20, 192, 40);
+  var mark = document.createElement("div");
+  mark.style.cssText = "position:absolute;left:" + (9 * T + 94) + "px;top:" + (3 * T + 20 - 96) + "px;height:192px;border-left:2px dashed rgba(23,52,90,.5)";
+  s.appendChild(mark);
+  put(A + "arni-idle.svg", 20, 6 * T - 96, 96, 96);
+</script>
+</body>
+</html>

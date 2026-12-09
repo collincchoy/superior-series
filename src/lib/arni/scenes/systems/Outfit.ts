@@ -68,22 +68,28 @@ export class Outfit {
     return arniTexture(this.color, pose);
   }
 
-  /** Call after Arni's view is placed for the frame. `moving`: running or in the air (the trail shows). `baby`: Baby Arni (his own anchors, a smaller hat). */
-  sync(view: Phaser.GameObjects.Image, pose: "stand" | "crouch", facing: 1 | -1, moving: boolean, dying: boolean, baby = false): void {
+  /**
+   * Call after Arni's view is placed for the frame. `moving`: running or in the air (the trail shows).
+   * `baby`: Baby Arni (his own anchors, a smaller hat). `size`: how many times Arni's own size the view is
+   * drawn (Mega Arni's art is a 192 px frame shown at scale 1, so he passes 2).
+   */
+  sync(view: Phaser.GameObjects.Image, pose: "stand" | "crouch", facing: 1 | -1, moving: boolean, dying: boolean, baby = false, size = 1): void {
+    const sx = view.scaleX * size;
+    const sy = view.scaleY * size;
     if (this.hat && this.hatDef) {
       const a = hatAnchor(this.hatDef.anchor, pose, facing, view.angle, baby);
       const hs = hatScale(baby);
       this.hat
-        .setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY)
+        .setPosition(view.x + a.x * sx, view.y + a.y * sy)
         .setFlipX(a.flip)
         .setAngle(a.angle)
-        .setScale(view.scaleX * hs, view.scaleY * hs)
+        .setScale(sx * hs, sy * hs)
         .setAlpha(view.alpha)
         .setVisible(view.visible);
     }
     if (this.trail) {
       const a = trailAnchor(pose, facing, baby);
-      this.trail.setPosition(view.x + a.x * view.scaleX, view.y + a.y * view.scaleY);
+      this.trail.setPosition(view.x + a.x * sx, view.y + a.y * sy);
       this.trail.gravityX = -facing * TRAIL_FX.driftBack;
       this.trail.emitting = moving && !dying && view.visible;
     }

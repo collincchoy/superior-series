@@ -32,6 +32,8 @@ import { POWER } from "../../powerups.js";
 import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
 import { lagoonAssetList } from "../../lagoonArt.js";
 import { isLagoonMinion, lagoonMinionTexture, sharkBodyControl } from "../../lagoonMinions.js";
+import { skyMinionAssetList } from "../../skyMinionArt.js";
+import { balloonsLeft, DROP_IMMUNITY_MS, droppedBunchling, hitImmune, isSkyMinion, popBalloon, shatterPop, skyMinionTexture, whirrAudible } from "../../skyMinions.js";
 import { PEAKS_ART, peaksAssetList } from "../../peaksArt.js";
 import { newSnowball, snowballLandingDx, snowballRect, stepSnowball, type Snowball } from "../../snowball.js";
 import { onSlipperyGround } from "../../ice.js";
@@ -101,6 +103,11 @@ interface Minion {
   placed: boolean;
   /** Goats: ms until it baas again (goatBaas.ts). */
   baaMs: number;
+  /** Where a Sky minion was placed (x centre, y feet): its wave and patrol are about this spot. */
+  homeX: number;
+  homeY: number;
+  /** A Bunchling just freed from balloons: hits do nothing for this many ms (skyMinions.ts DROP_IMMUNITY_MS). */
+  immuneMs: number;
 }
 
 interface Fainted {
@@ -180,6 +187,11 @@ function artFor(kind: MinionKind): { key: string; width: number; height: number 
     const a = lagoonAssetList().filter((l) => l.key === key)[0];
     return { key, width: a.width, height: a.height };
   }
+  if (isSkyMinion(kind)) {
+    const key = spawnTextureKey(kind);
+    const a = skyMinionAssetList().filter((s) => s.key === key)[0];
+    return { key, width: a.width, height: a.height };
+  }
   const key: AssetKey = kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
   return { key, width: ASSETS[key].width, height: ASSETS[key].height };
 }
@@ -196,6 +208,8 @@ export class Enemies {
   private shockwaves: Shockwave[] = [];
   /** When any goat last baaed (scene ms): one at a time. */
   private lastBaaAt = -Infinity;
+  /** When any propeller last whirred (scene ms): one at a time (skyMinions.ts WHIRR). */
+  private lastWhirrAt = -Infinity;
   /** Was Arni on the ground last frame (landing near a fainting goat startles it)? */
   private arniWasGrounded = true;
   /** Minions already hit by the current tail swing. */
@@ -214,7 +228,9 @@ export class Enemies {
       if (!isEnemyKind(s.kind)) continue;
       const { x, y } = spawnPoint(s.tx, s.ty);
       const kid = s.kind === "kid" ? herds[`${s.tx},${s.ty}`] : undefined;
-      this.spawn(s.kind, x, y, -1, false, kid ? kid.phaseMs : 0, kid ? kid.herd : -1, true);
+      // Sky minions start their wave at a different point each, so a row of them doesn't bob in step.
+      const phase = kid ? kid.phaseMs : isSkyMinion(s.kind) ? (s.tx * 397) % 1800 : 0;
+      this.spawn(s.kind, x, y, -1, false, phase, kid ? kid.herd : -1, true);
     }
     this.placedFoes = placedMinions(ctx.level);
   }
@@ -257,7 +273,7 @@ export class Enemies {
   /** Where the walking minions are (gates wait for them to pass before shutting). */
   walkerRects(): Rect[] {
     return this.minions
-      .filter((m) => !m.gone && m.kind !== "crownie" && m.body.enable)
+      .filter((m) => !m.gone && m.kind !== "crownie" && !isSkyMinion(m.kind) && m.body.enable)
       .map((m) => bodyRect(m.body));
   }
 
@@ -269,8 +285,12 @@ export class Enemies {
     const h = a.height * 0.86;
     const body = scene.physics.add.body(x - w / 2, feetY - h, w, h);
     body.enable = active;
-    if (kind === "crownie") {
+    if (kind === "crownie" || kind === "bananacopter") {
       body.setAllowGravity(false);
+    } else if (kind === "balloonBunch") {
+      // Hangs in the air under its balloons, solid against walls; the Bunchling that drops from it is a new body.
+      body.setGravityY(GRAVITY).setMaxVelocityY(1000).setAllowGravity(false);
+      this.blocks.addWalkerColliders(body);
     } else if (kind === "peelShark") {
       // Swimming: no gravity until stranded (update() turns it on then), but always solid ground.
       body.setGravityY(GRAVITY).setMaxVelocityY(1000).setAllowGravity(false);
@@ -304,6 +324,9 @@ export class Enemies {
       tossed: false,
       placed,
       baaMs: nextBaaMs(Math.random()) * 0.5,
+      homeX: x,
+      homeY: feetY,
+      immuneMs: 0,
     };
     this.minions.push(m);
     return m;
@@ -334,6 +357,7 @@ export class Enemies {
         }
       }
       if (m.enemy.defeated) continue;
+      if (m.immuneMs > 0) m.immuneMs -= dtMs;
       if (m.frozen) {
         this.updateFrozen(m, dtMs);
         continue;
@@ -356,6 +380,7 @@ export class Enemies {
           arniDx: centerX(arni) - b.center.x,
           arniDy: arni.bottom - b.bottom,
           ...(m.kind === "peelShark" ? this.swimSense(m, arni) : {}),
+          ...(isSkyMinion(m.kind) ? { homeDx: b.center.x - m.homeX, homeDy: b.bottom - m.homeY } : {}),
           onIce: m.kind === "frostling" && b.blocked.down && onSlipperyGround(level, bodyRect(b)),
           grazing: m.kind === "fainter" && b.blocked.down && grazesOn(floorUnder(level, b.center.x, b.bottom)),
         },
@@ -372,6 +397,8 @@ export class Enemies {
         if (ctl.vy !== undefined) b.setVelocityY(ctl.vy);
         if (m.ai.mode === "flop") b.setVelocityX(0);
       }
+      // Sky minions fly: the AI sets their height too (a wave; a Balloon Bunch's also holds it in place).
+      if (isSkyMinion(m.kind) && out.vy !== undefined) b.setVelocityY(out.vy);
       if (out.hopVy > 0) b.setVelocityY(-out.hopVy);
       if (arniLanded && m.kind === "fainter" && startledByLanding(centerX(arni) - b.center.x, arni.bottom - b.bottom)) this.startle(m);
       if (m.fainted) this.updateFainted(m);
@@ -419,6 +446,8 @@ export class Enemies {
       if (goat && m.view.texture.key !== goat) m.view.setTexture(goat);
       const lagoon = m.frozen ? null : lagoonMinionTexture(m.kind, m.ai.mode);
       if (lagoon && m.view.texture.key !== lagoon) m.view.setTexture(lagoon);
+      const sky = m.frozen ? null : skyMinionTexture(m.kind, balloonsLeft(m.enemy), now);
+      if (sky && m.view.texture.key !== sky) m.view.setTexture(sky);
     }
     for (const p of this.peels) p.img.setPosition(p.body.center.x, p.body.center.y);
   }
@@ -475,18 +504,26 @@ export class Enemies {
 
   contact(whip: Rect | null, prevBottom: number, whipDamage = 1): ContactOutcome {
     const arni = this.ctx.arniRect();
+    const mega = this.ctx.isMega();
     let outcome: ContactOutcome = "none";
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active) continue;
       if (m.frozen) {
-        // A block of ice: harmless, and the tail whip shatters it.
-        if (whip && !this.swingHits.has(m) && overlaps(whip, frozenBlockRect(m.body.center.x, m.body.bottom))) {
+        // A block of ice: harmless, and the tail whip shatters it (so does Mega Arni's touch).
+        const block = frozenBlockRect(m.body.center.x, m.body.bottom);
+        if (mega && overlaps(arni, block)) this.megaSmash(m);
+        else if (whip && !this.swingHits.has(m) && overlaps(whip, block)) {
           this.swingHits.add(m);
           this.hit(m, "whip", m.enemy.hp);
         }
         continue;
       }
       const enemyRect = bodyRect(m.body);
+      // Mega Arni beats whatever he touches (a fainting goat is a prop, not a foe: it keeps its own rules).
+      if (mega && m.kind !== "fainter" && overlaps(arni, enemyRect)) {
+        this.megaSmash(m);
+        continue;
+      }
       const result = resolveEnemyContact({
         arni,
         arniPrevBottom: prevBottom,
@@ -523,9 +560,35 @@ export class Enemies {
     return this.goo.some((g) => overlaps(feet, g.rect));
   }
 
-  private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1): void {
+  /** Mega Arni touched it: beaten outright (even a Billy Ram's horns don't help), flung away; it counts like any other kill. */
+  private megaSmash(m: Minion): void {
+    sound(this.ctx.host).play("megaStomp");
+    this.ctx.host.cameras.main.shake(110, 0.007);
+    this.hit(m, "pound", m.enemy.hp, true);
+  }
+
+  /**
+   * Rocco's roar beam: every minion in `r` is beaten outright (armor, even a
+   * frozen block or a balloon bunch's balloons, don't help), flung away; each
+   * counts like any other kill. A boss isn't a minion and is never touched,
+   * and a fainting goat is a prop, not a foe. Returns how many were hit.
+   */
+  beam(r: Rect): number {
+    let n = 0;
+    for (const m of this.minions) {
+      if (m.gone || m.enemy.defeated || !m.active || m.kind === "fainter") continue;
+      const box = m.frozen ? frozenBlockRect(m.body.center.x, m.body.bottom) : bodyRect(m.body);
+      if (!overlaps(r, box)) continue;
+      this.hit(m, "pound", m.enemy.hp, true);
+      n++;
+    }
+    return n;
+  }
+
+  private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1, smash = false): void {
     const { host: scene } = this.ctx;
-    if (!m.frozen && goatArmored(m.kind, m.ai.mode)) {
+    if (hitImmune(m.immuneMs)) return;
+    if (!smash && !m.frozen && goatArmored(m.kind, m.ai.mode)) {
       if (m.kind === "fainter") this.startle(m);
       else this.clang(m);
       return;
@@ -535,6 +598,21 @@ export class Enemies {
       this.unfreeze(m);
       amount = shatterDamage(m.kind, m.enemy.hp);
       sound(scene).play("icicleShatter");
+      if (m.kind === "balloonBunch") {
+        // The ice takes every balloon with it: it drops as a Bunchling (still to be beaten).
+        this.popBalloon(m, true);
+        return;
+      }
+    }
+    if (m.kind === "balloonBunch" && smash) {
+      // Mega Arni pops every balloon at once; the freed Bunchling is immune a moment, then he beats it too.
+      this.popBalloon(m, true);
+      return;
+    }
+    if (m.kind === "balloonBunch") {
+      // Any hit pops one balloon, however hard (a stomp still bounces Arni: contact() decides that).
+      this.popBalloon(m);
+      return;
     }
     m.enemy = damageEnemy(m.enemy, amount);
     sound(this.ctx.host).play(m.enemy.defeated ? "enemyDefeat" : "enemyHit");
@@ -554,8 +632,8 @@ export class Enemies {
     m.idle.stop();
     m.body.enable = false;
     const v = m.view;
-    if (m.kind === "crownie") {
-      // A beaten crown tumbles out of the sky.
+    if (m.kind === "crownie" || m.kind === "bananacopter") {
+      // A beaten crown (or copter) tumbles out of the sky.
       scene.tweens.add({ targets: v, y: v.y + 260, angle: 400, alpha: 0, duration: 800, ease: "Quad.in", onComplete: () => this.remove(m) });
     } else if (how === "stomp") {
       scene.tweens.add({ targets: v, scaleY: 0.25, scaleX: 1.4, duration: 90, ease: "Quad.out" });
@@ -590,6 +668,31 @@ export class Enemies {
         });
       });
     }
+  }
+
+  /**
+   * A Balloon Bunch loses a balloon. The second one sets it free: it drops as a normal Bunchling (a new
+   * minion in its place, still one placed foe, so the enemies count and the LAST ONE marker never skip).
+   */
+  private popBalloon(m: Minion, shatter = false): void {
+    const { host: scene } = this.ctx;
+    const pop = shatter ? shatterPop(m.enemy) : popBalloon(m.enemy);
+    m.enemy = pop.enemy;
+    sound(scene).play("balloonPop");
+    this.ctx.sparks(m.body.center.x, m.body.top + 14, 10);
+    scene.cameras.main.shake(60, 0.003);
+    this.popText(m, "POP!", "#ff7aa8");
+    if (!pop.drops) {
+      m.view.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      scene.time.delayedCall(90, () => m.view.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+      scene.tweens.add({ targets: m.view, angle: { from: -10, to: 0 }, duration: 260, ease: "Back.out" });
+      return;
+    }
+    const next = droppedBunchling(m);
+    const kid = this.spawn(next.kind, m.body.center.x, m.body.bottom, m.ai.facing, true, 0, -1, next.placed);
+    kid.immuneMs = DROP_IMMUNITY_MS;
+    kid.body.setVelocityY(-120);
+    this.remove(m);
   }
 
   /** A Billy Ram's horns: the hit glances off (stun him against a wall first). */
@@ -1083,6 +1186,13 @@ export class Enemies {
         case "dizzy":
           this.popText(m, "@_@", "#ffffff");
           scene.tweens.add({ targets: m.view, angle: { from: -12, to: 12 }, duration: 120, yoyo: true, repeat: 3, onComplete: () => m.view.setAngle(0) });
+          break;
+        case "whirr":
+          // One propeller at a time, and only near enough to hear.
+          if (whirrAudible(m.body.center.x - this.ctx.arniBody.center.x, m.body.center.y - this.ctx.arniBody.center.y, this.lastWhirrAt, scene.time.now)) {
+            this.lastWhirrAt = scene.time.now;
+            sound(scene).play("propeller");
+          }
           break;
         case "sleep":
           this.popText(m, "z", "#a9c7ff");

@@ -1,6 +1,7 @@
 import { keepAssetList } from "../../lib/arni/keepArt.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
 import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
+import { skyAssetList } from "../../lib/arni/skyArt.js";
 import { keepExtraAssetList } from "../../lib/arni/keepExtraArt.js";
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
@@ -9,11 +10,13 @@ import {
   ASSETS,
   ASSET_DIR,
   powerUpTextureKey,
+  groundTheme,
   themed,
   tileTextureKey,
   spawnTextureKey,
   thinIceTexture,
 } from "../../lib/arni/assets.js";
+import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
@@ -42,6 +45,7 @@ describe("asset manifest", () => {
 
   it("every tile kind × variant has a texture (Arni 2's tiles load from their preview lists)", () => {
     const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of TILE_KINDS) {
       for (const v of TILE_VARIANTS) {
         const k = tileTextureKey(kind, v);
@@ -110,7 +114,8 @@ describe("asset manifest", () => {
   });
 
   it("every spawn kind has a texture", () => {
-    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...skyMinionAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of SPAWN_KINDS) {
       const k = spawnTextureKey(kind);
       expect(k in ASSETS || preview.indexOf(k) >= 0, kind).toBe(true);
@@ -119,5 +124,15 @@ describe("asset manifest", () => {
 
   it("has a texture for Arni", () => {
     expect(ASSETS["arni-idle"]).toBeDefined();
+  });
+});
+
+describe("groundTheme (The Airship Chase's deck)", () => {
+  it("switches to the airship deck art from the given column on, and only then", () => {
+    expect(groundTheme("sky", 144, 143)).toBe("sky");
+    expect(groundTheme("sky", 144, 144)).toBe("airship");
+    expect(groundTheme("sky", 144, 200)).toBe("airship");
+    expect(groundTheme("sky", undefined, 200)).toBe("sky");
+    expect(themed("ground-top", groundTheme("sky", 144, 150))).not.toBe(themed("ground-top", "sky"));
   });
 });

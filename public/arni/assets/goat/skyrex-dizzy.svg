@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Goat Sky Rex, dizzy: Goat Rex as a big, mean, crowned billy goat aviator: brass goggles, curly horns, a beard and a red scarf round his neck. Faces left; hooves at the bottom edge. -->
+  <g stroke="#7a5200" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+  <g transform="rotate(0 64 150)">
+    <g transform="translate(86 90) scale(0.85) translate(-68 -98)"><path d="M68 98 Q88 100 104 112 L96 114 L100 120 Q84 110 70 108 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M68 106 Q82 116 90 132 L82 132 L82 138 Q74 124 68 114 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/></g>
+    <rect x="38" y="122" width="16" height="26" rx="6" fill="#f0c932"/>
+    <rect x="72" y="122" width="16" height="26" rx="6" fill="#f0c932"/>
+    <path d="M36 144 h20 v12 h-20 Z M70 144 h20 v12 h-20 Z" fill="#6b4320" stroke="#3d2814"/>
+    <path d="M46 154 v-9 M80 154 v-9" stroke="#3d2814" stroke-width="2.5"/>
+    <path d="M96 108 Q118 96 116 84 Q108 96 94 100 Z" fill="#ffe14d"/>
+    <ellipse cx="66" cy="110" rx="34" ry="30" fill="#ffe14d"/>
+    <ellipse cx="60" cy="118" rx="18" ry="16" fill="#fff3a0" stroke="none"/>
+    <g fill="#c49a00" stroke="none"><circle cx="86" cy="100" r="3"/><circle cx="90" cy="120" r="3.5"/><circle cx="78" cy="132" r="2.5"/></g>
+    <path d="M35 86 Q60 103 89 84 L92 96 Q62 115 37 100 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5" stroke-linejoin="round"/><path d="M54 101 q9 5 19 -1" fill="none" stroke="#7a1a10" stroke-width="2" stroke-linecap="round"/>
+    <path d="M38 104 Q26 114 28 128" fill="none" stroke="#c49a00" stroke-width="8"/><path d="M22 130 h12 v8 h-12 Z" fill="#6b4320" stroke="#3d2814" stroke-width="3"/>
+    <ellipse cx="30" cy="58" rx="12" ry="5" transform="rotate(25 30 58)" fill="#f0c932"/>
+    <ellipse cx="86" cy="56" rx="12" ry="5" transform="rotate(-25 86 56)" fill="#f0c932"/>
+    <g>
+      <path d="M44 46 Q20 40 18 60 Q18 76 32 74 Q40 72 38 64 Q34 70 28 66 Q24 58 32 54 Q40 52 46 56 Z" fill="#8a6a4a" stroke="#4a3520"/>
+      <path d="M74 44 Q98 36 102 56 Q104 72 90 72 Q82 70 84 62 Q88 68 94 64 Q98 56 90 52 Q82 50 74 56 Z" fill="#8a6a4a" stroke="#4a3520"/>
+    </g>
+    <ellipse cx="58" cy="64" rx="24" ry="24" fill="#ffe14d"/>
+    <ellipse cx="50" cy="82" rx="17" ry="12" fill="#fff6d0"/>
+    <path d="M40 92 Q48 118 54 110 Q58 118 64 94 Z" fill="#6b4423" stroke="#3d2814" stroke-width="3" stroke-linejoin="round"/>
+    <g transform="translate(-12 24) rotate(-24 70 16)"><path d="M52 22 L56 4 L64 16 L72 0 L78 16 L88 4 L88 24 Q70 30 52 22 Z" fill="#ffd36a" stroke="#a36b00"/><g fill="#3ef0d0" stroke="none"><circle cx="64" cy="20" r="3"/><circle cx="78" cy="20" r="3"/></g></g>
+  </g></g>
+  <g transform="rotate(0 64 150)" stroke-linejoin="round"><circle cx="44" cy="66" r="8.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/><path d="M44 66 m0 -1 a1 1 0 1 1 -1 1 a3 3 0 1 1 3 3 a5 5 0 1 1 -5 -5" fill="none" stroke="#4d3600" stroke-width="2" stroke-linecap="round"/><circle cx="63" cy="66" r="8.5" fill="#fff" stroke="#4d3600" stroke-width="2.5"/><path d="M63 66 m0 -1 a1 1 0 1 1 -1 1 a3 3 0 1 1 3 3 a5 5 0 1 1 -5 -5" fill="none" stroke="#4d3600" stroke-width="2" stroke-linecap="round"/><g transform="translate(12 -22) rotate(-24 44 66)"><circle cx="30" cy="64" r="9.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M25 60 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="49" cy="64" r="9.5" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M44 60 q3 -4 8 -3" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></g><path d="M38 89 q6 -5 12 0 q6 5 12 0" fill="none" stroke="#4d3600" stroke-width="3" stroke-linecap="round"/><path d="M34 82 Q42 76 50 82 Q58 76 66 82 Q58 86 50 84 Q42 86 34 82 Z" fill="#6b4423"/><ellipse cx="44" cy="77" rx="1.8" ry="1.3" fill="#4d3600"/><ellipse cx="54" cy="77" rx="1.8" ry="1.3" fill="#4d3600"/></g>
+<g fill="#fff27a" stroke="#a36b00" stroke-width="1.5" stroke-linejoin="round"><path d="M22 22 l3 6 l6 1 l-5 4 l1 6 l-5 -3 l-5 3 l1 -6 l-5 -4 l6 -1 Z"/><path d="M104 26 l2.55 5.1 l5.1 0.85 l-4.25 3.4 l0.85 5.1 l-4.25 -2.55 l-4.25 2.55 l0.85 -5.1 l-4.25 -3.4 l5.1 -0.85 Z"/></g>
+</svg>

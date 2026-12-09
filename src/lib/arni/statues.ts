@@ -53,3 +53,20 @@ export function rexStatueSvg(rex: string): string {
 export function goldenArniSvg(arni: string): string {
   return statueSvg(arni, GOLD, { width: 128, height: 144, spriteW: 96, spriteH: 96 }, { fill: "#ffd34a", edge: "#8a5a00" }, "Golden Arni, for rescuing every baby.");
 }
+
+const BOSS_PLINTH = { fill: "#9aa0ac", edge: "#4a4e5a" };
+
+/** Banana Split in stone, for beating him at his lake (Frozen Peaks). */
+export function bananaSplitStatueSvg(sprite: string): string {
+  return statueSvg(sprite, STONE, { width: 176, height: 228, spriteW: 176, spriteH: 192 }, BOSS_PLINTH, "Banana Split in stone, for beating him in Frozen Peaks.");
+}
+
+/** Captain Plantain in stone, for beating him on his ship (the Lagoon). */
+export function plantainStatueSvg(sprite: string): string {
+  return statueSvg(sprite, STONE, { width: 128, height: 196, spriteW: 128, spriteH: 160 }, BOSS_PLINTH, "Captain Plantain in stone, for beating him in the Lagoon.");
+}
+
+/** Sky Rex in stone, for beating the final boss. */
+export function skyRexStatueSvg(sprite: string): string {
+  return statueSvg(sprite, STONE, { width: 128, height: 196, spriteW: 128, spriteH: 160 }, BOSS_PLINTH, "Sky Rex in stone, for beating him on his airship.");
+}

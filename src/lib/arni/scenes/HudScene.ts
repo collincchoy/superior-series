@@ -2,8 +2,10 @@ import Phaser from "phaser";
 import { VIEW_WIDTH } from "../constants.js";
 import type { PlayerInput } from "../input.js";
 import { heartSlots } from "../health.js";
-import { TIMED_POWERS, badgeFraction, specialButtonFace, type TimedPower } from "../powerups.js";
+import { TIMED_POWERS, badgeFraction, type TimedPower } from "../powerups.js";
+import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
+import { MEGA } from "../tuning.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -24,6 +26,8 @@ export const HUD_KEYS = {
   touchInput: "touchInput",
   /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
   keys: "keys",
+  /** Rocco's roar beam is charged (Arni 2 preview): SPECIAL shows his icon. */
+  roccoReady: "roccoReady",
 } as const;
 
 /** Game-wide events the HUD emits. */
@@ -35,6 +39,9 @@ export const TOUCH_MODE_KEY = "touchMode";
 export function isTouchMode(registry: Phaser.Data.DataManager): boolean {
   return registry.get(TOUCH_MODE_KEY) === true;
 }
+
+/** Rocco's 192 px sprite on the SPECIAL button, about the size of a power-up icon. */
+const ROCCO_ICON_SCALE = 0.3;
 
 const TEXT_STYLE: Phaser.Types.GameObjects.Text.TextStyle = {
   fontFamily: "system-ui, sans-serif",
@@ -190,7 +197,7 @@ export class HudScene extends Phaser.Scene {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
-    const face = specialButtonFace(timers);
+    const face = specialFaceWithRocco(timers, this.registry.get(HUD_KEYS.roccoReady) === true);
     const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
     Object.assign(shared, inputFromTouches(points, { specialEnabled: !!face }));
     for (const b of this.touchButtons) {
@@ -202,10 +209,12 @@ export class HudScene extends Phaser.Scene {
         if (b.label.text !== face.label) b.label.setText(face.label);
         if (b.icon && b.icon.texture.key !== face.icon) b.icon.setTexture(face.icon);
       }
+      // Rocco's picture is a 192 px baby sprite, much bigger than a power-up icon.
+      const base = b.icon && b.icon.texture.key === "baby-rocco" ? ROCCO_ICON_SCALE : 1;
       const pressed = shared[b.def.id];
       b.ring.setFillStyle(isSpecial ? (face?.color ?? 0xffffff) : 0xffffff, pressed ? 0.5 : 0.18);
       b.ring.setScale(pressed ? 0.92 : 1);
-      b.icon?.setScale(pressed ? 0.92 : 1);
+      b.icon?.setScale(pressed ? 0.92 * base : base);
     }
   }
 
@@ -271,7 +280,7 @@ export class HudScene extends Phaser.Scene {
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
         .beginPath()
-        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left))
+        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left, kind === "mega" ? MEGA.durationMs : undefined))
         .strokePath();
     }
   }

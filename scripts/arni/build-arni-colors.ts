@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ARNI_COLORS, colorFile, recolorArni } from "../../src/lib/arni/cosmetics.ts";
-import { goldenArniSvg, rexStatueSvg } from "../../src/lib/arni/statues.ts";
+import { bananaSplitStatueSvg, goldenArniSvg, plantainStatueSvg, rexStatueSvg, skyRexStatueSvg } from "../../src/lib/arni/statues.ts";
 
 const assets = resolve(dirname(fileURLToPath(import.meta.url)), "../../public/arni/assets");
 mkdirSync(resolve(assets, "cosmetics"), { recursive: true });
@@ -28,4 +28,8 @@ for (const pose of ["idle", "crouch"] as const) {
 mkdirSync(resolve(assets, "decor"), { recursive: true });
 writeFileSync(resolve(assets, "decor/rex-statue.svg"), rexStatueSvg(readFileSync(resolve(assets, "rex.svg"), "utf8")));
 writeFileSync(resolve(assets, "decor/golden-arni.svg"), goldenArniSvg(readFileSync(resolve(assets, "arni-idle.svg"), "utf8")));
-console.log(`Wrote ${n} colour sprites and 2 statues.`);
+const sprite = (file: string) => readFileSync(resolve(assets, file), "utf8");
+writeFileSync(resolve(assets, "decor/banana-split-statue.svg"), bananaSplitStatueSvg(sprite("peaks/banana-split.svg")));
+writeFileSync(resolve(assets, "decor/plantain-statue.svg"), plantainStatueSvg(sprite("plantain/idle.svg")));
+writeFileSync(resolve(assets, "decor/skyrex-statue.svg"), skyRexStatueSvg(sprite("skyrex/idle.svg")));
+console.log(`Wrote ${n} colour sprites and 5 statues.`);
