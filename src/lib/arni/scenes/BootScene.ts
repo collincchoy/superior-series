@@ -113,7 +113,7 @@ export class BootScene extends Phaser.Scene {
       this.scene.start("level", jump satisfies LevelStartData);
       return;
     }
-    // Arni 2 preview: once moved into Nest Valley, the hub is home (after the intro, once).
+    // Arni 2 preview: once moved into the World Hub, the hub is home (after the intro, once).
     const screen = isPreview() ? startScreen(loadPreviewSave(gameStorage()), true) : "select";
     if (screen === "hub") this.scene.start("level", { hub: {} } satisfies LevelStartData);
     else if (screen === "select" && this.reskin && this.reskin.notice) this.scene.start("select", { notice: this.reskin.notice } satisfies SelectStartData);

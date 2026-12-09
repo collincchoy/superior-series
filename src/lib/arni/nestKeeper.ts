@@ -1,6 +1,6 @@
 /**
  * The nest keeper (Arni 2 preview, Milestone 5.5): a friendly grown-up dino in
- * an apron who minds the nest in Nest Valley. Talking to her does what the
+ * an apron who minds the nest in the World Hub. Talking to her does what the
  * nest always did (hatch waiting eggs, pick a buddy, open the Nest Book), and
  * she leads the first-visit walkthrough (tour.ts) with one-line bubbles.
  *

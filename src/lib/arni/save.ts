@@ -66,9 +66,9 @@ export interface SaveData {
   /** Hard mode's best results, kept apart from the normal run. */
   hard: Record<string, LevelRecord>;
   introSeen: boolean;
-  /** Nest Valley's first-visit tour is over (tour.ts). */
+  /** World Hub's first-visit tour is over (tour.ts). */
   tourDone: boolean;
-  /** Moved into Nest Valley: the hub is the start screen and the old level map is gone. */
+  /** Moved into the World Hub: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
    * Which baby hatched from which accolade egg: "w1-2#goal" (level id #

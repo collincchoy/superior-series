@@ -1,13 +1,14 @@
 /**
- * Nest Valley, the Arni 2 hub (preview only): when you can move in, which
+ * World Hub, the Arni 2 hub (preview only): when you can move in, which
  * screen the game starts on, which world doors are open. Everything here is
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
- * See docs/arni-2-plan.md, "Structure: Nest Valley hub".
+ * See docs/arni-2-plan.md, "Structure: World Hub".
  */
 import { ACCOLADES, awardsEggs } from "./accolades.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
 import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import type { Level } from "./level/parseLevel.js";
+import type { PlayerInput } from "./input.js";
 import { setGoatMode, type SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
 
@@ -16,7 +17,7 @@ export function v1Beaten(s: SaveData): boolean {
   return V1_LEVEL_IDS.every((id) => !!s.levels[id]);
 }
 
-/** The level map shows "Move into Nest Valley". */
+/** The level map shows "Move into the World Hub". */
 export function canMoveIn(s: SaveData): boolean {
   return v1Beaten(s) && !s.movedIn;
 }
@@ -25,7 +26,7 @@ export function canMoveIn(s: SaveData): boolean {
 export const MOVE_IN_EGGS_MAX = 2 * V1_LEVEL_IDS.length;
 
 /**
- * Move into Nest Valley. Rex ran off with the clutch, but Arni's v1 progress
+ * Move into the World Hub. Rex ran off with the clutch, but Arni's v1 progress
  * turns into accolade eggs (docs/arni-2-plan.md, "Moving in and v1
  * carry-over"): a goal egg for every beaten v1 level, plus a clutch egg where
  * All Eggs was won in one run, and enemies never (v1 didn't track it), so at
@@ -155,14 +156,23 @@ export function findGoatKeep(s: SaveData): SaveData {
   return { ...s, goatKeepFound: true, unlocked: s.unlocked.indexOf(first) >= 0 ? s.unlocked : s.unlocked.concat([first]) };
 }
 
+/**
+ * Using something in the hub (a door, the nest, the shop, the jukebox, the
+ * goat statue): WHIP or ↑. Not JUMP, so hopping around near a door never
+ * walks Arni in by accident.
+ */
+export function hubInteract(input: PlayerInput): boolean {
+  return input.attack || input.up;
+}
+
 export interface HubDoor {
   world: WorldId;
   tx: number;
   ty: number;
 }
 
-/** The world each of the hub's doors (`D`) leads to, left to right: Goat Keep's (world 3-B) is the rightmost. */
-const HUB_DOOR_WORLDS: readonly WorldId[] = ["1", "2", "3", "4", "5", KEEP_WORLD];
+/** The world each of the hub's doors (`D`) leads to, left to right: Goat Keep's (world 3-B) is up on the branch beside World 3's. */
+const HUB_DOOR_WORLDS: readonly WorldId[] = ["1", "2", "3", KEEP_WORLD, "4", "5"];
 
 /** The hub's doors (`D`), left to right. */
 export function hubDoors(level: Level): HubDoor[] {

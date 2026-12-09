@@ -34,8 +34,8 @@ const got = (yes: boolean): number => (yes ? 0x4a3a7a : 0x2a2148);
 export interface SelectStartData {
   notice?: string;
   /**
-   * One world's levels, opened through its Nest Valley door (preview only).
-   * Ignored until the player has moved into Nest Valley.
+   * One world's levels, opened through its World Hub door (preview only).
+   * Ignored until the player has moved into the World Hub.
    */
   world?: WorldId;
 }
@@ -52,14 +52,14 @@ interface Node {
 
 /**
  * The level map: Volcanic Jungle (1–5) then Rex's Banana Factory (6–10).
- * After moving into Nest Valley (Arni 2 preview) it only shows one world's
+ * After moving into the World Hub (Arni 2 preview) it only shows one world's
  * levels, opened from that world's hub door.
  */
 export class LevelSelectScene extends Phaser.Scene {
   private map: MapEntry[] = [];
   /** Indexes into LEVELS shown here, in order. */
   private shown: number[] = [];
-  /** The world whose door this list was opened from (Nest Valley), or null for the whole map. */
+  /** The world whose door this list was opened from (World Hub), or null for the whole map. */
   private world: WorldId | null = null;
   private nodes: Node[] = [];
   /** Arni 2 preview: the selected level's trophies spelled out along the bottom. */
@@ -77,7 +77,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const preview = isPreview();
     const movedIn = preview && loadPreviewSave(gameStorage()).movedIn;
     if (movedIn && (!data.world || levelListFor(data.world).length === 0)) {
-      // The old map is gone once you've moved in: Nest Valley is home.
+      // The old map is gone once you've moved in: World Hub is home.
       this.scene.start("level", { hub: {} } satisfies LevelStartData);
       return;
     }
@@ -148,7 +148,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.select(this.selected, false);
 
     this.add
-      .text(VIEW_WIDTH / 2, VIEW_HEIGHT - 22, this.world ? "← → choose · Enter / Space to play · Esc: back to Nest Valley" : "← → choose · Enter / Space to play · or tap a level", { fontFamily: FONT, fontSize: "20px", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
+      .text(VIEW_WIDTH / 2, VIEW_HEIGHT - 22, this.world ? "← → choose · Enter / Space to play · Esc: back to the World Hub" : "← → choose · Enter / Space to play · or tap a level", { fontFamily: FONT, fontSize: "20px", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5);
 
     const kb = this.input.keyboard;
@@ -245,14 +245,14 @@ export class LevelSelectScene extends Phaser.Scene {
   }
 
   /**
-   * Arni 2 preview, all 10 levels beaten: move into Nest Valley. The
+   * Arni 2 preview, all 10 levels beaten: move into the World Hub. The
    * "Rex escaped!" intro plays, then the hub becomes the start screen.
    */
   private addMoveInButton(): void {
     const x = VIEW_WIDTH / 2;
     const y = 150;
     const bg = this.add.rectangle(x, y, 400, 64, 0xffd36a).setStrokeStyle(5, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
-    const label = this.add.text(x, y, "Move into Nest Valley ▶", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
+    const label = this.add.text(x, y, "Move into the World Hub ▶", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
     this.tweens.add({ targets: [bg, label], scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     let going = false;
     const go = () => {
@@ -266,12 +266,12 @@ export class LevelSelectScene extends Phaser.Scene {
     this.input.keyboard?.on("keydown-N", freshPress(go));
   }
 
-  /** One world's list: back out to Nest Valley, in front of this world's door. */
+  /** One world's list: back out to the World Hub, in front of this world's door. */
   private addBackButton(): void {
     const x = 160;
     const y = VIEW_HEIGHT - 80;
     const bg = this.add.rectangle(x, y, 260, 56, 0x3a2f66, 0.95).setStrokeStyle(4, 0xffd36a).setInteractive({ useHandCursor: true });
-    this.add.text(x, y, "◀ Nest Valley", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+    this.add.text(x, y, "◀ World Hub", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
     bg.on("pointerdown", () => this.backToHub());
   }
 

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   canMoveIn,
   devAction,
+  hubInteract,
   withoutDevAction,
   doorState,
   hubDoors,
@@ -22,6 +23,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
+import { emptyInput } from "../../lib/arni/input.js";
 
 const win = { eggs: [true, false, false], coins: 5, trophies: { goal: true, eggs: false, coins: false, foes: false } };
 
@@ -29,7 +31,7 @@ function beat(s: SaveData, ids: readonly string[]): SaveData {
   return ids.reduce((acc, id) => recordWin(acc, id, win, null), s);
 }
 
-describe("moving into Nest Valley", () => {
+describe("moving into the World Hub", () => {
   it("needs all 10 v1 levels beaten", () => {
     const fresh = emptySave("w1-1");
     expect(v1Beaten(fresh)).toBe(false);
@@ -175,13 +177,23 @@ describe("hub doors", () => {
   });
 });
 
-describe("the Nest Valley level", () => {
+describe("the World Hub level", () => {
   const level = parseLevel(HUB_LEVEL);
 
-  it("has six world doors (the sixth is the secret Keep's), numbered left to right", () => {
+  it("has six world doors, left to right, with the secret Keep's between World 3's and World 4's", () => {
     const doors = hubDoors(level);
-    expect(doors.map((d) => d.world)).toEqual(["1", "2", "3", "4", "5", KEEP_WORLD]);
+    expect(doors.map((d) => d.world)).toEqual(["1", "2", "3", KEEP_WORLD, "4", "5"]);
     for (let i = 1; i < doors.length; i++) expect(doors[i].tx).toBeGreaterThan(doors[i - 1].tx);
+  });
+
+  it("puts Goat Keep's door up on a branch beside World 3's (the Keep is found in World 3)", () => {
+    const doors = hubDoors(level);
+    const keep = doors.filter((d) => d.world === KEEP_WORLD)[0];
+    const w3 = doors.filter((d) => d.world === "3")[0];
+    expect(level.tiles[keep.ty + 1][keep.tx]).toBe("branch");
+    expect(keep.ty).toBeLessThan(w3.ty);
+    expect(keep.tx - w3.tx).toBeGreaterThan(0);
+    expect(keep.tx - w3.tx).toBeLessThanOrEqual(8);
   });
 
   it("is a safe place: no minions, hazards, eggs, coins, boss or goal", () => {
@@ -211,5 +223,14 @@ describe("the Nest Valley level", () => {
   it("can't be fallen out of: the bottom row is solid ground", () => {
     const bottom = level.tiles[level.height - 1];
     expect(bottom.every((t) => t === "ground")).toBe(true);
+  });
+});
+
+describe("using things in the World Hub (doors, nest, shop, jukebox, statue)", () => {
+  it("is WHIP or ↑, never JUMP (jumping at a door shouldn't walk Arni in)", () => {
+    expect(hubInteract({ ...emptyInput(), jump: true })).toBe(false);
+    expect(hubInteract({ ...emptyInput(), attack: true })).toBe(true);
+    expect(hubInteract({ ...emptyInput(), up: true })).toBe(true);
+    expect(hubInteract(emptyInput())).toBe(false);
   });
 });

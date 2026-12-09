@@ -1,5 +1,5 @@
 /**
- * Nest Valley's decorations (Arni 2, preview only). They unlock by
+ * World Hub's decorations (Arni 2, preview only). They unlock by
  * themselves: `hubDecorations` works them out from the save, so nothing
  * extra is stored. Where each one stands is fixed here; the hub scene just
  * draws the unlocked ones (and plays the jukebox).
@@ -36,8 +36,10 @@ export interface Decoration {
   floor?: boolean;
   /** The art it changes into once `when` is true (the goat statue goes golden). */
   upgrade?: { asset: string; when(s: SaveData): boolean };
-  /** What unlocks it, for the docs and a future "what's next" sign. */
+  /** What unlocks it: on its "Someday…" sign while locked, then as the achievement it marks. */
   hint: string;
+  /** A secret: no "Someday…" sign while locked (it would give the secret away). */
+  secret?: boolean;
   unlocked(s: SaveData): boolean;
 }
 
@@ -55,16 +57,40 @@ export const DECORATIONS: readonly Decoration[] = [
   { id: "boltConveyor", asset: "decor-bolt-conveyor", x: 10.5 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
   { id: "rexStatue", asset: "decor-rex-statue", x: 16.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
   { id: "rexThrone", asset: "decor-rex-throne", x: 33 * T, width: 128, height: 168, groundTy: GROUND, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
-  { id: "fountain", asset: "decor-fountain", x: 50.5 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
+  { id: "fountain", asset: "decor-fountain", x: 80 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
   { id: "jukebox", asset: "decor-jukebox", x: 59.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
   { id: "treehouse", asset: "decor-treehouse", x: 69 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
-  { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 77.5 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
+  { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 51 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", secret: true, upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
   { id: "goldenArni", asset: "decor-golden-arni", x: 73.5 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 
 /** The decorations this save has unlocked. */
 export function hubDecorations(s: SaveData): DecorId[] {
   return DECORATIONS.filter((d) => d.unlocked(s)).map((d) => d.id);
+}
+
+/**
+ * What a decoration's spot shows, so players can tell they're achievements:
+ * `unlocked` (the decoration, with "★ <achievement>" when Arni walks by),
+ * `someday` (a sign saying what will unlock it) or `hidden` (a secret one,
+ * not found yet: nothing at all).
+ */
+export type DecorShowState = "unlocked" | "someday" | "hidden";
+
+export interface DecorShow {
+  id: DecorId;
+  state: DecorShowState;
+  /** The caption shown while Arni is near ("" when hidden). */
+  text: string;
+}
+
+/** Every decoration spot, in DECORATIONS order. `showAll`: the dev switch (everything unlocked). */
+export function decorShowcase(s: SaveData, showAll: boolean): DecorShow[] {
+  return DECORATIONS.map((d) => {
+    if (showAll || d.unlocked(s)) return { id: d.id, state: "unlocked", text: `★ ${d.hint}` };
+    if (d.secret) return { id: d.id, state: "hidden", text: "" };
+    return { id: d.id, state: "someday", text: `Someday…\n${d.hint}` };
+  });
 }
 
 /** The texture a decoration is drawn with for this save. */

@@ -1,5 +1,5 @@
 /**
- * Nest Valley's first-visit walkthrough (Arni 2, preview only): after the
+ * World Hub's first-visit walkthrough (Arni 2, preview only): after the
  * intro cards, the nest keeper (nestKeeper.ts) leads Arni through the nest:
  * hatch the first egg and make it his buddy, then the rest of the eggs, then
  * on to the World 1 door. It ends the first time he goes through a door.
@@ -29,7 +29,7 @@ export function tourStep(s: SaveData): TourStep | null {
 }
 
 /**
- * Nest Valley, before the walkthrough's step is worked out: if every egg has
+ * World Hub, before the walkthrough's step is worked out: if every egg has
  * hatched with no buddy picked (each guided hatch quit before Make buddy),
  * nothing is left to guide, so the first baby becomes the buddy. Any other
  * save comes back as it is.

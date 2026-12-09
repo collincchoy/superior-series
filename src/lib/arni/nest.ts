@@ -1,5 +1,5 @@
 /**
- * The nest in Nest Valley (Arni 2, preview only). Each accolade earned in a
+ * The nest in the World Hub (Arni 2, preview only). Each accolade earned in a
  * level (accolades.ts: goal, clutch, enemies) is an egg that comes home here
  * and waits; hatching one draws its baby: a common for goal and clutch, the level's
  * pinned rare for enemies (pinned.ts drawEggBaby). All of it is worked out from the v2 save:

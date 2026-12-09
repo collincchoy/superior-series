@@ -13,7 +13,7 @@ const hatchAndPick = (s: SaveData): SaveData => {
   return setBuddy(out.save, out.baby.id);
 };
 
-describe("Nest Valley's first-visit tour", () => {
+describe("World Hub's first-visit tour", () => {
   it("with eggs waiting and nothing hatched yet, points to the nest", () => {
     expect(tourStep(movedIn(all))).toBe("nest");
   });

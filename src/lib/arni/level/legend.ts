@@ -113,7 +113,7 @@ export const SPAWN_KINDS = [
   // Non-boss levels end here instead
   "nest", // goal nest: touch it to finish the level
   "secretExit", // a hidden cave mouth: finishes the level another way, on to its LevelDef.secretExit
-  // Nest Valley (the hub)
+  // World Hub (the hub)
   "door", // a world door; numbered left to right (World 1, 2, …)
   "babyNest", // where rescued eggs hatch and the babies play
   "shop", // Barnaby's stall: spend the coin wallet

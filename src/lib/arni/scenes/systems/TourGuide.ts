@@ -10,7 +10,7 @@ const FONT = "system-ui, sans-serif";
 
 
 /**
- * Nest Valley's first-visit walkthrough (tour.ts): a bouncing arrow over where
+ * World Hub's first-visit walkthrough (tour.ts): a bouncing arrow over where
  * to go next (the keeper, then the World 1 door), and the keeper's one-line
  * bubble pinned to the top of the screen so it's never off camera. `left` is
  * the eggs still waiting to hatch.

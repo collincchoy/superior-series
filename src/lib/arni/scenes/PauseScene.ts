@@ -34,7 +34,7 @@ export class PauseScene extends Phaser.Scene {
 
     const level = this.scene.get("level") as LevelScene;
     const main = pauseOptions(level.inHub ? "hub" : "level").filter((o) => !TOGGLES.includes(o.id));
-    // The panel fits the buttons (Nest Valley's menu is shorter).
+    // The panel fits the buttons (World Hub's menu is shorter).
     const panelTop = top - 130;
     const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;
     this.add

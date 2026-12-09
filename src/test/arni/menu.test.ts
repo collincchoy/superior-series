@@ -6,7 +6,7 @@ describe("pause menu", () => {
     expect(PAUSE_OPTIONS.map((o) => o.id)).toEqual(["resume", "checkpoint", "restart", "levels", "music", "sfx"]);
   });
 
-  it("in Nest Valley there's no checkpoint, restart or level map to go back to", () => {
+  it("in the World Hub there's no checkpoint, restart or level map to go back to", () => {
     expect(pauseOptions("hub").map((o) => o.id)).toEqual(["resume", "music", "sfx"]);
     expect(pauseOptions("level")).toEqual(PAUSE_OPTIONS);
   });

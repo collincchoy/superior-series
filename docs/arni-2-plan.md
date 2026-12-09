@@ -36,7 +36,7 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 
 ## Story
 
-> After the throne fight, Rex flees the factory, and he hasn't left empty-handed: he stole the whole clutch of dino eggs from Nest Valley.
+> After the throne fight, Rex flees the factory, and he hasn't left empty-handed: he stole the whole clutch of dino eggs from the World Hub.
 > He hides them across the Frozen Peaks, the Lagoon and the Sky, guarded by his lieutenants. Arni sets out to bring every baby home.
 
 - The eggs in v1 levels count as rescued from the start: "Rex had already started stealing them." *(Superseded 2026-12-08: v1 progress turns into accolade eggs; see "Eggs → babies → buddies".)*
@@ -44,11 +44,11 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 - **Ending**: beat Rex on his airship, the Golden Egg hatches, the hub has a party, the credits roll, and **hard mode unlocks**.
 - No dialogue system. Speech bubbles stay one line, like Rex's taunts today.
 
-## Structure: Nest Valley hub
+## Structure: World Hub
 
 It's a small walkable level built with the normal `LevelScene` and its physics, so moving around is the same as playing.
 
-**Getting there (decided 2026-12-05):** the 10 existing levels stay on today's level map. Once all 10 are beaten (preview on), the level map shows a **"Move into Nest Valley"** button (the "Rex escaped!" intro plays here). From then on the hub *is* the start screen, and the old level map is gone; Worlds 1–2 are replayed through their hub doors. The save records that the move happened.
+**Getting there (decided 2026-12-05):** the 10 existing levels stay on today's level map. Once all 10 are beaten (preview on), the level map shows a **"Move into the World Hub"** button (the "Rex escaped!" intro plays here). From then on the hub *is* the start screen, and the old level map is gone; Worlds 1–2 are replayed through their hub doors. The save records that the move happened.
 
 - The preview save is separate and starts fresh, so testing the move means beating the 10 levels in preview. For quick testing, add a preview-only dev shortcut (e.g. `?preview=on&dev=beat10`) that marks the 10 levels beaten in the *preview* save.
 - With preview off, nothing changes: the live game never sees the button or the hub.
@@ -192,7 +192,7 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 
 **Story cards** (tap to continue):
 1. **Rex escaped!** He ran out the back of his factory… (as today)
-2. **…with the whole clutch!** He snuck into Nest Valley and grabbed every egg in the nest.
+2. **…with the whole clutch!** He snuck into the World Hub and grabbed every egg in the nest.
 3. **Eggs everywhere!** As he fled over the mountains, the eggs tumbled out of his sack and scattered across the land. Silhouettes: a raptor, a bolt-baby, a woolly, a plesiosaur, a pterodactyl and a "?" — "…and they're not all dinos!"
 4. **Bring them home.** "Earn 3 eggs in every level!" The 3 trophy medals (Clear, 3/3 eggs, All baddies) light up one at a time.
 
@@ -309,7 +309,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | # | Milestone | Delivers |
 | --- | --- | --- |
 | 1 ✅ | **Foundations** | Save v2 (separate from the live save, preview only), the preview flag, string level ids and world metadata, goal-nest ending, Rex ported to the boss framework, the SPECIAL slot |
-| 2 ✅ | **Hub and meta** | "Move into Nest Valley" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
+| 2 ✅ | **Hub and meta** | "Move into the World Hub" button on the level map after the 10 levels (preview only), then `HubScene` as the start screen, doors, the nest and hatching, buddies and perks, shop (cosmetics and upgrades), auto decorations, intro cards |
 | 3 ✅ | **Movement powers and mechanics** | Wings, claws, jet pack, dig (they last the whole level); vertical camera and parallax; keys, doors and switches; snow and sand; reachability with abilities. *Ice, icicles and wind moved to Milestone 4, clouds to Milestone 7 (decided 2026-12-06).* |
 | 4 ✅ | **World 3: Frozen Peaks** | Ice and thin ice, icicles, wind gusts; the **avalanche chase** in Avalanche Pass (a scrolling chase, reused for Sky's airship chase); ice breath; Frostling and Snowpeel; 5 levels with Banana Split; music. The secret goat trail waits for Milestone 5 (decided 2026-12-06). *First real playtest of the new level shapes.* |
 | 5 ✅ | **Goat Keep and goat mode** | The secret goat trail in Avalanche Pass (its own milestone, not part of World 3's), 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats. *Built 2026-12-07 (#55–#69); the real-iPad check is still to do.* Decided while building: the Keep is its own secret world 3-B with a hub door; stomping a fainting goat bounces Arni; Cutie scouts the trail when Arni walks up to her (not when the avalanche stops); the goat statue toggles goat mode; the King's rewards are goat-horn hats and a golden statue. Level details: `arni-keep-levels.md`. |

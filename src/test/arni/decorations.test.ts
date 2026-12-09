@@ -1,12 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { BOSS_SONGS, DECORATIONS, decorAssetList, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
+import { BOSS_SONGS, DECORATIONS, decorAssetList, decorShowcase, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
 import { GOLD, STONE, goldenArniSvg, mapColors, rexStatueSvg } from "../../lib/arni/statues.js";
 import { BABIES, babiesIn } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { hatchNext } from "../../lib/arni/nest.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { hubDoors } from "../../lib/arni/hub.js";
+import { hubDoors, markV1Beaten } from "../../lib/arni/hub.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
@@ -105,7 +105,7 @@ describe("statues made from sprites", () => {
   });
 });
 
-describe("where decorations stand in Nest Valley", () => {
+describe("where decorations stand in the World Hub", () => {
   const level = parseLevel(HUB_LEVEL);
   const span = (x: number, w: number) => ({ left: x - w / 2, right: x + w / 2 });
   const TILE = 64;
@@ -178,5 +178,31 @@ describe("dev preview ?dev=decor", () => {
     expect(showsAllDecor("?dev=decor&preview=on", none)).toBe(true);
     expect(showsAllDecor("?preview=on", none)).toBe(false);
     expect(showsAllDecor("?dev=decorations", none)).toBe(false);
+  });
+});
+
+describe("what each decoration spot shows (so players can tell they're achievements)", () => {
+  const fresh = emptySave("w1-1");
+
+  it("a locked one is a 'Someday…' sign saying what unlocks it", () => {
+    const fountain = decorShowcase(fresh, false).filter((d) => d.id === "fountain")[0];
+    expect(fountain.state).toBe("someday");
+    expect(fountain.text).toBe("Someday…\nRescue 25 babies");
+  });
+
+  it("an unlocked one names the achievement that earned it", () => {
+    const rex = decorShowcase(markV1Beaten(fresh), false).filter((d) => d.id === "rexStatue")[0];
+    expect(rex.state).toBe("unlocked");
+    expect(rex.text).toBe("★ Beat Rex at Volcano Peak");
+  });
+
+  it("keeps a secret: no sign for the goat statue until Goat Keep is found", () => {
+    expect(decorShowcase(fresh, false).filter((d) => d.id === "goatStatue")[0].state).toBe("hidden");
+    expect(decorShowcase({ ...fresh, goatKeepFound: true }, false).filter((d) => d.id === "goatStatue")[0].state).toBe("unlocked");
+  });
+
+  it("covers every decoration, all unlocked when the dev switch shows them all", () => {
+    expect(decorShowcase(fresh, true).map((d) => d.id)).toEqual(DECORATIONS.map((d) => d.id));
+    expect(decorShowcase(fresh, true).every((d) => d.state === "unlocked")).toBe(true);
   });
 });

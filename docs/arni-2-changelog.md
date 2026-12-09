@@ -8,20 +8,21 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `done` A new intro when you move into Nest Valley: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
+- `done` A new intro when you move into the World Hub: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
 - `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
 - `planned` A new ending once you beat Rex for good.
 
-## Nest Valley (hub)
-- `done` Beat all 10 levels to move into Nest Valley, your new home base, where you walk around instead of using the level map.
-- `done` Walk up to a world's door and jump to pick a level. Beat a world to open the door to the next one.
-- `done` Nest Valley counts every coin you've saved and every baby you've rescued.
-- `done` Rescued eggs come home to the nest in Nest Valley. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
+## World Hub
+- `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
+- `done` Walk up to a world's door and whip (or press ↑) to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
+- `done` The World Hub counts every coin you've saved and every baby you've rescued.
+- `done` Rescued eggs come home to the nest in the World Hub. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
 - `done` Meet Nana Tess, the nest keeper, a grandma triceratops in an apron and monocle, who looks after the nest and hatches any eggs you haven't hatched yet.
 - `done` Hatched babies wander and hop around the nest.
-- `done` Barnaby's shop in Nest Valley: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
+- `done` Barnaby's shop in the World Hub: spend your coins on hats, new colours for Arni and sparkly trails, plus upgrades (a fourth heart, longer power-ups, lucky amber, and starting levels with a power-up of your choice).
 - `done` The valley fills up as you make progress: Rex's statue and his empty throne, a fountain at 25 babies, a jukebox at 50 (it plays the songs you've heard), a treehouse at 75 and a golden Arni at 100%. Hatch a whole set of babies for their own toy: a vine swing for the raptors, a conveyor belt for the bolt-babies.
+- `done` Every decoration still to earn has a "?" signpost where it will stand: walk up to one to see what unlocks it ("Someday… Rescue 25 babies"), and walk past an unlocked one to see the achievement it marks. Secret ones stay hidden until you find them.
 - `planned` More decorations as the new worlds arrive: statues of the other bosses, the other sets' toys, and a night sky after hard mode.
 
 ## New worlds
@@ -82,12 +83,12 @@ Status: `planned` → `building` → `done`
 
 ## Goats 🐐
 - `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… follow Cutie up the hidden ledges past the end of Avalanche Pass to find it.
-- `done` Goat Keep, a secret world 3-B with its own door in Nest Valley: The Goat Trail, The Ram Halls, The Screaming Tower and the Goat King's Throne.
+- `done` Goat Keep, a secret world 3-B whose door appears up on the branch beside World 3's once you find it: The Goat Trail, The Ram Halls, The Screaming Tower and the Goat King's Throne.
 - `done` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats. Startle a fainting goat and stand on it: it's a step for 4 seconds. Stomp one and you bounce.
 - `done` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `done` Battle the Goat King: he charges, screams and calls in goat herds, and the goats he summons are your way up to his crown.
-- `done` Beat the Goat King to unlock goat mode, goat-horn hats in the shop and a golden goat statue in Nest Valley.
-- `done` Goat mode: turn everything into a goat. Everything. Switch it on and off at the goat statue in Nest Valley.
+- `done` Beat the Goat King to unlock goat mode, goat-horn hats in the shop and a golden goat statue in the World Hub.
+- `done` Goat mode: turn everything into a goat. Everything. Switch it on and off at the goat statue in the World Hub.
 - `done` Goat Arni still wears your hat.
 - `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 

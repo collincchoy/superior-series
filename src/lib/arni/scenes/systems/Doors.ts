@@ -18,7 +18,7 @@ interface DoorView {
 }
 
 /**
- * Nest Valley's world doors. Stand in front of one and press JUMP (or ↑)
+ * World Hub's world doors. Stand in front of one and press WHIP (or ↑)
  * to open that world's level list. Locked doors say what opens them;
  * worlds without levels yet are boarded up ("coming soon"). A secret
  * world's door (Goat Keep) isn't there at all until it's found, then stands open.
@@ -90,7 +90,7 @@ export class Doors {
   }
 
   private promptText(state: DoorState, world: WorldId): string {
-    if (state === "open") return "JUMP to go in!";
+    if (state === "open") return "WHIP to go in!";
     if (state === "locked") {
       const previous = previousWorld(world);
       return `Beat World ${previous ? worldLabel(previous) : "?"} first`;
@@ -118,7 +118,7 @@ export class Doors {
     }
   }
 
-  /** `pressed`: JUMP or ↑ held this frame. Enters on the press, not the hold. */
+  /** `pressed`: WHIP or ↑ held this frame. Enters on the press, not the hold. */
   update(pressed: boolean): void {
     const arni = this.ctx.arniRect();
     const fresh = pressed && !this.wasPressed;

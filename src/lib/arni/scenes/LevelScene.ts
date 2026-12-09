@@ -62,7 +62,7 @@ import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { findGoatKeep, hubDoors, totalEggs } from "../hub.js";
+import { findGoatKeep, hubDoors, hubInteract, totalEggs } from "../hub.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
@@ -167,7 +167,7 @@ export interface LevelStartData {
   /** Which dev sandbox when levelIndex is -1: "test" (boss arena, the default) or "nest". */
   devLevel?: DevLevel;
   /**
-   * Nest Valley, the Arni 2 hub (preview only), instead of a level.
+   * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
   hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean };
@@ -208,7 +208,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   theme: Theme = "volcano";
   private levelIndex = 0;
   private devLevel: DevLevel = "test";
-  /** null in Nest Valley, which has no goal. */
+  /** null in the World Hub, which has no goal. */
   private goal: Goal | null = "boss";
   private hub = false;
   private doors: Doors | null = null;
@@ -530,7 +530,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.level = parseLevel(this.hub ? HUB_LEVEL : (def?.rows ?? DEV_LEVELS[this.devLevel]));
     this.goal = this.hub ? null : levelGoal(this.level);
     this.player = initialPlayer();
-    // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in Nest Valley).
+    // Arni 2 preview: the buddy and its perk, and the shop's upgrades (none of them in the World Hub).
     const preview = isPreview() ? loadPreviewSave(gameStorage()) : null;
     const buddyBaby = preview ? currentBuddy(preview) : null;
     this.perks = perksFor(this.hub ? null : buddyBaby);
@@ -683,7 +683,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
-    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop) this.levelBanner("Nest Valley", "Welcome home");
+    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop) this.levelBanner("World Hub", "Welcome home");
     sound(this).playMusic(this.hub ? hubSong(songForLevel(this.theme)) : songForLevel(this.theme));
     sound(this).duck(false);
 
@@ -693,7 +693,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.registry.set(HUD_KEYS.eggs, 0);
     this.registry.set(HUD_KEYS.eggsTotal, this.score.eggsTotal);
     if (this.hub) {
-      // Nest Valley's counters: the coin wallet and every baby rescued so far.
+      // World Hub's counters: the coin wallet and every baby rescued so far.
       const save = loadPreviewSave(gameStorage());
       this.registry.set(HUD_KEYS.coins, save.wallet);
       this.registry.set(HUD_KEYS.eggs, eggsRescued(save));
@@ -739,10 +739,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.boss.update(dt);
     if (!this.dying) this.nest.update();
     if (!this.dying) this.secretExit?.update();
-    if (!this.dying && this.doors) this.doors.update(input.jump || input.up);
-    if (!this.dying && this.babyNest) this.babyNest.update(input.jump || input.up);
-    if (!this.dying && this.shopStall) this.shopStall.update(input.jump || input.up);
-    if (!this.dying && this.decorations) this.decorations.update(input.jump || input.up);
+    const use = hubInteract(input);
+    if (!this.dying && this.doors) this.doors.update(use);
+    if (!this.dying && this.babyNest) this.babyNest.update(use);
+    if (!this.dying && this.shopStall) this.shopStall.update(use);
+    if (!this.dying && this.decorations) this.decorations.update(use);
 
     if (!this.dying) {
       this.useSpecial(input);
@@ -852,7 +853,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.tweens.add({ targets: this.view, x, y: y + 30, scale: 0.15, alpha: 0, angle: 200, duration: ms, ease: "Quad.in" });
   }
 
-  /** In Nest Valley (the hub) rather than a level. */
+  /** In World Hub (the hub) rather than a level. */
   get inHub(): boolean {
     return this.hub;
   }

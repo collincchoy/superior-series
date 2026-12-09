@@ -1,5 +1,5 @@
 /**
- * Nest Valley statues made from existing sprites (Arni 2, preview only):
+ * World Hub statues made from existing sprites (Arni 2, preview only):
  * Rex in stone and golden Arni, on plinths. Pure and import-free, so
  * scripts/arni/build-arni-colors.ts can run it directly with Node.
  */

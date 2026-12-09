@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { SONGS, type SongId } from "../../audio/music.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { DECORATIONS, decorAsset, heardSongs, hubDecorations, nextSong, type DecorId } from "../../decorations.js";
+import { DECORATIONS, decorAsset, decorShowcase, heardSongs, nextSong, type Decoration } from "../../decorations.js";
 import { needsReskin } from "../../goatArt.js";
 import { pressGoatStatue } from "../../goatStatue.js";
 import type { SaveData } from "../../save.js";
@@ -34,8 +34,10 @@ export function hubSong(fallback: SongId): SongId {
 }
 
 /**
- * Nest Valley's decorations (Arni 2 preview): draws the ones the save has
- * unlocked (or all of them with ?dev=decor), and runs the jukebox: JUMP
+ * World Hub's decorations (Arni 2 preview): draws the ones the save has
+ * unlocked (or all of them with ?dev=decor), a "Someday…" sign where each
+ * locked one will stand (secret ones excepted), and a caption naming the
+ * achievement (or what unlocks it) while Arni is near. Runs the jukebox: WHIP
  * (or ↑) at it plays the next song you've heard. The goat statue switches
  * goat mode on and off the same way (or, until the Goat King, hints at why not).
  */
@@ -49,6 +51,8 @@ export class Decorations {
   private switching = false;
   private prompt: Phaser.GameObjects.Text | null = null;
   private wasPressed = true; // ignore a button still held from the screen before
+  /** Each decoration spot's caption, shown while Arni is near it. */
+  private captions: { rect: Rect; label: Phaser.GameObjects.Text }[] = [];
   private readonly songs: SongId[];
   /** The "♪ song" label (one at a time: a new press replaces it). */
   private songLabel: Phaser.GameObjects.Text | null = null;
@@ -59,24 +63,33 @@ export class Decorations {
     showAll: boolean,
   ) {
     const scene = ctx.host;
-    const on: DecorId[] = showAll ? DECORATIONS.map((d) => d.id) : hubDecorations(save);
     this.songs = showAll ? (Object.keys(SONGS) as SongId[]) : heardSongs(save);
-    for (const d of DECORATIONS) {
-      const art = decorAsset(d, save);
-      if (on.indexOf(d.id) < 0 || !scene.textures.exists(art)) continue;
+    const shows = decorShowcase(save, showAll);
+    DECORATIONS.forEach((d, i) => {
+      const show = shows[i];
+      if (show.state === "hidden") return;
       const ground = (d.groundTy + 1) * TILE_SIZE;
+      const art = decorAsset(d, save);
+      if (show.state === "someday" || !scene.textures.exists(art)) {
+        if (show.state === "someday") this.addCaption(d, show.text, d.hang ? this.drawHangingSign(d) : this.drawSign(d.floor ? d.x + d.width / 2 - 10 : d.x, ground));
+        return;
+      }
       if (d.hang) {
         // Tied to the branch above; it sways gently.
         const img = scene.add.image(d.x, (d.groundTy - 4) * TILE_SIZE + 20, d.asset).setOrigin(0.5, 0).setDepth(3);
         scene.tweens.add({ targets: img, angle: { from: -6, to: 6 }, duration: 1400, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-        continue;
+        this.addCaption(d, show.text, (d.groundTy - 4) * TILE_SIZE - 10);
+        return;
       }
       const img = scene.add.image(d.x, ground, art).setOrigin(0.5, 1).setDepth(d.floor ? 5 : 3);
+      // The jukebox and the statue have a "WHIP for…" prompt above them: the caption goes over it.
+      const interactive = d.id === "goatStatue" || d.id === "jukebox";
+      this.addCaption(d, show.text, ground - d.height - (interactive ? 66 : 30));
       if (d.id === "goatStatue") {
         this.statueImg = img;
         this.statue = { left: d.x - d.width / 2, right: d.x + d.width / 2, top: ground - d.height, bottom: ground };
         this.statuePrompt = scene.add
-          .text(d.x, ground - d.height - 30, "JUMP for goat mode", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+          .text(d.x, ground - d.height - 30, "WHIP for goat mode", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
           .setOrigin(0.5)
           .setDepth(30)
           .setVisible(false);
@@ -84,19 +97,58 @@ export class Decorations {
       if (d.id === "jukebox") {
         this.jukebox = { left: d.x - d.width / 2, right: d.x + d.width / 2, top: ground - d.height, bottom: ground };
         this.prompt = scene.add
-          .text(d.x, ground - d.height - 30, "JUMP for a song", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+          .text(d.x, ground - d.height - 30, "WHIP for a song", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
           .setOrigin(0.5)
           .setDepth(30)
           .setVisible(false);
       }
-    }
+    });
   }
 
-  /** `pressed`: JUMP or ↑ held this frame. The jukebox plays on the press, not the hold. */
+  /**
+   * The line shown while Arni is near a decoration's spot: the achievement it
+   * marks ("★ Rescue 25 babies"), or what will unlock it ("Someday…").
+   * `bottomY`: where the caption's bottom edge sits.
+   */
+  private addCaption(d: Decoration, text: string, bottomY: number): void {
+    const ground = (d.groundTy + 1) * TILE_SIZE;
+    const half = Math.max(d.width, 96) / 2;
+    const top = d.hang ? (d.groundTy - 4) * TILE_SIZE : ground - Math.max(d.height, 128);
+    const label = this.ctx.host.add
+      .text(d.x, bottomY, text, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 10, y: 5 }, align: "center" })
+      .setOrigin(0.5, 1)
+      .setDepth(29)
+      .setVisible(false);
+    this.captions.push({ rect: { left: d.x - half, right: d.x + half, top, bottom: ground }, label });
+  }
+
+  /** A little wooden "?" signpost where a locked decoration will stand. Returns the caption's bottom y. */
+  private drawSign(x: number, ground: number): number {
+    const g = this.ctx.host.add.graphics().setDepth(3);
+    g.fillStyle(0x5c3a1a).fillRect(x - 5, ground - 64, 10, 64);
+    g.fillStyle(0x5c3a1a).fillRoundedRect(x - 32, ground - 92, 64, 40, 6);
+    g.fillStyle(0xd99a55).fillRoundedRect(x - 28, ground - 88, 56, 32, 4);
+    this.ctx.host.add.text(x, ground - 72, "?", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5).setDepth(4);
+    return ground - 100;
+  }
+
+  /** The same sign, hanging on two ropes from the branch (where the swing will hang). Returns the caption's bottom y. */
+  private drawHangingSign(d: Decoration): number {
+    const top = (d.groundTy - 4) * TILE_SIZE + 20;
+    const g = this.ctx.host.add.graphics().setDepth(3);
+    g.lineStyle(3, 0x8a6a3a).lineBetween(d.x - 22, top, d.x - 22, top + 40).lineBetween(d.x + 22, top, d.x + 22, top + 40);
+    g.fillStyle(0x5c3a1a).fillRoundedRect(d.x - 32, top + 36, 64, 40, 6);
+    g.fillStyle(0xd99a55).fillRoundedRect(d.x - 28, top + 40, 56, 32, 4);
+    this.ctx.host.add.text(d.x, top + 56, "?", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5).setDepth(4);
+    return top - 30;
+  }
+
+  /** `pressed`: WHIP or ↑ held this frame. The jukebox plays on the press, not the hold. */
   update(pressed: boolean): void {
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const arni = this.ctx.arniRect();
+    for (const c of this.captions) c.label.setVisible(overlaps(arni, c.rect));
     if (this.jukebox) {
       const here = overlaps(arni, this.jukebox);
       this.prompt?.setVisible(here);
@@ -109,7 +161,7 @@ export class Decorations {
     }
   }
 
-  /** JUMP at the goat statue: switch goat mode (a bleat and a puff, then everything reskins), or hint at why it won't yet. */
+  /** WHIP at the goat statue: switch goat mode (a bleat and a puff, then everything reskins), or hint at why it won't yet. */
   private pressStatue(): void {
     if (!this.statue) return;
     const scene = this.ctx.host;

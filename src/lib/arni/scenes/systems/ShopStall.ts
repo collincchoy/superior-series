@@ -7,7 +7,7 @@ import type { LevelContext } from "../context.js";
 const FONT = "system-ui, sans-serif";
 
 /**
- * Barnaby's stall in Nest Valley: stand at it and press JUMP (or ↑) to open
+ * Barnaby's stall in the World Hub: stand at it and press WHIP (or ↑) to open
  * the shop.
  */
 export class ShopStall {
@@ -25,13 +25,13 @@ export class ShopStall {
     scene.add.image(x, y, "hub-shop").setOrigin(a.originX, a.originY).setDepth(4);
     this.rect = { left: x - a.width / 2, right: x + a.width / 2, top: y - a.height, bottom: y };
     this.prompt = scene.add
-      .text(x, y - a.height - 30, "JUMP to shop", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
+      .text(x, y - a.height - 30, "WHIP to shop", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
       .setOrigin(0.5)
       .setDepth(30)
       .setVisible(false);
   }
 
-  /** `pressed`: JUMP or ↑ held this frame. Opens on the press, not the hold. */
+  /** `pressed`: WHIP or ↑ held this frame. Opens on the press, not the hold. */
   update(pressed: boolean): void {
     if (!this.rect) return;
     const fresh = pressed && !this.wasPressed;

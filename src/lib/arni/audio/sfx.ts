@@ -150,7 +150,7 @@ export const SFX = {
     layers: [{ wave: "triangle", freq: 262, ms: 1200, volume: 0.35, arp: [0, 0, 7, 7, 12, 12, 12, 12] }],
   },
 
-  // Nest Valley: hatching (timings in nest.ts hatchTimeline; same feel as the Baby Lab)
+  // World Hub: hatching (timings in nest.ts hatchTimeline; same feel as the Baby Lab)
   eggWobble: { wave: "triangle", freq: 180, freqEnd: 240, ms: 120, volume: 0.45 },
   eggCrack: { wave: "noise", freq: 0, ms: 90, volume: 0.45, layers: [{ wave: "square", freq: 1600, ms: 50, volume: 0.1 }] },
   eggPop: { wave: "sine", freq: 300, freqEnd: 1200, ms: 180, volume: 0.45, layers: [{ wave: "noise", freq: 0, ms: 120, volume: 0.3 }] },

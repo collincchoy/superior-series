@@ -12,7 +12,7 @@ export const PAUSE_OPTIONS: readonly { id: PauseOptionId; label: string }[] = [
   { id: "sfx", label: "Sounds" },
 ];
 
-/** Where the pause menu opened: a level, or Nest Valley (nowhere to go back to). */
+/** Where the pause menu opened: a level, or World Hub (nowhere to go back to). */
 export type PauseContext = "level" | "hub";
 
 const HUB_PAUSE: readonly PauseOptionId[] = ["resume", "music", "sfx"];

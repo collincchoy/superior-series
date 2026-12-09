@@ -215,7 +215,7 @@ export class VictoryScene extends Phaser.Scene {
     level.scene.restart({ levelIndex, devLevel: this.devLevel } satisfies LevelStartData);
   }
 
-  /** The level map (in Nest Valley: this level's world list). */
+  /** The level map (in the World Hub: this level's world list). */
   private toMap(levelIndex: number): void {
     this.scene.stop();
     this.scene.stop("hud");

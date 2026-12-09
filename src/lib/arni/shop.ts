@@ -1,5 +1,5 @@
 /**
- * The Nest Valley shop (Arni 2, preview only): spend the coin wallet on
+ * The World Hub shop (Arni 2, preview only): spend the coin wallet on
  * cosmetics (hats, colours, trails) and upgrades (each bought once). Pure:
  * the ShopScene shows it, LevelScene applies what's owned.
  * Design: docs/arni-2-plan.md, "Coins and the shop". Prices get tuned in

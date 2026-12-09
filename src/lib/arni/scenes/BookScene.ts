@@ -216,7 +216,7 @@ export class BookScene extends Phaser.Scene {
     this.cardAction = null;
   }
 
-  /** Back to Nest Valley at the nest (so a new buddy is there to follow). */
+  /** Back to the World Hub at the nest (so a new buddy is there to follow). */
   private close(): void {
     if (this.closing) return;
     this.closing = true;

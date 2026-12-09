@@ -1,6 +1,6 @@
 /**
  * The "Rex escaped!" intro: a few title cards, tap to go on. It plays once,
- * when Arni moves into Nest Valley (docs/arni-2-plan.md, "Story").
+ * when Arni moves into the World Hub (docs/arni-2-plan.md, "Story").
  * Each card is a short line of big text over a few existing sprites.
  */
 import { ACCOLADES, type Accolade } from "./accolades.js";
@@ -48,7 +48,7 @@ const ESCAPED: IntroCard = {
 
 const STOLE: IntroCard = {
   title: "…and all the eggs!",
-  text: "He snuck into Nest Valley and grabbed every egg in the nest.",
+  text: "He snuck into the World Hub and grabbed every egg in the nest.",
   sky: 0x1b1433,
   props: [
     { key: "rex", x: 760, y: 520, scale: 1.1, flipX: true },

@@ -20,9 +20,9 @@ const BABY_SCALE = 64 / BABY_LOAD_SIZE;
 const ROAM = 4 * TILE_SIZE;
 
 /**
- * The babies' nest in Nest Valley, with the nest keeper beside it. Rescued eggs
+ * The babies' nest in the World Hub, with the nest keeper beside it. Rescued eggs
  * wait here (a bouncing "3 eggs!" bubble); stand at the nest or by her and
- * press JUMP (or ↑) to hatch them, or to open the Nest Book. Hatched babies
+ * press WHIP (or ↑) to hatch them, or to open the Nest Book. Hatched babies
  * wander and hop around it. She chats (a one-line bubble) when Arni walks up.
  */
 export class BabyNest {
@@ -30,7 +30,7 @@ export class BabyNest {
   private prompt: Phaser.GameObjects.Text | null = null;
   private wasPressed = true; // ignore a button still held from the screen before
   private readonly waiting: number;
-  /** Arni pressed JUMP at the nest with eggs waiting. */
+  /** Arni pressed WHIP at the nest with eggs waiting. */
   onHatch: (() => void) | null = null;
   /** …or with none waiting: open the Nest Book. */
   onBook: (() => void) | null = null;
@@ -79,7 +79,7 @@ export class BabyNest {
         .setDepth(20);
       scene.tweens.add({ targets: bubble, y: bubble.y - 12, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     }
-    const hint = this.waiting > 0 ? "JUMP to hatch!" : this.hasBabies ? "JUMP for the Nest Book" : "Rescue eggs in the worlds\nand they'll hatch here!";
+    const hint = this.waiting > 0 ? "WHIP to hatch!" : this.hasBabies ? "WHIP for the Nest Book" : "Rescue eggs in the worlds\nand they'll hatch here!";
     this.prompt = scene.add
       .text(x, y - a.height - (this.waiting > 0 ? 100 : 70), hint, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
       .setOrigin(0.5)
@@ -105,7 +105,7 @@ export class BabyNest {
     scene.time.delayedCall(Math.random() * 1500, wander);
   }
 
-  /** `pressed`: JUMP or ↑ held this frame. Hatches on the press, not the hold. */
+  /** `pressed`: WHIP or ↑ held this frame. Hatches on the press, not the hold. */
   update(pressed: boolean): void {
     if (!this.rect) return;
     const fresh = pressed && !this.wasPressed;

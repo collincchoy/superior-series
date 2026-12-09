@@ -31,7 +31,7 @@ const SOLD = ["Barnaby: \"Splendid choice!\"", "Barnaby: \"Pleasure doing busine
 const SUITS = "Barnaby: \"Oh, that suits you!\"";
 
 /**
- * Barnaby's shop (Arni 2 preview), opened at his stall in Nest Valley: spend
+ * Barnaby's shop (Arni 2 preview), opened at his stall in the World Hub: spend
  * the coin wallet on hats, colours, trails and upgrades. A tab per kind, a
  * card per item (cosmetics show Arni trying it on), and one button for the
  * selected item: Buy, Wear / Take off, or (Power Pack) which power to start
@@ -228,7 +228,7 @@ export class ShopScene extends Phaser.Scene {
     this.draw();
   }
 
-  /** Back to Nest Valley at the stall (so Arni shows off what he bought). */
+  /** Back to the World Hub at the stall (so Arni shows off what he bought). */
   private close(): void {
     if (this.closing) return;
     this.closing = true;

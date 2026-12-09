@@ -131,7 +131,7 @@ describe("save data", () => {
     expect(s.wallet).toBe(0);
   });
 
-  it("remembers moving into Nest Valley (off for a new or old save)", () => {
+  it("remembers moving into the World Hub (off for a new or old save)", () => {
     const store = new FakeStorage();
     expect(emptySave("w1-1").movedIn).toBe(false);
     storeSave(store, { ...emptySave("w1-1"), movedIn: true });

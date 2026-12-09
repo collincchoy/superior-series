@@ -72,7 +72,7 @@ describe("save store, preview flag on", () => {
     expect(map[0].trophies).toEqual({ goal: true, eggs: false, coins: false, foes: false });
   });
 
-  it("updates the v2 save only (moving into Nest Valley never touches the live save)", () => {
+  it("updates the v2 save only (moving into the World Hub never touches the live save)", () => {
     const store = new FakeStorage();
     saveWin(store, false, 0, result([true, false, false], 10));
     const before = store.getItem(V1_SAVE_KEY);

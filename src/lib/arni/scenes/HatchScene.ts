@@ -32,7 +32,7 @@ interface HatchButton {
 
 /** Babies in the "Hatch them all" group photo (3 rows of 9). */
 const PHOTO_MAX = 27;
-/** Started from the end screen with the eggs just earned (their save keys, in order). Without it: Nest Valley's nest. */
+/** Started from the end screen with the eggs just earned (their save keys, in order). Without it: World Hub's nest. */
 export interface HatchStartData {
   eggs?: string[];
   /**
@@ -58,7 +58,7 @@ const RARITY_STYLE: Record<Rarity, { label: string; bg: string; text: string }> 
 };
 
 /**
- * The hatch moment (Arni 2 preview), over a paused Nest Valley. One egg at a
+ * The hatch moment (Arni 2 preview), over a paused World Hub. One egg at a
  * time: wobble, wobble, (a glint for rare and super), crack, CRACK, pop, and
  * the baby says hi with a name card. Tap to skip ahead. After 3 hatches with
  * more waiting, "Hatch them all!" pops the rest quickly into a group photo.
@@ -538,10 +538,10 @@ export class HatchScene extends Phaser.Scene {
       });
     });
     this.later(150 * shown.length + 300, () => sound(this).play("hatchFanfare"));
-    this.addButtons(box, [{ label: "Back to Nest Valley", go: () => this.close() }], VIEW_HEIGHT - 90);
+    this.addButtons(box, [{ label: "Back to the World Hub", go: () => this.close() }], VIEW_HEIGHT - 90);
   }
 
-  /** Back to Nest Valley, which redraws the nest with everyone who hatched. */
+  /** Back to the World Hub, which redraws the nest with everyone who hatched. */
   private close(): void {
     if (this.closing) return;
     this.closing = true;

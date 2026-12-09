@@ -99,7 +99,7 @@ Implement the plan's table (common / rare / super):
 
 ### PR 8: Wrap
 - `docs/arni-2-changelog.md`: flip the Milestone 5.5 lines to `done` (rewrite any that drifted). Update `docs/arni-babies.md`. In `docs/arni-2-plan.md`, mark the 5.5 milestone row ✅ (built; real-iPad check still to do) and note any decisions made while building.
-- A full Playwright run of the whole flow in preview: `?dev=beat10` → Move into Nest Valley → the intro cards → the walkthrough → the World 1 door → play level 1 to the end (use the dev panel or `?level=` jumps where allowed) → end-screen hatching → the level list slots. Screenshots of each step.
+- A full Playwright run of the whole flow in preview: `?dev=beat10` → Move into the World Hub → the intro cards → the walkthrough → the World 1 door → play level 1 to the end (use the dev panel or `?level=` jumps where allowed) → end-screen hatching → the level list slots. Screenshots of each step.
 - Fix small integration bugs found on the way. List anything bigger as a risk; don't fix it.
 
 ## Rules for AUTHOR agents

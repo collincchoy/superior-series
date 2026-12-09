@@ -14,9 +14,9 @@ const FONT = "system-ui, sans-serif";
 
 /**
  * The "Rex escaped!" title cards (Arni 2 preview), played once when Arni
- * moves into Nest Valley: Rex escaped with all the eggs, they scattered,
+ * moves into the World Hub: Rex escaped with all the eggs, they scattered,
  * bring them home. Tap, Enter or Space for the next card; Skip ends
- * it. Then Nest Valley opens, the nest keeper leads the walkthrough (tour.ts),
+ * it. Then World Hub opens, the nest keeper leads the walkthrough (tour.ts),
  * and the save remembers the intro was seen.
  */
 export class IntroScene extends Phaser.Scene {

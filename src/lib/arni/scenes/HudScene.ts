@@ -52,7 +52,7 @@ const MAX_EGG_ICONS = 6;
 export class HudScene extends Phaser.Scene {
   private hearts: Phaser.GameObjects.Image[] = [];
   private eggs: Phaser.GameObjects.Image[] = [];
-  /** "12 / 30" next to one egg, when there are too many eggs to draw one by one (Nest Valley). */
+  /** "12 / 30" next to one egg, when there are too many eggs to draw one by one (World Hub). */
   private eggCount: Phaser.GameObjects.Text | null = null;
   private coinText!: Phaser.GameObjects.Text;
   private coinIcon!: Phaser.GameObjects.Image;

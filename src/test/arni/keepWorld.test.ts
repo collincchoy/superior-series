@@ -115,8 +115,8 @@ describe("the hub's Keep door", () => {
     expect(doorState({ ...fresh, goatKeepFound: true }, KEEP_WORLD)).toBe("open");
   });
 
-  it("is the sixth door, right of the other five", () => {
-    expect(hubDoors(parseLevel(HUB_LEVEL)).map((d) => d.world)).toEqual(["1", "2", "3", "4", "5", KEEP_WORLD]);
+  it("is next to World 3's door (where it's found), before World 4's", () => {
+    expect(hubDoors(parseLevel(HUB_LEVEL)).map((d) => d.world)).toEqual(["1", "2", "3", KEEP_WORLD, "4", "5"]);
   });
 
   it("finding the Keep marks it found and opens its first level (and nothing else)", () => {

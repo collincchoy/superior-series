@@ -1,7 +1,10 @@
 import { describe, it, expect } from "vitest";
 import { DECORATIONS, decorAssetList, hubDecorations } from "../../lib/arni/decorations.js";
 import { GOAT_STATUE_HINT, pressGoatStatue } from "../../lib/arni/goatStatue.js";
-import { applyDevAction, devAction, withoutDevAction } from "../../lib/arni/hub.js";
+import { applyDevAction, devAction, hubDoors, withoutDevAction } from "../../lib/arni/hub.js";
+import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { KEEP_WORLD } from "../../lib/arni/level/levels/index.js";
 import { keepAssetList, KEEP_ART } from "../../lib/arni/keepArt.js";
 import { needsReskin } from "../../lib/arni/goatArt.js";
 import { emptySave } from "../../lib/arni/save.js";
@@ -21,14 +24,14 @@ describe("the hub goat statue (a decoration, worked out from the save)", () => {
     expect(decorAssetList().some((a) => a.key === statue.asset)).toBe(false);
   });
 
-  it("stands just left of the Keep's hub door", () => {
-    const keepDoorX = (80 + 0.5) * 64;
-    expect(statue.x).toBeLessThan(keepDoorX);
-    expect(keepDoorX - statue.x).toBeLessThan(6 * 64);
+  it("stands on the ground near the Keep's hub door (up on its branch)", () => {
+    const keep = hubDoors(parseLevel(HUB_LEVEL)).filter((d) => d.world === KEEP_WORLD)[0];
+    const keepDoorX = (keep.tx + 0.5) * 64;
+    expect(Math.abs(statue.x - keepDoorX)).toBeLessThan(4 * 64);
   });
 });
 
-describe("pressing JUMP at the goat statue", () => {
+describe("pressing WHIP at the goat statue", () => {
   const found = { ...emptySave("w1-1"), goatKeepFound: true };
 
   it("gives a one-line hint while goat mode is locked, and changes nothing", () => {

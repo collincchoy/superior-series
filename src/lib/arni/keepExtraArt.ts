@@ -7,7 +7,7 @@
  *   heights, so a row reads as one hedge). Base strip at y 58–64.
  * - caveMouth: Avalanche Pass's secret exit, 2×2 tiles (128×128), a dark
  *   opening in a snowy rock face. Bottom edge on the floor (origin 0.5, 1).
- * - hubDoor: Goat Keep's world door in Nest Valley, the same size and anchor
+ * - hubDoor: Goat Keep's world door in the World Hub, the same size and anchor
  *   as `hub-door` (112×160, origin 0.5, 1). Its sign plate sits where
  *   hub-door's does (centre x 56, y 65), so Doors can write the world number
  *   on it. Like hub-door it has no open frame: the scene tints locked doors.

@@ -89,9 +89,9 @@ export const ASSETS = {
   checkpoint: feet("checkpoint.svg", 48, 112),
   "checkpoint-on": feet("checkpoint-on.svg", 48, 112),
   "goal-nest": feet("goal-nest.svg", 128, 104),
-  // Nest Valley: a world door (the scene writes the world number on its sign)
+  // World Hub: a world door (the scene writes the world number on its sign)
   "hub-door": feet("hub-door.svg", 112, 160),
-  // The babies' nest in Nest Valley (wide and low, so babies can play on and around it)
+  // The babies' nest in the World Hub (wide and low, so babies can play on and around it)
   "hub-nest": feet("hub-nest.svg", 256, 96),
   "hub-shop": feet("hub-shop.svg", 224, 208),
 
