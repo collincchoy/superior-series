@@ -114,6 +114,10 @@ import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
+import { RoccoBeam } from "./systems/RoccoBeam.js";
+import { canRoar } from "../roccoBeam.js";
+import { endingPlays } from "../ending.js";
+import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
@@ -178,7 +182,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -232,6 +236,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
+  /** Rocco's roar beam (Arni 2 preview): only with Rocco as the buddy, in a level. */
+  private roccoBeam: RoccoBeam | null = null;
   /** The enemies-left flashes and the last-standing pointer (Arni 2 preview, levels with a goal). */
   private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
@@ -513,6 +519,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (power === "fire") this.tryFireRoar(input);
     else if (power === "dig") this.tryDigClaws(input);
     else if (power === "iceBreath") this.tryIceBreath(input);
+    else if (power === null) this.tryRoccoRoar(input);
+  }
+
+  /** Rocco's roar beam: SPECIAL, when no timed power-up uses it. */
+  private tryRoccoRoar(input: PlayerInput): void {
+    const beam = this.roccoBeam;
+    if (!beam || !input.special || this.specialHeld || !canRoar(this.perks.perk, null, beam.running)) return;
+    beam.start(this.player.facing);
   }
 
   private tryIceBreath(input: PlayerInput): void {
@@ -688,6 +702,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (startRow) this.showStartTrophies(startRow);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
+    this.roccoBeam = this.buddy && this.perks.perk === "roar" ? new RoccoBeam(this, this.buddy, this.enemies) : null;
+    this.registry.set(HUD_KEYS.roccoReady, !!this.roccoBeam);
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
     this.platforms.addArniCollider();
@@ -715,10 +731,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
-    if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
+    if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
+    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
+    if (this.hub && data.hub?.party) this.partyConfetti();
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
     if (data.hub?.atGoatStatue) this.decorations?.taunt();
-    sound(this).playMusic(this.hub ? hubSong(songForLevel(this.theme)) : songForLevel(this.theme));
+    sound(this).playMusic(this.hub ? (data.hub?.party ? ENDING_SONG : hubSong(songForLevel(this.theme))) : songForLevel(this.theme));
     sound(this).duck(false);
 
     this.registry.set(HUD_KEYS.maxHearts, this.health.maxHearts);
@@ -810,6 +828,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.specialHeld = input.special;
 
     this.foesLeft?.update();
+    if (this.roccoBeam) {
+      this.roccoBeam.update(dt);
+      this.registry.set(HUD_KEYS.roccoReady, canRoar(this.perks.perk, specialPower(this.powers), this.roccoBeam.running));
+    }
     this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
@@ -834,6 +856,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.levelIndex >= 0) {
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
     }
+    // Beating Sky Rex in his real level plays the ending (never in a dev sandbox, which has no level).
+    const ending = this.levelIndex >= 0 && isPreview() ? endingPlays(LEVELS[this.levelIndex], loadPreviewSave(gameStorage()), true) : null;
     const to = secret && this.levelIndex >= 0 ? LEVELS[this.levelIndex].secretExit?.to : undefined;
     if (to && isPreview()) updatePreviewSave(gameStorage(), findGoatKeep);
     const data: VictoryData = {
@@ -848,11 +872,34 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       secret,
       secretTo: to,
       boss: this.levelIndex >= 0 ? LEVELS[this.levelIndex].boss : this.hub ? undefined : this.sandboxBoss(),
+      ending: !!ending,
     };
     this.scene.pause();
     sound(this).stopMusic();
     sound(this).play("victory");
     this.scene.launch("victory", data);
+  }
+
+  /** Back in the hub after the ending: confetti rains over the screen for a few seconds. */
+  private partyConfetti(): void {
+    const colors = [0xffd36a, 0xff8ab8, 0x7df9ff, 0xfff59d, 0xb9a6ff, 0x6fbf4a];
+    for (let i = 0; i < 48; i++) {
+      const bit = this.add
+        .rectangle(Math.random() * VIEW_WIDTH, -20, 12, 8, colors[i % colors.length])
+        .setScrollFactor(0)
+        .setDepth(41)
+        .setAngle(Math.random() * 180);
+      this.tweens.add({
+        targets: bit,
+        y: VIEW_HEIGHT + 20,
+        x: bit.x + (Math.random() - 0.5) * 260,
+        angle: bit.angle + 360 * (Math.random() < 0.5 ? -1 : 1),
+        delay: Math.random() * 2500,
+        duration: 2200 + Math.random() * 1600,
+        ease: "Sine.in",
+        onComplete: () => bit.destroy(),
+      });
+    }
   }
 
   /** A dev sandbox's own boss (Captain Plantain's ship), for the victory screen; Rex's test arena keeps v1's. */
