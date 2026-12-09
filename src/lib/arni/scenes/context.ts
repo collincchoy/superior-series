@@ -44,6 +44,10 @@ export interface LevelContext {
   sparks(x: number, y: number, n: number): void;
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;
+  /** How long a minion Arni froze stays frozen (the plesiosaur buddy stretches it). */
+  readonly freezeMs: number;
+  /** A placed minion was just beaten at this spot: Lucky Amber may drop a power bubble. */
+  minionBeaten(at: { x: number; y: number }): void;
   /** A level-long SPECIAL (jet pack, dig claws, ice breath) is held. */
   readonly holdsSpecial: boolean;
   /** Broken thin ice freezes over again (not on a boss's lake). */

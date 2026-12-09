@@ -23,7 +23,7 @@ describe("perks with no buddy (preview off) are unchanged", () => {
     expect(powerDuration(null)).toBe(20000);
     expect(startHealth(null)).toEqual({ hearts: 3, maxHearts: 3, invulnMs: 0 });
     const up = upgradesOf(emptySave("w1-1"));
-    expect(powerDuration(null, up)).toBe(20000);
+    expect(powerDuration(null)).toBe(20000);
     expect(startHealth(null, up)).toEqual({ hearts: 3, maxHearts: 3, invulnMs: 0 });
   });
 

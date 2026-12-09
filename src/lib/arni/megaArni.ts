@@ -48,7 +48,7 @@ export function megaArniAssetList(): MegaArniAsset[] {
 
 /**
  * How long Mega Arni lasts, from the usual power-up time (buddy.powerDuration:
- * 20 s, longer with the plesiosaur perk and the shop upgrade): the same stretch on his 10 s.
+ * 20 s, longer with the plesiosaur perk): the same stretch on his 10 s.
  */
 export function megaDuration(powerUpMs: number): number {
   return (powerUpMs * MEGA.durationMs) / POWER.durationMs;

@@ -8,7 +8,7 @@
 import type { AmberReward } from "./blocks.js";
 import { ARNI_COLORS, HATS, TRAILS, hatKey, trailKey } from "./cosmetics.js";
 import { goatKingBeaten } from "./goatRewards.js";
-import { CLASSIC_POWERS, grantPower, holdsLevelLongSpecial, type ClassicPower, type Powers } from "./powerups.js";
+import { CLASSIC_POWERS, grantPower, holdsLevelLongSpecial, holdsUntilHit, type ClassicPower, type Powers } from "./powerups.js";
 import type { Equipped, SaveData } from "./save.js";
 
 export type ShopKind = "hat" | "color" | "trail" | "upgrade";
@@ -29,8 +29,8 @@ export interface ShopItem {
 
 const UPGRADES: readonly ShopItem[] = [
   { id: "up-heart", kind: "upgrade", name: "Fourth Heart", price: 150, blurb: "Start every level with 4 hearts.", art: [] },
-  { id: "up-powers", kind: "upgrade", name: "Longer Powers", price: 120, blurb: "Power-ups last 20% longer.", art: [] },
-  { id: "up-lucky", kind: "upgrade", name: "Lucky Amber", price: 100, blurb: "Amber sometimes holds a power-up instead of coins.", art: [] },
+  { id: "up-powers", kind: "upgrade", name: "Sticky Powers", price: 120, blurb: "Keep your fire, sword or pound even after a game over.", art: [] },
+  { id: "up-lucky", kind: "upgrade", name: "Lucky Amber", price: 100, blurb: "Amber, and beaten minions, sometimes give a power-up.", art: [] },
   { id: "up-start-power", kind: "upgrade", name: "Power Pack", price: 200, blurb: "Start each level with the power-up you pick.", art: [] },
 ];
 
@@ -152,32 +152,49 @@ export function cleanShop(purchases: readonly string[], eq: Partial<Record<Slot,
 
 export interface Upgrades {
   extraHeart: boolean;
-  longerPowers: boolean;
+  /** Sticky Powers (the old Longer Powers purchase, `up-powers`): a classic power survives a game over. */
+  sticky: boolean;
   lucky: boolean;
   /** The power-up to start levels with, if the Power Pack is owned and one is picked. */
   startPower: ClassicPower | null;
 }
 
-export const NO_UPGRADES: Upgrades = { extraHeart: false, longerPowers: false, lucky: false, startPower: null };
+export const NO_UPGRADES: Upgrades = { extraHeart: false, sticky: false, lucky: false, startPower: null };
 
 /** What the owned upgrades do. Hard mode stays hard: no 4th heart, no head-start power. */
 export function upgradesOf(s: SaveData, hard = false): Upgrades {
   const power = s.equipped.power;
   return {
     extraHeart: !hard && owns(s, "up-heart"),
-    longerPowers: owns(s, "up-powers"),
+    sticky: owns(s, "up-powers"),
     lucky: owns(s, "up-lucky"),
     startPower: !hard && owns(s, "up-start-power") && power ? power : null,
   };
 }
 
-/** The Power Pack's starting power, given again after a game over (same rule as level start). `p` itself when there is none. */
+/**
+ * The Power Pack's starting power, given again after a game over (same rule as level start). `p` itself when there is none.
+ * Sticky Powers keeps a classic power through the game over: then the Pack gives nothing (it only fills an empty slot).
+ */
 export function grantPackPower(p: Powers, up: Upgrades, durationMs: number, untilHit = false): Powers {
-  return up.startPower ? grantStartPower(p, up.startPower, durationMs, untilHit) : p;
+  return up.startPower && !holdsUntilHit(p) ? grantStartPower(p, up.startPower, durationMs, untilHit) : p;
 }
 
 /** Lucky amber: the chance that a coin amber holds a power-up instead. */
 export const LUCKY_CHANCE = 0.15;
+
+/** Lucky Amber: the chance that a beaten minion drops a power bubble (preview). */
+export const MINION_DROP_CHANCE = 0.1;
+
+/**
+ * Lucky Amber: the classic power a beaten minion drops, or null. `rand` is 0..1. Same B3 rule as the amber roll:
+ * no fire while a level-long SPECIAL is held.
+ */
+export function minionDrop(lucky: boolean, rand: number, holdsSpecial: boolean): ClassicPower | null {
+  if (!lucky || rand >= MINION_DROP_CHANCE) return null;
+  const pool: readonly ClassicPower[] = holdsSpecial ? CLASSIC_POWERS.filter((k) => k !== "fire") : CLASSIC_POWERS;
+  return pool[Math.min(pool.length - 1, Math.floor((rand / MINION_DROP_CHANCE) * pool.length))];
+}
 
 /** A coin amber may turn into a power-up when Lucky Amber is owned. `rand` is 0..1. */
 export function luckyReward(reward: AmberReward, lucky: boolean, rand: number, holdsSpecial: boolean = false): AmberReward {

@@ -102,6 +102,11 @@ export interface Powers {
   jetFuelMs: number;
   digCooldownMs: number;
   breathCooldownMs: number;
+  /**
+   * Tough powers (the plesiosaur perk, preview): hits the held classic powers can still survive.
+   * Set when a classic power is picked up (`refillTough`), spent by `takeHit`; meaningless with none held.
+   */
+  toughLeft: number;
 }
 
 /**
@@ -140,6 +145,24 @@ export function loseHitPowers(p: Powers): Powers {
   return { ...p, timers };
 }
 
+/**
+ * Arni took a hit (heart lost; a pit or the avalanche too). Tough powers: a held classic power spends a
+ * charge and stays; with none left, `loseHitPowers`. `fatal` (the last heart) with Sticky Powers keeps the
+ * power and its charges for the game over. `p` itself when no classic power is held.
+ */
+export function takeHit(p: Powers, opts: { sticky: boolean; fatal: boolean }): Powers {
+  if (!holdsUntilHit(p)) return p;
+  if (opts.sticky && opts.fatal) return p;
+  if (p.toughLeft > 0) return { ...p, toughLeft: p.toughLeft - 1 };
+  return loseHitPowers(p);
+}
+
+/** A classic power was just picked up: it carries `hits` charges (Tough powers). `p` itself when none is held. */
+export function refillTough(p: Powers, hits: number): Powers {
+  if (!holdsUntilHit(p) || p.toughLeft === hits) return p;
+  return { ...p, toughLeft: hits };
+}
+
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
   const grantedMs = {} as Record<TimedPower, number>;
@@ -147,7 +170,7 @@ export function initialPowers(): Powers {
     timers[k] = 0;
     grantedMs[k] = k === "mega" ? MEGA.durationMs : POWER.durationMs;
   }
-  return { timers, grantedMs, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0, breathCooldownMs: 0 };
+  return { timers, grantedMs, fireCooldownMs: 0, jetFuelMs: POWER.jetFuelMs, digCooldownMs: 0, breathCooldownMs: 0, toughLeft: 0 };
 }
 
 /**
@@ -206,11 +229,14 @@ export function tickPowers(p: Powers, dtMs: number): Powers {
   };
 }
 
-/** Running out of hearts: the timed powers are lost, the level-long ones stay (with a full tank). */
-export function loseTimedPowers(p: Powers): Powers {
+/**
+ * Running out of hearts: the timed powers are lost, the level-long ones stay (with a full tank).
+ * `keepUntilHit` (Sticky Powers, preview): classic powers held until a hit stay too, with their charges.
+ */
+export function loseTimedPowers(p: Powers, keepUntilHit = false): Powers {
   const timers = { ...p.timers };
-  for (const k of TIMED_POWERS) if (!lastsWholeLevel(k)) timers[k] = 0;
-  return { ...initialPowers(), timers, grantedMs: p.grantedMs };
+  for (const k of TIMED_POWERS) if (!lastsWholeLevel(k) && !(keepUntilHit && isUntilHit(p, k))) timers[k] = 0;
+  return { ...initialPowers(), timers, grantedMs: p.grantedMs, toughLeft: keepUntilHit && holdsUntilHit(p) ? p.toughLeft : 0 };
 }
 
 /** How full a power's HUD badge ring is (0..1): full for a level-long power. `of`: the full time (v1's 20 s; Mega's is 10 s). */

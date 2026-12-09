@@ -11,7 +11,8 @@ import { initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
-import { POWER } from "./powerups.js";
+import { FREEZE } from "./iceBreath.js";
+import { POWER, refillTough, type Powers } from "./powerups.js";
 import { firstLight } from "./progress.js";
 import { hasRocco, type SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
@@ -26,13 +27,13 @@ export const BUDDY_SIZE = 64;
  */
 export const BUDDY_REST_GAP = 82;
 
-export type Perk = "magnet" | "radar" | "fluff" | "longPowers" | "catch" | "bonusHeart" | "roar";
+export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "bonusHeart" | "roar";
 
 const SPECIES_PERK: Record<BabySpecies, Perk> = {
   raptor: "magnet",
   bolt: "radar",
   woolly: "fluff",
-  plesio: "longPowers",
+  plesio: "tough",
   ptero: "catch",
   goat: "bonusHeart",
   golden: "roar",
@@ -60,8 +61,12 @@ export interface PerkNumbers {
   fluffHits: number;
   /** Woolly: the guard grows back at every checkpoint. */
   fluffRegrows: boolean;
-  /** Plesiosaur: timed powers last this much longer (0.25 = +25%). */
+  /** Plesiosaur: Mega Arni, timed powers and ice-breath freezes last this much longer (0.25 = +25%). */
   powerBonus: number;
+  /** Plesiosaur (Tough powers): hits a classic power survives. */
+  toughHits: number;
+  /** Plesiosaur: the charge comes back at every checkpoint. */
+  toughRegrows: boolean;
   /** Pterodactyl: falls caught per level. */
   catchFalls: number;
   /** Pterodactyl: the catch comes back at every checkpoint. */
@@ -73,9 +78,9 @@ export interface PerkNumbers {
 }
 
 export const PERK_TABLE: Record<PerkTier, PerkNumbers> = {
-  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, catchFalls: 1, catchRegrows: false, goldenHearts: 1, goldenComebacks: 0 },
-  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, catchFalls: 2, catchRegrows: false, goldenHearts: 1, goldenComebacks: 1 },
-  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, catchFalls: 1, catchRegrows: true, goldenHearts: 2, goldenComebacks: 0 },
+  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, toughHits: 1, toughRegrows: false, catchFalls: 1, catchRegrows: false, goldenHearts: 1, goldenComebacks: 0 },
+  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, toughHits: 2, toughRegrows: false, catchFalls: 2, catchRegrows: false, goldenHearts: 1, goldenComebacks: 1 },
+  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, toughHits: 1, toughRegrows: true, catchFalls: 1, catchRegrows: true, goldenHearts: 2, goldenComebacks: 0 },
 };
 
 const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => s.hatched[k]);
@@ -185,10 +190,26 @@ export function checkpointPerks(
   return { lit: light.seen, state: r.state, health: r.health, cheer: r.state !== st || r.health !== h };
 }
 
-/** How long a power-up lasts: the plesiosaur and the shop's upgrade stack. */
-export function powerDuration(perk: Perk | null, up: Upgrades = NO_UPGRADES, rarity: Rarity = "common"): number {
-  const bonus = perk === "longPowers" ? 1 + PERK_TABLE[perkTier(rarity)].powerBonus : 1;
-  return POWER.durationMs * bonus * (up.longerPowers ? 1.2 : 1);
+/** How long a timed power-up lasts (Mega Arni's 10 s stretches by the same amount): longer with the plesiosaur. */
+export function powerDuration(perk: Perk | null, rarity: Rarity = "common"): number {
+  const bonus = perk === "tough" ? 1 + PERK_TABLE[perkTier(rarity)].powerBonus : 1;
+  return POWER.durationMs * bonus;
+}
+
+/** Tough powers: hits a classic power survives with this buddy (0 for any other perk). */
+export function toughHits(perk: Perk | null, rarity: Rarity = "common"): number {
+  return perk === "tough" ? PERK_TABLE[perkTier(rarity)].toughHits : 0;
+}
+
+/** How long a frozen minion stays frozen: the plesiosaur's stretch (25 / 40 / 60%) on the usual time. */
+export function freezeMs(perk: Perk | null, rarity: Rarity = "common"): number {
+  return FREEZE.ms * (perk === "tough" ? 1 + PERK_TABLE[perkTier(rarity)].powerBonus : 1);
+}
+
+/** A super-rare plesiosaur's tough charge comes back at a checkpoint (while a classic power is held). `p` itself otherwise. */
+export function toughAtCheckpoint(p: Powers, perk: Perk | null, rarity: Rarity = "common"): Powers {
+  if (perk !== "tough" || !PERK_TABLE[perkTier(rarity)].toughRegrows) return p;
+  return refillTough(p, toughHits(perk, rarity));
 }
 
 /** Hearts at the start of a level: the shop's 4th heart, then the goat kid's golden bonus heart(s) on top. */
@@ -315,7 +336,7 @@ const PERK_NAME: Record<Perk, string> = {
   magnet: "Coin magnet",
   radar: "Egg radar",
   fluff: "Fluff guard",
-  longPowers: "Long powers",
+  tough: "Tough powers",
   catch: "Catch",
   bonusHeart: "Head-start",
   roar: "Roar beam",
@@ -341,8 +362,8 @@ export function perkAbility(b: Baby): string {
       return n.fluffRegrows
         ? `blocks ${plural(n.fluffHits, "hit", "hits")}, and it grows back at every checkpoint`
         : `blocks ${plural(n.fluffHits, "hit", "hits")} per level`;
-    case "longPowers":
-      return `makes power-up timers last ${Math.round(n.powerBonus * 100)}% longer`;
+    case "tough":
+      return `lets your fire, sword and pound survive ${plural(n.toughHits, "hit", "hits")}${n.toughRegrows ? " (it grows back at every checkpoint)" : ""}, and makes Mega Arni and ice freezes last ${Math.round(n.powerBonus * 100)}% longer`;
     case "catch":
       return n.catchRegrows ? `catches ${plural(n.catchFalls, "fall", "falls")} at every checkpoint` : `catches ${plural(n.catchFalls, "fall", "falls")} per level`;
     case "bonusHeart":

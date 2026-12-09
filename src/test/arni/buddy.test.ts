@@ -81,7 +81,7 @@ describe("picking a buddy", () => {
     expect(buddyPerk(babyById(hatchedIds(s)[0])!)).toBe("magnet");
     expect(buddyPerk(babiesIn("factory")[0])).toBe("radar");
     expect(buddyPerk(babiesIn("peaks")[0])).toBe("fluff");
-    expect(buddyPerk(babiesIn("lagoon")[0])).toBe("longPowers");
+    expect(buddyPerk(babiesIn("lagoon")[0])).toBe("tough");
     expect(buddyPerk(babiesIn("sky")[0])).toBe("catch");
     expect(buddyPerk(babiesIn("goat")[0])).toBe("bonusHeart");
   });
@@ -115,7 +115,7 @@ describe("buddy perks", () => {
 
   it("plesiosaur power-ups last 25% longer", () => {
     expect(powerDuration(null)).toBe(POWER.durationMs);
-    expect(powerDuration("longPowers")).toBe(POWER.durationMs * 1.25);
+    expect(powerDuration("tough")).toBe(POWER.durationMs * 1.25);
   });
 
   it("goat kid starts each level with a golden bonus heart", () => {

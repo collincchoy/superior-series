@@ -30,7 +30,7 @@ import {
 } from "../../enemyAi.js";
 import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js";
 import { POWER } from "../../powerups.js";
-import { BREATH, FREEZE, frozenBlockRect, thawing } from "../../iceBreath.js";
+import { BREATH, frozenBlockRect, thawing } from "../../iceBreath.js";
 import { lagoonAssetList } from "../../lagoonArt.js";
 import { isLagoonMinion, lagoonMinionTexture, sharkBodyControl } from "../../lagoonMinions.js";
 import { skyMinionAssetList } from "../../skyMinionArt.js";
@@ -689,6 +689,8 @@ export class Enemies {
 
     m.idle.stop();
     m.body.enable = false;
+    // Lucky Amber: a level-placed minion (not a boss summon, not a prop) may leave a power bubble where it fell.
+    if (m.placed && foeWeight(m.kind) > 0) this.ctx.minionBeaten({ x: m.body.center.x, y: m.body.center.y });
     const v = m.view;
     if (m.kind === "crownie" || m.kind === "bananacopter") {
       // A beaten crown (or copter) tumbles out of the sky.
@@ -814,7 +816,7 @@ export class Enemies {
     m.view.setTint(0x9fdcff).setPosition(m.body.center.x, m.body.bottom);
     const block = scene.physics.add.staticImage((r.left + r.right) / 2, (r.top + r.bottom) / 2, PEAKS_ART.frozenBlock).setDepth(9).setAlpha(0.8);
     const collider = scene.physics.add.collider(arniBody, block);
-    m.frozen = { ms: FREEZE.ms, block, collider };
+    m.frozen = { ms: this.ctx.freezeMs, block, collider };
     scene.tweens.add({ targets: block, scale: { from: 0.6, to: 1 }, duration: 160, ease: "Back.out" });
     sound(scene).play("freeze");
     this.ctx.sparks(m.body.center.x, m.body.center.y, 6);
