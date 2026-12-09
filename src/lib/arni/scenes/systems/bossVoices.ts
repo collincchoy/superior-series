@@ -299,6 +299,7 @@ function skyRexVoice(): BossVoice {
             break;
           case "dashWindup":
             v.play("rexTaunt");
+            v.say("SPLIT DASH!", "#9be3ff", 600);
             break;
           case "charge":
             v.play("rexCharge");

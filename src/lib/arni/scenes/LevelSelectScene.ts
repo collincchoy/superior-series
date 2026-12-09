@@ -16,6 +16,7 @@ import { LAGOON_ART } from "../lagoonArt.js";
 import { SKY_ART } from "../skyArt.js";
 import { KEEP_ART } from "../keepArt.js";
 import { emptySave, resetSave } from "../save.js";
+import { nodeColour, worldLevelLabel } from "../mapNodes.js";
 import { gameStorage } from "../storage.js";
 import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -191,7 +192,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const def = LEVELS[i];
     const name = def.name;
     const open = this.open(i);
-    const colour = def.theme === "factory" ? 0x3f7fa6 : def.theme === "peaks" ? 0x5fa8c9 : def.theme === "keep" ? 0x8a6a4a : def.theme === "lagoon" ? 0x2fa6c6 : def.theme === "sky" ? 0x6fb7ff : def.theme === "airship" ? 0x9a7bd6 : 0xd06a3c;
+    const colour = nodeColour(def.theme);
     const circle = this.add
       .circle(x, y, NODE_R, open ? colour : 0x3a2f66)
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);
@@ -204,7 +205,7 @@ export class LevelSelectScene extends Phaser.Scene {
         if (tap.play) this.play(slot);
         else this.select(slot);
       });
-      this.add.text(x, y, String(def.number), { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5);
+      this.add.text(x, y, this.world ? worldLevelLabel(this.world, slot + 1) : String(def.number), { fontFamily: FONT, fontSize: "40px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5);
     } else {
       // padlock
       const lock = this.add.graphics();

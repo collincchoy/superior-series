@@ -348,6 +348,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
   maxHits: (s) => 3 * s.cfg.hitsPerPhase,
   facing: (s) => s.facing,
   mode: (s) => s.mode,
+  // The dash shares the charge's picture, so it gets speed lines from its wind-up on (the charge gets none).
+  speedLines: (s) => s.move === "dash" && (s.mode === "windup" || s.mode === "dash"),
   texture(s) {
     const A = SKY_REX_ART;
     if (s.mode === "dizzy") return A.dizzy;

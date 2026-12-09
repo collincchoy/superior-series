@@ -56,20 +56,20 @@ const setDone = (s: SaveData, area: BabyArea) => {
 
 export const DECORATIONS: readonly Decoration[] = [
   { id: "raptorSwing", asset: "decor-raptor-swing", x: 5.5 * T, width: 96, height: 232, groundTy: GROUND, hang: true, hint: "Hatch every raptor", unlocked: (s) => setDone(s, "jungle") },
-  { id: "boltConveyor", asset: "decor-bolt-conveyor", x: 10.5 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
-  { id: "rexStatue", asset: "decor-rex-statue", x: 16.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
-  { id: "rexThrone", asset: "decor-rex-throne", x: 33 * T, width: 128, height: 168, groundTy: GROUND, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
+  { id: "boltConveyor", asset: "decor-bolt-conveyor", x: 9 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
+  { id: "rexStatue", asset: "decor-rex-statue", x: 16.25 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
+  { id: "rexThrone", asset: "decor-rex-throne", x: 38.25 * T, width: 128, height: 168, groundTy: 9, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
   { id: "fountain", asset: "decor-fountain", x: 80 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
-  { id: "jukebox", asset: "decor-jukebox", x: 59.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
-  { id: "treehouse", asset: "decor-treehouse", x: 69 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
+  { id: "jukebox", asset: "decor-jukebox", x: 60.25 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
+  { id: "treehouse", asset: "decor-treehouse", x: 70.125 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
   { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 51 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", secret: true, upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
-  { id: "bananaSplitStatue", asset: "decor-banana-split-statue", x: 13.6 * T, width: 176, height: 228, groundTy: GROUND, hint: "Beat Banana Split at his lake", unlocked: (s) => beat(s, "w3-5") },
-  { id: "plantainStatue", asset: "decor-plantain-statue", x: 28.35 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Captain Plantain on his ship", unlocked: (s) => beat(s, "w4-5") },
+  { id: "bananaSplitStatue", asset: "decor-banana-split-statue", x: 12.75 * T, width: 176, height: 228, groundTy: GROUND, hint: "Beat Banana Split at his lake", unlocked: (s) => beat(s, "w3-5") },
+  { id: "plantainStatue", asset: "decor-plantain-statue", x: 32.375 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Captain Plantain on his ship", unlocked: (s) => beat(s, "w4-5") },
   // Once the ending has played (hardUnlocked) too, so the dev ending shows him before w5-5 is in the level list.
-  { id: "skyRexStatue", asset: "decor-skyrex-statue", x: 65.8 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
+  { id: "skyRexStatue", asset: "decor-skyrex-statue", x: 66.375 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
   // A surprise: no sign until the ending has played, then a chained door that says it is coming soon (hard mode is Milestone 8).
-  { id: "hardDoor", asset: "decor-hard-door", x: 57.2 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
-  { id: "goldenArni", asset: "decor-golden-arni", x: 73.5 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
+  { id: "hardDoor", asset: "decor-hard-door", x: 57.5 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
+  { id: "goldenArni", asset: "decor-golden-arni", x: 73.875 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 
 /** The decorations this save has unlocked. */

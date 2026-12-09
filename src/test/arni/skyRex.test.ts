@@ -286,6 +286,41 @@ describe("Sky Rex: Banana Split's split dash", () => {
   });
 });
 
+describe("Sky Rex: the split dash reads differently from the charge", () => {
+  const lines = (s: SkyRexState) => B.speedLines?.(s) ?? false;
+
+  it("shows speed lines through the dash's wind-up and the dash itself", () => {
+    const wind = run(about("dash"), (s) => s.mode === "windup", () => sense(), 3000).s;
+    expect(lines(wind)).toBe(true);
+    const dash = run(wind, (s) => s.mode === "dash", () => sense(), 3000).s;
+    expect(lines(dash)).toBe(true);
+  });
+
+  it("not for the charge (same picture, no lines), nor when he stands, jumps or is dizzy", () => {
+    const wind = run(about("charge"), (s) => s.mode === "windup", () => sense(), 3000).s;
+    expect(lines(wind)).toBe(false);
+    const charge = run(wind, (s) => s.mode === "charge", () => sense(), 3000).s;
+    expect(lines(charge)).toBe(false);
+    expect(lines(about("dash"))).toBe(false);
+    const dizzy = run(about("dash"), (s) => s.mode === "dizzy", wallAfter, 10000).s;
+    expect(lines(dizzy)).toBe(false);
+  });
+
+  it("the phase 3 cannon-then-dash move shows them on its dash too", () => {
+    const wind = run(about("fireDash", 3), (s) => s.mode === "windup", () => sense({ arniDx: -240 }), 10000).s;
+    expect(lines(wind)).toBe(true);
+  });
+
+  it("the wind-up calls out SPLIT DASH! (and the charge's doesn't)", () => {
+    const said: string[] = [];
+    const api = { say: (t: string) => void said.push(t), play: () => {}, shake: () => {}, dust: () => {}, wobble: () => {} };
+    BOSS_VOICES.skyRex().onEvents(["dashWindup"], api as never);
+    expect(said).toEqual(["SPLIT DASH!"]);
+    BOSS_VOICES.skyRex().onEvents(["windup"], api as never);
+    expect(said).toEqual(["SPLIT DASH!", "Here I come!"]);
+  });
+});
+
 describe("Sky Rex: Captain Plantain's cannon, whipped back", () => {
   const fired = (phase: SkyRexPhase) => run(about("cannon", phase), (s) => s.mode === "pause" && s.step > about("cannon", phase).step, () => sense({ arniDx: -240, arniDy: -20 }), 10000);
 
