@@ -408,9 +408,12 @@ export class Blocks {
       return;
     }
     if (kind === "thinIce") sprite.setTexture(thinIceTexture("intact"));
-    sprite.setPosition(x, y).setAlpha(0).setScale(0.6);
+    // Size the static body at full scale (it copies the sprite's display size), then shrink the sprite for the pop-in:
+    // sizing it at 0.6 left a 38×38 hitbox for good, so Arni sank into a regrown tile and slid off its edges.
+    sprite.setPosition(x, y).setAlpha(0).setScale(1);
     sprite.body.enable = true;
     sprite.body.updateFromGameObject();
+    sprite.setScale(0.6);
     this.ctx.level = withTile(this.ctx.level, tx, ty, kind);
     this.refreshFaces(tx, ty);
     this.ctx.host.tweens.add({ targets: sprite, alpha: 1, scale: 1, duration: 300, ease: "Back.out" });

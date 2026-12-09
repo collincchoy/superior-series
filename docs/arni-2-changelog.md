@@ -106,3 +106,4 @@ Status: `planned` → `building` → `done`
 
 ## Moves & fixes
 - `done` Crawling no longer cancels your super jump: hold ↓ and the charge keeps building while you crawl left or right, so it is easy to line up a super jump in the direction you want.
+- `done` Crumbly rock and thin ice that grow back are solid all the way across again: you no longer sink into a regrown tile or slip off its edges.

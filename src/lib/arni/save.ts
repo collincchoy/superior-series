@@ -79,11 +79,18 @@ export interface SaveData {
    */
   hatched: Record<string, string>;
   /**
-   * The ending has played (Milestone 7): Sky Rex is beaten and the Golden Egg
-   * has hatched. It makes Rocco yours (`hasRocco`), puts the hard mode door
-   * in the hub, and means later viewings of the ending can be skipped.
+   * The ending has been seen to the end (Milestone 7): the credits finished.
+   * It puts the hard mode door in the hub and the ending song in the jukebox,
+   * and means later viewings of the ending can be skipped. (Rocco is saved
+   * earlier, at the hatch: `roccoHome`.)
    */
   hardUnlocked: boolean;
+  /**
+   * Rocco has hatched and is home: saved at the hatch's pop, so closing the app
+   * mid-ending never loses him. The ending counts as seen (hardUnlocked) only
+   * when the credits finish; until then it replays as a first viewing.
+   */
+  roccoHome: boolean;
 }
 
 export interface StorageLike {
@@ -109,15 +116,17 @@ export function emptySave(firstLevelId: string): SaveData {
     movedIn: false,
     hatched: {},
     hardUnlocked: false,
+    roccoHome: false,
   };
 }
 
 /**
- * Rocco, the Golden Egg's baby, is yours once the ending has played. He is
- * not in any level's egg, so `hatched` never holds him: this is his record.
+ * Rocco, the Golden Egg's baby, is yours once he has hatched (`roccoHome`; an
+ * older save with the finished ending has him too). He is not in any level's
+ * egg, so `hatched` never holds him: this is his record.
  */
 export function hasRocco(s: SaveData): boolean {
-  return s.hardUnlocked;
+  return s.roccoHome || s.hardUnlocked;
 }
 
 /** Goat mode on or off (the hub's goat statue; `?dev=goat` for testing). Nothing else changes. */
@@ -295,6 +304,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   });
   const hatched = cleanHatched(raw.hatched, levels);
   const hardUnlocked = bool(raw.hardUnlocked);
+  const roccoHome = bool(raw.roccoHome) || hardUnlocked;
   return {
     ...base,
     unlocked,
@@ -311,8 +321,9 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     movedIn: bool(raw.movedIn),
     hatched,
     hardUnlocked,
-    // The buddy must be a hatched baby, or Rocco once the ending has played (buddy.ts decides who may become one).
-    buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (hardUnlocked && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
+    roccoHome,
+    // The buddy must be a hatched baby, or Rocco once he is home (buddy.ts decides who may become one).
+    buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (roccoHome && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
   };
 }
 
