@@ -106,3 +106,22 @@ A–E run in parallel and must not depend on each other. Expect small merge conf
 - Return: the review URL, the SHA reviewed, and a numbered list (severity, file:line, problem, failure scenario, suggested fix), or "NO BLOCKING FINDINGS".
 - Round 2: review only the new commits; check each earlier BLOCKING is really fixed; don't re-raise declined NITs.
 - Never push, commit or merge. Remove your worktree at the end.
+
+## Carry-overs from checkpoint 1 reviews (added 2026-12-09)
+
+F and G run in parallel, so each owns its own files:
+
+**F (levels) also:**
+- `songForLevel` and `LevelSelectScene`'s tile colour know the `airship` theme (Sky Rex's deck, from PR D). The airship run-up plays the Sky tune.
+- A test that beating a Sky level makes the Sky tune heard on the jukebox.
+- Level lints, asserted for every level in play:
+  - every level with a Mega amber `x` is still fully reachable with its crates, boulders and crumble removed (Mega smashes what he runs into);
+  - a Bananacopter `e` has one clear tile above and below its ±36 px patrol band;
+  - islands pass `islandClearance` (from PR A).
+- Level ids are `w5-1`…`w5-5`; `w5-5` is Rex's Airship with `boss: "skyRex"`. Pins for the Sky babies in `pinned.ts`.
+- Don't touch `decorations.ts`, `BOSS_SONGS` or the boss voice: those are G's.
+
+**G (ending) also:**
+- `BOSS_SONGS.skyRex` and Sky Rex's voice `music` use `FINAL_BOSS_SONG` (PR E). Drop the `w5-5` hard-coded `FINAL_BOSS_SONG` line in `decorations.ts`, and make `ENDING_SONG` count as heard once the ending has played (`hardUnlocked`), not when `w5-5` is beaten.
+- The ending triggers when `FINAL_BOSS` (`bossDef.ts`) is beaten in a real level (never in a dev sandbox); use `Boss.onDefeated` and `BOSS_INFO.skyRex`. Make the trigger a pure function of the level def and save, tested with a stand-in level def, because `w5-5` lands in PR F. The dev panel's "Beat Sky Rex (play the ending)" lets it be checked without F.
+- Don't touch `levels/index.ts` or the level files: those are F's.
