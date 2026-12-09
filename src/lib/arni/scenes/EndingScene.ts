@@ -9,6 +9,7 @@ import { ENDING_SONG } from "../decorations.js";
 import {
   GOLDEN_HATCH,
   completeEnding,
+  rescueRocco,
   creditsPlan,
   creditsScroll,
   endingAutoAdvanceMs,
@@ -23,7 +24,7 @@ import {
   type LaidEntry,
 } from "../ending.js";
 import { freshPress } from "../input.js";
-import { hasRocco, type SaveData } from "../save.js";
+import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -49,9 +50,9 @@ const PARADE_SCALE = 0.45;
  * cards and the credits are all decided in ending.ts; this only draws them.
  *
  * The first viewing can't be tapped past the hatch; later ones are skipped
- * with one tap. Rocco and `hardUnlocked` are saved at the pop. Closing the
- * game before that is safe: the save still says Sky Rex's level is beaten, so
- * the hub plays the ending again (endingOwed).
+ * with one tap. Rocco is saved at the pop; the ending counts as seen
+ * (`hardUnlocked`) only when the credits finish. Closing the game before that
+ * is safe: Rocco is kept, and the hub plays the ending again (endingOwed).
  */
 export class EndingScene extends Phaser.Scene {
   private first = true;
@@ -74,7 +75,7 @@ export class EndingScene extends Phaser.Scene {
 
   create(): void {
     const save = loadPreviewSave(gameStorage());
-    this.first = !hasRocco(save);
+    this.first = !save.hardUnlocked;
     this.stage = "hatch";
     this.hatchDone = false;
     this.finished = false;
@@ -217,8 +218,8 @@ export class EndingScene extends Phaser.Scene {
   private pop(egg: Phaser.GameObjects.Image, cracks: Phaser.GameObjects.Image[], glow: Phaser.GameObjects.Arc): void {
     const box = this.box;
     if (!box) return;
-    // Rocco is in the save the moment he hatches (hardUnlocked, and the buddy the first time).
-    updatePreviewSave(gameStorage(), completeEnding);
+    // Rocco is in the save the moment he hatches (roccoHome, and the buddy the first time). The ending counts as seen only when the credits finish.
+    updatePreviewSave(gameStorage(), rescueRocco);
     egg.setVisible(false);
     cracks.forEach((c) => c.setVisible(false));
     const top = this.add.image(CX, GROUND_Y, "shell-egg-golden-top").setOrigin(0.5, 0.9).setScale(EGG_SCALE);
@@ -372,7 +373,7 @@ export class EndingScene extends Phaser.Scene {
     if (this.finished) return;
     this.finished = true;
     this.clearTimers();
-    // Already saved at the pop; a later viewing skipped early changes nothing (completeEnding keeps the buddy).
+    // Seen to the end (or a replay skipped): now it counts. completeEnding keeps a buddy already chosen.
     updatePreviewSave(gameStorage(), completeEnding);
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(400, 27, 20, 51);
