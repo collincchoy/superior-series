@@ -28,7 +28,7 @@ Status: `planned` → `building` → `done`
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
 - `done` New World 3 minions: Frostlings that slide across the ice and can't stop, and Snowpeels that throw snowballs which grow as they roll.
-- `done` Boss: Banana Split, a giant frozen banana on a cracking lake. It splits into two halves you fight at once, then joins back together, faster.
+- `done` Boss: Banana Split, a giant frozen banana on an icy lake with thin-ice patches that break under you and freeze over again. It splits into two halves you fight at once, then joins back together, faster. Climb onto a ledge above him and both halves hop up after you!
 - `building` World 4, Lagoon: five new levels in the sea. Stroll Banana Beach, drop down the reef in Coral Drop, find the keys in the flooded Sunken Ship, and ride the tide through Tide Pools, then face Captain Plantain on his ship. (The levels are in; still to check on the real iPad.)
 - `planned` World 5, Sky: clouds, wind, an airship chase and the final showdown with Rex.
 - `done` New kinds of levels: climb up, fall down, and explore with keys and locked doors. In the tall levels the camera looks up as you climb and down as you fall, and the hills drop away below you.
@@ -53,7 +53,7 @@ Status: `planned` → `building` → `done`
 - `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
 - `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. (Found in the Lagoon levels, `planned`.)
-- `done` Baby Arni: tiny Arni in a diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size. (Mouse holes in the real levels are `planned`.)
+- `done` Baby Arni: tiny big-headed Arni in a puffy diaper (with a pacifier!) with a floaty jump. He lasts until a hit, which turns him back into normal Arni (no heart lost; you pop back out of anywhere too tight). He can still swim, and the mouse holes in a wall are just his size. (Mouse holes in the real levels are `planned`.)
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
@@ -87,6 +87,7 @@ Status: `planned` → `building` → `done`
 - `done` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats. Startle a fainting goat and stand on it: it's a step for 4 seconds. Stomp one and you bounce.
 - `done` Goats baa! Every goat baas on its own as you get near, each in its own voice (a deep "BAAH!" from a Billy Ram, a squeaky "baa!" from a kid), and when they paw the ground, get hit or get beaten.
 - `done` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
+- `done` Lost in the Ram Halls? Hang about in the dead end and Cutie shows you the way out, then shouts "COWABUNGAAAH!" and dives down the chute.
 - `done` Battle the Goat King: he charges, screams and calls in goat herds, and the goats he summons are your way up to his crown.
 - `done` Beat the Goat King to unlock goat mode, goat-horn hats in the shop and a golden goat statue in the World Hub.
 - `done` Leave the Keep after beating the Goat King and you come out by the golden goat statue, which wakes up with a "BAAAAAH. HIT ME IF YOU DARE." Give it a whack to see what happens.
