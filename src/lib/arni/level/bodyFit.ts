@@ -1,4 +1,5 @@
 import { TILE_SIZE } from "../constants.js";
+import { MEGA } from "../tuning.js";
 import { isSolidTile, rectHitsSolid } from "./collision.js";
 import type { Level } from "./parseLevel.js";
 
@@ -32,4 +33,26 @@ export function fitBodyX(level: Level, cx: number, bottom: number, width: number
   const right = (rx + 1) * TILE_SIZE;
   if (right - left < width) return null;
   return Math.min(Math.max(cx, left + hw), right - hw);
+}
+
+/**
+ * Room to be Mega Arni (a body twice his size) standing on `bottom` near `cx`:
+ * the centre to grow on (slid clear of a wall beside him, as `fitBodyX` does),
+ * or null if the space is too low or too narrow. Standing size is the test, so
+ * a Mega Arni who can grow here can also stand up here.
+ */
+export function megaRoomX(level: Level, cx: number, bottom: number): number | null {
+  const { width, height } = MEGA.bodies.stand;
+  return fitBodyX(level, cx, bottom, width, height);
+}
+
+/**
+ * Is it too tight for him to stay Mega here: would his standing body overlap
+ * a solid tile? (A few pixels of overlap, the sort physics leaves against a
+ * wall, don't count, and neither does his feet's own row.)
+ */
+export function megaTooTight(level: Level, cx: number, bottom: number): boolean {
+  const { width, height } = MEGA.bodies.stand;
+  const slop = MEGA.tightSlop;
+  return rectHitsSolid(level, cx - width / 2 + slop, bottom - height + slop, cx + width / 2 - slop, bottom - 1);
 }

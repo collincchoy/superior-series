@@ -5,6 +5,7 @@ import { ASSETS } from "../../lib/arni/assets.js";
 import { BABY_AREAS, BABIES } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
+import { megaArniAssetList } from "../../lib/arni/megaArni.js";
 import { cosmeticAssetList, HATS } from "../../lib/arni/cosmetics.js";
 import { decorAssetList } from "../../lib/arni/decorations.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
@@ -30,6 +31,7 @@ for (const a of [
   ...decorAssetList(),
   ...babyAssetList(BABY_AREAS),
   ...babyArniAssetList(),
+  ...megaArniAssetList(),
 ]) {
   sources.set(a.key, { width: a.width, height: a.height });
 }

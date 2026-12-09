@@ -4,6 +4,7 @@ import type { PlayerInput } from "../input.js";
 import { heartSlots } from "../health.js";
 import { TIMED_POWERS, badgeFraction, specialButtonFace, type TimedPower } from "../powerups.js";
 import { isPreview } from "../preview.js";
+import { MEGA } from "../tuning.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -271,7 +272,7 @@ export class HudScene extends Phaser.Scene {
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
         .beginPath()
-        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left))
+        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left, kind === "mega" ? MEGA.durationMs : undefined))
         .strokePath();
     }
   }

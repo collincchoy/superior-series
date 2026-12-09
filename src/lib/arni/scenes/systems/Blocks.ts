@@ -7,6 +7,7 @@ import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
 import { THIN_ICE } from "../../ice.js";
+import { megaSmashTargets } from "../../megaArni.js";
 import { bumpedFromSide } from "../../mechanisms.js";
 import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
@@ -169,6 +170,16 @@ export class Blocks {
   smashBelow(feet: Rect): void {
     const strip = { left: feet.left + 4, right: feet.right - 4, top: feet.bottom + 1, bottom: feet.bottom + 12 };
     for (const t of whipTargets(this.ctx.level, strip)) this.strike(t);
+  }
+
+  /** Mega Arni touching blocks: crates, boulders and amber break, crumbly rock goes; terrain never does. */
+  smashTouching(body: Rect): void {
+    for (const t of megaSmashTargets(this.ctx.level, body)) {
+      const sprite = this.sprites.get(key(t.tx, t.ty));
+      if (!sprite) continue;
+      if (t.kind === "crumble") this.startCrumble(t.tx, t.ty, sprite);
+      else this.strike(t);
+    }
   }
 
   /**

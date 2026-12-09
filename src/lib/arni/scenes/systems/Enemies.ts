@@ -475,18 +475,26 @@ export class Enemies {
 
   contact(whip: Rect | null, prevBottom: number, whipDamage = 1): ContactOutcome {
     const arni = this.ctx.arniRect();
+    const mega = this.ctx.isMega();
     let outcome: ContactOutcome = "none";
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active) continue;
       if (m.frozen) {
-        // A block of ice: harmless, and the tail whip shatters it.
-        if (whip && !this.swingHits.has(m) && overlaps(whip, frozenBlockRect(m.body.center.x, m.body.bottom))) {
+        // A block of ice: harmless, and the tail whip shatters it (so does Mega Arni's touch).
+        const block = frozenBlockRect(m.body.center.x, m.body.bottom);
+        if (mega && overlaps(arni, block)) this.megaSmash(m);
+        else if (whip && !this.swingHits.has(m) && overlaps(whip, block)) {
           this.swingHits.add(m);
           this.hit(m, "whip", m.enemy.hp);
         }
         continue;
       }
       const enemyRect = bodyRect(m.body);
+      // Mega Arni beats whatever he touches (a fainting goat is a prop, not a foe: it keeps its own rules).
+      if (mega && m.kind !== "fainter" && overlaps(arni, enemyRect)) {
+        this.megaSmash(m);
+        continue;
+      }
       const result = resolveEnemyContact({
         arni,
         arniPrevBottom: prevBottom,
@@ -523,9 +531,16 @@ export class Enemies {
     return this.goo.some((g) => overlaps(feet, g.rect));
   }
 
-  private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1): void {
+  /** Mega Arni touched it: beaten outright (even a Billy Ram's horns don't help), flung away; it counts like any other kill. */
+  private megaSmash(m: Minion): void {
+    sound(this.ctx.host).play("megaStomp");
+    this.ctx.host.cameras.main.shake(110, 0.007);
+    this.hit(m, "pound", m.enemy.hp, true);
+  }
+
+  private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1, smash = false): void {
     const { host: scene } = this.ctx;
-    if (!m.frozen && goatArmored(m.kind, m.ai.mode)) {
+    if (!smash && !m.frozen && goatArmored(m.kind, m.ai.mode)) {
       if (m.kind === "fainter") this.startle(m);
       else this.clang(m);
       return;

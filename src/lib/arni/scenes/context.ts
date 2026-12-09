@@ -22,6 +22,8 @@ export interface LevelContext {
   jumpHeld(): boolean;
   /** Arni is Baby Arni right now (mouse holes let him through). */
   isBaby(): boolean;
+  /** Arni is Mega Arni right now (giant, invincible: he beats minions he touches and smashes breakable blocks). */
+  isMega(): boolean;
   /** `knock` scales the knockback (a charging Billy Ram hits hard). */
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): void;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */
