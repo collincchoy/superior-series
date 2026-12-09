@@ -4,8 +4,9 @@
  * crashing into a wall, which leaves it dizzy. Hit it then and it splits
  * into two halves that hop at Arni from both sides; each wobbles where it
  * lands, open to a hit. Knock both down and it joins back together, faster.
- * The lake is thin ice that breaks under Arni (not under the boss) and
- * freezes over again, so Arni has to keep moving.
+ * The lake is mostly solid ice, with two thin-ice patches that break under
+ * Arni (not under the boss) and freeze over again. Two ledges above it clear
+ * the banana's head: somewhere to dodge a slide from above.
  */
 import type { BossAction, BossDef, BossPart, BossSense } from "./bossDef.js";
 import { PEAKS_ART } from "./peaksArt.js";
@@ -27,6 +28,9 @@ export const SPLIT = {
   half: { width: 96, height: 160 },
 } as const;
 
+/** Arni counts as standing on a ledge when he's within this much of its height. */
+const LEDGE_SLACK_PX = 24;
+
 type Mode = "intro" | "slide" | "dizzy" | "split" | "rejoin" | "defeated";
 
 interface Half {
@@ -34,6 +38,10 @@ interface Half {
   /** Where this hop started and lands (relative to the boss's middle). */
   from: number;
   to: number;
+  /** How far up the half stands now, and where this hop started and lands (px; a ledge is up). */
+  rise: number;
+  fromRise: number;
+  toRise: number;
   phase: "hop" | "wobble";
   t: number;
   down: boolean;
@@ -53,8 +61,24 @@ export interface SplitState {
 
 const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
 
-function newHop(h: Half, side: -1 | 1, arniDx: number): Half {
-  return { ...h, from: h.dx, to: arniDx + side * SPLIT.flankPx, phase: "hop", t: 0 };
+/**
+ * Where a half lands, `side` of Arni. When Arni stands on a ledge it lands on
+ * that ledge (as near its side of him as the ledge reaches); otherwise on the lake.
+ */
+function landing(side: -1 | 1, sense: BossSense): { to: number; rise: number } {
+  const target = sense.arniDx + side * SPLIT.flankPx;
+  const ledgeAt = sense.ledgeAt;
+  if (!ledgeAt) return { to: target, rise: 0 };
+  const arniRise = ledgeAt(sense.arniDx);
+  if (arniRise <= 0 || -sense.arniDy < arniRise - LEDGE_SLACK_PX) return { to: target, rise: 0 };
+  let x = target;
+  for (let i = 0; i < 60 && ledgeAt(x) <= 0 && x !== sense.arniDx; i++) x = side > 0 ? Math.max(sense.arniDx, x - 16) : Math.min(sense.arniDx, x + 16);
+  return { to: x, rise: ledgeAt(x) };
+}
+
+function newHop(h: Half, side: -1 | 1, sense: BossSense): Half {
+  const { to, rise } = landing(side, sense);
+  return { ...h, from: h.dx, to, fromRise: h.rise, toRise: rise, phase: "hop", t: 0 };
 }
 
 function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: BossAction[], events: string[]): Half[] {
@@ -62,22 +86,25 @@ function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: Boss
   const wobbleMs = SPLIT.wobbleMs / s.pace;
   return s.halves.map((h, i) => {
     if (h.down) return h;
+    // A hop that hasn't left the ground yet takes aim at Arni as he is now.
+    if (h.phase === "hop" && h.t === 0) h = newHop(h, i === 0 ? -1 : 1, sense);
     const t = h.t + dtMs;
     if (h.phase === "hop") {
       const p = Math.min(1, t / hopMs);
       const dx = h.from + (h.to - h.from) * p;
-      if (p < 1) return { ...h, t, dx };
+      const rise = h.fromRise + (h.toRise - h.fromRise) * p;
+      if (p < 1) return { ...h, t, dx, rise };
       events.push("land");
-      return { ...h, dx, phase: "wobble", t: 0 };
+      return { ...h, dx, rise: h.toRise, phase: "wobble", t: 0 };
     }
     if (t < wobbleMs) return { ...h, t };
-    return newHop({ ...h, t: 0 }, i === 0 ? -1 : 1, sense.arniDx);
+    return newHop({ ...h, t: 0 }, i === 0 ? -1 : 1, sense);
   });
 }
 
 function hopY(h: Half, pace: number): number {
-  if (h.phase !== "hop" || h.down) return 0;
-  return -Math.sin(Math.PI * Math.min(1, h.t / (SPLIT.hopMs / pace))) * SPLIT.hopHeight;
+  if (h.phase !== "hop" || h.down) return 0 - h.rise;
+  return 0 - h.rise - Math.sin(Math.PI * Math.min(1, h.t / (SPLIT.hopMs / pace))) * (SPLIT.hopHeight + Math.abs(h.toRise - h.fromRise) / 3);
 }
 
 export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitState>, "parts" | "hitPart">> = {
@@ -124,7 +151,8 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
           return out({ ...s, mode: "slide", t: 0, halves: [], round: s.round + 1, pace: s.pace * SPLIT.speedUp, facing: toward(sense.arniDx) });
         }
         // The halves slide back to the middle.
-        const halves = s.halves.map((h) => ({ ...h, dx: h.dx * (1 - Math.min(1, dtMs / Math.max(1, SPLIT.rejoinMs - s.t))) }));
+        const keep = 1 - Math.min(1, dtMs / Math.max(1, SPLIT.rejoinMs - s.t));
+        const halves = s.halves.map((h) => ({ ...h, dx: h.dx * keep, rise: h.rise * keep }));
         return out({ ...s, t, halves });
       }
       default:
@@ -133,8 +161,9 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
   },
   hit(s) {
     if (s.mode !== "dizzy") return { state: s, result: "immune" };
-    const still: Half = { dx: 0, from: 0, to: 0, phase: "hop", t: 0, down: false };
-    const halves = [newHop(still, -1, 0), newHop(still, 1, 0)];
+    // The first hop takes aim on its first step, when Arni's whereabouts are known.
+    const still: Half = { dx: 0, from: 0, to: 0, rise: 0, fromRise: 0, toRise: 0, phase: "hop", t: 0, down: false };
+    const halves = [still, still];
     return { state: { ...s, mode: "split", t: 0, halves }, result: "hit" };
   },
   parts(s) {

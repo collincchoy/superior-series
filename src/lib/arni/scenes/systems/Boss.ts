@@ -178,6 +178,7 @@ export class Boss {
         obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
         minions: this.enemies.countsBetween(edgeLeft, edgeRight),
         homeDx: this.homeX - b.center.x,
+        ledgeAt: (dx) => this.ledgeRise(b.center.x + dx),
       },
       dtMs,
     );
@@ -337,6 +338,18 @@ export class Boss {
     const r = bodyRect(this.body!);
     const i = BOSS_HIT_INSET;
     return { left: r.left + i.side, right: r.right - i.side, top: r.top + i.top, bottom: r.bottom };
+  }
+
+  /** How far above the arena floor a ledge (a one-way branch) stands at world x, in px; 0 if none. */
+  private ledgeRise(x: number): number {
+    const a = this.arena;
+    if (!a) return 0;
+    const tx = Math.floor(x / TILE_SIZE);
+    if (tx < a.leftTx || tx > a.rightTx) return 0;
+    for (let ty = 0; ty <= a.floorTy; ty++) {
+      if (this.ctx.level.tiles[ty][tx] === "branch") return (a.floorTy + 1 - ty) * TILE_SIZE;
+    }
+    return 0;
   }
 
   // ── A boss in pieces ──────────────────────────────────────────

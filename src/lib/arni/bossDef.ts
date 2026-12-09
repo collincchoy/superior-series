@@ -29,6 +29,8 @@ export interface BossSense {
   minions?: Partial<Record<MinionKind, number>>;
   /** Where the boss started (its throne), relative to its middle. */
   homeDx?: number;
+  /** How far above the boss's floor a ledge stands `dx` px from its middle, in px (0: no ledge there). */
+  ledgeAt?: (dx: number) => number;
 }
 
 /** Where a boss's summoned minions appear (bossSummons.ts summonSpots). */

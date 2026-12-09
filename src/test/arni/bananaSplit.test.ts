@@ -7,6 +7,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { bossFloor, findArena } from "../../lib/arni/arena.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { TUNING } from "../../lib/arni/tuning.js";
+import { jumpReach, reachableCells } from "../../lib/arni/level/reachability.js";
 
 const B = BANANA_SPLIT;
 const sense = (over: Partial<BossSense> = {}): BossSense => ({ arniDx: -300, arniDy: 0, wallAhead: false, grounded: true, ...over });
@@ -123,6 +124,52 @@ describe("Banana Split", () => {
   });
 });
 
+describe("on the ledges", () => {
+  /** One ledge, 256px up, from 100 to 400px to the right of the boss. */
+  const ledgeAt = (dx: number) => (dx >= 100 && dx <= 400 ? 256 : 0);
+  const onLedge = sense({ arniDx: 250, arniDy: -256, ledgeAt });
+  const onFloor = sense({ arniDx: 250, arniDy: 0, ledgeAt });
+
+  function landed(sn: BossSense): SplitState {
+    let x = B.hit(dizzy(B.initial(5, {}))).state;
+    for (let i = 0; i < 600 && !B.parts(x).every((p) => p.vulnerable); i++) x = B.step(x, sn, 16).state;
+    return x;
+  }
+
+  it("when Arni stands on a ledge, both halves hop up onto it", () => {
+    const parts = B.parts(landed(onLedge));
+    expect(parts).toHaveLength(2);
+    for (const p of parts) {
+      expect(p.dy).toBe(-256);
+      expect(p.dx).toBeGreaterThanOrEqual(100);
+      expect(p.dx).toBeLessThanOrEqual(400);
+    }
+  });
+
+  it("they stay on the lake while Arni is down on it, ledges or not", () => {
+    for (const p of B.parts(landed(onFloor))) expect(p.dy).toBe(0);
+  });
+
+  it("a half still hops in an arc on the way up", () => {
+    let x = B.hit(dizzy(B.initial(5, {}))).state;
+    let highest = 0;
+    for (let i = 0; i < 40; i++) {
+      x = B.step(x, onLedge, 16).state;
+      for (const p of B.parts(x)) highest = Math.min(highest, p.dy);
+    }
+    expect(highest).toBeLessThan(-256);
+  });
+
+  it("when the banana joins back together its halves come down off the ledge", () => {
+    let x = landed(onLedge);
+    x = B.hitPart(x, 0).state;
+    x = B.hitPart(x, 1).state;
+    expect(B.mode(x)).toBe("rejoin");
+    x = run(x, SPLIT.rejoinMs - 16, onLedge).s;
+    for (const p of B.parts(x)) expect(Math.abs(p.dy)).toBeLessThan(8);
+  });
+});
+
 describe("its lake (w3-5)", () => {
   const def = levelById("w3-5")!;
   const level = parseLevel(def.rows);
@@ -139,13 +186,44 @@ describe("its lake (w3-5)", () => {
     expect(Math.abs(B.step(s, sense(), 16).vx)).toBeLessThan(TUNING.runSpeed);
   });
 
-  it("the arena floor is a frozen lake: thin ice and slush wall to wall, except the one solid tile Arni respawns on", () => {
+  const arenaRows = () => {
     const a = findArena(level)!;
-    const floor = level.tiles[a.floorTy + 1].slice(a.leftTx, a.rightTx + 1);
+    const slice = (ty: number) => level.tiles[ty].slice(a.leftTx, a.rightTx + 1);
+    return { a, floor: slice(a.floorTy + 1), under: slice(a.floorTy + 2), slice };
+  };
+
+  it("the arena floor is mostly solid ice, with a few thin-ice patches over the slush", () => {
+    const { floor, under } = arenaRows();
+    const thin = floor.filter((k) => k === "thinIce").length;
+    expect(thin).toBeGreaterThanOrEqual(6);
+    expect(thin).toBeLessThanOrEqual(floor.length / 3);
+    expect(floor.every((k) => k === "ice" || k === "thinIce")).toBe(true);
     expect(floor[0]).toBe("ice");
-    expect(floor.slice(1).every((k) => k === "thinIce")).toBe(true);
-    const under = level.tiles[a.floorTy + 2].slice(a.leftTx, a.rightTx + 1);
-    expect(under.slice(1).every((k) => k === "lava")).toBe(true);
+    expect(floor[floor.length - 1]).toBe("ice");
+    // No patch is wider than Arni can run across before it breaks.
+    expect(floor.join(",").split("ice").every((run) => (run.match(/thinIce/g) ?? []).length <= 5)).toBe(true);
+    floor.forEach((k, i) => {
+      if (k === "thinIce") expect(under[i]).toBe("lava");
+      else expect(under[i]).toBe("ground");
+    });
+  });
+
+  it("two ledges hang above the lake, higher than the banana's head, and Arni can reach both", () => {
+    const { a } = arenaRows();
+    const floorTop = (a.floorTy + 1) * TILE_SIZE;
+    const ledges: { tx: number; ty: number }[] = [];
+    for (let ty = 0; ty <= a.floorTy; ty++)
+      for (let tx = a.leftTx; tx <= a.rightTx; tx++) if (level.tiles[ty][tx] === "branch") ledges.push({ tx, ty });
+    expect(ledges.length).toBeGreaterThan(0);
+    const high = ledges.filter((l) => floorTop - l.ty * TILE_SIZE > B.height);
+    // Low steps may sit under the banana's head; the real ledges clear it.
+    const ledgeRows = new Set(high.map((l) => l.ty));
+    expect(ledgeRows.size).toBe(1);
+    const cols = high.map((l) => l.tx).sort((x, y) => x - y);
+    const groups = cols.filter((c, i) => i === 0 || c !== cols[i - 1] + 1).length;
+    expect(groups).toBe(2);
+    const reach = reachableCells(level, jumpReach());
+    for (const l of high) expect(reach.has(`${l.tx},${l.ty - 1}`) || reach.has(`${l.tx},${l.ty}`)).toBe(true);
   });
 
   it("the boss has its own floor across the whole lake, so broken ice never drops it into the slush", () => {
