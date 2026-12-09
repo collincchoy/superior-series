@@ -5,7 +5,7 @@ import { COIN_TROPHY, ENDCARD, endButtons, victoryText, type EndButtonId, type F
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
-import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
+import { eggsToHatch, endSlots, slotNote, type EndSlot } from "../endHatch.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { HatchStartData } from "./HatchScene.js";
@@ -202,13 +202,9 @@ export class VictoryScene extends Phaser.Scene {
       .text(x, 96, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
       .setOrigin(0.5, 0);
     layer.add([art, text]);
-    if (slot.state === "baby" && slot.baby) {
-      layer.add(this.add.text(x, 118, slot.baby.name, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
-    } else if (slot.state === "egg") {
-      layer.add(this.add.text(x, 118, slot.hatching ? "Hatching!" : "Egg waits at the nest", { fontFamily: FONT, fontSize: "16px", fontStyle: "bold", color: "#ffd36a", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
-    } else if (slot.hint) {
-      layer.add(this.add.text(x, 118, slot.hint, { fontFamily: FONT, fontSize: "16px", color: "#c9bfee", wordWrap: { width: 175 }, align: "center" }).setOrigin(0.5, 0));
-    }
+    // Only an egg still to hatch gets a note; no baby names or hints, to keep the card calm.
+    const note = slotNote(slot);
+    if (note) layer.add(this.add.text(x, 120, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
     if (pop) {
       art.setScale(0);
       this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });

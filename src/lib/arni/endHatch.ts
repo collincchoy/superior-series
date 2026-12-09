@@ -65,6 +65,11 @@ export interface EndSlot {
   hint?: string;
 }
 
+/** The note under a trophy on the end screen: only an egg still to hatch gets one (no baby names or hints, to keep the card calm). */
+export function slotNote(slot: EndSlot): string | undefined {
+  return slot.state === "egg" ? "Buddy to hatch!" : undefined;
+}
+
 /** The 3 slots for a level, from the save as it stands now. `hatching` are the accolades being hatched on this screen. */
 export function endSlots(save: SaveData, levelId: string, hatching: readonly Accolade[], run: RunTally): EndSlot[] {
   const rec = save.levels[levelId];

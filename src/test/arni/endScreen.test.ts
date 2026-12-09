@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { endButtons, ENDCARD } from "../../lib/arni/victory.js";
+import { slotNote, type EndSlot } from "../../lib/arni/endHatch.js";
 
 describe("the end screen's buttons", () => {
   it("is Map on the left and the main action on the right; no Play Again", () => {
@@ -40,5 +41,19 @@ describe("the end card's layout", () => {
   it("keeps the blurb's box between the two pictures", () => {
     const art = ENDCARD.artX - ENDCARD.artHalfW;
     expect(ENDCARD.blurbW / 2).toBeLessThanOrEqual(art - 8);
+  });
+});
+
+describe("the note under each end-screen trophy", () => {
+  const slot = (state: EndSlot["state"], hatching = false): EndSlot => ({ accolade: "goal", key: "w1-1#goal", state, hatching, hint: "Finish the level" });
+
+  it("says Buddy to hatch! for an earned egg not hatched yet", () => {
+    expect(slotNote(slot("egg"))).toBe("Buddy to hatch!");
+    expect(slotNote(slot("egg", true))).toBe("Buddy to hatch!");
+  });
+
+  it("says nothing otherwise: no baby name, no hint", () => {
+    expect(slotNote(slot("baby"))).toBeUndefined();
+    expect(slotNote(slot("missing"))).toBeUndefined();
   });
 });
