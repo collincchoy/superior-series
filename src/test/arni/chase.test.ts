@@ -4,6 +4,7 @@ import {
   chaseCameraLeft,
   chaseProblems,
   caughtByChase,
+  chaseWarning,
   restartChase,
   startChase,
   stepChase,
@@ -18,6 +19,9 @@ import { CHASE_TEST_LEVEL, CHASE_TEST_DEF } from "../../lib/arni/level/levels/ch
 
 const def: ChaseDef = { speed: 200, startDelayMs: 1000, startGapPx: 400, maxGapPx: 900, stopCol: 40 };
 
+/** A chase that's already under way (Arni has moved). */
+const going = (s: ChaseState): ChaseState => ({ ...s, waiting: false });
+
 const run = (s: ChaseState, ms: number, arniX: number): ChaseState => {
   let c = s;
   for (let t = 0; t < ms; t += 16) c = stepChase(c, def, 16, arniX);
@@ -26,26 +30,26 @@ const run = (s: ChaseState, ms: number, arniX: number): ChaseState => {
 
 describe("the chase", () => {
   it("starts a gap behind Arni and waits a moment before it comes", () => {
-    const c = startChase(def, 1000);
+    const c = going(startChase(def, 1000));
     expect(c.front).toBe(600);
     expect(run(c, 900, 1000).front).toBe(600);
     expect(run(c, 2000, 1000).front).toBeGreaterThan(600);
   });
 
   it("then moves at its speed, and never back", () => {
-    const c = run(startChase(def, 1000), def.startDelayMs, 1000);
+    const c = run(going(startChase(def, 1000)), def.startDelayMs, 1000);
     const later = run(c, 1000, 1000);
     expect(later.front - c.front).toBeCloseTo(def.speed, -1);
     expect(run(later, 500, 0).front).toBeGreaterThanOrEqual(later.front);
   });
 
   it("keeps up when Arni races far ahead, so it's always close behind", () => {
-    const c = run(startChase(def, 1000), 2000, 2400);
+    const c = run(going(startChase(def, 1000)), 2000, 2400);
     expect(2400 - c.front).toBeLessThanOrEqual(def.maxGapPx);
   });
 
   it("stops at the end of the chase", () => {
-    const c = run(startChase(def, 1000), 60000, 1000000);
+    const c = run(going(startChase(def, 1000)), 60000, 1000000);
     expect(c.front).toBe(def.stopCol * T);
   });
 
@@ -56,11 +60,98 @@ describe("the chase", () => {
   });
 
   it("starts over behind wherever Arni comes back", () => {
-    const moved = run(startChase(def, 1000), 5000, 3000);
+    const moved = run(going(startChase(def, 1000)), 5000, 3000);
     const again = restartChase(def, 2000);
     expect(again.front).toBe(2000 - def.startGapPx);
     expect(again.ms).toBe(0);
+    expect(again.waiting).toBe(true);
     expect(moved.front).not.toBe(again.front);
+  });
+});
+
+describe("waiting for Arni to move", () => {
+  it("doesn't advance while Arni stands still", () => {
+    const c = run(startChase(def, 1000, 500), 4000, 1000);
+    expect(c.waiting).toBe(true);
+    expect(c.front).toBe(600);
+  });
+
+  it("starts once Arni moves (sideways, or up and down)", () => {
+    const a = stepChase(startChase(def, 1000, 500), def, 16, 1000 + CHASE.moveThresholdPx, 500);
+    expect(a.waiting).toBe(false);
+    expect(a.started).toBe(true);
+    const b = stepChase(startChase(def, 1000, 500), def, 16, 1000, 500 - CHASE.moveThresholdPx);
+    expect(b.waiting).toBe(false);
+    const tiny = stepChase(startChase(def, 1000, 500), def, 16, 1002, 501);
+    expect(tiny.waiting).toBe(true);
+    expect(tiny.started).toBe(false);
+  });
+
+  it("measures from his feet: a size change (Mega) that keeps his feet put doesn't start it", () => {
+    const feet = 500;
+    // Mega regrow: the body's centre jumps, its bottom doesn't. Callers pass the bottom.
+    const c = stepChase(startChase(def, 1000, feet), def, 16, 1000, feet);
+    expect(c.waiting).toBe(true);
+    expect(c.started).toBe(false);
+  });
+
+  it("flags the start for exactly one step (the RUN! cue)", () => {
+    let c = stepChase(startChase(def, 1000, 500), def, 16, 1100, 500);
+    expect(c.started).toBe(true);
+    c = stepChase(c, def, 16, 1110, 500);
+    expect(c.started).toBe(false);
+  });
+
+  it("then still gives its start delay before the front moves", () => {
+    const c = run(stepChase(startChase(def, 1000, 500), def, 16, 1100, 500), 900, 1100);
+    expect(c.front).toBe(600);
+    expect(run(c, 600, 1100).front).toBeGreaterThan(600);
+  });
+
+  it("starts anyway after the cap, so it can't wait forever", () => {
+    const c = run(startChase(def, 1000, 500), CHASE.maxWaitMs + 100, 1000);
+    expect(c.waiting).toBe(false);
+    expect(CHASE.maxWaitMs).toBeGreaterThanOrEqual(5000);
+    expect(CHASE.maxWaitMs).toBeLessThanOrEqual(7000);
+  });
+
+  it("a respawn waits again, and the cap restarts", () => {
+    const again = restartChase(def, 2000, 400);
+    expect(again.waiting).toBe(true);
+    expect(again.waitMs).toBe(0);
+    expect(run(again, 3000, 2000).front).toBe(2000 - def.startGapPx);
+  });
+});
+
+describe("chaseWarning (rumble and snow spray before the front shows)", () => {
+  it("is nothing once the front is on screen", () => {
+    expect(chaseWarning(100, 0)).toBe(0);
+    expect(chaseWarning(0, 0)).toBe(0);
+  });
+
+  it("grows as the front nears the left edge", () => {
+    const far = chaseWarning(-CHASE.warnRangePx + 10, 0);
+    const mid = chaseWarning(-CHASE.warnRangePx / 2, 0);
+    const near = chaseWarning(-20, 0);
+    expect(far).toBeGreaterThan(0);
+    expect(mid).toBeGreaterThan(far);
+    expect(near).toBeGreaterThan(mid);
+    expect(near).toBeLessThanOrEqual(1);
+  });
+
+  it("is nothing once the front has stopped at the end of the chase", () => {
+    const stopX = def.stopCol * T;
+    expect(chaseWarning(stopX - 300, stopX + 2000, stopX)).toBe(0);
+    expect(chaseWarning(stopX, stopX + 100, stopX)).toBe(0);
+    expect(chaseWarning(stopX - 300, stopX + 100)).toBeGreaterThan(0);
+  });
+
+  it("is nothing when it is too far away to hear", () => {
+    expect(chaseWarning(-CHASE.warnRangePx - 50, 0)).toBe(0);
+  });
+
+  it("measures from wherever the camera is", () => {
+    expect(chaseWarning(1800, 2000)).toBeCloseTo(chaseWarning(-200, 0), 5);
   });
 });
 

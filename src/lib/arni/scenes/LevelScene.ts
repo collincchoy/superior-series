@@ -627,6 +627,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.wind = new Wind(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
+    if (this.chase) this.chase.onGo = () => this.banner("RUN!", { x: this.body.center.x, y: this.body.top - 20 });
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
     this.water = waterDef ? new Water(this, waterDef) : null;
     this.currents = new Currents(this);
@@ -1440,7 +1441,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private respawn(refill: boolean): void {
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
-    this.chase?.restart(this.body.center.x);
+    this.chase?.restart(this.body.center.x, this.body.bottom);
     this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
     this.health = refill ? respawnHealth(this.health) : { ...this.health, invulnMs: TUNING.invulnMs };
     this.registry.set(HUD_KEYS.hearts, this.health.hearts);
