@@ -520,8 +520,10 @@ export class Enemies {
     const len = Math.hypot(dx, dy) || 1;
     const speed = AI.crownie.shotSpeed;
     const img = scene.add.image(x, y, "enemy-fire").setDepth(13).setScale(0.4);
-    this.fx({ targets: img, scale: 1, duration: 150, ease: "Back.out" });
-    this.fx({ targets: img, angle: 360, duration: 600, repeat: -1 });
+    // Outside the fx budget: the grow is the only thing that brings the shot to full size, and the
+    // looping spin would hold a slot for the shot's whole flight. Shots are few (one per crownie per shootEveryMs).
+    scene.tweens.add({ targets: img, scale: 1, duration: 150, ease: "Back.out" });
+    scene.tweens.add({ targets: img, angle: 360, duration: 600, repeat: -1 });
     this.magic.push({ img, vx: (dx / len) * speed, vy: (dy / len) * speed, age: 0, dead: false });
     sound(scene).play("magicShot");
     this.fx({ targets: m.view, scaleX: 1.25, scaleY: 0.85, duration: 90, yoyo: true });
