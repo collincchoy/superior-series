@@ -23,6 +23,9 @@ const SONG_NAME: Record<SongId, string> = {
   goatKeep: "Goat Keep",
   goatKing: "The Goat King",
   lagoon: "Lagoon",
+  sky: "Sky",
+  finalBoss: "Sky Rex's Theme",
+  ending: "Home at Last",
 };
 
 /** The jukebox's song survives the hub restarting (after the shop, the book…), until the page reloads. */
