@@ -1,5 +1,5 @@
 /**
- * Arni's "Add to home screen" button (the shared <install-guide>) sits over the
+ * Arni's "Install App" button (the shared <install-guide>) sits over the
  * game as page markup, so it must only show on a menu screen, never mid-level.
  * Typed structurally so tests can pass a fake Phaser game.
  */
