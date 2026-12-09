@@ -1,7 +1,7 @@
 # Arni vs. Rex: the Egg Rescue update ("Arni 2" release plan)
 
 Plan for the next big Arni vs. Rex release, worked out in an interview on 2026-12-05.
-It builds on the v1 design in `arni-design.md`. Milestones 1–5 are built (behind the preview flag); Milestone 6 (the Lagoon) is next. Milestone 5 still needs its check on the real iPad.
+It builds on the v1 design in `arni-design.md`. Milestones 1–6 are built (behind the preview flag), including 5.5, the egg rescue rework; Milestone 7 (Sky and the ending) is next. Milestones 4, 5, 5.5 and 6 still need their check on the real iPad.
 
 ## Why
 
