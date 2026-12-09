@@ -15,7 +15,7 @@ import {
   type TimedPower,
 } from "../../lib/arni/powerups.js";
 import { MEGA } from "../../lib/arni/tuning.js";
-import { badgeSlot, BADGE_SLOT_COUNT, emberAt, groundRingAt, powerCue, powerHint } from "../../lib/arni/powerHud.js";
+import { badgeSlot, BADGE_SLOT_COUNT, emberAt, groundRingAt, powerCue, powerHint, showsRing } from "../../lib/arni/powerHud.js";
 
 const timersWith = (over: Partial<Record<TimedPower, number>>): Record<TimedPower, number> => ({ ...initialPowers().timers, ...over });
 
@@ -136,6 +136,25 @@ describe("powerCue", () => {
     expect(powerCue(initialPowers().timers, initialPowers().timers, dt)).toBeNull();
     expect(powerCue(timersWith({ mega: 10 }), timersWith({ mega: 0 }), dt)).toBeNull();
     expect(powerCue(timersWith({ mega: 2010 }), timersWith({ mega: 1994 }), dt)).toBe("tick");
+  });
+});
+
+describe("until-hit powers in the HUD", () => {
+  const INF = Number.POSITIVE_INFINITY;
+  it("show no ring; timed and Mega badges and level-long ones keep theirs", () => {
+    expect(showsRing("fire", INF)).toBe(false);
+    expect(showsRing("pound", INF)).toBe(false);
+    expect(showsRing("sword", INF)).toBe(false);
+    expect(showsRing("fire", 12000)).toBe(true);
+    expect(showsRing("mega", 5000)).toBe(true);
+    expect(showsRing("jetpack", INF)).toBe(true);
+  });
+  it("never tick or fizzle while held", () => {
+    expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: INF }), 16)).toBeNull();
+  });
+  it("fizzles when a hit takes one away, but not a timed power taken away", () => {
+    expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: 0 }), 16)).toBe("fizzle");
+    expect(powerCue(timersWith({ fire: 9000 }), timersWith({ fire: 0 }), 16)).toBeNull();
   });
 });
 

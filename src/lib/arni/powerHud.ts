@@ -63,12 +63,17 @@ export function badgeSlot(kind: TimedPower): number {
   return 0;
 }
 
+/** Does a badge draw its time ring? Not for a classic power held until a hit (preview): nothing is counting down. Level-long ones keep their full ring. */
+export function showsRing(kind: TimedPower, timeLeft: number): boolean {
+  return !(timeLeft === Number.POSITIVE_INFINITY && !lastsWholeLevel(kind));
+}
+
 export type PowerCue = "tick" | "fizzle";
 
 /**
  * Which cue to play this frame, from the timers last frame and now: a tick as
  * each of the last 3 seconds of a timed power begins, a fizzle when one runs
- * out by itself (not when a hit or a game over takes it). Fizzle wins; one cue
+ * out by itself, or when a hit takes an until-hit one (not a game over, or a timed one a hit takes). Fizzle wins; one cue
  * a frame. Level-long powers never cue; Mega ticks but has its own end sound.
  */
 export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPower, number>, dtMs: number): PowerCue | null {
@@ -79,6 +84,11 @@ export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPowe
     const before = prev[k];
     const after = now[k];
     if (before <= 0) continue;
+    // Held until a hit: no tick, and the hit that takes it away fizzles so the child notices.
+    if (before === Number.POSITIVE_INFINITY) {
+      if (after <= 0) return "fizzle";
+      continue;
+    }
     if (after <= 0) {
       if (k !== "mega" && before <= dtMs + 1) return "fizzle";
       continue;

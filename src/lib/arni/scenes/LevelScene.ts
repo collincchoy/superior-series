@@ -25,6 +25,7 @@ import {
   tryDig,
   tryBreathe,
   loseTimedPowers,
+  loseHitPowers,
   burnJetFuel,
   canThrust,
   specialPower,
@@ -34,6 +35,7 @@ import {
   CLAWS_KEY,
   JETPACK_KEY,
   FINS_KEY,
+  grantsUntilHit,
 } from "../powerups.js";
 import { LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
@@ -456,7 +458,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     } else {
       const wasBaby = this.isBaby();
       const duration = powerDuration(this.perks.perk, this.upgrades, this.buddyRarity);
-      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration);
+      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration, grantsUntilHit(this.powers, kind, isPreview()));
       if (this.isBaby() !== wasBaby) this.changeForm(leaving?.cx, leaving?.pose);
     }
     this.sparks(at.x, at.y, 24);
@@ -611,7 +613,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
     this.powers = initialPowers();
-    if (this.upgrades.startPower) this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
+    if (this.upgrades.startPower) this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity), isPreview());
     this.hudPowers = initialPowers().timers;
     this.hudGranted = initialPowers().grantedMs;
     this.prevPowerTimers = initialPowers().timers;
@@ -1316,6 +1318,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     const { health, result } = damage(this.health);
     if (result === "ignored") return;
+    this.powers = loseHitPowers(this.powers); // preview: fire, pound and sword last until a hit
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") {
@@ -1448,6 +1451,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       return;
     }
     const { health, result } = damage({ ...this.health, invulnMs: 0 });
+    this.powers = loseHitPowers(this.powers); // a pit or the avalanche counts as a hit
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") this.die();
@@ -1458,6 +1462,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private caughtByChase(): void {
     this.cameras.main.shake(220, 0.01);
     const { health, result } = damage({ ...this.health, invulnMs: 0 });
+    this.powers = loseHitPowers(this.powers); // a pit or the avalanche counts as a hit
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") this.die();
@@ -1482,7 +1487,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     if (this.gameOver) {
       this.gameOver = false;
-      this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
+      this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity), isPreview());
     }
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));

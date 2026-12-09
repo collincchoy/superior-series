@@ -172,8 +172,8 @@ export function upgradesOf(s: SaveData, hard = false): Upgrades {
 }
 
 /** The Power Pack's starting power, given again after a game over (same rule as level start). `p` itself when there is none. */
-export function grantPackPower(p: Powers, up: Upgrades, durationMs: number): Powers {
-  return up.startPower ? grantStartPower(p, up.startPower, durationMs) : p;
+export function grantPackPower(p: Powers, up: Upgrades, durationMs: number, untilHit = false): Powers {
+  return up.startPower ? grantStartPower(p, up.startPower, durationMs, untilHit) : p;
 }
 
 /** Lucky amber: the chance that a coin amber holds a power-up instead. */
@@ -189,7 +189,7 @@ export function luckyReward(reward: AmberReward, lucky: boolean, rand: number, h
 }
 
 /** The Power Pack's starting power. A fire roar is skipped (granted nothing) while a level-long SPECIAL is held. */
-export function grantStartPower(p: Powers, kind: ClassicPower, durationMs: number): Powers {
+export function grantStartPower(p: Powers, kind: ClassicPower, durationMs: number, untilHit = false): Powers {
   if (kind === "fire" && holdsLevelLongSpecial(p)) return p;
-  return grantPower(p, kind, durationMs);
+  return grantPower(p, kind, durationMs, untilHit);
 }
