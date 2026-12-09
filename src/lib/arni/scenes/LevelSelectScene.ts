@@ -5,7 +5,6 @@ import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { tapOnLevel } from "../mapTap.js";
-import { isTouchMode } from "./HudScene.js";
 import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
@@ -200,7 +199,7 @@ export class LevelSelectScene extends Phaser.Scene {
       circle.setInteractive({ useHandCursor: true });
       circle.on("pointerover", () => this.select(slot));
       circle.on("pointerdown", (p: Phaser.Input.Pointer) => {
-        const tap = tapOnLevel({ touch: isPreview() && (p.wasTouch || isTouchMode(this.registry)), armed: this.armed, slot });
+        const tap = tapOnLevel({ touch: isPreview() && p.wasTouch, armed: this.armed, slot });
         this.armed = tap.armed;
         if (tap.play) this.play(slot);
         else this.select(slot);
