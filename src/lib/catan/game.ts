@@ -387,6 +387,23 @@ function resolvedCardText(
   );
 }
 
+/** "hills 5" — how a hex reads in the log. */
+function hexLabel(state: GameState, hid: HexId): string {
+  const hex = state.board.hexes[hid];
+  if (!hex) return "a hex";
+  return hex.number ? `${hex.terrain} ${hex.number}` : hex.terrain;
+}
+
+const KNIGHT_STRENGTH_NAMES: Record<KnightStrength, string> = {
+  1: "basic",
+  2: "strong",
+  3: "mighty",
+};
+
+function playerName(state: GameState, pid: PlayerId): string {
+  return state.players[pid]?.name ?? "Someone";
+}
+
 function sillyNoOpProgressText(playerName: string): string {
   return `oh hmm oops that's not what ${playerName} had in mind I'm sure...`;
 }
@@ -1207,6 +1224,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
         },
         phase: "KNIGHT_DISPLACE_RESPONSE",
       };
+      s = log(
+        s,
+        `${playerName(s, pid)} displaced ${playerName(s, theirKnight.playerId)}'s ${KNIGHT_STRENGTH_NAMES[theirKnight.strength]} knight.`,
+      );
       return s;
     }
 
@@ -1250,6 +1271,12 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           },
         };
       }
+      s = log(
+        s,
+        to === null
+          ? `${playerName(s, pid)}'s displaced knight went back to their supply.`
+          : `${playerName(s, pid)} moved their displaced knight.`,
+      );
       s = { ...s, pendingDisplace: null, phase: "ACTION" };
       return s;
     }
@@ -1282,7 +1309,15 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       );
       hexes[hid] = { ...hexes[hid]!, hasRobber: true };
       s = { ...s, board: { ...s.board, hexes } };
+      const beforeSteal = s;
       if (stealFrom) s = stealRandomCard(s, pid, stealFrom);
+      const chaseBase = `${playerName(s, pid)} chased the robber to ${hexLabel(s, hid)}`;
+      s = log(
+        s,
+        stealFrom && s !== beforeSteal
+          ? `${chaseBase} and stole a card from ${playerName(s, stealFrom)}.`
+          : `${chaseBase}.`,
+      );
       return s;
     }
 
@@ -1427,6 +1462,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           edges: { ...s.board.edges, [eid]: { playerId: pid } },
         },
       };
+      s = log(s, `${player.name} built a free road.`);
       s = updateLongestRoad(s);
       const roadsLeft = (pending.remaining - 1) as 0 | 1 | 2;
       if (roadsLeft <= 0 || s.players[pid]!.supply.roads <= 0) {
@@ -1440,6 +1476,11 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     case "PROGRESS_SKIP_FREE_ROADS": {
       const { pid } = action;
       if (s.pendingFreeRoads?.pid !== pid) return s;
+      const skippedRoads = s.pendingFreeRoads.remaining;
+      s = log(
+        s,
+        `${playerName(s, pid)} skipped their remaining free road${skippedRoads === 1 ? "" : "s"}.`,
+      );
       return { ...s, pendingFreeRoads: null };
     }
 
@@ -1479,6 +1520,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           },
         },
       };
+      s = log(
+        s,
+        `${player.name} promoted a knight to ${KNIGHT_STRENGTH_NAMES[newStrength]} for free.`,
+      );
       const promsLeft = (pending.remaining - 1) as 0 | 1 | 2;
       if (promsLeft <= 0) {
         s = { ...s, pendingKnightPromotions: null };
@@ -1494,6 +1539,11 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     case "PROGRESS_SKIP_FREE_PROMOTIONS": {
       const { pid } = action;
       if (s.pendingKnightPromotions?.pid !== pid) return s;
+      const skippedProms = s.pendingKnightPromotions.remaining;
+      s = log(
+        s,
+        `${playerName(s, pid)} skipped their remaining free promotion${skippedProms === 1 ? "" : "s"}.`,
+      );
       return { ...s, pendingKnightPromotions: null };
     }
 
@@ -1510,6 +1560,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
         !isOnPlayerNetwork(s.board, graph, pid, vid)
       )
         return s;
+      s = log(s, `${me.name} placed a ${KNIGHT_STRENGTH_NAMES[strength]} knight.`);
       return {
         ...s,
         pendingTreason: null,
@@ -1539,6 +1590,7 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
     case "PROGRESS_SKIP_TREASON": {
       const { pid } = action;
       if (s.pendingTreason?.pid !== pid) return s;
+      s = log(s, `${playerName(s, pid)} chose not to place a knight.`);
       return { ...s, pendingTreason: null };
     }
 
@@ -1551,6 +1603,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
       const opponent = s.players[pid]!;
       const initiatorPid = pending.initiatorPid;
       const trsHasKnight = hasKnightUpTo(s.players[initiatorPid]!, trsKnight.strength);
+      s = log(
+        s,
+        `${opponent.name} removed their ${KNIGHT_STRENGTH_NAMES[trsKnight.strength]} knight.`,
+      );
       return {
         ...s,
         players: {
@@ -1651,6 +1707,12 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           },
         };
       }
+      s = log(
+        s,
+        commodity
+          ? `${responder.name} gave ${playerName(s, initiatorPid)} ${commodity} for ${resource}.`
+          : `${responder.name} had no commodity to give.`,
+      );
       const newRemaining = pending.remainingPids.filter((p) => p !== pid);
       s = {
         ...s,
@@ -2894,9 +2956,13 @@ function applyProgressCard(
         ...s,
         board: { ...s.board, merchantHex: targetHex, merchantOwner: pid },
       };
+      s = log(s, `${player.name} placed the merchant on ${hexLabel(s, targetHex)}.`);
       break;
     }
     case "Encouragement": {
+      const activatedCount = Object.values(s.board.knights).filter(
+        (k) => k && k.playerId === pid && !k.active,
+      ).length;
       const knights = Object.fromEntries(
         Object.entries(s.board.knights).map(([vid, knight]) => {
           if (!knight || knight.playerId !== pid) return [vid, knight];
@@ -2910,6 +2976,12 @@ function applyProgressCard(
           knights,
         },
       };
+      s = log(
+        s,
+        activatedCount > 0
+          ? `${player.name} activated ${activatedCount} knight${activatedCount === 1 ? "" : "s"}.`
+          : sillyNoOpProgressText(player.name),
+      );
       break;
     }
     case "ResourceMonopoly": {
@@ -2967,6 +3039,7 @@ function applyProgressCard(
           craneDiscountPlayerId: pid,
         },
       };
+      s = log(s, `${player.name}'s next city improvement costs 1 less commodity.`);
       break;
     }
     case "MerchantFleet": {
@@ -2982,6 +3055,7 @@ function applyProgressCard(
           },
         },
       };
+      s = log(s, `${player.name} can trade ${cardType} 2:1 this turn.`);
       break;
     }
     case "TradeMonopoly": {
@@ -3048,6 +3122,10 @@ function applyProgressCard(
               ...s,
               players: { ...s.players, [oppId]: { ...opp, resources: newRes } },
             };
+            s = log(
+              s,
+              `${opp.name} discarded ${discard} card${discard === 1 ? "" : "s"}.`,
+            );
           }
         }
       }
@@ -3129,6 +3207,7 @@ function applyProgressCard(
           },
         },
       };
+      s = log(s, `${player.name} built a free city wall.`);
       break;
     }
     case "Invention": {
@@ -3158,6 +3237,10 @@ function applyProgressCard(
           },
         },
       };
+      s = log(
+        s,
+        `${player.name} swapped the number tokens on ${invHex1.terrain} ${invHex1.number} and ${invHex2.terrain} ${invHex2.number}.`,
+      );
       break;
     }
     case "Taxation": {
@@ -3179,12 +3262,21 @@ function applyProgressCard(
       s = { ...s, board: { ...s.board, hexes: taxHexes } };
       const taxVerts = taxGraph.verticesOfHex[taxHid] ?? [];
       const stolenFrom = new Set<PlayerId>();
+      const robbed: string[] = [];
       for (const vid of taxVerts) {
         const b = s.board.vertices[vid];
         if (!b || b.playerId === pid || stolenFrom.has(b.playerId)) continue;
         stolenFrom.add(b.playerId);
+        const beforeSteal = s;
         s = stealRandomCard(s, pid, b.playerId);
+        if (s !== beforeSteal) robbed.push(playerName(s, b.playerId));
       }
+      s = log(
+        s,
+        robbed.length > 0
+          ? `${player.name} moved the robber to ${hexLabel(s, taxHid)} and stole from ${robbed.join(", ")}.`
+          : `${player.name} moved the robber to ${hexLabel(s, taxHid)} but had no one to steal from.`,
+      );
       break;
     }
     case "Diplomacy": {
@@ -3212,6 +3304,12 @@ function applyProgressCard(
         },
         board: { ...s.board, edges: { ...s.board.edges, [dipEid]: null } },
       };
+      s = log(
+        s,
+        roadOwner === pid
+          ? `${player.name} picked up their own road to place again.`
+          : `${player.name} removed ${roadOwnerPlayer.name}'s road.`,
+      );
       s = updateLongestRoad(s);
       if (roadOwner === pid) {
         s = { ...s, pendingFreeRoads: { pid, remaining: 1 } };
@@ -3238,6 +3336,10 @@ function applyProgressCard(
         },
         phase: "KNIGHT_DISPLACE_RESPONSE",
       };
+      s = log(
+        s,
+        `${player.name} displaced ${playerName(s, intKnight.playerId)}'s ${KNIGHT_STRENGTH_NAMES[intKnight.strength]} knight.`,
+      );
       break;
     }
     case "Treason": {
@@ -3251,6 +3353,7 @@ function applyProgressCard(
         ...s,
         pendingTreasonOpponentRemoveKnight: { initiatorPid: pid, opponentPid: targetPid },
       };
+      s = log(s, `${player.name} targeted ${playerName(s, targetPid)}'s knights.`);
       break;
     }
     case "CommercialHarbor": {
@@ -3272,6 +3375,7 @@ function applyProgressCard(
           remainingPids: opponents,
         },
       };
+      s = log(s, `${player.name} offered ${chResource} for a commodity from each opponent.`);
       break;
     }
     case "Espionage": {
@@ -3301,6 +3405,7 @@ function applyProgressCard(
           },
         },
       };
+      s = log(s, `${player.name} took a progress card from ${espTargetPlayer.name}.`);
       break;
     }
     case "GuildDues": {
@@ -3337,6 +3442,13 @@ function applyProgressCard(
           },
         },
       };
+      s = log(
+        s,
+        appendLogTokens(
+          `${player.name} took ${gdTotal} card${gdTotal === 1 ? "" : "s"} from ${gdTargetPlayer.name}.`,
+          logResourceDeltaTokens(gdCards, 1),
+        ),
+      );
       break;
     }
     default:
