@@ -17,6 +17,12 @@ install-guide { display: inline-block; }
   color: var(--install-button-fg, var(--install-accent-fg, #fff));
 }
 .install-guide__button[hidden], .install-guide__backdrop[hidden] { display: none; }
+dialog.install-guide__dialog {
+  box-sizing: border-box; width: calc(100% - 32px); max-width: 420px; max-height: none;
+  margin: auto; padding: 0; border: 0; background: transparent; color: inherit; overflow: visible;
+}
+.install-guide__dialog::backdrop { background: var(--install-backdrop, rgba(0, 0, 0, 0.55)); }
+.install-guide__dialog .install-guide__panel { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }
 .install-guide__backdrop {
   position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: var(--install-z, 1000);
   display: flex; align-items: center; justify-content: center; padding: 16px;

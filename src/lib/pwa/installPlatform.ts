@@ -50,10 +50,12 @@ export interface DisplayEnv {
   matchMedia?: (query: string) => { matches: boolean };
   /** iOS Safari's non-standard `navigator.standalone`. */
   navigator?: Navigator | { standalone?: boolean };
+  /** Tells a Fullscreen-API session (which also matches `display-mode: fullscreen`) from an installed app. */
+  document?: { fullscreenElement?: unknown };
 }
 
-// Catan installs as `standalone`, Arni as `fullscreen` (with standalone as its fallback).
-const INSTALLED_DISPLAY_MODES = ["standalone", "fullscreen", "minimal-ui"];
+// Catan installs as `standalone`; Arni as `fullscreen` (with standalone as its fallback).
+// `fullscreen` also matches a tab in Fullscreen-API fullscreen, so it only counts outside one.
 
 /** Whether the page is running as an installed app (launched from the home screen). */
 export function isStandalone(
@@ -65,7 +67,9 @@ export function isStandalone(
   if (nav && "standalone" in nav && nav.standalone === true) return true;
   const matchMedia = env.matchMedia;
   if (!matchMedia) return false;
-  return INSTALLED_DISPLAY_MODES.some((mode) => matchMedia(`(display-mode: ${mode})`).matches);
+  if (matchMedia("(display-mode: standalone)").matches) return true;
+  const inFullscreenApi = !!(env.document && env.document.fullscreenElement);
+  return !inFullscreenApi && matchMedia("(display-mode: fullscreen)").matches;
 }
 
 export interface StorageLike {
