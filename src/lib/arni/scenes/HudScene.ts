@@ -5,6 +5,7 @@ import { heartSlots } from "../health.js";
 import { TIMED_POWERS, badgeFraction, type TimedPower } from "../powerups.js";
 import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
+import { badgeSlot } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
@@ -22,6 +23,8 @@ export const HUD_KEYS = {
   /** How many hits Rex takes in this level (bar segments). */
   bossMaxHits: "bossMaxHits",
   bossName: "bossName",
+  /** Object of the time each power was granted for (ms), read every frame: the ring divides by it. */
+  powerGranted: "powerGranted",
   /** Buttons currently pressed on the touch controls (shared object, written by the HUD each frame). */
   touchInput: "touchInput",
   /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
@@ -256,6 +259,8 @@ export class HudScene extends Phaser.Scene {
     this.updateTouch();
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
     if (!timers) return;
+    const granted = this.registry.get(HUD_KEYS.powerGranted) as Record<TimedPower, number> | undefined;
+    const fixed = isPreview();
     let slot = 0;
     for (const kind of TIMED_POWERS) {
       const left = timers[kind] ?? 0;
@@ -269,7 +274,7 @@ export class HudScene extends Phaser.Scene {
         badge = { icon: this.add.image(0, 0, `powerup-${kind}`), ring: this.add.graphics() };
         this.powerBadges.set(kind, badge);
       }
-      const x = 48 + slot * 60;
+      const x = 48 + (fixed ? badgeSlot(kind) : slot) * 60;
       const y = 196;
       slot++;
       // Blink during the last 3 seconds so kids notice it's running out.
@@ -280,7 +285,7 @@ export class HudScene extends Phaser.Scene {
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
         .beginPath()
-        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left, kind === "mega" ? MEGA.durationMs : undefined))
+        .arc(x, y, 27, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * badgeFraction(left, fixed ? granted?.[kind] : kind === "mega" ? MEGA.durationMs : undefined))
         .strokePath();
     }
   }

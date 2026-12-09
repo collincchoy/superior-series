@@ -80,6 +80,8 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   egg: "happy",
   powerUp: "happy",
   heal: "happy",
+  powerTick: "tiny",
+  powerFizzle: "sad",
   checkpoint: "happy",
   // Minions
   peelThrow: "tiny",
