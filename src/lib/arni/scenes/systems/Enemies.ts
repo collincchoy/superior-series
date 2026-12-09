@@ -567,6 +567,24 @@ export class Enemies {
     this.hit(m, "pound", m.enemy.hp, true);
   }
 
+  /**
+   * Rocco's roar beam: every minion in `r` is beaten outright (armor, even a
+   * frozen block or a balloon bunch's balloons, don't help), flung away; each
+   * counts like any other kill. A boss isn't a minion and is never touched,
+   * and a fainting goat is a prop, not a foe. Returns how many were hit.
+   */
+  beam(r: Rect): number {
+    let n = 0;
+    for (const m of this.minions) {
+      if (m.gone || m.enemy.defeated || !m.active || m.kind === "fainter") continue;
+      const box = m.frozen ? frozenBlockRect(m.body.center.x, m.body.bottom) : bodyRect(m.body);
+      if (!overlaps(r, box)) continue;
+      this.hit(m, "pound", m.enemy.hp, true);
+      n++;
+    }
+    return n;
+  }
+
   private hit(m: Minion, how: "whip" | "stomp" | "fire" | "pound", amount = 1, smash = false): void {
     const { host: scene } = this.ctx;
     if (hitImmune(m.immuneMs)) return;
