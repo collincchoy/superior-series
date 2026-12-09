@@ -81,7 +81,7 @@ export const ENDCARD = {
   timeH: 24,
   timeToMedals: 12,
   medalR: 44,
-  /** From a trophy medal's centre to the bottom of its note ("Buddy to hatch!"), or of its caption when no trophy has a note. */
+  /** From a trophy medal's centre to the bottom of its note ("Tap to hatch!"), or of its caption when no trophy has a note. */
   medalToNoteBottom: 99,
   medalToCaptionBottom: 80,
   trophiesToButtons: 34,
@@ -98,7 +98,7 @@ export interface EndCardContent {
   leftHalfW: number;
   rightHalfW: number;
   artH: number;
-  /** Some trophy has a note under its caption ("Buddy to hatch!"). */
+  /** Some trophy has a note under its caption ("Tap to hatch!"). */
   notes: boolean;
 }
 

@@ -161,10 +161,11 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 - **Each level's enemies egg is pinned** to one rare or super-rare. **The boss level's enemies egg is the world's super-rare** (in the Keep, K3's). (The level list showed it as a framed silhouette at first; that was dropped for the trophy medals below, decided 2026-12-08.)
 - No duplicates and no luck: earning every accolade in a world completes its set.
 
-### Hatching: right away, on the end screen
+### Hatching: tap the trophy, on the end screen
 
-- The end screen shows the 3 trophy medals (below). Each accolade **earned for the first time** turns into an egg that **hatches right there**, one by one (the full hatch moment, tap to skip ahead). Under an earned medal is the baby that hatched from it; missing ones are greyed out with a hint ("2 of 3 eggs this run", "3 bananas got away").
-- **Skipped or interrupted** (tap to skip all, or quit the game) → the egg waits at the nest. The nest keeper hatches waiting eggs any time, and "Hatch them all!" plus the group photo stays for a backlog of more than 3.
+- The end screen shows the 3 trophy medals (below). An earned accolade whose egg hasn't hatched shows the egg on its medal, **wobbling, with "Tap to hatch!" under it**. Tapping the medal plays the full hatch moment for that egg (tap to skip ahead), then the card comes back with the baby popping onto the medal. Enter or Space hatches the next waiting egg, then takes the main button once none are left. Missing medals are greyed out with a hint ("2 of 3 eggs this run", "3 bananas got away").
+- **Decided 2026-12-08** (replacing "hatch right away"): the hatch started by itself a second after the card opened, so the card was barely seen and the hatch wasn't the player's choice. Now the card is read first and the player starts the reward. Any of the level's waiting eggs can hatch here, a new one or one left at the nest on an earlier visit.
+- **Left without tapping, skipped or interrupted** (Next or Map, Skip, or quitting the game) → the egg waits at the nest. The nest keeper hatches waiting eggs any time, and "Hatch them all!" plus the group photo stays for a backlog of more than 3.
 
 ### Showing what's left
 

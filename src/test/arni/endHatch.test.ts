@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { endSlots, eggsToHatch, hatchMode, hatchQueue, newAccolades, slotHint } from "../../lib/arni/endHatch.js";
+import { endSlots, hatchMode, hatchQueue, newAccolades, nextEgg, slotHint } from "../../lib/arni/endHatch.js";
 import { hatchEgg, hatchNext, waitingEggs } from "../../lib/arni/nest.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { pinnedBaby } from "../../lib/arni/pinned.js";
@@ -24,19 +24,21 @@ describe("which accolades are new this run", () => {
   });
 });
 
-describe("eggs to hatch on the end screen", () => {
-  it("the newly earned ones that haven't hatched, in order", () => {
+describe("the egg Enter hatches on the end screen (each egg also hatches when its trophy is tapped)", () => {
+  it("is the first egg still waiting, in goal, clutch, enemies order", () => {
     const s = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true, foes: true }), null);
-    expect(eggsToHatch(s, "w1-1", ["goal", "clutch", "enemies"])).toEqual(["w1-1#goal", "w1-1#clutch", "w1-1#enemies"]);
+    expect(nextEgg(endSlots(s, "w1-1", run0))?.key).toBe("w1-1#goal");
+    const one: SaveData = { ...s, hatched: { "w1-1#goal": "ember" } };
+    expect(nextEgg(endSlots(one, "w1-1", run0))?.key).toBe("w1-1#clutch");
   });
-  it("skips an accolade whose egg already hatched (an old hatch re-keyed onto it)", () => {
+  it("counts an egg left from an earlier visit (it waited at the nest)", () => {
+    const s = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
+    expect(nextEgg(endSlots(s, "w1-1", run0))?.accolade).toBe("goal");
+  });
+  it("is none once every earned egg has hatched (Enter goes on to the main button)", () => {
     const base = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
     const s: SaveData = { ...base, hatched: { "w1-1#goal": "ember" } };
-    expect(eggsToHatch(s, "w1-1", ["goal", "clutch"])).toEqual([]);
-  });
-  it("ignores accolades not in the save (not earned)", () => {
-    const s = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
-    expect(eggsToHatch(s, "w1-1", ["clutch"])).toEqual([]);
+    expect(nextEgg(endSlots(s, "w1-1", run0))).toBeUndefined();
   });
 });
 
@@ -67,7 +69,7 @@ describe("the three end-screen slots", () => {
     const first = hatchNext(s, 0)!;
     s = first.save;
     s = recordWin(s, "w1-1", win({}), null);
-    const slots = endSlots(s, "w1-1", [], run);
+    const slots = endSlots(s, "w1-1", run);
     expect(slots.map((x) => x.accolade)).toEqual(["goal", "clutch", "enemies"]);
     expect(slots[0].state).toBe("baby");
     expect(slots[0].baby?.id).toBe(first.baby.id);
@@ -76,9 +78,9 @@ describe("the three end-screen slots", () => {
     expect(slots[2].state).toBe("missing");
     expect(slots[2].hint).toBeUndefined();
   });
-  it("an earned, unhatched accolade is an egg (hatching now, or waiting at the nest)", () => {
+  it("an earned, unhatched accolade is an egg", () => {
     const s = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true }), null);
-    const slots = endSlots(s, "w1-1", ["goal", "clutch"], { eggs: 3, eggsTotal: 3, foesLeft: 0 });
+    const slots = endSlots(s, "w1-1", { eggs: 3, eggsTotal: 3, foesLeft: 0 });
     expect(slots[0].state).toBe("egg");
     expect(slots[1].state).toBe("egg");
   });
@@ -123,11 +125,6 @@ describe("hatch scene mode from its start data", () => {
     expect(hatchMode(undefined)).toEqual({ kind: "nest" });
     expect(hatchMode({})).toEqual({ kind: "nest" });
     expect(hatchMode({ eggs: [] })).toEqual({ kind: "nest" });
-  });
-  it("a slot about to hatch says so instead of 'waits at the nest'", () => {
-    const s = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
-    expect(endSlots(s, "w1-1", ["goal"], run0)[0].hatching).toBe(true);
-    expect(endSlots(s, "w1-1", [], run0)[0].hatching).toBe(false);
   });
 });
 const run0 = { eggs: 3, eggsTotal: 3, foesLeft: 0 };
