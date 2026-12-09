@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">
+  <!-- Open sky: deep blue at the top, fading to a warm haze at the bottom, with a soft sun. -->
+  <defs>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f9be8"/><stop offset="0.55" stop-color="#8fd0ff"/><stop offset="1" stop-color="#e8f6ff"/>
+    </linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#fffbe0" stop-opacity="0.95"/><stop offset="1" stop-color="#fffbe0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="1280" height="720" fill="url(#s)"/>
+  <circle cx="1020" cy="150" r="150" fill="url(#g)"/>
+  <circle cx="1020" cy="150" r="46" fill="#fff6c2"/>
+</svg>
