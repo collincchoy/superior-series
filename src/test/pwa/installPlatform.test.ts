@@ -28,6 +28,9 @@ const UA = {
     "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36",
   androidWebView:
     "Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0.0.0 Mobile Safari/537.36",
+  // Gmail/Slack/LinkedIn's iOS in-app browsers: a WKWebView with no "Safari/" token and no app marker.
+  iphoneGmail:
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148",
   macChrome:
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
 };
@@ -47,6 +50,10 @@ describe("detectInstallPlatform", () => {
     expect(detectInstallPlatform(UA.iphoneInstagram)).toBe("in-app");
     expect(detectInstallPlatform(UA.iphoneMessenger)).toBe("in-app");
     expect(detectInstallPlatform(UA.androidWebView)).toBe("in-app");
+  });
+
+  it("treats an iOS web view without Safari's token (Gmail, Slack) as in-app", () => {
+    expect(detectInstallPlatform(UA.iphoneGmail)).toBe("in-app");
   });
 
   it("recognizes Android browsers", () => {

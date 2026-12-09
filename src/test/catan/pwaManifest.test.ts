@@ -53,3 +53,16 @@ describe("Catan PWA manifest", () => {
     for (const icon of maskable) expect(icon.type).toBe("image/png");
   });
 });
+
+describe("Catan service worker", () => {
+  const sw = readFileSync(resolve(publicDir, "catan-sw.js"), "utf8");
+
+  it("precaches every manifest icon", () => {
+    for (const icon of manifest.icons) expect(sw, icon.src).toContain(`"${icon.src}"`);
+  });
+
+  it("fetches the manifest network-first, so installed users get manifest changes", () => {
+    expect(sw).toMatch(/catan-manifest\.json"\)/);
+    expect(sw).toMatch(/isManifest/);
+  });
+});
