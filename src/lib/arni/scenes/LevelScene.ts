@@ -70,7 +70,7 @@ import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { findGoatKeep, hubDoors, hubInteract, totalEggs } from "../hub.js";
+import { LAST_DOOR_KEY, findGoatKeep, hubDoors, hubInteract, hubStartDoor, totalEggs } from "../hub.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
@@ -699,7 +699,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.shopStall.onOpen = () => this.openOverlay("shop");
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === data.hub?.door)[0];
+      const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -992,6 +993,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)
     updatePreviewSave(gameStorage(), finishTour);
+    sessionStore().setItem(LAST_DOOR_KEY, world);
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(220, 27, 20, 51);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {

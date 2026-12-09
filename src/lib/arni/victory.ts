@@ -144,7 +144,7 @@ export function endCardLayout(c: EndCardContent): EndCardLayout {
 /** The victory screen's main button after Sky Rex. */
 export const ENDING_LABEL = "The ending ▶";
 
-export type EndButtonId = "map" | "next" | "keepExit" | "ending";
+export type EndButtonId = "map" | "retry" | "next" | "keepExit" | "ending";
 
 export interface EndButton {
   id: EndButtonId;
@@ -153,14 +153,24 @@ export interface EndButton {
   main: boolean;
 }
 
+/** One button's width on the end card: wide when alone, narrower so 3 fit side by side. */
+export function endButtonW(count: number): number {
+  if (count >= 3) return Math.floor((ENDCARD.width - 24 - (count - 1) * ENDCARD.buttonGap) / count);
+  return count > 1 ? ENDCARD.buttonW : ENDCARD.buttonW + 40;
+}
+
 /**
- * The end card's buttons, left to right: Map, then the main action on the
- * right (on to the next level, along a secret trail, or out of the Keep after
- * the Goat King). With nowhere to go next, Map is the main button.
+ * The end card's buttons, left to right: Map, Retry (preview: only while the
+ * level still has a missing trophy), then the main action on the right (on to
+ * the next level, along a secret trail, or out of the Keep after the Goat
+ * King). With nowhere to go next, Map is the main button, or Retry when
+ * a trophy is missing. After Sky Rex and out of the Keep there is no Retry.
  */
-export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean }): EndButton[] {
+export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean; missing?: boolean }): EndButton[] {
   // Beating Sky Rex: the ending is the way on (it ends in the hub), so it is the only button.
   if (o.ending) return [{ id: "ending", label: ENDING_LABEL, main: true }];
   const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : null;
-  return go ? [{ id: "map", label: "Map", main: false }, go] : [{ id: "map", label: "Map", main: true }];
+  const retry = o.missing && !o.toStatue;
+  if (go) return retry ? [{ id: "map", label: "Map", main: false }, { id: "retry", label: "Retry", main: false }, go] : [{ id: "map", label: "Map", main: false }, go];
+  return retry ? [{ id: "map", label: "Map", main: false }, { id: "retry", label: "Retry", main: true }] : [{ id: "map", label: "Map", main: true }];
 }

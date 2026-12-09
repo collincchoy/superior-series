@@ -11,6 +11,7 @@ import type { Level } from "./level/parseLevel.js";
 import type { PlayerInput } from "./input.js";
 import { setGoatMode, type SaveData } from "./save.js";
 import { V1_LEVEL_IDS } from "./saveV1.js";
+import { tourStep } from "./tour.js";
 
 /** All 10 v1 levels (Worlds 1–2) beaten in this save. */
 export function v1Beaten(s: SaveData): boolean {
@@ -197,4 +198,20 @@ export function totalEggs(keepFound: boolean): number {
     eggCounts[k] = n;
   }
   return eggCounts[k];
+}
+
+/** sessionStorage key: the last hub door Arni went through this visit. */
+export const LAST_DOOR_KEY = "arni-last-door";
+
+/**
+ * Which door the hub starts in front of: the one asked for, else (Arni 2
+ * preview) the last one used this visit. Not on the walkthrough's first visit,
+ * nor right after the ending, nor when a spot (nest, shop, statue) was asked for.
+ */
+export function hubStartDoor(o: { hub: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; party?: boolean }; last: string | null; save: SaveData }): WorldId | undefined {
+  const h = o.hub;
+  if (h.door) return h.door;
+  if (h.atNest || h.atShop || h.atGoatStatue || h.party || tourStep(o.save)) return undefined;
+  const known = WORLDS.filter((w) => w.id === o.last)[0];
+  return known ? known.id : undefined;
 }
