@@ -353,7 +353,7 @@ export class Blocks {
     }
   }
 
-  /** Arni, or a minion (or a frozen one) in the cell: the balloon waits to grow back. */
+  /** Arni, or a walking minion in the cell (a frozen one has its body disabled, so it doesn't count): the balloon waits to grow back. */
   private balloonCellOccupied(tx: number, ty: number): boolean {
     if (balloonCellBlocked(tx, ty, this.ctx.arniRect())) return true;
     const others = this.blockers?.();

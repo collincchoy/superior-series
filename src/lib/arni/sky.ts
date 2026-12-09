@@ -119,13 +119,16 @@ export function islandClearance(level: Level): { tx: number; ty: number }[] {
     const bottom = s.ty * T + ISLAND.heightPx + armPx + arniH;
     const r0 = Math.max(0, Math.floor(top / T));
     const r1 = Math.min(level.height - 1, Math.ceil(bottom / T) - 1);
-    for (let tx = s.tx; tx < s.tx + ISLAND.widthTiles && tx < level.width; tx++)
-      for (let ty = r0; ty <= r1; ty++) {
+    // A rider can overhang the edge by a few px, so the rows above the island also cover one column each side.
+    for (let tx = Math.max(0, s.tx - 1); tx <= s.tx + ISLAND.widthTiles && tx < level.width; tx++) {
+      const inside = tx >= s.tx && tx < s.tx + ISLAND.widthTiles;
+      for (let ty = r0; ty <= (inside ? r1 : Math.min(r1, s.ty - 1)); ty++) {
         const kind = level.tiles[ty][tx];
         if (kind === null) continue;
         const p = TILE_PROPS[kind];
         if (p.solid || p.oneWay) out.push({ tx, ty });
       }
+    }
   }
   return out;
 }

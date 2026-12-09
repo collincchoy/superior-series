@@ -377,6 +377,21 @@ describe("islandClearance: room for the whole bob, and for Arni above and below"
     expect(open(rows).length).toBeGreaterThan(0);
   });
 
+  it("also checks one column each side in the rows above it (a rider overhangs the edge)", () => {
+    const rows = Array.from({ length: 16 }, () => "...........");
+    rows[0] = "P..........";
+    rows[8] = "...Q.......";
+    rows[6] = "..#........"; // column 2: one left of the island's columns 3-5
+    expect(open(rows).length).toBeGreaterThan(0);
+    rows[6] = "......#...."; // column 6: one right
+    expect(open(rows).length).toBeGreaterThan(0);
+    rows[6] = "#.........#"; // two columns away: fine
+    expect(open(rows)).toEqual([]);
+    rows[6] = "...........";
+    rows[10] = "..#........"; // beside it below the island is no problem
+    expect(open(rows)).toEqual([]);
+  });
+
   it("every level in play (and the sandbox) leaves its islands room", () => {
     for (const def of LEVELS) expect(islandClearance(parseLevel(def.rows)), def.id).toEqual([]);
     expect(islandClearance(parseLevel(SKY_TEST_LEVEL))).toEqual([]);
