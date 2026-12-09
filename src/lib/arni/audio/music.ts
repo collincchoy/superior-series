@@ -564,6 +564,7 @@ export function songForLevel(theme: Theme): SongId {
   // before that (the dock walk) it plays the Lagoon tune.
   if (theme === "lagoon" || theme === "ship") return "lagoon";
   // World 5 (Milestone 7). Sky Rex's level asks for FINAL_BOSS_SONG itself, the way the ship fight keeps the boss tune.
-  if (theme === "sky") return "sky";
+  // The airship (Sky Rex's level) plays it for the run-up along the deck, before the fight.
+  if (theme === "sky" || theme === "airship") return "sky";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }

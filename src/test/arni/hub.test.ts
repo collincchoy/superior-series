@@ -17,7 +17,7 @@ import {
 import { eggsRescued, emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
 import { waitingEggs } from "../../lib/arni/nest.js";
-import { KEEP_WORLD, LEVELS, WORLDS, eggsExpected } from "../../lib/arni/level/levels/index.js";
+import { KEEP_WORLD, LEVELS, WORLDS, eggsExpected, type WorldId } from "../../lib/arni/level/levels/index.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
@@ -158,10 +158,13 @@ describe("hub doors", () => {
     expect(levelListFor("3").map((i) => LEVELS[i].id)).toEqual(["w3-1", "w3-2", "w3-3", "w3-4", "w3-5"]);
   });
 
-  it("worlds without levels yet are 'coming soon', even when the one before is beaten", () => {
+  it("a world id that isn't a world is 'coming soon', and World 5 (Sky) is locked until the Lagoon's boss, then open", () => {
     const all = beat(emptySave("w1-1"), V1_LEVEL_IDS);
-    expect(doorState(all, "5")).toBe("soon");
-    expect(doorState(emptySave("w1-1"), "5")).toBe("soon");
+    expect(doorState(all, "6" as unknown as WorldId)).toBe("soon");
+    expect(doorState(emptySave("w1-1"), "5")).toBe("locked");
+    expect(doorState(all, "5")).toBe("locked");
+    expect(doorState(beat(all, ["w4-5"]), "5")).toBe("open");
+    expect(levelListFor("5").map((i) => LEVELS[i].id)).toEqual(["w5-1", "w5-2", "w5-3", "w5-4", "w5-5"]);
   });
 
   it("each door's level list is that world's levels, in order", () => {

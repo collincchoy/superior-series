@@ -65,7 +65,8 @@ describe("Goat Keep: a secret world 3-B", () => {
   it("is out of the normal play order: w3-4 still leads to w3-5, the last normal level leads nowhere, w3b-4 ends it", () => {
     expect(nextLevelId("w3-4")).toBe("w3-5");
     expect(nextLevelId("w3-5")).toBe("w4-1");
-    expect(nextLevelId("w4-5")).toBeNull();
+    expect(nextLevelId("w4-5")).toBe("w5-1");
+    expect(nextLevelId("w5-5")).toBeNull();
     expect(nextLevelId("w3b-1")).toBe("w3b-2");
     expect(nextLevelId("w3b-3")).toBe("w3b-4");
     expect(nextLevelId("w3b-4")).toBeNull();
@@ -84,7 +85,8 @@ describe("Goat Keep: a secret world 3-B", () => {
     expect(nextLevelIndex(idx("w2-5"), false)).toBeNull(); // the live game ends at Rex's Throne
     expect(nextLevelIndex(idx("w2-5"), true)).toBe(idx("w3-1"));
     expect(nextLevelIndex(idx("w3-5"), true)).toBe(idx("w4-1"));
-    expect(nextLevelIndex(idx("w4-5"), true)).toBeNull();
+    expect(nextLevelIndex(idx("w4-5"), true)).toBe(idx("w5-1"));
+    expect(nextLevelIndex(idx("w5-5"), true)).toBeNull();
     expect(nextLevelIndex(idx("w3b-1"), true)).toBe(idx("w3b-2"));
     expect(nextLevelIndex(idx("w3b-4"), true)).toBeNull();
     expect(nextLevelIndex(-1, true)).toBeNull();
