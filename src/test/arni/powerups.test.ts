@@ -23,6 +23,9 @@ import {
   lastsWholeLevel,
   badgeFraction,
   holdsLevelLongSpecial,
+  isUntilHit,
+  holdsUntilHit,
+  loseHitPowers,
 } from "../../lib/arni/powerups.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -290,5 +293,78 @@ describe("level-long SPECIAL stacking (Milestone 7.5 B3)", () => {
     const after = tickPowers(both, POWER.durationMs + 1);
     expect(specialPower(after)).toBe("jetpack");
     expect(canThrust(after)).toBe(true);
+  });
+});
+
+describe("until-hit classic powers (preview)", () => {
+  const INF = Number.POSITIVE_INFINITY;
+
+  it("golden, preview off: a classic power is granted for the time given and wears off", () => {
+    for (const k of CLASSIC_POWERS) {
+      const p = grantPower(initialPowers(), k);
+      expect(p.timers[k]).toBe(20000);
+      expect(p.grantedMs[k]).toBe(20000);
+      expect(grantPower(initialPowers(), k, 24000).timers[k]).toBe(24000);
+      expect(hasPower(tickPowers(p, 20000), k)).toBe(false);
+      expect(isUntilHit(p, k)).toBe(false);
+    }
+    expect(grantPower(initialPowers(), "mega").timers.mega).toBe(10000);
+  });
+
+  it("granted until-hit, a classic power never runs out by itself", () => {
+    for (const k of CLASSIC_POWERS) {
+      let p = grantPower(initialPowers(), k, 20000, true);
+      expect(hasPower(p, k)).toBe(true);
+      expect(isUntilHit(p, k)).toBe(true);
+      for (let i = 0; i < 3000; i++) p = tickPowers(p, 100); // 5 minutes
+      expect(hasPower(p, k)).toBe(true);
+      expect(isUntilHit(p, k)).toBe(true);
+    }
+  });
+
+  it("Mega and the movement powers ignore the flag", () => {
+    expect(grantPower(initialPowers(), "mega", 10000, true).timers.mega).toBe(10000);
+    expect(isUntilHit(grantPower(initialPowers(), "mega", 10000, true), "mega")).toBe(false);
+    expect(grantPower(initialPowers(), "baby", 20000, true).timers.baby).toBe(INF);
+    // Level-long powers are not "until hit": a hit leaves them alone.
+    const jet = grantPower(initialPowers(), "jetpack", 20000, true);
+    expect(isUntilHit(jet, "jetpack")).toBe(false);
+    expect(loseHitPowers(jet)).toBe(jet);
+  });
+
+  it("a hit takes the until-hit powers and nothing else", () => {
+    let p = grantPower(initialPowers(), "fire", 20000, true);
+    p = grantPower(p, "sword", 20000, true);
+    p = grantPower(p, "wings");
+    p = grantPower(p, "mega");
+    const hit = loseHitPowers(p);
+    expect(hasPower(hit, "fire")).toBe(false);
+    expect(hasPower(hit, "sword")).toBe(false);
+    expect(hasPower(hit, "wings")).toBe(true);
+    expect(hasPower(hit, "mega")).toBe(true);
+    expect(holdsUntilHit(p)).toBe(true);
+    expect(holdsUntilHit(hit)).toBe(false);
+  });
+
+  it("a hit does not touch timed (preview-off style) powers, and returns the same object when nothing is held", () => {
+    const timed = grantPower(initialPowers(), "fire");
+    expect(loseHitPowers(timed)).toBe(timed);
+    const none = initialPowers();
+    expect(loseHitPowers(none)).toBe(none);
+  });
+
+  it("losing the last heart still clears them", () => {
+    const p = grantPower(grantPower(initialPowers(), "pound", 20000, true), "jetpack");
+    const lost = loseTimedPowers(p);
+    expect(hasPower(lost, "pound")).toBe(false);
+    expect(hasPower(lost, "jetpack")).toBe(true);
+  });
+
+  it("a new until-hit fire still sits under a level-long special rule like a timed fire", () => {
+    const jet = grantPower(initialPowers(), "jetpack");
+    const p = grantPower(jet, "fire", 20000, true);
+    expect(specialPower(p)).toBe("fire");
+    expect(hasPower(loseHitPowers(p), "jetpack")).toBe(true);
+    expect(specialPower(loseHitPowers(p))).toBe("jetpack");
   });
 });

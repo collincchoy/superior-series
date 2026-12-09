@@ -115,6 +115,31 @@ export function lastsWholeLevel(kind: TimedPower): boolean {
 /** A level-long power's "time left": never runs out, and every `> 0` check still works. */
 const WHOLE_LEVEL = Number.POSITIVE_INFINITY;
 
+function isClassic(kind: TimedPower): boolean {
+  return (CLASSIC_POWERS as readonly TimedPower[]).indexOf(kind) >= 0;
+}
+
+/** Is `kind` a classic power held until Arni takes a hit (preview)? Never true for a level-long power or Mega. */
+export function isUntilHit(p: Powers, kind: TimedPower): boolean {
+  return isClassic(kind) && p.timers[kind] === WHOLE_LEVEL;
+}
+
+export function holdsUntilHit(p: Powers): boolean {
+  for (const k of CLASSIC_POWERS) if (p.timers[k] === WHOLE_LEVEL) return true;
+  return false;
+}
+
+/**
+ * Arni took a hit (a heart lost, a pit or the avalanche too; not one a buddy's fluff guard or a Baby Arni pop absorbed):
+ * the until-hit powers are gone. `p` itself when none is held.
+ */
+export function loseHitPowers(p: Powers): Powers {
+  if (!holdsUntilHit(p)) return p;
+  const timers = { ...p.timers };
+  for (const k of CLASSIC_POWERS) if (timers[k] === WHOLE_LEVEL) timers[k] = 0;
+  return { ...p, timers };
+}
+
 export function initialPowers(): Powers {
   const timers = {} as Record<TimedPower, number>;
   const grantedMs = {} as Record<TimedPower, number>;
@@ -133,8 +158,16 @@ export function initialPowers(): Powers {
  * (a fire roar) sits on top of a level-long one, which comes back when it
  * wears off, so a lucky-amber fire roar never takes away the jet pack a
  * level needs.
+ * `untilHit` (preview): a classic power (fire, pound, sword) lasts until Arni takes a hit instead of
+ * `durationMs`. Its timer is `Infinity`, like a level-long power's, so every `> 0` check and `tickPowers`
+ * keep working; `isUntilHit` tells the two apart. Mega and the movement powers ignore it.
  */
-export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = kind === "mega" ? MEGA.durationMs : POWER.durationMs): Powers {
+export function grantPower(
+  p: Powers,
+  kind: PowerUpKind,
+  durationMs: number = kind === "mega" ? MEGA.durationMs : POWER.durationMs,
+  untilHit = false,
+): Powers {
   if (kind === "heart") return p;
   const slot = POWER_INFO[kind].slot;
   const long = lastsWholeLevel(kind);
@@ -142,7 +175,7 @@ export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = ki
   // A transform ends any other transform, timed or level-long (Baby Arni and Mega Arni).
   if (slot !== "contextual")
     for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || slot === "transform" || !lastsWholeLevel(k))) timers[k] = 0;
-  timers[kind] = long ? WHOLE_LEVEL : durationMs;
+  timers[kind] = long || (untilHit && isClassic(kind)) ? WHOLE_LEVEL : durationMs;
   const grantedMs = { ...p.grantedMs, [kind]: durationMs };
   return { ...p, timers, grantedMs, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }

@@ -203,4 +203,12 @@ describe("the Power Pack after a game over", () => {
     expect(hasPower(got, "fire")).toBe(true);
     expect(got.timers.fire).toBe(20000);
   });
+
+  it("with until-hit on (preview) the pack power is held until a hit, also after a game over", async () => {
+    const { grantPackPower, NO_UPGRADES } = await import("../../lib/arni/shop.js");
+    const { initialPowers } = await import("../../lib/arni/powerups.js");
+    const up = { ...NO_UPGRADES, startPower: "sword" as const };
+    expect(grantPackPower(initialPowers(), up, 24000, true).timers.sword).toBe(Number.POSITIVE_INFINITY);
+    expect(grantPackPower(initialPowers(), up, 24000).timers.sword).toBe(24000);
+  });
 });

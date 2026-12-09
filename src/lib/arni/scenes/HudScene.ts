@@ -5,7 +5,7 @@ import { heartSlots } from "../health.js";
 import { TIMED_POWERS, badgeFraction, type TimedPower } from "../powerups.js";
 import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
-import { badgeSlot } from "../powerHud.js";
+import { badgeSlot, showsRing } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
@@ -281,6 +281,10 @@ export class HudScene extends Phaser.Scene {
       const blink = left < 3000 && Math.floor(left / 150) % 2 === 0;
       badge.icon.setVisible(true).setPosition(x, y).setAlpha(blink ? 0.35 : 1);
       badge.ring.setVisible(true).clear();
+      if (fixed && !showsRing(kind, left)) {
+        badge.ring.setVisible(false);
+        continue;
+      }
       badge.ring.lineStyle(5, 0x271f40, 0.6).strokeCircle(x, y, 27);
       badge.ring
         .lineStyle(5, 0xffd36a, 1)
