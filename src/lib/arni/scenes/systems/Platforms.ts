@@ -2,13 +2,19 @@ import type Phaser from "phaser";
 import { themed } from "../../assets.js";
 import { TILE_SIZE } from "../../constants.js";
 import { PLATFORM, platformOffset, platformVelocity, type PlatformKind } from "../../platforms.js";
+import { ISLAND, islandOffset, islandPhaseMs, islandVelocity } from "../../sky.js";
+import { SKY_ART } from "../../skyArt.js";
 import { landsOnMovingTop, type LevelContext } from "../context.js";
 
 /** How strongly (per second) a slab is pulled back onto its path if it drifts. */
 const CORRECTION = 4;
 
 interface Slab {
-  kind: PlatformKind;
+  kind: PlatformKind | "island";
+  /** Bobbing islands (World 5) are solid on every side; stone slabs are one-way. */
+  solid: boolean;
+  /** Where in its bob an island starts (ms into its period); 0 for slabs. */
+  phase: number;
   x0: number;
   y0: number;
   img: Phaser.GameObjects.Image;
@@ -37,16 +43,19 @@ export class Platforms {
   constructor(private ctx: LevelContext) {
     const { host: scene } = ctx;
     for (const s of ctx.level.spawns) {
-      if (s.kind !== "platformH" && s.kind !== "platformV") continue;
+      if (s.kind !== "platformH" && s.kind !== "platformV" && s.kind !== "island") continue;
+      const island = s.kind === "island";
       const x0 = s.tx * TILE_SIZE;
       const y0 = s.ty * TILE_SIZE;
-      const img = scene.add.image(x0, y0, themed("platform", ctx.theme)).setOrigin(0, 0).setDepth(5);
-      const body = scene.physics.add.body(x0, y0, W, PLATFORM.heightPx);
+      const phase = island ? islandPhaseMs(s.tx) : 0;
+      const start = island ? y0 + islandOffset(0, phase).dy : y0;
+      const img = scene.add.image(x0, start, island ? SKY_ART.island : themed("platform", ctx.theme)).setOrigin(0, 0).setDepth(5);
+      const body = scene.physics.add.body(x0, start, island ? ISLAND.widthTiles * TILE_SIZE : W, island ? ISLAND.heightPx : PLATFORM.heightPx);
       body.setAllowGravity(false).setImmovable(true);
       body.pushable = false;
       // We carry riders ourselves (see glue); Arcade's friction carry would double it.
       body.setFriction(0, 0);
-      this.slabs.push({ kind: s.kind, x0, y0, img, body, lastX: x0, movedX: 0 });
+      this.slabs.push({ kind: s.kind, solid: island, phase, x0, y0, img, body, lastX: x0, movedX: 0 });
     }
   }
 
@@ -59,7 +68,7 @@ export class Platforms {
         () => {
           if (arniBody.touching.down) this.touched = slab;
         },
-        () => landsOnMovingTop(arniBody, slab.body),
+        () => slab.solid || landsOnMovingTop(arniBody, slab.body),
       );
     }
   }
@@ -94,8 +103,8 @@ export class Platforms {
   update(dtMs: number): void {
     this.t += dtMs;
     for (const s of this.slabs) {
-      const { dx, dy } = platformOffset(s.kind, this.t);
-      const { vx, vy } = platformVelocity(s.kind, this.t);
+      const { dx, dy } = s.kind === "island" ? islandOffset(this.t, s.phase) : platformOffset(s.kind, this.t);
+      const { vx, vy } = s.kind === "island" ? islandVelocity(this.t, s.phase) : platformVelocity(s.kind, this.t);
       s.body.setVelocity(vx + (s.x0 + dx - s.body.x) * CORRECTION, vy + (s.y0 + dy - s.body.y) * CORRECTION);
     }
   }

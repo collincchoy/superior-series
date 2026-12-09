@@ -68,6 +68,10 @@ export const SFX = {
   icicleCrack: { wave: "triangle", freq: 2100, freqEnd: 1700, ms: 160, volume: 0.18, vibrato: { hz: 30, depth: 0.08 } },
   icicleShatter: { wave: "noise", freq: 0, ms: 260, volume: 0.3, layers: [{ wave: "triangle", freq: 2600, freqEnd: 900, ms: 220, volume: 0.22, arp: [0, 7, -5] }] },
   iceBreak: { wave: "noise", freq: 0, ms: 320, volume: 0.32, layers: [{ wave: "triangle", freq: 2400, freqEnd: 600, ms: 260, volume: 0.22, arp: [0, -5, -12] }] },
+  // World 5's terrain: a soft puff landing on a cloud, a balloon platform's squeaky wobble, and its pop
+  cloudPuff: { wave: "noise", freq: 0, ms: 110, volume: 0.12, layers: [{ wave: "sine", freq: 420, freqEnd: 260, ms: 110, volume: 0.1 }] },
+  skyBalloonWobble: { wave: "triangle", freq: 640, freqEnd: 760, ms: 160, volume: 0.14, vibrato: { hz: 30, depth: 0.12 } },
+  skyBalloonPop: { wave: "noise", freq: 0, ms: 130, volume: 0.34, layers: [{ wave: "square", freq: 900, freqEnd: 180, ms: 90, volume: 0.2, duty: 0.3 }] },
   bounce: { wave: "sine", freq: 190, freqEnd: 720, ms: 260, volume: 0.45, vibrato: { hz: 18, depth: 0.12 } },
 
   // Pickups

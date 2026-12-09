@@ -7,6 +7,7 @@ import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
 import { THIN_ICE } from "../../ice.js";
+import { BALLOON, CLOUD, balloonCellBlocked, balloonWobbleAngle, landOnBalloon, stepBalloon, type BalloonState } from "../../sky.js";
 import { bumpedFromSide } from "../../mechanisms.js";
 import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
@@ -20,6 +21,14 @@ type TileSprite = Phaser.Physics.Arcade.Sprite & { body: Phaser.Physics.Arcade.S
 
 const key = (tx: number, ty: number) => `${tx},${ty}`;
 
+/** A balloon platform that's wobbling, popped or growing back (steady ones aren't tracked). */
+interface BalloonEntry {
+  tx: number;
+  ty: number;
+  sprite: TileSprite;
+  state: BalloonState;
+}
+
 /**
  * Builds the tile world and handles everything that changes it:
  * smashing breakables, cracking amber, crumbling rock, bounce mushrooms.
@@ -32,6 +41,8 @@ export class Blocks {
   readonly holes: Phaser.Physics.Arcade.StaticGroup;
   private sprites = new Map<string, TileSprite>();
   private crumbling = new Set<string>();
+  /** Balloon platforms (World 5) in the middle of their wobble, pop and regrowth. */
+  private balloons: BalloonEntry[] = [];
   /** Set by the bounce-mushroom collider; consumed by the scene each frame. */
   springHit: TileSprite | null = null;
   /** Arni walked into a locked door (Mechanisms decides whether it opens). */
@@ -119,8 +130,11 @@ export class Blocks {
   addArniColliders(onHazard: (tile: TileSprite) => void): void {
     const { host: scene, arniBody } = this.ctx;
     scene.physics.add.collider(arniBody, this.solids, (_a, b) => this.onSolidContact(b as TileSprite));
-    scene.physics.add.collider(arniBody, this.oneWays, undefined, (_a, b) =>
-      landsOnTop(arniBody, (b as TileSprite).body.top),
+    scene.physics.add.collider(
+      arniBody,
+      this.oneWays,
+      (_a, b) => this.onOneWayContact(b as TileSprite),
+      (_a, b) => landsOnTop(arniBody, (b as TileSprite).body.top),
     );
     scene.physics.add.collider(arniBody, this.hazards, (_a, b) => onHazard(b as TileSprite));
     // Baby Arni walks through mouse holes: the collider just doesn't count while he's a baby.
@@ -143,7 +157,20 @@ export class Blocks {
     if (isSpringTile(kind) && onTop) this.springHit = tile;
     if (kind === "crumble" && onTop) this.startCrumble(tx, ty, tile);
     if (kind === "thinIce" && onTop) this.startThinIce(tx, ty, tile);
+    if (kind === "balloon" && onTop) this.startBalloon(tx, ty, tile);
     if (kind === "lockedDoor" && bumpedFromSide(bodyRect(b), bodyRect(tile.body))) this.onDoorBump?.(tx, ty);
+  }
+
+  /** Landing on a cloud (World 5): a small squash and a puff, no bounce. Only on the frame he arrives. */
+  private onOneWayContact(tile: TileSprite): void {
+    const b = this.ctx.arniBody;
+    if (!b.touching.down || b.wasTouching.down) return;
+    const { kind } = tile.getData("tile") as TileHit;
+    if (kind !== "cloud") return;
+    const { host: scene } = this.ctx;
+    scene.tweens.add({ targets: tile, scaleY: CLOUD.squashScaleY, scaleX: 1.04, duration: CLOUD.squashMs, yoyo: true, ease: "Quad.out" });
+    this.ctx.dust(b.center.x, tile.body.top, CLOUD.puffCount);
+    sound(scene).play("cloudPuff");
   }
 
   /** Squash the mushroom; the scene applies the launch to Arni. */
@@ -297,6 +324,53 @@ export class Blocks {
       sprite.setAlpha(0);
       scene.time.delayedCall(this.ctx.thinIceRegrowMs, () => this.regrow(tx, ty, sprite, "thinIce"));
     });
+  }
+
+  // ── Balloon platforms (World 5) ────────────────────────────────
+
+  /** Arni landed on a balloon: it starts to wobble (see sky.ts for the timing). */
+  private startBalloon(tx: number, ty: number, sprite: TileSprite): void {
+    for (let i = 0; i < this.balloons.length; i++) if (this.balloons[i].sprite === sprite) return;
+    this.balloons.push({ tx, ty, sprite, state: landOnBalloon({ phase: "steady", ms: 0 }) });
+    sound(this.ctx.host).play("skyBalloonWobble");
+  }
+
+  /** Every frame: wobble, pop and grow back the balloons that are in play. Costs nothing when none are. */
+  updateBalloons(dtMs: number): void {
+    for (let i = this.balloons.length - 1; i >= 0; i--) {
+      const e = this.balloons[i];
+      const blocked = e.state.phase === "popped" && e.state.ms + dtMs >= BALLOON.regrowMs && balloonCellBlocked(e.tx, e.ty, this.ctx.arniRect());
+      const r = stepBalloon(e.state, dtMs, { blocked });
+      e.state = r.state;
+      if (e.state.phase === "wobble") e.sprite.setAngle(balloonWobbleAngle(e.state.ms));
+      if (r.event === "pop") this.popBalloon(e);
+      else if (r.event === "grow") {
+        this.growBalloon(e);
+        this.balloons.splice(i, 1);
+      }
+    }
+  }
+
+  private popBalloon(e: BalloonEntry): void {
+    const { host: scene } = this.ctx;
+    e.sprite.setAngle(0);
+    e.sprite.body.enable = false;
+    this.ctx.level = withTile(this.ctx.level, e.tx, e.ty, null);
+    this.refreshFaces(e.tx, e.ty);
+    this.shatter(e.sprite, 0xff5d6c);
+    this.ctx.dust(e.sprite.x, e.sprite.y, 6);
+    sound(scene).play("skyBalloonPop");
+    e.sprite.setAlpha(0);
+  }
+
+  private growBalloon(e: BalloonEntry): void {
+    const { x, y } = tileCenter(e.tx, e.ty);
+    e.sprite.setPosition(x, y).setAlpha(0).setScale(0.6);
+    e.sprite.body.enable = true;
+    e.sprite.body.updateFromGameObject();
+    this.ctx.level = withTile(this.ctx.level, e.tx, e.ty, "balloon");
+    this.refreshFaces(e.tx, e.ty);
+    this.ctx.host.tweens.add({ targets: e.sprite, alpha: 1, scale: 1, duration: 300, ease: "Back.out" });
   }
 
   private regrow(tx: number, ty: number, sprite: TileSprite, kind: "crumble" | "thinIce"): void {

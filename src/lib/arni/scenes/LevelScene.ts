@@ -54,6 +54,7 @@ import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
+import { SKY_TEST_LEVEL } from "../level/levels/skyTestLevel.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
 import type { ChaseDef } from "../chase.js";
@@ -193,6 +194,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   lagoon: LAGOON_TEST_LEVEL,
   tides: TIDES_TEST_LEVEL,
   plantain: LEVEL_W4_5,
+  sky: SKY_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -200,7 +202,7 @@ const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF 
 /** Sandboxes with water. */
 const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", sky: "sky" };
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
 const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 } };
 
@@ -731,6 +733,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     const input = this.dying ? emptyInput() : this.readInput();
     this.platforms.update(dt);
+    this.blocks.updateBalloons(dt);
     this.wind.update(dt);
     this.water?.update(dt);
     this.currents.update(dt);

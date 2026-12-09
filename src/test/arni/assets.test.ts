@@ -1,6 +1,7 @@
 import { keepAssetList } from "../../lib/arni/keepArt.js";
 import { babyArniAssetList } from "../../lib/arni/babyArni.js";
 import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
+import { skyAssetList } from "../../lib/arni/skyArt.js";
 import { keepExtraAssetList } from "../../lib/arni/keepExtraArt.js";
 import { describe, it, expect } from "vitest";
 import { existsSync } from "node:fs";
@@ -42,6 +43,7 @@ describe("asset manifest", () => {
 
   it("every tile kind × variant has a texture (Arni 2's tiles load from their preview lists)", () => {
     const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of TILE_KINDS) {
       for (const v of TILE_VARIANTS) {
         const k = tileTextureKey(kind, v);
@@ -111,6 +113,7 @@ describe("asset manifest", () => {
 
   it("every spawn kind has a texture", () => {
     const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
+    preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of SPAWN_KINDS) {
       const k = spawnTextureKey(kind);
       expect(k in ASSETS || preview.indexOf(k) >= 0, kind).toBe(true);

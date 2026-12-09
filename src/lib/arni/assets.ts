@@ -20,6 +20,7 @@ import { BABY_ART } from "./babyArni.js";
 import { LAGOON_ART, LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
 import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
+import { SKY_ART, SKY_TERRAIN, type SkyArtKey } from "./skyArt.js";
 import { TILE_SIZE } from "./constants.js";
 
 export interface AssetDef {
@@ -188,6 +189,18 @@ const ICE_TEXTURES: Record<TileVariant, PeaksArtKey> = {
   single: PEAKS_ART.ice,
 };
 
+/** World 5's clouds, with end caps like a branch's. */
+const CLOUD_TEXTURES: Record<TileVariant, SkyArtKey> = {
+  top: SKY_TERRAIN.cloudMid,
+  topLeft: SKY_TERRAIN.cloudLeft,
+  topRight: SKY_TERRAIN.cloudRight,
+  topSolo: SKY_TERRAIN.cloudSolo,
+  fill: SKY_TERRAIN.cloudMid,
+  fillAccent: SKY_TERRAIN.cloudMid,
+  fillCrack: SKY_TERRAIN.cloudMid,
+  single: SKY_TERRAIN.cloudSolo,
+};
+
 const THIN_ICE_TEXTURES = {
   intact: PEAKS_ART.thinIce,
   cracked: PEAKS_ART.thinIceCracked,
@@ -203,7 +216,7 @@ export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtK
  * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
  * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
  */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -232,6 +245,10 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return LAGOON_TERRAIN.jelly;
     case "mouseHole":
       return BABY_ART.mouseHole;
+    case "cloud":
+      return CLOUD_TEXTURES[variant];
+    case "balloon":
+      return SKY_TERRAIN.balloon;
     case "windRight":
     case "windLeft":
     case "windUp":
@@ -275,6 +292,7 @@ const SPAWN_TEXTURES = {
   mainDoor: KEEP_ART.door,
   peelShark: LAGOON_ART.peelShark,
   puffnana: LAGOON_ART.puffnana,
+  island: SKY_ART.island,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
@@ -350,6 +368,17 @@ const LAGOON: Partial<Record<string, LagoonArtKey>> = {
   [MECH_ART.sand]: LAGOON_TERRAIN.sand,
 };
 
+/** The Sky: a floating rock under a cloud cap for ground (skyArt.ts). Everything else keeps its own art. */
+const SKY: Partial<Record<string, SkyArtKey>> = {
+  "ground-top": SKY_TERRAIN.groundTop,
+  "ground-top-left": SKY_TERRAIN.groundTopLeft,
+  "ground-top-right": SKY_TERRAIN.groundTopRight,
+  "ground-top-solo": SKY_TERRAIN.groundTopSolo,
+  "ground-fill": SKY_TERRAIN.groundFill,
+  "ground-crystal": SKY_TERRAIN.groundFill,
+  "ground-crack": SKY_TERRAIN.groundFill,
+};
+
 /** Captain Plantain's ship: deck planks for ground, rigging planks for one-way ledges (plantainArt.ts). */
 const SHIP: Partial<Record<string, PlantainArtKey>> = {
   "ground-top": PLANTAIN_TERRAIN.deckTop,
@@ -366,12 +395,13 @@ const SHIP: Partial<Record<string, PlantainArtKey>> = {
 };
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey {
+export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;
   if (theme === "lagoon") return LAGOON[key] ?? key;
   if (theme === "ship") return SHIP[key] ?? key;
+  if (theme === "sky") return SKY[key] ?? key;
   return key;
 }
 

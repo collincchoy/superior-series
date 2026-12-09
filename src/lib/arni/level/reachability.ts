@@ -9,6 +9,7 @@
 import { TILE_SIZE } from "../constants.js";
 import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
+import { ISLAND } from "../sky.js";
 import { bodyFor } from "../player.js";
 import { BABY, SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
@@ -75,7 +76,7 @@ export function babyReach(normal: JumpReach = jumpReach()): JumpReach {
 
 /**
  * Cells Arni can stand in while riding a moving platform, anywhere along
- * its path. The slab's top is the top of its spawn cell, so riders stand
+ * its path (a bobbing island: only at rest). The slab's top is the top of its spawn cell, so riders stand
  * in the row above.
  */
 function platformCells(level: Level): { tx: number; ty: number }[] {
@@ -86,6 +87,10 @@ function platformCells(level: Level): { tx: number; ty: number }[] {
     } else if (s.kind === "platformV") {
       for (let ty = s.ty - 1; ty >= s.ty - 1 - PLATFORM.rangeTiles; ty--)
         for (let tx = s.tx; tx < s.tx + PLATFORM.widthTiles; tx++) cells.push({ tx, ty });
+    } else if (s.kind === "island") {
+      // A bobbing island (World 5) counts only at its rest position, the one place it always passes
+      // through: its top is the top of its spawn cell, so riders stand in the row above.
+      for (let tx = s.tx; tx < s.tx + ISLAND.widthTiles; tx++) cells.push({ tx, ty: s.ty - 1 });
     }
   }
   return cells.filter((c) => c.ty >= 0 && c.tx >= 0 && c.tx < level.width);
@@ -642,7 +647,7 @@ export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: n
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
-    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
+    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "island" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
     // Behind a mouse hole without the baby power: a wall is between them, however close the cells are.
     if (behindHoles.has(key(s.tx, s.ty))) {
       out.push({ what: s.kind, tx: s.tx, ty: s.ty });

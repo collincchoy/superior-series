@@ -32,6 +32,9 @@ export const TILE_KINDS = [
   "currentDown", // …flowing down
   "jelly", // a bouncy jellyfish: springs Arni high, in or out of water; harmless
   "mouseHole", // a hole in a wall only Baby Arni fits through: solid to everything else
+  // World 5, Sky (preview only)
+  "cloud", // a cloud: one-way platform like a branch (soft landing, no bounce)
+  "balloon", // a balloon platform: wobbles after a landing, pops, and grows back
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -98,6 +101,8 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   currentDown: { ...solid, solid: false, standable: false, current: "down" },
   jelly: solid,
   mouseHole: { ...solid, babyPass: true },
+  cloud: { ...solid, solid: false, oneWay: true },
+  balloon: solid,
 };
 
 export const SPAWN_KINDS = [
@@ -133,6 +138,8 @@ export const SPAWN_KINDS = [
   // World 4, Lagoon (preview-only levels)
   "peelShark", // swims, telegraphs, lunges; flops stranded when the tide leaves it
   "puffnana", // puffs up into spikes when Arni gets close
+  // World 5, Sky (preview-only levels)
+  "island", // a bobbing island: a solid slab that bobs up and down (3 tiles wide, spawn marks the left tile)
   // Goat Keep (preview-only levels)
   "billyRam", // paws, then charges; stomp him while he's stunned against a wall
   "screamer", // its scream's shockwave rings shove Arni (no damage)
@@ -192,6 +199,8 @@ export const TILE_CHARS: Record<string, TileKind> = {
   "[": "currentDown",
   J: "jelly",
   O: "mouseHole", // the hOle
+  "+": "cloud", // a puff of cloud
+  "0": "balloon", // a round balloon
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {
@@ -226,4 +235,5 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   M: "mainDoor", // the Main door
   T: "peelShark", // a dorsal fin, T for the Teeth
   z: "puffnana", // a puff of z-z-z, air going in
+  Q: "island", // a floating rock: Q for the bobbing island
 };
