@@ -1197,6 +1197,10 @@ function applyActionReducer(state: GameState, action: GameAction): GameState {
           },
         },
       };
+      s = log(
+        s,
+        `${playerName(s, action.pid)} moved a ${KNIGHT_STRENGTH_NAMES[knight.strength]} knight.`,
+      );
       s = updateLongestRoad(s); // knight movement may affect road traversal
       return s;
     }

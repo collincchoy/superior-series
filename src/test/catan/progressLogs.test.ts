@@ -368,6 +368,15 @@ describe("knight action log details", () => {
     expect(lastLines(displaced, moved)).toContain("Bob moved their displaced knight.");
   });
 
+  it("moving a knight logs it", () => {
+    let s = baseState();
+    const from = Object.keys(graph.vertices)[0] as VertexId;
+    const to = graph.adjacentVertices[from]![0]!;
+    s = setKnight(s, from, "p1", 2, true);
+    const next = applyAction(s, { type: "MOVE_KNIGHT", pid: "p1", from, to });
+    expect(lastLines(s, next)).toContain("Ann moved a strong knight.");
+  });
+
   it("chasing the robber logs the hex and the victim", () => {
     let s = baseState();
     s = { ...s, barbarian: { ...s.barbarian, robberActive: true } };
