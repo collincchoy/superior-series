@@ -191,3 +191,16 @@ describe("upgrades", () => {
     for (const i of SHOP_ITEMS) expect(itemById(i.id)).toBe(i);
   });
 });
+
+describe("the Power Pack after a game over", () => {
+  it("gives the starting power again, and does nothing without one", async () => {
+    const { grantPackPower, NO_UPGRADES } = await import("../../lib/arni/shop.js");
+    const { initialPowers, hasPower } = await import("../../lib/arni/powerups.js");
+    const none = initialPowers();
+    expect(grantPackPower(none, NO_UPGRADES, 20000)).toBe(none);
+    const up = { ...NO_UPGRADES, startPower: "fire" as const };
+    const got = grantPackPower(none, up, 20000);
+    expect(hasPower(got, "fire")).toBe(true);
+    expect(got.timers.fire).toBe(20000);
+  });
+});

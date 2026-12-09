@@ -171,6 +171,11 @@ export function upgradesOf(s: SaveData, hard = false): Upgrades {
   };
 }
 
+/** The Power Pack's starting power, given again after a game over (same rule as level start). `p` itself when there is none. */
+export function grantPackPower(p: Powers, up: Upgrades, durationMs: number): Powers {
+  return up.startPower ? grantStartPower(p, up.startPower, durationMs) : p;
+}
+
 /** Lucky amber: the chance that a coin amber holds a power-up instead. */
 export const LUCKY_CHANCE = 0.15;
 
