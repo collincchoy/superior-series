@@ -27,8 +27,10 @@ export const SKY_REX = {
   jumpMinAirMs: 350,
   /** A jump that never reports a landing ends after this long. */
   jumpMaxMs: 1600,
-  /** The dash's telegraph is shorter than the charge's: it is the surprise move. */
-  dashWindupMs: 380,
+  /** The dash's telegraph: at least 400 ms even at phase 3's pace (480 / 1.2). */
+  dashWindupMs: 480,
+  /** No dash is faster than this (px/s), whatever the difficulty and pace. */
+  dashMaxSpeed: 900,
   /** How long after the last hit's hop he is hurt, and how much of that he hops back for. */
   hurtHopMs: 500,
   /** A taunt every this many moves. */
@@ -138,6 +140,9 @@ export interface SkyRexState {
   announce: boolean;
 }
 
+/** A charge or dash's speed (px/s) in a phase of the given pace; the dash is capped. */
+const speedOf = (move: "dash" | "charge", c: SkyRexConfig, pace: number): number => (move === "dash" ? Math.min(SKY_REX.dashMaxSpeed, c.dashSpeed * pace) : c.chargeSpeed * pace);
+
 const toward = (dx: number): Facing => (dx < 0 ? -1 : 1);
 
 export const SKY_REX_BOSS: BossDef<SkyRexState> = {
@@ -238,7 +243,7 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
           const move = s.move === "dash" ? "dash" : "charge";
           events.push(move);
           go(move);
-          vx = s.facing * (move === "dash" ? c.dashSpeed : c.chargeSpeed) * pace;
+          vx = s.facing * speedOf(move, c, pace);
         }
         break;
       }
@@ -248,7 +253,7 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
         const dash = s.mode === "dash";
         if (sense.wallAhead) dizzy(dash ? "crash" : "slam");
         else if (s.t >= c.moveMaxMs) dizzy("tired");
-        else vx = s.facing * (dash ? c.dashSpeed : c.chargeSpeed) * pace;
+        else vx = s.facing * speedOf(dash ? "dash" : "charge", c, pace);
         break;
       }
 
@@ -267,8 +272,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
           events.push("fire");
           for (let i = 0; i < c.volley[s.phase]; i++) {
             const n = c.volley[s.phase];
-            // The second ball of a volley flies a little high.
-            const spread = n === 1 ? 0 : (i === 0 ? -1 : 1) * 90;
+            // A pair flies at Arni's head and his belly (y is down, Arni is about 48 px tall): both reach him.
+            const spread = n === 1 ? 0 : (i === 0 ? -1 : 1) * 20;
             actions.push({ kind: "cannon", dx: sense.arniDx, dy: sense.arniDy - 24 + spread, speed: c.ballSpeed * pace });
           }
           if (s.thenDash) {
@@ -318,7 +323,7 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const hits = s.hits + 1;
     if (hits >= 3 * s.cfg.hitsPerPhase) return { state: { ...s, hits, mode: "defeated", t: 0 }, result: "defeated" };
     const phase = skyRexPhase(hits, s.cfg.hitsPerPhase);
-    return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null }, result: "hit" };
+    return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
   },
   vulnerable: (s) => s.mode === "dizzy",
   harmless: (s) => s.mode === "dizzy" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",

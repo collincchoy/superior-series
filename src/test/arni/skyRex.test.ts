@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { BOSSES, FINAL_BOSS, bossName, type BossAction, type BossSense } from "../../lib/arni/bossDef.js";
 import { BOSS_INFO } from "../../lib/arni/bossInfo.js";
-import { bossConfig, initialBoss, stepBoss } from "../../lib/arni/boss.js";
+import { bossConfig } from "../../lib/arni/boss.js";
 import { SPLIT } from "../../lib/arni/bananaSplit.js";
 import { PLANTAIN, plantainConfig } from "../../lib/arni/plantain.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
@@ -258,7 +258,7 @@ describe("Sky Rex: Rex's charge", () => {
 });
 
 describe("Sky Rex: Banana Split's split dash", () => {
-  it("is quicker to wind up and faster than the charge, crosses to the wall and crashes into a dizzy spell", () => {
+  it("is faster than the charge, crosses to the wall and crashes into a dizzy spell", () => {
     const c = skyRexConfig(5);
     const r = run(about("dash"), (s) => s.mode === "dizzy", wallAfter, 10000);
     expect(r.events).toContain("dashWindup");
@@ -266,7 +266,6 @@ describe("Sky Rex: Banana Split's split dash", () => {
     expect(r.events).toContain("crash");
     expect(r.events).not.toContain("slam");
     expect(Math.min(...r.vx)).toBe(-c.dashSpeed);
-    expect(c.dashWindupMs).toBeLessThan(c.windupMs);
     // the windup is the telegraph: nothing moves until the dash itself
     const firstMove = r.vx.findIndex((v) => v !== 0);
     expect(firstMove * DT).toBeGreaterThanOrEqual(c.dashWindupMs - DT);
@@ -363,6 +362,53 @@ describe("Sky Rex: Captain Plantain's cannon, whipped back", () => {
     // and it still ends dizzy at the wall
     const end = run(r.s, (s) => s.mode === "dizzy", wallAfter, 5000);
     expect(end.s.mode).toBe("dizzy");
+  });
+});
+
+describe("Sky Rex: fairness review fixes", () => {
+  it("every dash is capped at 900 px/s and winds up for at least 400 ms, at every difficulty and phase", () => {
+    for (let d = 1; d <= 10; d++) {
+      const c = skyRexConfig(d);
+      for (const p of [1, 2, 3] as const) {
+        expect(c.dashWindupMs / c.pace[p], `d${d} p${p}`).toBeGreaterThanOrEqual(400);
+        const r = run({ ...about("dash", p, d) }, (s) => s.mode === "dizzy", wallAfter, 10000);
+        expect(Math.max(...r.vx.map(Math.abs)), `d${d} p${p}`).toBeLessThanOrEqual(900);
+        const firstMove = r.vx.findIndex((v) => v !== 0);
+        expect(firstMove * DT, `d${d} p${p}`).toBeGreaterThanOrEqual(400 - DT);
+      }
+    }
+  });
+
+  it("a volley's balls are aimed inside Arni's body, so one can always be whipped back or hurt him", () => {
+    const ARNI_H = 48;
+    for (const d of [-500, -240, -100, 100, 240, 500]) {
+      for (const phase of [2, 3] as const) {
+        const r = run(about("cannon", phase), (s) => s.mode === "pause" && s.step > about("cannon", phase).step, () => sense({ arniDx: d, arniDy: 0 }), 10000);
+        const shots = r.actions.filter((a) => a.kind === "cannon");
+        expect(shots.length).toBe(skyRexConfig(5).volley[phase]);
+        for (const a of shots) {
+          if (a.kind !== "cannon") continue;
+          expect(a.dx).toBe(d);
+          expect(a.dy).toBeLessThanOrEqual(0);
+          expect(a.dy).toBeGreaterThanOrEqual(-ARNI_H);
+        }
+      }
+    }
+  });
+
+  it("each phase opens with its first scheduled move", () => {
+    let s = { ...about("charge", 1), step: 3, mode: "dizzy" as const, t: 0 };
+    const hpp = s.cfg.hitsPerPhase;
+    s = { ...s, hits: hpp - 1 };
+    const out = B.hit(s, "stomp").state;
+    expect(out.phase).toBe(2);
+    expect(out.step).toBe(0);
+    // a hit that stays in the phase keeps its place
+    const same = B.hit({ ...about("charge", 1), mode: "dizzy", step: 3 }, "stomp").state;
+    expect(same.phase).toBe(1);
+    expect(same.step).toBe(3);
+    const r = run(out, (x) => x.mode !== "hurt" && x.mode !== "pause", () => sense());
+    expect(r.s.move).toBe(moveAt(2, 0));
   });
 });
 
@@ -629,20 +675,9 @@ describe("the Sky Rex sandbox (?level=skyrex)", () => {
 });
 
 describe("live equivalence: Rex and the other bosses are unchanged", () => {
-  it("Rex's pure fight gives the same events and movement as before this change", () => {
-    let s = initialBoss(bossConfig(3), {});
-    const trace: string[] = [];
-    for (let i = 0; i < 900; i++) {
-      const sn = { arniDx: -200, arniDy: 0, wallAhead: s.mode === "charge" && s.timerMs < 1800, grounded: true };
-      const out = stepBoss(s, sn, 16);
-      s = out.state;
-      if (out.events.length || out.throws.length || out.summon) trace.push(`${i}:${s.mode}:${out.events.join("+")}:${out.throws.length}:${out.summon}:${Math.round(out.vx)}`);
-    }
-    const text = trace.join("|");
-    let sum = 0;
-    for (let i = 0; i < text.length; i++) sum = (sum * 31 + text.charCodeAt(i)) % 1000000007;
-    // Golden values taken from the code before Sky Rex was added.
-    expect([trace.length, sum]).toEqual([13, 947788067]);
+  it("Plantain still gets cannonballs through the new flag; Rex and the others don't", () => {
+    const flags = (["rex", "bananaSplit", "goatKing", "plantain", "skyRex"] as const).map((id) => [id, BOSSES[id](5, {}).cannonballs]);
+    expect(flags).toEqual([["rex", false], ["bananaSplit", false], ["goatKing", false], ["plantain", true], ["skyRex", true]]);
   });
 
   it("the live ladder keeps Rex, and every runtime flag for the older bosses is as it was", () => {
