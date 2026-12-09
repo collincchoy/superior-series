@@ -15,6 +15,7 @@ import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
   grantPower,
+  holdsLevelLongSpecial,
   hasPower,
   initialPowers,
   POWER,
@@ -112,7 +113,7 @@ import { ShopStall } from "./systems/ShopStall.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
-import { NO_UPGRADES, upgradesOf, type Upgrades } from "../shop.js";
+import { NO_UPGRADES, grantStartPower, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar } from "../roccoBeam.js";
@@ -593,7 +594,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
     this.powers = initialPowers();
-    if (this.upgrades.startPower) this.powers = grantPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
+    if (this.upgrades.startPower) this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
     this.hudPowers = initialPowers().timers;
     this.specialHeld = false;
     this.progress = initialProgress();
@@ -981,6 +982,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Lucky Amber (a shop upgrade): coin amber sometimes holds a power-up. */
   get luckyAmber(): boolean {
     return this.upgrades.lucky;
+  }
+
+  /** A level-long SPECIAL is held: Lucky Amber must not roll fire. */
+  get holdsSpecial(): boolean {
+    return holdsLevelLongSpecial(this.powers);
   }
 
   get thinIceRegrowMs(): number {

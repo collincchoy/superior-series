@@ -7,6 +7,7 @@ import {
   equippedItem,
   itemById,
   luckyReward,
+  grantStartPower,
   LUCKY_CHANCE,
   owns,
   upgradesOf,
@@ -14,7 +15,7 @@ import {
 } from "../../lib/arni/shop.js";
 import { emptySave, loadSave, storeSave, type SaveData } from "../../lib/arni/save.js";
 import { powerDuration, startHealth } from "../../lib/arni/buddy.js";
-import { POWER } from "../../lib/arni/powerups.js";
+import { POWER, grantPower, hasPower, initialPowers } from "../../lib/arni/powerups.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { cosmeticAssetList } from "../../lib/arni/cosmetics.js";
 import { existsSync } from "node:fs";
@@ -156,6 +157,34 @@ describe("upgrades", () => {
     }
     // a power-up amber stays as it is
     expect(luckyReward({ powerUp: "fire" }, true, 0)).toEqual({ powerUp: "fire" });
+  });
+
+  it("lucky amber never rolls fire while a level-long SPECIAL is held", () => {
+    const coins = { coins: 3 };
+    for (let r = 0; r < LUCKY_CHANCE; r += LUCKY_CHANCE / 60) {
+      const got = luckyReward(coins, true, r, true);
+      expect(["pound", "sword"]).toContain("powerUp" in got ? got.powerUp : "");
+    }
+    const seen = new Set<string>();
+    for (let r = 0; r < LUCKY_CHANCE; r += LUCKY_CHANCE / 60) {
+      const got = luckyReward(coins, true, r, true);
+      if ("powerUp" in got) seen.add(got.powerUp);
+    }
+    expect(seen.size).toBe(2);
+    // not held: still rolls fire; coins and chance unchanged
+    expect(luckyReward(coins, true, 0, false)).toEqual({ powerUp: "fire" });
+    expect(luckyReward(coins, true, LUCKY_CHANCE + 0.01, true)).toEqual(coins);
+  });
+
+  it("the Power Pack's fire is skipped while a level-long SPECIAL is held", () => {
+    const jet = grantPower(initialPowers(), "jetpack");
+    const got = grantStartPower(jet, "fire", POWER.durationMs);
+    expect(got).toBe(jet);
+    expect(hasPower(got, "fire")).toBe(false);
+    // pound and sword still go on; fire goes on when nothing is held
+    expect(hasPower(grantStartPower(jet, "pound", POWER.durationMs), "pound")).toBe(true);
+    expect(hasPower(grantStartPower(jet, "sword", POWER.durationMs), "sword")).toBe(true);
+    expect(hasPower(grantStartPower(initialPowers(), "fire", POWER.durationMs), "fire")).toBe(true);
   });
 
   it("the shop knows every item by id", () => {
