@@ -75,7 +75,7 @@ Status: `planned` → `building` → `done`
 - `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
 - `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
-- `building` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
+- `done` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
 - `done` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
 - `done` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
 - `done` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
