@@ -78,7 +78,7 @@ function define() {
       if (!this.built) this.build();
       if (!this.unsubscribe) this.unsubscribe = subscribeInstallState(() => this.render());
       // Moved in the DOM while open: disconnect dropped the key listener.
-      if (this.opened) document.addEventListener("keydown", this.onKeyDown);
+      if (this.opened) this.listenKeys(true);
       this.render();
       if (!this.autoChecked) {
         this.autoChecked = true;
@@ -96,7 +96,7 @@ function define() {
     disconnectedCallback() {
       if (this.unsubscribe) this.unsubscribe();
       this.unsubscribe = null;
-      document.removeEventListener("keydown", this.onKeyDown);
+      this.listenKeys(false);
     }
 
     attributeChangedCallback() {
@@ -109,14 +109,14 @@ function define() {
       this.returnFocus = active instanceof HTMLElement ? active : null;
       this.opened = true;
       this.render();
-      document.addEventListener("keydown", this.onKeyDown);
+      this.listenKeys(true);
       this.panel.focus();
     }
 
     close() {
       if (!this.opened) return;
       this.opened = false;
-      document.removeEventListener("keydown", this.onKeyDown);
+      this.listenKeys(false);
       const appId = this.appId();
       if (appId) markInstallDismissed(appId);
       this.render();
@@ -201,10 +201,29 @@ function define() {
       } else if (action === "copy") this.copyLink(target);
     };
 
+    /**
+     * While open, keys stop at `document`: games listen on `window` (Phaser,
+     * Catan's popovers), and Enter/Space/arrows/Esc in the dialog must not also
+     * start a level or close a popover behind it. Default actions (Tab, a
+     * focused button's Enter/Space) still happen.
+     */
+    private listenKeys(on: boolean) {
+      if (on) {
+        document.addEventListener("keydown", this.onKeyDown);
+        document.addEventListener("keyup", this.swallowKey);
+      } else {
+        document.removeEventListener("keydown", this.onKeyDown);
+        document.removeEventListener("keyup", this.swallowKey);
+      }
+    }
+
+    private swallowKey = (event: KeyboardEvent) => {
+      event.stopPropagation();
+    };
+
     private onKeyDown = (event: KeyboardEvent) => {
+      event.stopPropagation();
       if (event.key === "Escape" || event.key === "Esc") {
-        // Only the dialog closes: keep Esc from also reaching the game's own handlers.
-        event.stopPropagation();
         event.preventDefault();
         this.close();
       } else if (event.key === "Tab") {
