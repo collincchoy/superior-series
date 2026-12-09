@@ -231,7 +231,7 @@ export class Blocks {
       const hit = hitAmber(this.ctx.level, t.tx, t.ty);
       const { level } = hit;
       if (!hit.reward) return;
-      const reward = luckyReward(hit.reward, this.ctx.luckyAmber, Math.random());
+      const reward = luckyReward(hit.reward, this.ctx.luckyAmber, Math.random(), this.ctx.holdsSpecial);
       this.ctx.level = level;
       sprite.setTexture(tileTextureKey("spent", "single"));
       sprite.setData("tile", { ...t, kind: "spent" });

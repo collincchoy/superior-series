@@ -1,11 +1,12 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS, LEVEL_IDS, LIVE_LEVEL_COUNT, WORLDS, eggsExpected, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, levelRows, LEVEL_IDS, LIVE_LEVEL_COUNT, WORLDS, eggsExpected, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
 import { icicleHangs } from "../../lib/arni/icicles.js";
 import { WIND, windZones } from "../../lib/arni/wind.js";
 import { chaseProblems } from "../../lib/arni/chase.js";
 import { isTallLevel } from "../../lib/arni/camera.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
+import { AMBER_CHARS } from "../../lib/arni/level/legend.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -212,5 +213,31 @@ describe("World 3: Frozen Peaks (preview only)", () => {
     expect(isTallLevel(l.height)).toBe(true);
     expect(l.height).toBeGreaterThan(l.width);
     expect(Object.keys(l.amberContents).map((k) => l.amberContents[k])).toContain("claws");
+  });
+});
+
+describe("a classic fire never shares a level with a level-long SPECIAL (Milestone 7.5 B3)", () => {
+  const letterOf = (kind: string) => Object.keys(AMBER_CHARS).filter((c) => AMBER_CHARS[c] === kind)[0];
+  const FIRE = letterOf("fire");
+  const LONG = ["jetpack", "dig", "iceBreath"].map(letterOf);
+
+  it("finds the amber letters", () => {
+    expect(FIRE).toBe("f");
+    expect(LONG).toEqual(["t", "d", "i"]);
+  });
+
+  it("no level (preview rows) places a fire amber beside a jet pack, dig claws or ice breath amber", () => {
+    const bad = LEVELS.filter((l) => {
+      const chars = levelRows(l, true).join("");
+      return chars.indexOf(FIRE) >= 0 && LONG.some((c) => chars.indexOf(c) >= 0);
+    }).map((l) => l.id);
+    expect(bad).toEqual([]);
+  });
+
+  it("the live rows pass too", () => {
+    for (const l of LEVELS) {
+      const chars = l.rows.join("");
+      expect(chars.indexOf(FIRE) >= 0 && LONG.some((c) => chars.indexOf(c) >= 0)).toBe(false);
+    }
   });
 });

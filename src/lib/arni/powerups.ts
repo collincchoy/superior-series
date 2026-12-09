@@ -140,6 +140,12 @@ export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = ki
   return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
+/** Is a level-long SPECIAL (jet pack, dig claws, ice breath) held? A classic fire must never sit on top of it. */
+export function holdsLevelLongSpecial(p: Powers): boolean {
+  for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === "special" && lastsWholeLevel(k) && p.timers[k] > 0) return true;
+  return false;
+}
+
 export function hasPower(p: Powers, kind: TimedPower): boolean {
   return p.timers[kind] > 0;
 }

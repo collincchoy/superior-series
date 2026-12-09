@@ -8,7 +8,7 @@
 import type { AmberReward } from "./blocks.js";
 import { ARNI_COLORS, HATS, TRAILS, hatKey, trailKey } from "./cosmetics.js";
 import { goatKingBeaten } from "./goatRewards.js";
-import { CLASSIC_POWERS, type ClassicPower } from "./powerups.js";
+import { CLASSIC_POWERS, grantPower, holdsLevelLongSpecial, type ClassicPower, type Powers } from "./powerups.js";
 import type { Equipped, SaveData } from "./save.js";
 
 export type ShopKind = "hat" | "color" | "trail" | "upgrade";
@@ -175,8 +175,16 @@ export function upgradesOf(s: SaveData, hard = false): Upgrades {
 export const LUCKY_CHANCE = 0.15;
 
 /** A coin amber may turn into a power-up when Lucky Amber is owned. `rand` is 0..1. */
-export function luckyReward(reward: AmberReward, lucky: boolean, rand: number): AmberReward {
+export function luckyReward(reward: AmberReward, lucky: boolean, rand: number, holdsSpecial: boolean = false): AmberReward {
   if (!lucky || "powerUp" in reward || rand >= LUCKY_CHANCE) return reward;
-  const i = Math.min(CLASSIC_POWERS.length - 1, Math.floor((rand / LUCKY_CHANCE) * CLASSIC_POWERS.length));
-  return { powerUp: CLASSIC_POWERS[i] };
+  // While a level-long SPECIAL is held, fire would take SPECIAL from it: roll pound or sword instead.
+  const pool: readonly ClassicPower[] = holdsSpecial ? CLASSIC_POWERS.filter((k) => k !== "fire") : CLASSIC_POWERS;
+  const i = Math.min(pool.length - 1, Math.floor((rand / LUCKY_CHANCE) * pool.length));
+  return { powerUp: pool[i] };
+}
+
+/** The Power Pack's starting power. A fire roar is skipped (granted nothing) while a level-long SPECIAL is held. */
+export function grantStartPower(p: Powers, kind: ClassicPower, durationMs: number): Powers {
+  if (kind === "fire" && holdsLevelLongSpecial(p)) return p;
+  return grantPower(p, kind, durationMs);
 }

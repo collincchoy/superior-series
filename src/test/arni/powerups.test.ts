@@ -22,6 +22,7 @@ import {
   loseTimedPowers,
   lastsWholeLevel,
   badgeFraction,
+  holdsLevelLongSpecial,
 } from "../../lib/arni/powerups.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -273,3 +274,21 @@ describe("movement powers last the whole level", () => {
   });
 });
 
+
+describe("level-long SPECIAL stacking (Milestone 7.5 B3)", () => {
+  it("holdsLevelLongSpecial: jet pack, dig claws and ice breath only", () => {
+    expect(holdsLevelLongSpecial(initialPowers())).toBe(false);
+    for (const k of ["jetpack", "dig", "iceBreath"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(true);
+    for (const k of ["fire", "pound", "sword"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(false);
+  });
+
+  it("documents today's stacking: a fire amber after a jet pack takes SPECIAL until it wears off", () => {
+    const jet = grantPower(initialPowers(), "jetpack");
+    const both = grantPower(jet, "fire");
+    expect(specialPower(both)).toBe("fire");
+    expect(canThrust(both)).toBe(false);
+    const after = tickPowers(both, POWER.durationMs + 1);
+    expect(specialPower(after)).toBe("jetpack");
+    expect(canThrust(after)).toBe(true);
+  });
+});
