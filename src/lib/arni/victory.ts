@@ -3,6 +3,7 @@ import { EXIT_ART } from "./exitArt.js";
 import type { Score } from "./pickups.js";
 import type { BossId } from "./bossDef.js";
 import { BOSS_INFO } from "./bossInfo.js";
+import { KEEP_EXIT_LABEL } from "./goatStatue.js";
 
 /** Coins needed for the Coin Collector trophy in the test level. */
 export const COIN_TROPHY = 40;
@@ -56,4 +57,44 @@ export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secr
   const boss = BOSS_INFO[opts.boss ?? "rex"];
   const won = opts.finale && boss.finale ? boss.finale : { title: `You beat ${boss.title}!`, blurb: boss.victoryBlurb };
   return { ...won, goalTrophy: `Beat ${boss.title}`, goalIcon: boss.icon, art: boss.victoryArt };
+}
+
+// ── The end card's layout and buttons ──────────────────────────────
+
+/** The end card's layout (px, from the card's centre). */
+export const ENDCARD = {
+  width: 640,
+  height: 580,
+  titleY: -240,
+  /** Arni (left) and the level's picture (right), each fitted inside a box `2 × artHalfW` square. */
+  artX: 220,
+  artY: -134,
+  artHalfW: 72,
+  /** The blurb between them: wrapped to this width, shrunk until it fits this height. */
+  blurbW: 270,
+  blurbMaxH: 120,
+  timeY: 157,
+  buttonY: 212,
+  buttonW: 260,
+  buttonH: 60,
+  buttonGap: 20,
+} as const;
+
+export type EndButtonId = "map" | "next" | "keepExit";
+
+export interface EndButton {
+  id: EndButtonId;
+  label: string;
+  /** The highlighted one Enter / Space press. */
+  main: boolean;
+}
+
+/**
+ * The end card's buttons, left to right: Map, then the main action on the
+ * right (on to the next level, along a secret trail, or out of the Keep after
+ * the Goat King). With nowhere to go next, Map is the main button.
+ */
+export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean }): EndButton[] {
+  const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : null;
+  return go ? [{ id: "map", label: "Map", main: false }, go] : [{ id: "map", label: "Map", main: true }];
 }

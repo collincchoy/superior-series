@@ -1,9 +1,9 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, victoryText, type FoeCount, type Trophies } from "../victory.js";
+import { COIN_TROPHY, ENDCARD, endButtons, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
-import { exitsToGoatStatue, KEEP_EXIT_LABEL } from "../goatStatue.js";
+import { exitsToGoatStatue } from "../goatStatue.js";
 import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
 import { eggsToHatch, endSlots, type EndSlot } from "../endHatch.js";
 import { loadPreviewSave } from "../saveStore.js";
@@ -59,20 +59,21 @@ export class VictoryScene extends Phaser.Scene {
     const cy = VIEW_HEIGHT / 2;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
     const panel = this.add.container(cx, cy);
-    panel.add(this.add.rectangle(0, 0, 640, 520, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
+    const L = ENDCARD;
+    panel.add(this.add.rectangle(0, 0, L.width, L.height, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
     const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss });
     panel.add(
       this.add
-        .text(0, -210, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
+        .text(0, L.titleY, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
         .setOrigin(0.5),
     );
-    panel.add(this.add.image(-150, -110, "arni-idle").setScale(1.2));
-    panel.add(this.add.image(150, -100, art.texture).setScale(art.scale));
+    panel.add(this.add.image(-150, L.artY + 12, "arni-idle").setScale(1.2));
+    panel.add(this.add.image(150, L.artY + 22, art.texture).setScale(art.scale));
     panel.add(
       this.add
-        .text(0, -100, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })
+        .text(0, L.artY + 22, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center" })
         .setOrigin(0.5),
     );
 
@@ -85,32 +86,33 @@ export class VictoryScene extends Phaser.Scene {
     const secs = Math.round(data.timeMs / 1000);
     panel.add(
       this.add
-        .text(0, 170, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
+        .text(0, L.timeY, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
         .setOrigin(0.5),
     );
 
-    // Buttons: Next Level (main), Play Again, Level Map.
+    // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
     const secretNext = data.secretTo ? LEVEL_IDS.indexOf(data.secretTo) : -1;
     const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview());
     // Out of Goat Keep after the Goat King: straight to the hub's statue, which has something to say.
     const toStatue = isPreview() && exitsToGoatStatue(levelId);
-    const hasNext = next !== null || toStatue;
-    const buttons: { label: string; go: () => void; main?: boolean }[] = [
-      ...(toStatue ? [{ label: KEEP_EXIT_LABEL, go: () => this.toGoatStatue(), main: true }] : []),
-      ...(next !== null ? [{ label: secretNext >= 0 ? "Follow it ▶" : "Next Level ▶", go: () => this.goTo(next), main: true }] : []),
-      { label: "Play Again", go: () => this.goTo(data.levelIndex), main: !hasNext },
-      { label: "Level Map", go: () => this.toMap(data.levelIndex) },
-    ];
-    const w = 190;
+    const go: Record<EndButtonId, () => void> = {
+      map: () => this.toMap(data.levelIndex),
+      next: () => {
+        if (next !== null) this.goTo(next);
+      },
+      keepExit: () => this.toGoatStatue(),
+    };
+    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue }).map((b) => ({ ...b, go: go[b.id] }));
+    const w = buttons.length > 1 ? L.buttonW : L.buttonW + 40;
     buttons.forEach((b, i) => {
-      const x = (i - (buttons.length - 1) / 2) * (w + 14);
+      const x = (i - (buttons.length - 1) / 2) * (L.buttonW + L.buttonGap);
       const rect = this.add
-        .rectangle(x, 222, w, 60, b.main ? 0xffd36a : 0x4b3e74)
+        .rectangle(x, L.buttonY, w, L.buttonH, b.main ? 0xffd36a : 0x4b3e74)
         .setStrokeStyle(4, 0xffffff)
         .setInteractive({ useHandCursor: true });
       const label = this.add
-        .text(x, 222, b.label, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: b.main ? "#271f40" : "#ffffff" })
+        .text(x, L.buttonY, b.label, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: b.main ? "#271f40" : "#ffffff" })
         .setOrigin(0.5);
       panel.add([rect, label]);
       rect.on("pointerover", () => rect.setScale(1.05));
