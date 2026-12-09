@@ -1441,7 +1441,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private respawn(refill: boolean): void {
     sound(this).play("respawn");
     this.placeArniAt(respawnTile(this.level, this.progress));
-    this.chase?.restart(this.body.center.x, this.body.center.y);
+    this.chase?.restart(this.body.center.x, this.body.bottom);
     this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
     this.health = refill ? respawnHealth(this.health) : { ...this.health, invulnMs: TUNING.invulnMs };
     this.registry.set(HUD_KEYS.hearts, this.health.hearts);

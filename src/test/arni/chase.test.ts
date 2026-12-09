@@ -87,6 +87,14 @@ describe("waiting for Arni to move", () => {
     expect(tiny.started).toBe(false);
   });
 
+  it("measures from his feet: a size change (Mega) that keeps his feet put doesn't start it", () => {
+    const feet = 500;
+    // Mega regrow: the body's centre jumps, its bottom doesn't. Callers pass the bottom.
+    const c = stepChase(startChase(def, 1000, feet), def, 16, 1000, feet);
+    expect(c.waiting).toBe(true);
+    expect(c.started).toBe(false);
+  });
+
   it("flags the start for exactly one step (the RUN! cue)", () => {
     let c = stepChase(startChase(def, 1000, 500), def, 16, 1100, 500);
     expect(c.started).toBe(true);
@@ -129,6 +137,13 @@ describe("chaseWarning (rumble and snow spray before the front shows)", () => {
     expect(mid).toBeGreaterThan(far);
     expect(near).toBeGreaterThan(mid);
     expect(near).toBeLessThanOrEqual(1);
+  });
+
+  it("is nothing once the front has stopped at the end of the chase", () => {
+    const stopX = def.stopCol * T;
+    expect(chaseWarning(stopX - 300, stopX + 2000, stopX)).toBe(0);
+    expect(chaseWarning(stopX, stopX + 100, stopX)).toBe(0);
+    expect(chaseWarning(stopX - 300, stopX + 100)).toBeGreaterThan(0);
   });
 
   it("is nothing when it is too far away to hear", () => {

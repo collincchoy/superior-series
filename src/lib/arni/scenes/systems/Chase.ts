@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { caughtByChase, chaseCameraLeft, chaseWarning, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
 import type { Rect } from "../../combat.js";
-import { VIEW_HEIGHT } from "../../constants.js";
+import { TILE_SIZE, VIEW_HEIGHT } from "../../constants.js";
 import { PEAKS_ART } from "../../peaksArt.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -50,9 +50,9 @@ export class Chase {
     private def: ChaseDef,
   ) {
     const a = ctx.arniRect();
-    this.state = startChase(def, (a.left + a.right) / 2, (a.top + a.bottom) / 2);
+    this.state = startChase(def, (a.left + a.right) / 2, a.bottom);
     this.gfx = ctx.host.add.graphics().setDepth(14);
-    this.warnGfx = ctx.host.add.graphics().setDepth(14.3);
+    this.warnGfx = ctx.host.add.graphics().setDepth(14.3).setScrollFactor(0);
     this.stormy = ctx.theme === "sky";
     const scene = ctx.host;
     const P = PEAKS_ART;
@@ -100,18 +100,18 @@ export class Chase {
   update(dtMs: number, arni: Rect): boolean {
     this.t += dtMs;
     this.dt = dtMs;
-    this.state = stepChase(this.state, this.def, dtMs, (arni.left + arni.right) / 2, (arni.top + arni.bottom) / 2);
+    this.state = stepChase(this.state, this.def, dtMs, (arni.left + arni.right) / 2, arni.bottom);
     if (this.state.started) this.onGo?.();
     const moving = !this.state.waiting && this.state.ms >= this.def.startDelayMs;
     const cam = this.ctx.host.cameras.main;
-    const warn = chaseWarning(this.state.front, cam.scrollX);
+    const warn = chaseWarning(this.state.front, cam.scrollX, this.def.stopCol * TILE_SIZE);
     if ((moving || warn > 0) && this.t >= this.rumbleAt) {
       // Off screen the rumble comes quicker the nearer it gets.
       this.rumbleAt = this.t + (moving && warn === 0 ? RUMBLE_EVERY_MS : RUMBLE_EVERY_MS * (1.6 - warn));
       sound(this.ctx.host).play("rumble");
     }
     this.draw(moving);
-    this.drawWarning(warn, cam.scrollX, cam.scrollY);
+    this.drawWarning(warn);
     return caughtByChase(this.state, arni);
   }
 
@@ -125,7 +125,7 @@ export class Chase {
    * puffs in the sky) at the left of the view, bigger as it nears. A few
    * circles on one reused Graphics: nothing is allocated per frame.
    */
-  private drawWarning(warn: number, camX: number, camY: number): void {
+  private drawWarning(warn: number): void {
     const g = this.warnGfx;
     if (warn <= 0) {
       if (this.warnShown) g.clear();
@@ -138,12 +138,12 @@ export class Chase {
     const dark = this.stormy ? 0x2a2f4a : 0xc9def0;
     // A soft edge that thickens, and shudders a little.
     const shake = Math.sin(this.t / 45) * 3 * warn;
-    g.fillStyle(dark, 0.35 * warn).fillRect(camX + shake, camY, 14 + 46 * warn, VIEW_HEIGHT);
+    g.fillStyle(dark, 0.35 * warn).fillRect(shake, 0, 14 + 46 * warn, VIEW_HEIGHT);
     const n = 4 + Math.round(warn * 6);
     for (let i = 0; i < n; i++) {
       const phase = (this.t / (700 - 300 * warn) + i / n) % 1;
-      const x = camX + phase * (30 + 150 * warn);
-      const y = camY + ((i * 97) % VIEW_HEIGHT) * 0.9 + Math.sin(this.t / 130 + i * 2.3) * 14;
+      const x = phase * (30 + 150 * warn);
+      const y = ((i * 97) % VIEW_HEIGHT) * 0.9 + Math.sin(this.t / 130 + i * 2.3) * 14;
       g.fillStyle(col, (1 - phase) * (0.35 + 0.5 * warn)).fillCircle(x, y, (8 + 14 * warn) * (0.6 + phase));
     }
   }

@@ -63,9 +63,10 @@ export function restartChase(def: ChaseDef, arniX: number, arniY = 0): ChaseStat
 
 /**
  * How loud the warning is (0..1) while the front is off the left edge of the
- * view: 0 once it's on screen or too far to hear, growing as it nears.
+ * view: 0 once it's on screen, has stopped (at `stopX`) or is too far to hear, growing as it nears.
  */
-export function chaseWarning(front: number, cameraLeft: number): number {
+export function chaseWarning(front: number, cameraLeft: number, stopX = Infinity): number {
+  if (front >= stopX) return 0;
   const dist = cameraLeft - front;
   if (dist <= 0 || dist >= CHASE.warnRangePx) return 0;
   return 1 - dist / CHASE.warnRangePx;
