@@ -415,6 +415,11 @@ describe("review round 1", () => {
     expect(megaSmashTargets(wall, { left: 0, right: T - 4, top: -100, bottom: T }).map((t) => t.kind)).toEqual(["crate"]);
   });
 
+  it("a body sunk 2-4 px into a crate floor still doesn't smash it", () => {
+    const bridge = parseLevel(["P.........", "XXXXXXXXXX", "##########"]);
+    for (const sink of [2, 3, 4]) expect(megaSmashTargets(bridge, { left: 2 * T, right: 2 * T + 88, top: -100, bottom: T + sink }), String(sink)).toEqual([]);
+  });
+
   it("skips transform ambers (Baby and Mega) in the side smash, but smashes the others", () => {
     const row = parseLevel(["PxrAh", "#####"]);
     const kinds = megaSmashTargets(row, { left: 0, right: 5 * T, top: 0, bottom: T }).map((t) => `${t.tx}`);

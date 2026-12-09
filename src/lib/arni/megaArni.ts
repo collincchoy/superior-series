@@ -98,7 +98,7 @@ export function megaSmashTargets(level: Level, body: Rect, out: TileHit[] = []):
   const tx0 = Math.max(0, Math.floor((body.left - r) / TILE_SIZE));
   const tx1 = Math.min(level.width - 1, Math.ceil((body.right + r) / TILE_SIZE) - 1);
   const ty0 = Math.max(0, Math.floor((body.top - r) / TILE_SIZE));
-  const ty1 = Math.min(level.height - 1, Math.ceil((body.bottom - 1) / TILE_SIZE) - 1);
+  const ty1 = Math.min(level.height - 1, Math.ceil((body.bottom - MEGA.tightSlop) / TILE_SIZE) - 1);
   for (let ty = ty0; ty <= ty1; ty++) {
     for (let tx = tx0; tx <= tx1; tx++) {
       const kind = level.tiles[ty][tx];
