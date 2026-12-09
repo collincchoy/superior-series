@@ -281,3 +281,11 @@ export function specialButtonFace(timers: Record<TimedPower, number> | undefined
   const button = power ? POWER_INFO[power].button : undefined;
   return power && button ? { power, icon: `powerup-${power}`, label: button.label, color: button.color } : null;
 }
+
+/**
+ * Whether a classic power picked up now lasts until a hit (preview). Fire over a held level-long
+ * SPECIAL (jet pack, dig claws, ice breath) stays timed, so it can't hide that power until a hit.
+ */
+export function grantsUntilHit(p: Powers, kind: TimedPower, preview: boolean): boolean {
+  return preview && !(kind === "fire" && holdsLevelLongSpecial(p));
+}

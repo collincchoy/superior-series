@@ -35,6 +35,7 @@ import {
   CLAWS_KEY,
   JETPACK_KEY,
   FINS_KEY,
+  grantsUntilHit,
 } from "../powerups.js";
 import { LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
@@ -457,7 +458,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     } else {
       const wasBaby = this.isBaby();
       const duration = powerDuration(this.perks.perk, this.upgrades, this.buddyRarity);
-      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration, isPreview());
+      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration, grantsUntilHit(this.powers, kind, isPreview()));
       if (this.isBaby() !== wasBaby) this.changeForm(leaving?.cx, leaving?.pose);
     }
     this.sparks(at.x, at.y, 24);

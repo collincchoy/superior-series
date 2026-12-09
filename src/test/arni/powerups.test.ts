@@ -368,3 +368,16 @@ describe("until-hit classic powers (preview)", () => {
     expect(specialPower(loseHitPowers(p))).toBe("jetpack");
   });
 });
+
+describe("grantsUntilHit: a fire picked up over a level-long SPECIAL stays timed", () => {
+  it("is until-hit in preview, except fire while a jet pack, claws or ice breath is held", async () => {
+    const { grantsUntilHit, grantPower, initialPowers } = await import("../../lib/arni/powerups.js");
+    const none = initialPowers();
+    expect(grantsUntilHit(none, "fire", true)).toBe(true);
+    expect(grantsUntilHit(none, "sword", true)).toBe(true);
+    expect(grantsUntilHit(none, "fire", false)).toBe(false);
+    const jet = grantPower(none, "jetpack", Infinity);
+    expect(grantsUntilHit(jet, "fire", true)).toBe(false);
+    expect(grantsUntilHit(jet, "sword", true)).toBe(true);
+  });
+});
