@@ -121,6 +121,39 @@
         width: 100%;
       }
 
+      /* Install guide, themed like Arni's menus. Hidden until the level-select screen is up (installButton.ts). */
+      .arni-install {
+        display: none;
+        position: fixed;
+        top: 8px;
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
+        right: 8px;
+        right: calc(env(safe-area-inset-right, 0px) + 8px);
+        z-index: 5;
+        --install-bg: #3a2f66;
+        --install-fg: #fff;
+        --install-muted: #d6ccff;
+        --install-accent: #ffcc33;
+        --install-accent-fg: #3a2f66;
+        --install-border: rgba(255, 255, 255, 0.35);
+        --install-panel-radius: 24px;
+        --install-panel-border: 3px solid #ffcc33;
+        --install-font: system-ui, -apple-system, sans-serif;
+        --install-button-bg: rgba(0, 0, 0, 0.35);
+        --install-button-fg: #fff;
+        --install-button-border: rgba(255, 255, 255, 0.5);
+      }
+
+      .arni-install.is-shown {
+        display: block;
+      }
+
+      .arni-install .install-guide__button {
+        border-radius: 999px;
+        padding: 6px 14px;
+        font: 700 14px system-ui, -apple-system, sans-serif;
+      }
+
       .hint {
         position: fixed;
         left: 50%;
@@ -173,6 +206,15 @@
     </script>
     <div id="app">
       <div class="stage"></div>
+      <!-- Shared "Add to home screen" guide (src/lib/pwa). Shown only on the level-select screen; no auto-open for kids. -->
+      <install-guide
+        class="arni-install"
+        app-id="arni"
+        app-name="Arni vs. Rex"
+        button-label="📲 Add to home screen"
+        intro="Play Arni full screen, even offline, with one tap from your home screen."
+        after-install="Then open Arni vs. Rex from your home screen. On iPhone and iPad the home-screen app keeps its own save, so it starts from the beginning."
+      ></install-guide>
       <p class="hint">← → move · Space jump · X tail whip · ↓ crawl/slide · hold ↓ + jump: super jump · Esc pause</p>
       <!-- Phones held upright: the game is wide, so ask to turn sideways (CSS only shows this on touch + portrait). -->
       <div class="rotate" aria-live="polite">
@@ -184,9 +226,15 @@
       // A plain script, not a Svelte island: Astro's island loader and the
       // Svelte runtime need Safari 13.1+, and old iPads run Safari 12.
       import { createGame } from "../lib/arni/createGame.js";
+      import { followScene } from "../lib/arni/installButton.js";
+      import "../lib/pwa/installGuide.js";
 
       const stage = document.querySelector<HTMLElement>(".stage");
-      if (stage) createGame(stage, import.meta.env.BASE_URL);
+      if (stage) {
+        const game = createGame(stage, import.meta.env.BASE_URL);
+        const install = document.querySelector("install-guide");
+        if (install) followScene(game, "select", (shown) => install.classList.toggle("is-shown", shown));
+      }
     </script>
     <script>
       if ("serviceWorker" in navigator) {

@@ -7,6 +7,15 @@
   import { copyToClipboard } from "../../lib/copyToClipboard.js";
   import { store } from "../../lib/catan/store.svelte.js";
   import { parseRoomCode } from "../../lib/catan/roomCode.js";
+  import "../../lib/pwa/installGuide.js";
+  import type { InstallGuideElement } from "../../lib/pwa/installGuide.js";
+  import { copyText } from "../../lib/pwa/copyText.js";
+  import { currentInstallPlatform, isStandalone } from "../../lib/pwa/installPlatform.js";
+  import {
+    hasSkippedInviteHandoff,
+    markInviteHandoffSkipped,
+    showsInviteHandoff,
+  } from "../../lib/catan/inviteHandoff.js";
 
   let hostNameInput = $state("Player 1");
   let joinNameInput = $state("");
@@ -18,6 +27,11 @@
   let pasteHint = $state<string | null>(null);
   let diagnosticsCopied = $state(false);
   let joinNameInputEl: HTMLInputElement | undefined = $state();
+  /** Issue #12: an invite opened in a phone's browser offers to hand the code to the installed app. */
+  let handoff = $state(false);
+  let handoffCopied = $state(false);
+  let installGuideEl: InstallGuideElement | undefined = $state();
+  const onPhoneInBrowser = !isStandalone() && currentInstallPlatform() !== "desktop";
 
   const diagnosticsCopiedFlash = createCopiedFlash(
     (v) => (diagnosticsCopied = v),
@@ -35,7 +49,13 @@
     if (urlRoom) {
       joinCodeInput = parseRoomCode(urlRoom) ?? urlRoom;
       inviteMode = true;
-      tick().then(() => joinNameInputEl?.focus());
+      handoff = showsInviteHandoff({
+        roomCode: joinCodeInput,
+        installed: !onPhoneInBrowser,
+        platform: currentInstallPlatform(),
+        skipped: hasSkippedInviteHandoff(),
+      });
+      if (!handoff) tick().then(() => joinNameInputEl?.focus());
     }
   });
 
@@ -97,6 +117,23 @@
     void acceptRoomCode(roomCode);
   }
 
+  function copyInviteCode() {
+    void copyText(joinCodeInput).then(() => (handoffCopied = true));
+  }
+
+  /** Copy the code first: after installing, the app's Paste invite picks it up. */
+  function installThenPaste() {
+    copyInviteCode();
+    installGuideEl?.open();
+  }
+
+  async function continueInBrowser() {
+    markInviteHandoffSkipped();
+    handoff = false;
+    await tick();
+    joinNameInputEl?.focus();
+  }
+
   function normalizeTypedCode() {
     const parsed = parseRoomCode(joinCodeInput);
     if (parsed) joinCodeInput = parsed;
@@ -108,7 +145,35 @@
   <div class="start">
     <div class="start-content">
       <h1>Catan: Cities &amp; Knights</h1>
-      {#if inviteMode}
+      {#if handoff}
+        <div class="start-section invite-section">
+          <h2>🤝 You've been invited!</h2>
+          <p class="invite-room">Room: <strong>{joinCodeInput}</strong></p>
+          <p class="handoff-text">
+            Got Catan on your home screen? Invite links always open here in the
+            browser, so hand the code over to the app:
+          </p>
+          <ol class="handoff-steps">
+            <li>Copy the room code</li>
+            <li>Open <strong>Catan C&amp;K</strong> from your home screen</li>
+            <li>Tap <strong>📋 Paste invite</strong></li>
+          </ol>
+          <button class="btn-primary handoff-copy" onclick={copyInviteCode}>
+            {handoffCopied ? "✓ Copied! Now open the app" : `📋 Copy ${joinCodeInput}`}
+          </button>
+          <div class="join-shortcuts">
+            <button class="btn-scan-qr" onclick={installThenPaste}>📲 No app yet? Install it</button>
+            <button class="btn-scan-qr" onclick={continueInBrowser}>Continue in browser</button>
+          </div>
+          <install-guide
+            bind:this={installGuideEl}
+            app-id="catan"
+            app-name="Catan C&K"
+            hide-button
+            after-install="Then open Catan C&K from your home screen and tap 📋 Paste invite. The room code is already copied."
+          ></install-guide>
+        </div>
+      {:else if inviteMode}
         <div class="start-section invite-section">
           <h2>🤝 You've been invited!</h2>
           <p class="invite-room">Room: <strong>{joinCodeInput}</strong></p>
@@ -128,6 +193,11 @@
               Join Game
             </button>
           </div>
+          {#if onPhoneInBrowser}
+            <div class="join-shortcuts">
+              <button class="btn-scan-qr" onclick={() => (handoff = true)}>📲 Play in the app instead</button>
+            </div>
+          {/if}
         </div>
       {:else}
         <div class="start-section">
@@ -192,6 +262,11 @@
           {#if showScanner}
             <QRScanner onScan={handleScan} />
           {/if}
+        </div>
+      {/if}
+      {#if !inviteMode}
+        <div class="install-row">
+          <install-guide app-id="catan" app-name="Catan C&K" auto-open></install-guide>
         </div>
       {/if}
       {#if store.lobbyStatus}
@@ -259,6 +334,55 @@
     min-height: 100%;
     background: #1a3a1a;
     overflow: auto;
+  }
+
+  /* Shared install guide (src/lib/pwa), themed like the start screen. */
+  .start-bg {
+    --install-bg: #16241a;
+    --install-fg: #f0e8d0;
+    --install-muted: #bdd1bd;
+    --install-accent: #f5c842;
+    --install-accent-fg: #2a1f07;
+    --install-border: #c8b47a;
+    --install-glyph-bg: rgba(0, 0, 0, 0.25);
+    --install-radius: 0;
+    --install-panel-radius: 0;
+    --install-panel-border: 3px solid #c8b47a;
+    --install-shadow: 4px 4px 0 #0a0a0a;
+    --install-title-font: var(--font-display, cursive);
+    --install-title-color: #f5c842;
+    --install-backdrop: rgba(6, 4, 14, 0.75);
+    --install-button-bg: rgba(11, 17, 11, 0.52);
+    --install-button-fg: #f5c842;
+  }
+
+  .install-row {
+    display: flex;
+    justify-content: center;
+  }
+
+  .install-row :global(.install-guide__button) {
+    font-family: var(--font-display, cursive);
+    padding: 0.55rem 1.1rem;
+  }
+
+  .handoff-text {
+    margin: 0.6rem 0 0.4rem;
+    font-size: 0.9rem;
+    color: #f0e8d0;
+  }
+
+  .handoff-steps {
+    margin: 0 0 0.8rem 1.3rem;
+    padding: 0;
+    font-size: 0.9rem;
+    color: #f0e8d0;
+    line-height: 1.6;
+  }
+
+  .handoff-copy {
+    width: 100%;
+    margin-bottom: 0.6rem;
   }
 
   .start-bg.pixel {
