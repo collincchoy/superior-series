@@ -13,8 +13,12 @@ import { BANANA_SPLIT } from "./bananaSplit.js";
 import { BOSS_INFO } from "./bossInfo.js";
 import { GOAT_KING } from "./goatKing.js";
 import { PLANTAIN_BOSS } from "./plantain.js";
+import { SKY_REX_BOSS } from "./skyRex.js";
 
-export type BossId = "rex" | "bananaSplit" | "goatKing" | "plantain";
+export type BossId = "rex" | "bananaSplit" | "goatKing" | "plantain" | "skyRex";
+
+/** The game's last boss: beating him in his level is what plays the ending. */
+export const FINAL_BOSS: BossId = "skyRex";
 
 export interface BossSense {
   /** Arni's position relative to the boss's feet (centre x, bottom). */
@@ -98,6 +102,8 @@ export interface BossDef<S> {
   artScale?: number;
   /** Its own throne art (else Rex's golden throne), `dx` px from its feet. */
   throne?: { texture: string; dx: number };
+  /** Fires cannonballs Arni can whip back (the runtime gives it a Cannonballs system). Default false. */
+  cannonballs?: boolean;
   /** difficulty: 1–10. throne: starts seated behind arena guards. */
   initial(difficulty: number, opts: { throne?: boolean }): S;
   step(s: S, sense: BossSense, dtMs: number): BossStep<S>;
@@ -161,6 +167,7 @@ export interface BossInstance {
   readonly defeatedTexture: string;
   readonly artScale: number;
   readonly throne?: { texture: string; dx: number };
+  readonly cannonballs: boolean;
   /** Advance one frame; returns what the boss wants to do. */
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
   hit(how?: HitHow): "hit" | "immune" | "defeated";
@@ -188,6 +195,7 @@ export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { thro
     defeatedTexture: def.defeatedTexture,
     artScale: def.artScale ?? 1,
     throne: def.throne,
+    cannonballs: def.cannonballs ?? false,
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
       state = out.state;
@@ -231,4 +239,5 @@ export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolea
   bananaSplit: (difficulty, opts) => instantiate(BANANA_SPLIT, difficulty, opts),
   goatKing: (difficulty, opts) => instantiate(GOAT_KING, difficulty, opts),
   plantain: (difficulty, opts) => instantiate(PLANTAIN_BOSS, difficulty, opts),
+  skyRex: (difficulty, opts) => instantiate(SKY_REX_BOSS, difficulty, opts),
 };

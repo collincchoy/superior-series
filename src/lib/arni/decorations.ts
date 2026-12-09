@@ -122,7 +122,16 @@ export const BOSS_SONGS: Record<BossId, SongId> = {
   goatKing: "goatKing",
   // No tune of his own (the plan has none): the ship arena plays Rex's.
   plantain: "boss",
+  // Plays Rex's tune until PR E's final-boss tune is merged; then Milestone 7's levels PR points him at it.
+  skyRex: "boss",
 };
+
+/** Sky Rex's fight tune (Rex's theme remixed): his level and boss definition pick this. */
+export const FINAL_BOSS_SONG: SongId = "finalBoss";
+/** The ending's tune, for the Golden Egg and the credits. */
+export const ENDING_SONG: SongId = "ending";
+/** Sky Rex's level: beating it is the ending, so the jukebox has heard both new tunes. */
+const SKY_REX_LEVEL = "w5-5";
 
 /**
  * Songs you've heard: a world's tune once you've beaten one of its levels,
@@ -138,6 +147,10 @@ export function heardSongs(s: SaveData): SongId[] {
   for (const def of beaten) add(songForLevel(def.theme));
   if (out.length) add(BOSS_SONGS.rex);
   for (const def of beaten) if (def.goal === "boss" && def.boss) add(BOSS_SONGS[def.boss]);
+  if (beat(s, SKY_REX_LEVEL)) {
+    add(FINAL_BOSS_SONG);
+    add(ENDING_SONG);
+  }
   return out;
 }
 

@@ -8,6 +8,7 @@ import type { BossId } from "./bossDef.js";
 import { KEEP_ART } from "./keepArt.js";
 import { PEAKS_ART } from "./peaksArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
+import { SKY_REX_ART } from "./skyRexArt.js";
 
 export interface BossInfo {
   /** Over the boss's health bar. */
@@ -53,5 +54,12 @@ export const BOSS_INFO: Record<BossId, BossInfo> = {
     icon: PLANTAIN_ART.idle,
     victoryBlurb: "Shiver me timbers!\nThe ship is yours!",
     victoryArt: { texture: PLANTAIN_ART.defeated, scale: 0.55 },
+  },
+  skyRex: {
+    name: "SKY REX",
+    title: "Sky Rex",
+    icon: SKY_REX_ART.idle,
+    victoryBlurb: "Sky Rex is grounded!\nThe Golden Egg is yours!",
+    victoryArt: { texture: SKY_REX_ART.defeated, scale: 0.55 },
   },
 };

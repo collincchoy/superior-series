@@ -149,6 +149,9 @@ export const SFX = {
   reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
   floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
   plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
+  // Sky Rex: the whoosh of his dash, and his hit (a higher, huffier cousin of Rex's)
+  skyRexDash: { wave: "noise", freq: 0, ms: 380, volume: 0.28, layers: [{ wave: "saw", freq: 220, freqEnd: 520, ms: 380, volume: 0.16 }] },
+  skyRexHit: { wave: "square", freq: 360, freqEnd: 100, ms: 320, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.28 }] },
   gateClose: { wave: "noise", freq: 0, ms: 650, volume: 0.32, layers: [{ wave: "square", freq: 72, freqEnd: 50, ms: 650, volume: 0.22 }] },
 
   // Menus & results

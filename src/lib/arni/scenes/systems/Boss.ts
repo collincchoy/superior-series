@@ -92,7 +92,7 @@ export class Boss {
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
     if (bossId === "plantain") this.depth = new DepthBananas(ctx);
-    if (bossId === "plantain") this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
+    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     // The gate: a column of carved blocks, hidden below the floor until the fight starts.
     for (let ty = 0; ty <= a.floorTy; ty++) {

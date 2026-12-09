@@ -18,6 +18,7 @@ import { BABY_ART } from "./babyArni.js";
 import { MEGA_ART } from "./megaArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
+import { SKY_REX_ART } from "./skyRexArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
@@ -60,6 +61,12 @@ export const GOAT_ART = {
   plantainNest: "goat-plantain-nest",
   plantainDefeated: "goat-plantain-defeated",
   plantainDepthBanana: "goat-plantain-depth-banana",
+  skyRex: "goat-skyrex",
+  skyRexDash: "goat-skyrex-dash",
+  skyRexFire: "goat-skyrex-fire",
+  skyRexDizzy: "goat-skyrex-dizzy",
+  skyRexHurt: "goat-skyrex-hurt",
+  skyRexDefeated: "goat-skyrex-defeated",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -126,6 +133,12 @@ export function goatAssetList(): GoatAsset[] {
     a(G.plantainNest, 128, 160),
     a(G.plantainDefeated, 128, 160),
     a(G.plantainDepthBanana, 32, 32),
+    a(G.skyRex, 128, 160),
+    a(G.skyRexDash, 128, 160),
+    a(G.skyRexFire, 128, 160),
+    a(G.skyRexDizzy, 128, 160),
+    a(G.skyRexHurt, 128, 160),
+    a(G.skyRexDefeated, 128, 160),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -170,6 +183,12 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [PLANTAIN_ART.nest]: G.plantainNest,
     [PLANTAIN_ART.defeated]: G.plantainDefeated,
     [PLANTAIN_ART.depthBanana]: G.plantainDepthBanana,
+    [SKY_REX_ART.idle]: G.skyRex,
+    [SKY_REX_ART.dash]: G.skyRexDash,
+    [SKY_REX_ART.fire]: G.skyRexFire,
+    [SKY_REX_ART.dizzy]: G.skyRexDizzy,
+    [SKY_REX_ART.hurt]: G.skyRexHurt,
+    [SKY_REX_ART.defeated]: G.skyRexDefeated,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {

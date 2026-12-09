@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Goat Sky Rex, defeated: flat on his hooves, crown and goggles knocked off, scarf in a heap. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M22 150 Q60 120 112 140 Q116 152 100 154 L24 154 Z" fill="#e8402a" stroke="#7a1a10" stroke-width="3.5"/>
+    <rect x="36" y="112" width="64" height="40" rx="18" fill="#f3e6c4" stroke="#6b5a3a" stroke-width="4.5"/>
+    <ellipse cx="54" cy="104" rx="28" ry="24" fill="#f3e6c4" stroke="#6b5a3a" stroke-width="4.5"/>
+    <path d="M30 90 Q10 80 14 58 Q30 68 40 82 Z M72 90 Q88 78 86 56 Q66 66 60 82 Z" fill="#d9c79a" stroke="#6b5a3a" stroke-width="3.5"/>
+    <path d="M26 128 Q34 142 46 134 Q40 128 42 122 Z" fill="#fff6e0" stroke="#6b5a3a" stroke-width="3"/>
+    <path d="M38 100 l12 12 M50 100 l-12 12 M58 100 l12 12 M70 100 l-12 12" stroke="#2b1a0b" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M30 124 q8 -6 16 0" fill="none" stroke="#2b1a0b" stroke-width="3" stroke-linecap="round"/>
+    <g transform="translate(84 20) rotate(32 14 12)"><path d="M0 24 L2 4 L10 16 L16 -2 L22 16 L30 4 L32 24 Q16 30 0 24 Z" fill="#ffd36a" stroke="#a36b00" stroke-width="3.5"/></g>
+    <g transform="translate(6 40) rotate(-20)"><circle cx="0" cy="0" r="9" fill="#7fd3ff" stroke="#b8862b" stroke-width="4"/><path d="M-4 -3 q3 -3 7 -2" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></g>
+  </g>
+</svg>
