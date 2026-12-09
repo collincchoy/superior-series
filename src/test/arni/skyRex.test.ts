@@ -668,9 +668,9 @@ describe("the Sky Rex sandbox (?level=skyrex)", () => {
     expect(abilitiesInReach(level, jumpReach()).size).toBe(0);
   });
 
-  it("isn't one of the live levels, and adds none to them", () => {
+  it("isn't one of the live levels, and adds none to them (only Rex's Airship, w5-5, has him)", () => {
     expect(LEVELS.slice(0, LIVE_LEVEL_COUNT).every((l) => l.boss === undefined || l.boss === "rex")).toBe(true);
-    expect(LEVELS.every((l) => l.boss !== "skyRex")).toBe(true);
+    expect(LEVELS.filter((l) => l.boss === "skyRex").map((l) => l.id)).toEqual(["w5-5"]);
   });
 });
 
