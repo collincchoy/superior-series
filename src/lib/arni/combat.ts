@@ -47,7 +47,7 @@ export function resolveEnemyContact(c: ContactInput): ContactResult {
 
 export type EnemyKind = MinionKind;
 /** Minions that can be placed in a level (mini mushes only come from splits). */
-export const SPAWNABLE_ENEMIES = ["bunchling", "peelback", "bruiser", "spotter", "mush", "crownie", "frostling", "snowpeel", "billyRam", "screamer", "fainter", "kid", "peelShark", "puffnana"] as const;
+export const SPAWNABLE_ENEMIES = ["bunchling", "peelback", "bruiser", "spotter", "mush", "crownie", "frostling", "snowpeel", "billyRam", "screamer", "fainter", "kid", "peelShark", "puffnana", "bananacopter", "balloonBunch"] as const;
 
 export function isEnemyKind(kind: SpawnKind): kind is (typeof SPAWNABLE_ENEMIES)[number] {
   return (SPAWNABLE_ENEMIES as readonly string[]).includes(kind);
@@ -60,7 +60,8 @@ export interface Enemy {
 }
 
 export function enemyMaxHp(kind: EnemyKind): number {
-  return kind === "bruiser" || kind === "billyRam" ? 2 : 1;
+  // A Balloon Bunch's hit points are its balloons (skyMinions.ts).
+  return kind === "bruiser" || kind === "billyRam" || kind === "balloonBunch" ? 2 : 1;
 }
 
 /** Counts toward beating every foe in a level. The fainting goat is a puzzle prop, not a foe. */

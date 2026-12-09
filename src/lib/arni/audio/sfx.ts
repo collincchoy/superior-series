@@ -99,6 +99,9 @@ export const SFX = {
   flop: { wave: "noise", freq: 0, ms: 110, volume: 0.2, layers: [{ wave: "sine", freq: 200, freqEnd: 90, ms: 100, volume: 0.3 }] },
   deflate: { wave: "sine", freq: 700, freqEnd: 240, ms: 280, volume: 0.22, vibrato: { hz: 26, depth: 0.08 } },
   plunk: { wave: "sine", freq: 520, freqEnd: 150, ms: 180, volume: 0.28, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.14 }] },
+  // Sky minions: a Bananacopter's propeller whirr (a low buzzing chop), and a balloon popping (a sharp snap with a squeaky rush of air)
+  propeller: { wave: "saw", freq: 95, freqEnd: 120, ms: 230, volume: 0.11, vibrato: { hz: 38, depth: 0.22 }, layers: [{ wave: "noise", freq: 0, ms: 200, volume: 0.06 }] },
+  balloonPop: { wave: "noise", freq: 0, ms: 110, volume: 0.34, layers: [{ wave: "square", freq: 1000, freqEnd: 180, ms: 70, volume: 0.14 }, { wave: "sine", freq: 520, freqEnd: 760, ms: 160, volume: 0.1 }] },
   minionAlert: { wave: "square", freq: 880, ms: 90, volume: 0.18, arp: [0, 5], duty: 0.2 },
   // Goat Keep: the Screamer's huge, wobbly "MAAAAAHHH" (a rising then cracking bleat)
   goatScream: {
