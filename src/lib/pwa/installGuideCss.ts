@@ -83,5 +83,4 @@ dialog.install-guide__dialog {
   font: inherit; font-size: 28px; line-height: 1; cursor: pointer; border-radius: var(--install-radius, 10px);
   background: transparent; color: inherit; border: 2px solid var(--install-border, rgba(0, 0, 0, 0.2));
 }
-.install-guide__title { margin-right: 36px; }
 `;
