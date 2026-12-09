@@ -14,6 +14,7 @@ import {
   specialButtonFace,
   CLASSIC_POWERS,
   NEW_POWERS,
+  NEW_TIMED_POWERS,
   powerAssetList,
   burnJetFuel,
   canThrust,
@@ -103,7 +104,7 @@ describe("Arni 2 movement powers", () => {
 
   it("v1's three powers stay the classics; the new ones are separate", () => {
     expect([...CLASSIC_POWERS]).toEqual(["fire", "pound", "sword"]);
-    expect([...TIMED_POWERS].sort()).toEqual([...CLASSIC_POWERS, ...NEW_POWERS].sort());
+    expect([...TIMED_POWERS].sort()).toEqual([...CLASSIC_POWERS, ...NEW_POWERS, ...NEW_TIMED_POWERS].sort());
     for (const k of TIMED_POWERS) expect(POWER_UP_KINDS as readonly string[]).toContain(k);
   });
 

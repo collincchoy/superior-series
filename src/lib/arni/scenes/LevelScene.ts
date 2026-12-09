@@ -9,6 +9,7 @@ import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth,
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
 import { BABY_ART, popBaby, pushOutOfTight } from "../babyArni.js";
+import { MEGA_ART, babyPickupSpot, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
 import { fitBodyX } from "../level/bodyFit.js";
 import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
@@ -51,7 +52,9 @@ import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
 import { SKY_MINIONS_TEST_LEVEL } from "../level/levels/skyMinionsTestLevel.js";
+import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
+import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
@@ -93,7 +96,7 @@ import { COIN_TROPHY, trophies } from "../victory.js";
 import type { VictoryData } from "./VictoryScene.js";
 import { songForLevel } from "../audio/music.js";
 import { mergeInputs } from "../touch.js";
-import { BABY, TUNING } from "../tuning.js";
+import { BABY, MEGA, TUNING } from "../tuning.js";
 import { bodyRect, centerX, type LevelContext } from "./context.js";
 import { HUD_EVENTS, HUD_KEYS } from "./HudScene.js";
 import { sound } from "./sound.js";
@@ -146,6 +149,7 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   iceBreath: "Ice Breath!\nPress K to freeze a minion",
   fins: "Swim Fins!\nUse the arrows to swim fast",
   baby: "Baby Arni!\nTiny and floaty: fits mouse holes",
+  mega: "Mega Arni!\nRun into things to smash them",
 };
 
 interface CheckpointEntity {
@@ -195,6 +199,8 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   tides: TIDES_TEST_LEVEL,
   plantain: LEVEL_W4_5,
   skyMinions: SKY_MINIONS_TEST_LEVEL,
+  skyrex: SKYREX_TEST_LEVEL,
+  mega: MEGA_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -202,9 +208,9 @@ const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF 
 /** Sandboxes with water. */
 const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship" };
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
-const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 } };
+const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 } };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -295,6 +301,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private won = false;
   private startedAt = 0;
   private dying = false;
+  /** Mega Arni's body is on (he has the power AND there was room to grow). */
+  private megaForm = false;
   private hurtFlashUntil = 0;
   private lastBottom = 0;
   private lastSetVy = 0;
@@ -334,9 +342,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return hasPower(this.powers, "baby");
   }
 
-  /** How big his gear (wings, jet pack, fins…) is drawn: smaller on Baby Arni. */
+  isMega(): boolean {
+    return this.megaForm && hasPower(this.powers, "mega");
+  }
+
+  /** His collision box for a pose, in the form he's in (normal, Baby or Mega). */
+  private formBody(pose: Pose): { width: number; height: number } {
+    return bodyFor(pose, this.isBaby(), this.isMega());
+  }
+
+  /** How big his gear (wings, jet pack, fins…) is drawn: smaller on Baby Arni, bigger on Mega Arni. */
   private gearScale(): number {
-    return this.isBaby() ? BABY.gearScale : 1;
+    return this.isMega() ? MEGA.gearScale : this.isBaby() ? BABY.gearScale : 1;
   }
 
   sparks(x: number, y: number, n: number): void {
@@ -396,20 +413,26 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.pickups.spawnPowerUp(kind, at);
   }
 
-  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): void {
-    sound(this).play(kind === "heart" ? "heal" : kind === "baby" ? "transform" : "powerUp");
+  /** Take a power-up bubble. False when it can't be taken now (Mega as a Baby Arni with no room for normal Arni): it stays where it is. */
+  collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): boolean {
+    // Mega swaps a Baby Arni out of his tiny body: only where normal Arni fits (not in a mouse hole or a hole-only room).
+    const leaving = kind === "mega" && this.isBaby() ? babyPickupSpot(this.level, this.body.center.x, this.body.bottom, true) : null;
+    if (kind === "mega" && this.isBaby() && !leaving) return false;
+    sound(this).play(kind === "heart" ? "heal" : kind === "baby" || kind === "mega" ? "transform" : "powerUp");
     if (kind === "heart") {
       this.health = heal(this.health);
       this.registry.set(HUD_KEYS.hearts, this.health.hearts);
     } else {
       const wasBaby = this.isBaby();
-      this.powers = grantPower(this.powers, kind, powerDuration(this.perks.perk, this.upgrades, this.buddyRarity));
-      if (this.isBaby() !== wasBaby) this.changeForm();
+      const duration = powerDuration(this.perks.perk, this.upgrades, this.buddyRarity);
+      this.powers = grantPower(this.powers, kind, kind === "mega" ? megaDuration(duration) : duration);
+      if (this.isBaby() !== wasBaby) this.changeForm(leaving?.cx, leaving?.pose);
     }
     this.sparks(at.x, at.y, 24);
     this.cameras.main.flash(180, 255, 246, 214);
     this.squashView(1.3, 0.8, 120);
     this.banner(POWER_UP_LABELS[kind], at);
+    return true;
   }
 
   /** The boss gate for the enemies-left cues: where it rises, and its right edge once closed (boss levels only). */
@@ -721,7 +744,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const dt = logicDeltaMs(this.physics.world.stepsLastFrame, this.physics.world.fps);
     if (this.exiting) {
       // The hat and trail follow Arni into the gate.
-      this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false, this.isBaby());
+      this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false, this.isBaby(), this.isMega() ? 2 : 1);
     }
     if (dt === 0 || this.exiting || this.melting) {
       this.updateCamera();
@@ -729,6 +752,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.health = tickHealth(this.health, dt);
     this.powers = tickPowers(this.powers, dt);
+    if (!this.dying) this.syncMegaForm();
     Object.assign(this.hudPowers, this.powers.timers);
 
     const input = this.dying ? emptyInput() : this.readInput();
@@ -755,6 +779,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const sword = hasPower(this.powers, "sword");
       const whip = isWhipping(this.player) ? whipHitbox(this.arniRect(), sword ? POWER.swordReachMult : 1) : null;
       if (whip) this.blocks.whip(whip);
+      if (this.isMega()) this.blocks.smashTouching(this.arniRect());
       this.mechanisms.update(whip);
       const enemyHit = this.enemies.contact(whip, this.lastBottom, sword ? POWER.swordDamage : 1);
       const bossHit = this.boss.contact(whip, this.lastBottom);
@@ -964,7 +989,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   private createArni(): void {
     const start = spawnPoint(this.level.playerStart.tx, this.level.playerStart.ty);
-    const size = bodyFor("stand", this.isBaby());
+    const size = this.formBody("stand");
     this.body = this.physics.add.body(start.x - size.width / 2, start.y - size.height, size.width, size.height);
     this.body.setAllowGravity(false); // gravity is applied by stepPlayer
     const a = ASSETS["arni-idle"];
@@ -1043,7 +1068,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   private canStand(): boolean {
     const baby = this.isBaby();
-    const { width, height } = bodyFor("stand", baby);
+    const { width, height } = this.formBody("stand");
     const cx = this.body.center.x;
     const bottom = this.body.bottom;
     return !rectHitsSolid(this.level, cx - width / 2, bottom - height, cx + width / 2, bottom - 1, baby);
@@ -1122,7 +1147,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private resizeBody(pose: Pose): void {
     const b = this.body;
     const baby = this.isBaby();
-    const { width, height } = bodyFor(pose, baby);
+    const { width, height } = this.formBody(pose);
     const bottom = b.bottom;
     // A wider pose (crouch) slides clear of walls instead of sinking into them.
     const cx = fitBodyX(this.level, b.center.x, bottom, width, height, baby) ?? b.center.x;
@@ -1133,6 +1158,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private placeArniAt(pos: TilePos): void {
     const { x, y } = spawnPoint(pos.tx, pos.ty);
     this.player = initialPlayer();
+    this.megaForm = false; // back at the spot he's small again; he grows once there's room
     this.resizeBody("stand");
     this.body.reset(x - this.body.width / 2, y - this.body.height);
     this.lastBottom = this.body.bottom;
@@ -1156,6 +1182,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   hurtArni(fromDir: -1 | 0 | 1, knock = 1): void {
     if (this.dying) return;
+    // Mega Arni: nothing hurts him (a pit or lava still sends him back: fellOut).
+    if (this.isMega()) return;
     // Baby Arni: a hit pops him back to normal Arni instead of costing a heart (the Woolly buddy's block isn't spent).
     if (this.isBaby()) {
       this.popBack(fromDir, knock);
@@ -1215,12 +1243,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.popFx(spot.cx, b.center.y);
   }
 
-  /** Baby Arni's change either way (the power picked up, or a hit): the right body for the form, on the same ground. */
+  /** A change of form either way (Baby or Mega Arni picked up, a hit, or Mega wearing off): the right body for the form, on the same ground. */
   private changeForm(cx?: number, popPose?: Pose): void {
     const b = this.body;
-    const baby = this.isBaby();
-    const pose: Pose = baby ? this.player.pose : (popPose ?? "stand");
-    const { width, height } = bodyFor(pose, baby);
+    const pose: Pose = this.isBaby() || this.isMega() ? this.player.pose : (popPose ?? "stand");
+    const { width, height } = this.formBody(pose);
     const bottom = b.bottom;
     b.setSize(width, height, false);
     b.reset((cx ?? b.center.x) - width / 2, bottom - height);
@@ -1234,6 +1261,33 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const ring = this.add.circle(x, y, 18, 0xffffff, 0.0).setStrokeStyle(4, 0xffd9ec, 1).setDepth(14);
     this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 320, ease: "Quad.out", onComplete: () => ring.destroy() });
     this.squashView(1.35, 0.75, 110);
+  }
+
+  /**
+   * Mega Arni's body follows his power: he grows when he has it and there's room (a low space makes him wait
+   * small), and shrinks back when it wears off or when the space gets too tight for him (megaArni.megaStep).
+   */
+  private syncMegaForm(): void {
+    const power = hasPower(this.powers, "mega");
+    if (!power && !this.megaForm) return;
+    const b = this.body;
+    const step = megaStep(this.level, b.center.x, b.bottom, power, this.megaForm, this.player.pose);
+    if (step.action === "grow") {
+      this.megaForm = true;
+      this.changeForm(step.cx);
+      sound(this).play("megaGrow");
+      this.sparks(step.cx, b.center.y, 30);
+      this.cameras.main.flash(160, 255, 240, 170);
+      this.cameras.main.shake(200, 0.006);
+      this.squashView(1.25, 0.8, 110);
+    } else if (step.action === "shrink") {
+      const spot = megaShrinkTo(this.level, b.center.x, b.bottom, this.player.pose);
+      this.megaForm = false;
+      this.powers = { ...this.powers, timers: { ...this.powers.timers, mega: 0 } }; // too tight: the power ends early
+      this.changeForm(spot.cx, spot.pose);
+      sound(this).play("megaShrink");
+      this.popFx(spot.cx, b.center.y);
+    }
   }
 
   /** A Screamer's shockwave ring: shoved toward `dir`, no damage. */
@@ -1505,12 +1559,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Swimming tucks Arni in (the crouch art), nose tilted the way he's heading.
     const pose = p.pose === "stand" && !p.pounding && !p.swimming ? "stand" : "crouch";
     if (this.dying) {
-      this.outfit?.sync(v, pose, p.facing, false, true, this.isBaby());
+      this.outfit?.sync(v, pose, p.facing, false, true, this.isBaby(), this.isMega() ? 2 : 1);
       return;
     }
     v.setFlipX(p.facing < 0);
     const baby = this.isBaby();
-    v.setTexture(baby ? (pose === "stand" ? BABY_ART.idle : BABY_ART.crouch) : this.outfit ? this.outfit.texture(pose) : pose === "stand" ? "arni-idle" : "arni-crouch");
+    const mega = this.isMega();
+    v.setTexture(mega ? (pose === "stand" ? MEGA_ART.idle : MEGA_ART.crouch) : baby ? (pose === "stand" ? BABY_ART.idle : BABY_ART.crouch) : this.outfit ? this.outfit.texture(pose) : pose === "stand" ? "arni-idle" : "arni-crouch");
 
     if (p.pounding) {
       // Curled up and spinning on the way down.
@@ -1537,7 +1592,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
 
     const now = this.time.now;
-    v.setAlpha(isInvulnerable(this.health) && Math.floor(now / 80) % 2 === 0 ? 0.35 : 1);
+    // Mega Arni flickers in his last two seconds, so it's no surprise when he shrinks.
+    const megaWarning = mega && this.powers.timers.mega < 2000 && Math.floor(now / 120) % 2 === 0;
+    v.setAlpha(isInvulnerable(this.health) && Math.floor(now / 80) % 2 === 0 ? 0.35 : megaWarning ? 0.6 : 1);
     if (now < this.hurtFlashUntil) {
       v.setTint(HURT_TINT).setTintMode(Phaser.TintModes.FILL);
     } else if (p.chargeMs >= TUNING.chargeMinMs && Math.floor(now / 90) % 2 === 0) {
@@ -1545,7 +1602,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     } else {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
-    this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false, baby);
+    this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false, baby, mega ? 2 : 1);
   }
 
   /** Swim fins on his feet (kicking while he swims), and a bubble now and then while he's under. */

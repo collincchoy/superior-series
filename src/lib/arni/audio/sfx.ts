@@ -44,6 +44,10 @@ export const SFX = {
   // Baby Arni: a rising twinkle for the change, a bubbly pop when a hit turns him back
   transform: { wave: "sine", freq: 520, freqEnd: 1320, ms: 260, volume: 0.3, vibrato: { hz: 16, depth: 0.05 }, layers: [{ wave: "triangle", freq: 1040, freqEnd: 1980, ms: 220, volume: 0.14 }] },
   popBack: { wave: "sine", freq: 1000, freqEnd: 180, ms: 130, volume: 0.36, layers: [{ wave: "noise", freq: 0, ms: 70, volume: 0.28 }] },
+  // Mega Arni: a rising rumble as he grows, a big thump when he smashes through, a deflating wobble when he shrinks
+  megaGrow: { wave: "saw", freq: 90, freqEnd: 420, ms: 520, volume: 0.3, vibrato: { hz: 11, depth: 0.1 }, layers: [{ wave: "sine", freq: 180, freqEnd: 840, ms: 480, volume: 0.22 }, { wave: "noise", freq: 0, ms: 160, volume: 0.18 }] },
+  megaStomp: { wave: "sine", freq: 130, freqEnd: 38, ms: 300, volume: 0.6, layers: [{ wave: "noise", freq: 0, ms: 170, volume: 0.42 }, { wave: "square", freq: 220, freqEnd: 70, ms: 140, volume: 0.2, duty: 0.3 }] },
+  megaShrink: { wave: "triangle", freq: 700, freqEnd: 140, ms: 380, volume: 0.3, vibrato: { hz: 14, depth: 0.12 }, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.14 }] },
   dig: { wave: "noise", freq: 0, ms: 140, volume: 0.3, layers: [{ wave: "triangle", freq: 220, freqEnd: 110, ms: 120, volume: 0.25 }] },
   key: { wave: "triangle", freq: 880, ms: 260, volume: 0.32, arp: [0, 7, 12, 19] },
   unlock: { wave: "square", freq: 330, ms: 360, volume: 0.24, arp: [0, 4, 7, 12], duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 90, volume: 0.25 }] },
@@ -148,6 +152,9 @@ export const SFX = {
   reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
   floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
   plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
+  // Sky Rex: the whoosh of his dash, and his hit (a higher, huffier cousin of Rex's)
+  skyRexDash: { wave: "noise", freq: 0, ms: 380, volume: 0.28, layers: [{ wave: "saw", freq: 220, freqEnd: 520, ms: 380, volume: 0.16 }] },
+  skyRexHit: { wave: "square", freq: 360, freqEnd: 100, ms: 320, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.28 }] },
   gateClose: { wave: "noise", freq: 0, ms: 650, volume: 0.32, layers: [{ wave: "square", freq: 72, freqEnd: 50, ms: 650, volume: 0.22 }] },
 
   // Menus & results

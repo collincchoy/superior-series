@@ -1,6 +1,6 @@
 /**
  * Timed power-ups from amber blocks: v1's fire roar, ground pound and sword,
- * and Arni 2's movement powers (wings, claws, jet pack, dig, ice breath, swim fins, and the Baby Arni transform; preview only).
+ * and Arni 2's movement powers (wings, claws, jet pack, dig, ice breath, swim fins, the Baby Arni transform, and the Mega Arni transform; preview only).
  * (The extra heart is instant — see health.heal.)
  *
  * Arni's base moves never change; a power either adds a move to the buttons
@@ -9,6 +9,7 @@
  * does whatever the current SPECIAL power does and is hidden when none is on.
  */
 import type { PowerUpKind } from "./level/legend.js";
+import { MEGA } from "./tuning.js";
 
 export type TimedPower = Exclude<PowerUpKind, "heart">;
 /** v1's powers: the only ones the live game, the Power Pack and Lucky Amber hand out. */
@@ -16,7 +17,12 @@ export const CLASSIC_POWERS = ["fire", "pound", "sword"] as const satisfies read
 export type ClassicPower = (typeof CLASSIC_POWERS)[number];
 /** Arni 2's movement powers (preview only), placed by the levels that need them. */
 export const NEW_POWERS = ["wings", "claws", "jetpack", "dig", "iceBreath", "fins", "baby"] as const satisfies readonly TimedPower[];
-export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS];
+/**
+ * Power-ups that are new but TIMED, like v1's (preview only): Mega Arni, a transform for 10 s.
+ * Not in NEW_POWERS: that list is the movement powers (level-long, and what the level lint counts on).
+ */
+export const NEW_TIMED_POWERS = ["mega"] as const satisfies readonly TimedPower[];
+export const TIMED_POWERS: readonly TimedPower[] = [...CLASSIC_POWERS, ...NEW_POWERS, ...NEW_TIMED_POWERS];
 
 export type PowerSlot = "special" | "contextual" | "transform";
 
@@ -37,6 +43,7 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   iceBreath: { slot: "special", button: { label: "ICE", color: 0x8fe3ff } },
   fins: { slot: "contextual" }, // swim fast in any direction with the arrows; does nothing out of water
   baby: { slot: "transform" }, // tiny Arni in a diaper: smaller body, floaty jump, fits mouse holes; a hit turns him back
+  mega: { slot: "transform" }, // giant Arni for 10 s: invincible, smashes minions and breakable blocks (megaArni.ts)
 };
 
 export interface PowerAsset {
@@ -63,6 +70,7 @@ export function powerAssetList(): PowerAsset[] {
   }));
   return [
     ...icons,
+    { key: "powerup-mega", file: "powerup-mega.svg", width: 48, height: 48 },
     { key: WINGS_KEY, file: "arni-wings.svg", width: 96, height: 64 },
     { key: CLAWS_KEY, file: "arni-claws.svg", width: 36, height: 60 },
     { key: JETPACK_KEY, file: "arni-jetpack.svg", width: 40, height: 58 },
@@ -120,13 +128,14 @@ export function initialPowers(): Powers {
  * wears off, so a lucky-amber fire roar never takes away the jet pack a
  * level needs.
  */
-export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = POWER.durationMs): Powers {
+export function grantPower(p: Powers, kind: PowerUpKind, durationMs: number = kind === "mega" ? MEGA.durationMs : POWER.durationMs): Powers {
   if (kind === "heart") return p;
   const slot = POWER_INFO[kind].slot;
   const long = lastsWholeLevel(kind);
   const timers = { ...p.timers };
+  // A transform ends any other transform, timed or level-long (Baby Arni and Mega Arni).
   if (slot !== "contextual")
-    for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || !lastsWholeLevel(k))) timers[k] = 0;
+    for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === slot && (long || slot === "transform" || !lastsWholeLevel(k))) timers[k] = 0;
   timers[kind] = long ? WHOLE_LEVEL : durationMs;
   return { ...p, timers, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
@@ -158,9 +167,9 @@ export function loseTimedPowers(p: Powers): Powers {
   return { ...initialPowers(), timers };
 }
 
-/** How full a power's HUD badge ring is (0..1): full for a level-long power. */
-export function badgeFraction(timeLeft: number): number {
-  return Math.max(0, Math.min(1, timeLeft / POWER.durationMs));
+/** How full a power's HUD badge ring is (0..1): full for a level-long power. `of`: the full time (v1's 20 s; Mega's is 10 s). */
+export function badgeFraction(timeLeft: number, of: number = POWER.durationMs): number {
+  return Math.max(0, Math.min(1, timeLeft / of));
 }
 
 /** Try to shoot a fireball. */

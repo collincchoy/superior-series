@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Arni · Sky Rex art lab</title>
+<style>
+  body { margin: 0; padding: 24px; font: 14px/1.4 system-ui, sans-serif; background: #e8eef8; color: #1c2b4a; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 32px 0 10px; font-size: 17px; }
+  p.note { margin: 0 0 12px; color: #4a5f86; }
+  .scene { position: relative; overflow: hidden; border: 3px solid #1c2b4a; border-radius: 8px;
+    background: url(../public/arni/assets/skyrex/bg-clouds.svg) repeat-x left bottom / 640px 210px,
+                url(../public/arni/assets/skyrex/bg-sky.svg) center / cover; }
+  .scene img { position: absolute; display: block; }
+  .gallery { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
+  .card { background: #fff; border: 1px solid #c4cfe2; border-radius: 8px; padding: 10px; text-align: center; }
+  .card .pair { display: flex; gap: 10px; align-items: flex-end; justify-content: center;
+    background: repeating-conic-gradient(#dfe7f4 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; padding: 6px; border-radius: 4px; }
+  .card b { display: block; margin-top: 6px; font-size: 12px; }
+  .card small { color: #7385a8; font-size: 11px; }
+  .strip { height: 210px; background: url(../public/arni/assets/skyrex/bg-clouds.svg) repeat-x left bottom / 640px 210px,
+    url(../public/arni/assets/skyrex/bg-sky.svg) center / cover; border: 3px solid #1c2b4a; border-radius: 8px; position: relative; }
+</style>
+</head>
+<body>
+<h1>Sky Rex art lab (World 5's boss)</h1>
+<p class="note">Preview only. Sprites and backdrop are in <code>public/arni/assets/skyrex/</code>, deck tiles (64×64) in <code>public/arni/assets/skyrex-terrain/</code>, the goat-mode twins in <code>public/arni/assets/goat/</code> (<code>skyrex*.svg</code>); texture keys in <code>src/lib/arni/skyRexArt.ts</code> and <code>goatArt.ts</code>. The <code>airship</code> theme uses the tiles and backdrop; Sky Rex's cannonballs are Captain Plantain's.</p>
+
+<h2>The arena (1&times;): airship deck, two gantry ledges, Sky Rex dashing</h2>
+<p class="note">A mock-up of the sandbox arena (<code>?preview=on&amp;level=skyrex</code>): a deck, two ledges higher than his head, Arni, and Sky Rex (128&times;160 art, hitbox 108&times;148) mid-dash with a cannonball in the air.</p>
+<div class="scene" id="scene" style="width:1024px;height:512px"></div>
+
+<h2>Sky Rex, every pose, and his goat twin (1&times;)</h2>
+<p class="note">Idle (taunts and waiting; also the jump), dash (the windup, the charge and the dash: leaning in with the scarf streaming), fire (the cannon raised), dizzy (open to a hit: swirly eyes, goggles pushed up, helmet askew), hurt, defeated. Rex's own charge and the borrowed dash share art; they differ in speed and telegraph.</p>
+<div class="gallery" id="poses"></div>
+
+<h2>Deck tiles (2&times;)</h2>
+<div class="gallery" id="tiles"></div>
+
+<h2>Backdrop (clouds repeat-x at 50% over the sky; the dashed line marks the tile seam)</h2>
+<div class="strip"><div style="position:absolute;left:640px;top:0;bottom:0;border-left:2px dashed #e2483d"></div></div>
+
+<script>
+  var A = "../public/arni/assets/";
+  var S = A + "skyrex/", Tt = A + "skyrex-terrain/", G = A + "goat/";
+  var poses = ["idle", "dash", "fire", "dizzy", "hurt", "defeated"];
+  var pg = document.getElementById("poses");
+  poses.forEach(function (p) {
+    [[S + p + ".svg", "skyrex-" + p], [G + (p === "idle" ? "skyrex" : "skyrex-" + p) + ".svg", "goat-skyrex" + (p === "idle" ? "" : "-" + p)]].forEach(function (d) {
+      var card = document.createElement("div"); card.className = "card";
+      card.innerHTML = '<div class="pair"><img src="' + d[0] + '" width="128" height="160"></div><b>' + d[1] + '</b><small>128&times;160</small>';
+      pg.appendChild(card);
+    });
+  });
+  var tg = document.getElementById("tiles");
+  ["deck-top", "deck-top-left", "deck-top-right", "deck-top-solo", "deck-fill", "plank-mid", "plank-left", "plank-right", "plank-solo"].forEach(function (t) {
+    var card = document.createElement("div"); card.className = "card";
+    card.innerHTML = '<div class="pair"><img src="' + Tt + t + '.svg" width="128" height="128"></div><b>skyrex-t-' + t + '</b><small>64&times;64 &middot; 2&times;</small>';
+    tg.appendChild(card);
+  });
+
+  var T = 64, s = document.getElementById("scene");
+  function put(file, x, y, w, h, style) {
+    var img = document.createElement("img");
+    img.src = file; img.style.left = x + "px"; img.style.top = y + "px";
+    img.width = w || T; img.height = h || T;
+    if (style) img.style.cssText += style;
+    s.appendChild(img);
+  }
+  // row 6 is the deck's top; rows 7 on are hull; two gantry ledges above
+  for (var c = 0; c < 16; c++) {
+    var top = c === 0 ? "deck-top-left" : c === 15 ? "deck-top-right" : "deck-top";
+    put(Tt + top + ".svg", c * T, 6 * T);
+    put(Tt + "deck-fill.svg", c * T, 7 * T);
+  }
+  var ledge = ["plank-left", "plank-mid", "plank-mid", "plank-mid", "plank-right"];
+  ledge.forEach(function (n, i) { put(Tt + n + ".svg", (2 + i) * T, 3 * T); put(Tt + n + ".svg", (9 + i) * T, 3 * T); });
+  put(S + "dash.svg", 11 * T, 6 * T - 160 + 4, 128, 160, "transform: scaleX(-1);");
+  put(A + "arni-idle.svg", 2 * T + 12, 6 * T - 96, 96, 96);
+  put(A + "plantain/cannonball.svg", 8 * T, 5 * T - 20, 32, 32);
+</script>
+</body>
+</html>

@@ -110,9 +110,9 @@ export class Pickups {
       p.age += dtMs;
       const r = { left: p.img.x - 26, right: p.img.x + 26, top: p.img.y - 26, bottom: p.img.y + 26 };
       if (overlaps(arni, r)) {
+        if (!this.ctx.collectPowerUp(p.kind, { x: p.img.x, y: p.img.y })) continue; // can't take it now: it stays
         p.taken = true;
         this.ctx.host.tweens.killTweensOf(p.img);
-        this.ctx.collectPowerUp(p.kind, { x: p.img.x, y: p.img.y });
         this.vanish(p.img, 2, 400);
         continue;
       }
