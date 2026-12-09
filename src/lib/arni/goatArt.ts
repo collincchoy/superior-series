@@ -16,6 +16,7 @@
 import { BABIES, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
+import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
@@ -42,6 +43,11 @@ export const GOAT_ART = {
   peelSharkFlop: "goat-peel-shark-flop",
   puffnana: "goat-puffnana",
   puffnanaPuffed: "goat-puffnana-puffed",
+  // Sky minions: a goat in a propeller cap (two frames: the rotor spins) and a goat kid under balloons
+  bananacopter: "goat-bananacopter",
+  bananacopterSpin: "goat-bananacopter-spin",
+  balloonBunch: "goat-balloon-bunch",
+  balloonBunchOne: "goat-balloon-bunch-one",
   // Bosses: Rex as a crowned billy goat; Banana Split as a frozen goat (whole, then halves)
   rex: "goat-rex",
   rexDizzy: "goat-rex-dizzy",
@@ -107,6 +113,10 @@ export function goatAssetList(): GoatAsset[] {
     a(G.peelSharkFlop, 96, 56),
     a(G.puffnana, 64, 72),
     a(G.puffnanaPuffed, 64, 72),
+    a(G.bananacopter, 80, 72),
+    a(G.bananacopterSpin, 80, 72),
+    a(G.balloonBunch, 64, 128),
+    a(G.balloonBunchOne, 64, 128),
     a(G.rex, 128, 160),
     a(G.rexDizzy, 128, 160),
     a(G.rexDefeated, 128, 160),
@@ -149,6 +159,10 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [LAGOON_ART.peelSharkFlop]: G.peelSharkFlop,
     [LAGOON_ART.puffnana]: G.puffnana,
     [LAGOON_ART.puffnanaPuffed]: G.puffnanaPuffed,
+    [SKY_MINION_ART.bananacopter]: G.bananacopter,
+    [SKY_MINION_ART.bananacopterSpin]: G.bananacopterSpin,
+    [SKY_MINION_ART.balloonBunch]: G.balloonBunch,
+    [SKY_MINION_ART.balloonBunchOne]: G.balloonBunchOne,
     rex: G.rex,
     "rex-dizzy": G.rexDizzy,
     "rex-defeated": G.rexDefeated,

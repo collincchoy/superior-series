@@ -133,6 +133,9 @@ export const SPAWN_KINDS = [
   // World 4, Lagoon (preview-only levels)
   "peelShark", // swims, telegraphs, lunges; flops stranded when the tide leaves it
   "puffnana", // puffs up into spikes when Arni gets close
+  // World 5, Sky (preview-only levels)
+  "bananacopter", // flies a sine-wave patrol on a propeller
+  "balloonBunch", // a bunchling floating under 2 balloons; pop them and it drops
   // Goat Keep (preview-only levels)
   "billyRam", // paws, then charges; stomp him while he's stunned against a wall
   "screamer", // its scream's shockwave rings shove Arni (no damage)
@@ -226,4 +229,6 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   M: "mainDoor", // the Main door
   T: "peelShark", // a dorsal fin, T for the Teeth
   z: "puffnana", // a puff of z-z-z, air going in
+  e: "bananacopter", // a banana with a propeller on its head (the Elevator)
+  "9": "balloonBunch", // a bunch of 9s: balloons on strings
 };

@@ -18,6 +18,7 @@ import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
 import { BABY_ART } from "./babyArni.js";
 import { LAGOON_ART, LAGOON_TERRAIN, type LagoonArtKey } from "./lagoonArt.js";
+import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { TILE_SIZE } from "./constants.js";
@@ -275,6 +276,8 @@ const SPAWN_TEXTURES = {
   mainDoor: KEEP_ART.door,
   peelShark: LAGOON_ART.peelShark,
   puffnana: LAGOON_ART.puffnana,
+  bananacopter: SKY_MINION_ART.bananacopter,
+  balloonBunch: SKY_MINION_ART.balloonBunch,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {

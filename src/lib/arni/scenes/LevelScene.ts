@@ -50,6 +50,7 @@ import { Water } from "./systems/Water.js";
 import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
+import { SKY_MINIONS_TEST_LEVEL } from "../level/levels/skyMinionsTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
@@ -193,6 +194,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   lagoon: LAGOON_TEST_LEVEL,
   tides: TIDES_TEST_LEVEL,
   plantain: LEVEL_W4_5,
+  skyMinions: SKY_MINIONS_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
