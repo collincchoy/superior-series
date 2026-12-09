@@ -37,6 +37,6 @@ describe("keepInArena (a boss never leaves the arena, whatever the frame step)",
     expect(keepInArena(L - 300, W, -500, 16, L, R)).toEqual({ left: L, vx: 0 });
     expect(keepInArena(R, W, 500, 16, L, R)).toEqual({ left: R - W, vx: 0 });
     // but it may move back in
-    expect(keepInArena(L - 300, W, 500, 16, L, R).vx).toBe(0);
+    expect(keepInArena(L - 300, W, 500, 16, L, R).vx).toBe(500);
   });
 });
