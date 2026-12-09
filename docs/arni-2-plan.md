@@ -49,6 +49,7 @@ Players finished the 10 v1 levels several times. What they say and what we see:
   4. Back in the hub, with confetti and the Sky Rex statue.
   5. The save records `hardUnlocked`. The hard mode door appears, showing "coming soon" until Milestone 8.
   - Statues for Banana Split, Captain Plantain and Sky Rex join the hub decorations in Milestone 7.
+  - **Rocco's beam and SPECIAL (decided 2026-12-09):** when a level-long SPECIAL power (jet pack, dig claws, ice breath) holds the button, the power wins and Rocco's beam is off until the next level. A timed SPECIAL (fire roar) also takes priority while it lasts.
 - No dialogue system. Speech bubbles stay one line, like Rex's taunts today.
 
 ## Structure: World Hub
