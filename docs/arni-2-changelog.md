@@ -82,13 +82,15 @@ Status: `planned` → `building` → `done`
 - `planned` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like!
 
 ## Goats 🐐
-- `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… follow Cutie up the hidden ledges past the end of Avalanche Pass to find it.
+- `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… listen for bleating near the end of Avalanche Pass, then follow Cutie and the coins up a hidden climb to a cave high on the mountain.
 - `done` Goat Keep, a secret world 3-B whose door appears up on the branch beside World 3's once you find it: The Goat Trail, The Ram Halls, The Screaming Tower and the Goat King's Throne.
 - `done` Goat enemies: Billy Rams, Screamers, fainting goats and herds of kid goats. Startle a fainting goat and stand on it: it's a step for 4 seconds. Stomp one and you bounce.
+- `done` Goats baa! Every goat baas on its own as you get near, each in its own voice (a deep "BAAH!" from a Billy Ram, a squeaky "baa!" from a kid), and when they paw the ground, get hit or get beaten.
 - `done` Cutie, a baby goat so cute that even the toughest goat guard melts and opens the door.
 - `done` Battle the Goat King: he charges, screams and calls in goat herds, and the goats he summons are your way up to his crown.
 - `done` Beat the Goat King to unlock goat mode, goat-horn hats in the shop and a golden goat statue in the World Hub.
-- `done` Goat mode: turn everything into a goat. Everything. Switch it on and off at the goat statue in the World Hub.
+- `done` Leave the Keep after beating the Goat King and you come out by the golden goat statue, which wakes up with a "BAAAAAH. HIT ME IF YOU DARE." Give it a whack to see what happens.
+- `done` Goat mode: turn everything into a goat. Everything. Whip the goat statue in the World Hub to switch it on and off.
 - `done` Goat Arni still wears your hat.
 - `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 

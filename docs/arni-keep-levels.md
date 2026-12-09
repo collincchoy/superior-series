@@ -37,7 +37,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 | K2 The Ram Halls (`w3b-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
 | K3 The Screaming Tower (`w3b-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
 | K4 The Goat King's Throne (`w3b-4`) | 100 × 16 | sideways + arena | 2 | **0** | heart `h` | kid stampede; the King | 2 min + fight |
-| *for comparison: World 3* | 22×64 to 184×14 | | 1–3 | 3 | | | 1.5–3 min |
+| *for comparison: World 3* | 22×64 to 210×20 | | 1–3 | 3 | | | 1.5–3 min |
 
 **9 eggs in all** (3 each in K1–K3; the throne level has none).
 
@@ -103,37 +103,49 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 **What happens:**
 
 1. **Teaser, during the chase** (optional; art and script only, no level change). As Arni passes the egg ledge `====` at x 158–161, Cutie peeks over the ridge above it, bleats, and darts off to the right. There's no detour, so the chase's fairness is untouched.
-2. **The find, on the safe ground.** Cutie (`u`) waits at **x 173**, the first safe column, 5 tiles before the nest.
+2. **The find, on the safe ground.** Cutie the scout (`LevelDef.cutieScout`) waits at **x 173**, the first safe column, 5 tiles before the nest.
    - She starts bleating and hoof-waving ("this way!", a one-line bubble) as soon as Arni walks up to her (within about 8 tiles), whether or not the avalanche has stopped, so a kid who outruns it still sets her off.
-   - When he comes within about 4 tiles she hops up two hidden scaffold ledges to a cave mouth in a new rock face right of the nest. She waits on each ledge until Arni is close, and never goes back left.
+   - When he comes within about 4 tiles she hops the whole **secret climb**, waiting at each stop until Arni is close, and never going back left: two hidden scaffold ledges, the cliff shelf behind the nest, three scaffolds up, the summit, then into the cave.
    - The camera's look-ahead puts her on screen well before the nest. Even so, a kid sprinting right can still touch the nest first; that's the nature of a secret.
-3. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w3b-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
+3. **The climb.** The cave is **not** just a ledge over the nest (the first version was, and it didn't feel like a find). It sits on a summit about 28 tiles past the nest and 14 rows above it, out of sight from the nest. Three things lure Arni up:
+   - **Cutie**, hopping ahead (above).
+   - **A coin trail**: 15 coins up the ledges, along the shelf, up each scaffold and across the summit to the cave.
+   - **The cave bleats.** While Arni is within about 32 tiles (from the nest, and before it), the cave lets out a hollow, far-off baa every 3.8 s, with a faint "Baa…?" drifting out of its mouth (`goatBaas.ts` `CAVE_ECHO`, played by `ExitGate`).
+   - A fall off a scaffold lands on the shelf, so a missed jump is never a dead end.
+4. **The cave.** Touching the cave mouth `@` ends Avalanche Pass as **beaten** (the same as the nest; eggs and coins are kept). A "You found a secret trail!" card plays and `goatKeepFound` is set. Then **K1 The Goat Trail** (`w3b-1`) starts at the other end of that cave. Back in the hub, the Keep's own door and the goat statue have appeared (section 6).
 
-**The w3-4 change** affects columns 140–183 only; the rows are unchanged, and *w3-4.ts is not edited*:
+**The w3-4 layout** (as built 2026-12-08). Six rows of sky were added on top and 26 columns on the right, so the level is now **210 × 20** (it was 184 × 14). Everything left of column 179 is the old level, moved down 6 rows. Columns 160–209:
 
 ```
-      BEFORE                                         AFTER
-      140       150       160       170       180      140       150       160       170       180
- 0    ............................................     ............................................
- 1    ............................................     ............................................
- 2    ............................................     .......................................#####
- 3    ............................................     .......................................#####
- 4    ............................................     ...........................................#
- 5    ............................................     .........................................@.#
- 6    ............................................     .......................................#####
- 7    ....................E.......................     ....................E..................#####
- 8    ..................====......................     ..................====..............==.#####
- 9    .............W..............................     .............W.........................#####
-10    ............###..........o.o.o..............     ............###..........o.o.o...==....#####
-11    ............###.......................N.....     ............###..................u....N#####
-12    #####^^^####################################     #####^^^####################################
-13    #####^^^####################################     #####^^^####################################
+      160       170       180       190       200      209
+ 0    .................................................#
+ 1    .................................................#
+ 2    .................................................#
+ 3    ......................................o.o.o...@..#
+ 4    ....................................##############
+ 5    ................................oo..##############
+ 6    ................................==..##############
+ 7    .............................oo.....##############
+ 8    .............................==.....##############
+ 9    ..........................oo........##############
+10    ..........................==........##############
+11    .....................o.o............##############
+12    ...................###############################
+13    E...............oo.###############################
+14    ==..............==.###############################
+15    .............oo....###############################
+16    .....o.o.o...==....###############################
+17    ..................N###############################
+18    ##################################################
+19    ##################################################
 ```
 
-- The ledges are scaffold `=` at (173–174, 10) and (176–177, 8).
-- The cave floor is at row 6, and the mouth opens left at rows 4–5.
-- The nest is untouched; players who don't notice Cutie finish as before.
-- Wanted in `LevelDef`: `secretExit: { to: "w3b-1" }`, plus Cutie's scout script. Her waypoints are the two ledges and the cave.
+- The nest is at (178, 17), untouched; players who don't notice Cutie finish as before.
+- The hidden ledges are scaffold `=` at (173–174, 16) and (176–177, 14). They lead onto the **shelf** (x 179–195, top at row 12), a cliff right behind the nest.
+- The climb is three scaffolds, each 2 rows up and a short hop right: (186–187, 10), (189–190, 8) and (192–193, 6).
+- The **summit** (x 196–209, top at row 4) has the cave mouth `@` at (206, 3).
+- Every hop fits a plain jump (2 rows up, at most 4 across); `unreachableThings` and `chaseProblems` are both clean.
+- In `LevelDef`: `secretExit: { to: "w3b-1" }` and `cutieScout`. Her stops are (173, 17), the ledges above, the shelf (180, 12), the three scaffolds, the summit (198, 4), then the cave.
 
 **Why not a trail level of its own?** The detour is the "found it!" moment, and the Keep's first level *is* the trail: K1 starts with outdoor mountain path before the walls. That keeps the Keep at 3 levels plus the boss.
 
@@ -557,6 +569,7 @@ So **the fainters he summons are the intended way up to his head.**
    - So the rhythm is: wait for a scream (everyone faints), let him charge into the row, stomp.
    - Last hit: his crown flies off and he sits down with a bewildered bleat, and the goats wander off happily.
    - The rewards: **goat mode unlocked**, the goat-kid buddy, goat-horn hats in the shop, and the golden goat statue in the hub.
+   - **Out of the Keep.** The victory card's main button is **Exit the Keep ▶**. It takes Arni straight to the hub, standing just left of the (now golden) goat statue. The statue shudders and bleats three times, deeper each time, the screen shakes, and it booms **"BAAAAAH."** then **"HIT ME IF YOU DARE."** Whipping it switches goat mode, so the reward explains itself (`goatStatue.ts` `GOAT_STATUE_TAUNT`, `Decorations.taunt()`).
 
 **Fairness:**
 
@@ -587,7 +600,7 @@ The Keep is **its own secret world**, not a row on World 3's list.
 - A **sixth world door** that is hidden until `goatKeepFound`. It doesn't open on "previous world's boss beaten"; it simply appears, opened, once found.
 - Put it near the goat statue, which appears at the same moment, perhaps behind a little rock arch. The door uses the Keep door art.
 - Its level list is the normal `LevelSelectScene` filtered to world 3-B (4 entries, one row).
-- After the Goat King: the golden goat statue, goat mode, and the goat-kid buddy (already in the plan).
+- After the Goat King: the golden goat statue, goat mode, and the goat-kid buddy (already in the plan). Leaving the Keep from the King's victory card puts Arni in front of the statue for its taunt (section 5).
 
 **The save** already has `goatKeepFound`. Nothing else is stored: the door's visibility is a pure function of the save (`hub.ts`).
 
@@ -634,6 +647,12 @@ The Keep is **its own secret world**, not a row on World 3's list.
   - K3's glide gap is 8 columns, with a 5-row door slot.
   - Cutie waits at x 173 and bleats as soon as Arni comes within about 8 tiles (not when the avalanche stops).
 
+**Decided 2026-12-08, after playing it:**
+
+- The secret was too easy to stumble into and didn't feel like a find, sitting one ledge over the nest. The cave moved to a summit at the top of a hidden climb past the nest (section 3), with a coin trail and Cutie leading the way, and the cave bleats from afar.
+- After the Goat King, the player has to be told goat mode is theirs: leaving the Keep goes to the statue, which taunts "BAAAAAH. HIT ME IF YOU DARE." (section 5).
+- Goats baa more. Each goat baas on its own every 2.6–6.5 s while Arni is within about 11 tiles, one goat at a time, each in its own voice (a deep ram, a high kid) with a word over its head. They also baa when a ram paws, and when a goat is hit or beaten (`goatBaas.ts`).
+
 ## 8. Reachability check (re-run with #55's model)
 
 Each draft was run through **#55's own** `parseLevel` and `unreachableThings` / `abilitiesInReach` (final 9805b29, copied read-only into a scratch folder). Fainters are real `Z` goat steps there: a 5-row rise at the goat's cell.
@@ -644,7 +663,7 @@ The run also checked `enoughKeys`, `findArena`, the nest-position rule, the updr
 
 | Draft | Parses, rows equal | Eggs | Checkpoints | Goal rule | Keys ≥ doors | All reachable | Without fainters | Without movement powers |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| w3-4 + trail | ✅ 184×14 | 3 ✅ | 2 | nest (178, 11) ✅; `chaseProblems` = [] ✅ | ✅ | ✅ | ✅ | ✅ |
+| w3-4 + trail (first version; the 2026-12-08 climb, 210×20, passes the same checks in the level tests) | ✅ 184×14 | 3 ✅ | 2 | nest (178, 11) ✅; `chaseProblems` = [] ✅ | ✅ | ✅ | ✅ | ✅ |
 | K1 | ✅ 132×36 (tall) | 3 ✅ | 4 | nest (127, 7), row < 8 ✅ | ✅ | ✅ (claws found) | everything after pen 1 unreachable ✅ | only egg (83, 7), the claws egg ✅ |
 | K2 | ✅ 150×35 (tall) | 3 ✅ | 5 | nest (145, 7) ✅ | ✅ (2 and 2) | ✅ | key 1 and egg 1 need goats ✅ | ✅ (no movement power used) |
 | K3 | ✅ 64×60 (tall) | 3 ✅ | 5 | nest (46, 6) ✅ | ✅ (1 and 1) | ✅ (wings found) | everything above stair 1 unreachable ✅ | tower B unreachable without wings (the glide) ✅ |
