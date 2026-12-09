@@ -54,6 +54,7 @@ export class Mechanisms {
     }
     scene.registry.set(HUD_KEYS.keys, hasKeys ? 0 : -1);
     blocks.onDoorBump = (tx, ty) => this.bumpDoor(tx, ty);
+    blocks.onPoundSwitch = (tx, ty) => this.pressPoundSwitch(tx, ty);
   }
 
   /** The key that started at (tx, ty) has been picked up (true if there's no key there). */
@@ -86,13 +87,27 @@ export class Mechanisms {
     this.flippedThisSwing = false;
   }
 
+  /** A ground-pound slam landed on a pound switch: it flips the very same gates (and shared on/off state) as a whipped switch. */
+  private pressPoundSwitch(tx: number, ty: number): void {
+    this.state = flipSwitch(this.state);
+    sound(this.ctx.host).play("switchFlip");
+    this.showSwitches();
+    this.blocks.pressFx(tx, ty);
+    this.setGates();
+  }
+
+  private showSwitches(): void {
+    const on = this.state.gatesOpen;
+    for (const img of this.switches.values()) img.setTexture(on ? MECH_ART.switchOn : MECH_ART.switchOff);
+    this.blocks.showPoundSwitches(on);
+  }
+
   private flip(at: TilePos): void {
     if (this.flippedThisSwing) return;
     this.flippedThisSwing = true;
     this.state = flipSwitch(this.state);
     sound(this.ctx.host).play("switchFlip");
-    const on = this.state.gatesOpen;
-    for (const img of this.switches.values()) img.setTexture(on ? MECH_ART.switchOn : MECH_ART.switchOff);
+    this.showSwitches();
     const img = this.switches.get(`${at.tx},${at.ty}`);
     if (img) this.ctx.host.tweens.add({ targets: img, scaleX: 1.2, scaleY: 0.85, duration: 80, yoyo: true });
     this.setGates();

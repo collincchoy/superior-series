@@ -13,6 +13,7 @@ import { PEAKS_TERRAIN, type PeaksTerrainKey } from "./peaksTerrainArt.js";
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
+import { POUND_ART, type PoundArtKey } from "./poundArt.js";
 import { PEAKS_ART, type PeaksArtKey } from "./peaksArt.js";
 import { GOAT_SKINS, goatAssetList, type GoatAsset } from "./goatArt.js";
 import { KEEP_ART, type KeepArtKey } from "./keepArt.js";
@@ -218,7 +219,7 @@ export function thinIceTexture(stage: keyof typeof THIN_ICE_TEXTURES): PeaksArtK
  * v1's tiles are in ASSETS. Arni 2's load from preview-only lists:
  * mechanisms.mechanismAssetList and peaksArt.peaksAssetList.
  */
-export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole {
+export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole {
   switch (kind) {
     case "ground":
       return GROUND_TEXTURES[variant];
@@ -251,6 +252,8 @@ export function tileTextureKey(kind: TileKind, variant: TileVariant): AssetKey |
       return CLOUD_TEXTURES[variant];
     case "balloon":
       return SKY_TERRAIN.balloon;
+    case "poundSwitch":
+      return POUND_ART.switchUp;
     case "windRight":
     case "windLeft":
     case "windUp":
@@ -422,7 +425,7 @@ export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: n
 }
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey {
+export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;

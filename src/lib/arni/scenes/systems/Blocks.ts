@@ -1,12 +1,13 @@
 import Phaser from "phaser";
 import { groundTheme, themed, thinIceTexture, tileTextureKey } from "../../assets.js";
-import { hitAmber, breakTile, bonkTile, digTarget, digTile, whipTargets, withTile, type TileHit } from "../../blocks.js";
+import { hitAmber, breakTile, bonkTile, digTarget, digTile, slamTargets, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
 import { exposedFaces } from "../../level/collision.js";
-import { THIN_ICE } from "../../ice.js";
+import { THIN_ICE, slamIceSchedule } from "../../ice.js";
+import { POUND_ART } from "../../poundArt.js";
 import { BALLOON, CLOUD, balloonCellBlocked, balloonWobbleAngle, landOnBalloon, stepBalloon, type BalloonState } from "../../sky.js";
 import { megaSmashTargets } from "../../megaArni.js";
 import { bumpedFromSide } from "../../mechanisms.js";
@@ -50,6 +51,11 @@ export class Blocks {
   springHit: TileSprite | null = null;
   /** Minions standing about (the scene sets it once Enemies exist): a balloon won't grow back around one. */
   blockers: (() => Rect[]) | null = null;
+  /** A ground-pound slam landed on a pound switch (Mechanisms flips the gates). */
+  onPoundSwitch: ((tx: number, ty: number) => void) | null = null;
+  /** The pending break/gone timers of thin ice that is cracking, so a slam can bring them forward. */
+  private poundSwitches: TileSprite[] = [];
+  private iceTimers = new Map<string, Phaser.Time.TimerEvent[]>();
   /** Arni walked into a locked door (Mechanisms decides whether it opens). */
   onDoorBump: ((tx: number, ty: number) => void) | null = null;
 
@@ -106,6 +112,7 @@ export class Blocks {
     }
     if (!props.solid && !props.oneWay && !props.hazard) s.body.enable = false; // an open gate: just a picture
     this.sprites.set(key(tx, ty), s);
+    if (kind === "poundSwitch") this.poundSwitches.push(s);
   }
 
   /**
@@ -198,9 +205,36 @@ export class Blocks {
   }
 
   /** Ground pound landing: smash breakables / crack amber right under Arni's feet. */
-  smashBelow(feet: Rect): void {
+  smashBelow(feet: Rect, preview = false): void {
     const strip = { left: feet.left + 4, right: feet.right - 4, top: feet.bottom + 1, bottom: feet.bottom + 12 };
-    for (const t of whipTargets(this.ctx.level, strip)) this.strike(t);
+    if (!preview) {
+      for (const t of whipTargets(this.ctx.level, strip)) this.strike(t);
+      return;
+    }
+    // Preview: thin ice gives way at once and a pound switch presses (once, even across two).
+    let pressed = false;
+    for (const t of slamTargets(this.ctx.level, strip)) {
+      if (t.kind === "thinIce") this.slamThinIce(t.tx, t.ty);
+      else if (t.kind === "poundSwitch") {
+        if (pressed) continue;
+        pressed = true;
+        this.onPoundSwitch?.(t.tx, t.ty);
+      } else this.strike(t);
+    }
+  }
+
+  /** Every pound switch shows pressed (gates open) or up (gates shut), in step with the gates. */
+  showPoundSwitches(open: boolean): void {
+    const tex = open ? POUND_ART.switchDown : POUND_ART.switchUp;
+    for (const s of this.poundSwitches) s.setTexture(tex);
+  }
+
+  /** Squash one pound switch as it is pressed. */
+  pressFx(tx: number, ty: number): void {
+    const s = this.sprites.get(key(tx, ty));
+    if (!s) return;
+    this.ctx.host.tweens.add({ targets: s, scaleY: 0.85, duration: 70, yoyo: true });
+    this.ctx.dust(s.x, s.y - TILE_SIZE / 2, 4);
   }
 
   /** Mega Arni touching blocks: crates, boulders and amber break, crumbly rock goes; terrain never does. */
@@ -316,20 +350,42 @@ export class Blocks {
     if (sprite && this.ctx.level.tiles[ty]?.[tx] === "thinIce") this.startThinIce(tx, ty, sprite);
   }
 
+  /** A ground-pound slam (preview) on thin ice: it gives way at once, bringing forward a crack already under way. */
+  private slamThinIce(tx: number, ty: number): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (!sprite || this.ctx.level.tiles[ty]?.[tx] !== "thinIce") return;
+    const k = key(tx, ty);
+    const pending = this.iceTimers.get(k);
+    if (pending) {
+      for (const t of pending) t.remove(false);
+      this.iceTimers.delete(k);
+    } else if (this.crumbling.has(k)) return; // already gone (regrowing)
+    this.crumbling.add(k);
+    this.crackIce(tx, ty, sprite, slamIceSchedule());
+  }
+
   /** Cracks under Arni, gives way a moment later and (except on a boss's lake) freezes over again. */
   private startThinIce(tx: number, ty: number, sprite: TileSprite): void {
     const k = key(tx, ty);
     if (this.crumbling.has(k)) return;
     this.crumbling.add(k);
+    this.crackIce(tx, ty, sprite, THIN_ICE);
+  }
+
+  private crackIce(tx: number, ty: number, sprite: TileSprite, when: { breakingAtMs: number; goneAtMs: number }): void {
+    const k = key(tx, ty);
     const { host: scene } = this.ctx;
     sprite.setTexture(thinIceTexture("cracked"));
     sound(scene).play("iceCrack");
-    scene.time.delayedCall(THIN_ICE.breakingAtMs, () => {
+    const timers: Phaser.Time.TimerEvent[] = [];
+    this.iceTimers.set(k, timers);
+    timers.push(scene.time.delayedCall(when.breakingAtMs, () => {
       sprite.setTexture(thinIceTexture("breaking"));
       sound(scene).play("iceCrack");
       scene.tweens.add({ targets: sprite, x: sprite.x + 2, duration: 40, yoyo: true, repeat: 3 });
-    });
-    scene.time.delayedCall(THIN_ICE.goneAtMs, () => {
+    }));
+    timers.push(scene.time.delayedCall(when.goneAtMs, () => {
+      this.iceTimers.delete(k);
       sprite.setPosition(tileCenter(tx, ty).x, sprite.y);
       sprite.body.enable = false;
       this.ctx.level = withTile(this.ctx.level, tx, ty, null);
@@ -338,7 +394,7 @@ export class Blocks {
       sound(scene).play("iceBreak");
       sprite.setAlpha(0);
       scene.time.delayedCall(this.ctx.thinIceRegrowMs, () => this.regrow(tx, ty, sprite, "thinIce"));
-    });
+    }));
   }
 
   // ── Balloon platforms (World 5) ────────────────────────────────

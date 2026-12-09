@@ -131,6 +131,17 @@ export function switchesHit(level: Level, whip: Rect): TilePos[] {
   return level.spawns.filter((s) => s.kind === "switch" && overlaps(cellRect(s.tx, s.ty), whip)).map((s) => ({ tx: s.tx, ty: s.ty }));
 }
 
+/** Pound switches (floor buttons) in the strip under Arni's feet when a slam lands. A press flips the same gates a whipped switch does. */
+export function poundSwitchesHit(level: Level, strip: Rect): TilePos[] {
+  const out: TilePos[] = [];
+  const tx0 = Math.max(0, Math.floor(strip.left / T));
+  const tx1 = Math.min(level.width - 1, Math.ceil(strip.right / T) - 1);
+  const ty0 = Math.max(0, Math.floor(strip.top / T));
+  const ty1 = Math.min(level.height - 1, Math.ceil(strip.bottom / T) - 1);
+  for (let ty = ty0; ty <= ty1; ty++) for (let tx = tx0; tx <= tx1; tx++) if (level.tiles[ty][tx] === "poundSwitch") out.push({ tx, ty });
+  return out;
+}
+
 export interface MechanismAsset {
   key: string;
   file: string;

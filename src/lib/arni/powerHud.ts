@@ -22,7 +22,8 @@ interface HintWords {
 const HINTS: Record<PowerUpKind, HintWords> = {
   heart: { name: "Extra Heart!", touch: "", key: "" },
   fire: { name: "Fire Roar!", touch: `Tap ${SPECIAL_BTN} to roar`, key: `Press ${SPECIAL_KEY} to roar` },
-  pound: { name: "Ground Pound!", touch: "Tap ▼ in the air", key: "Press ↓ in the air" },
+  // The slam itself is free in the preview (slam.ts): this power adds the shockwave.
+  pound: { name: "Shockwave!", touch: "Slam ▼ in the air to stun minions", key: "Slam ↓ in the air to stun minions" },
   sword: { name: "Sword!", touch: `Tap ${WHIP_BTN} to swing it`, key: `${WHIP_KEYS} swings it` },
   wings: { name: "Wings!", touch: "Hold JUMP to glide", key: "Hold JUMP to glide" },
   claws: { name: "Claws!", touch: "Push into a wall to climb", key: "Push into a wall to climb" },

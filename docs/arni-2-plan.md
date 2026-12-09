@@ -426,6 +426,8 @@ After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot check
 
 A1–A8, B3, C0, D1 and E1 don't touch each other's files and can run in parallel. B1, B2 and B4 go in that order. Checkpoint at the end of 7.5: a browser smoke test of the move-in flow, a classic-power level, a chase and a boss, and then the real iPad.
 
+**B2 as built** (see `slam.ts`): in the preview ↓ in genuine mid-air always slams. It is not offered in the coyote window after a ledge, while the jet pack thrusts, touching water, clinging, or on the ground; a ↓ held from before the jump (the super jump) never slams. Baby Arni can't slam; Mega Arni slams like normal Arni. The slam breaks crates, boulders and amber underfoot, makes thin ice give way at once, and presses **pound switches** (`_`, a floor plate): a press flips the same gates, with the same on/off state, as a whipped switch. The pound amber adds the shockwave only. `level/slamAudit.ts` checks that no level opens early (none do); a test pins it, so 7.6 levels that seal a pocket under a floor crate will be flagged.
+
 #### Milestone 7.6 build order (content rework)
 
 Needs B1–B4 and C0. Each world is its own track, and the tracks can run in parallel.
