@@ -89,6 +89,6 @@ export function slamOpens(level: Level): SlamFinding[] {
       if (!bonked && !side) out.push({ what: `amber(${level.amberContents[key(tx, ty)] ?? "coins"})`, tx, ty });
     }),
   );
-  // A newly opened pocket with nothing in it is still a shortcut: report the cells that join the main area.
+  // Only spawns and ambers are reported: an opened pocket with nothing in it isn't a finding.
   return out.sort((a, b) => a.ty - b.ty || a.tx - b.tx);
 }

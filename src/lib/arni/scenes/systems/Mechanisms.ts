@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { TILE_SIZE } from "../../constants.js";
 import type { Rect } from "../../combat.js";
 import { MECH_ART } from "../../mechanismArt.js";
-import { applyGates, collectKey, flipSwitch, initialMechanisms, switchesHit, unlockDoor, type Mechanisms as MechState } from "../../mechanisms.js";
+import { applyGates, collectKey, flipSwitch, latchPoundSwitch, initialMechanisms, switchesHit, unlockDoor, type Mechanisms as MechState } from "../../mechanisms.js";
 import { tileCenter, spawnPoint, type TilePos } from "../../level/parseLevel.js";
 import { HUD_KEYS } from "../HudScene.js";
 import { sound } from "../sound.js";
@@ -87,9 +87,11 @@ export class Mechanisms {
     this.flippedThisSwing = false;
   }
 
-  /** A ground-pound slam landed on a pound switch: it flips the very same gates (and shared on/off state) as a whipped switch. */
+  /** A ground-pound slam landed on a pound switch: it opens the same gates as a whipped switch, once (it never shuts them). */
   private pressPoundSwitch(tx: number, ty: number): void {
-    this.state = flipSwitch(this.state);
+    const next = latchPoundSwitch(this.state);
+    if (next === this.state) return; // already open: one-shot, a slam never shuts the gates
+    this.state = next;
     sound(this.ctx.host).play("switchFlip");
     this.showSwitches();
     this.blocks.pressFx(tx, ty);

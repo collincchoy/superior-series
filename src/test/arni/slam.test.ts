@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../../lib/arni/slam.js";
+import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../../lib/arni/slam.js";
 import { slamTargets, whipTargets } from "../../lib/arni/blocks.js";
 import { LEVELS, levelRows } from "../../lib/arni/level/levels/index.js";
 import { waterSurfaceRows } from "../../lib/arni/water.js";
@@ -9,7 +9,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { tileTextureKey } from "../../lib/arni/assets.js";
 import { POUND_ART, poundAssetList } from "../../lib/arni/poundArt.js";
-import { applyGates, flipSwitch, initialMechanisms, poundSwitchesHit } from "../../lib/arni/mechanisms.js";
+import { applyGates, flipSwitch, initialMechanisms, latchPoundSwitch } from "../../lib/arni/mechanisms.js";
 import { POUND_TEST_LEVEL } from "../../lib/arni/level/levels/poundTestLevel.js";
 import { DEV_SANDBOXES, PREVIEW_SANDBOXES } from "../../lib/arni/devTools.js";
 import { powerHint } from "../../lib/arni/powerHud.js";
@@ -87,12 +87,15 @@ describe("the pound switch tile", () => {
     expect(keys.sort()).toEqual([POUND_ART.switchDown, POUND_ART.switchUp].sort());
   });
 
-  it("is found in a strip, and a press opens the same gates a whip switch does", () => {
+  it("a press opens the same gates a whip switch does, and is one-shot: a second press never closes them", () => {
     const level = parseLevel(["P..G.", "._..G", "#####"]);
-    expect(poundSwitchesHit(level, { left: 1 * T + 4, right: 2 * T - 4, top: 2 * T - 10, bottom: 2 * T + 2 })).toEqual([{ tx: 1, ty: 1 }]);
-    const m = flipSwitch(initialMechanisms());
-    expect(m.gatesOpen).toBe(true);
-    expect(applyGates(level, m.gatesOpen, []).changed).toHaveLength(2);
+    const opened = latchPoundSwitch(initialMechanisms());
+    expect(opened.gatesOpen).toBe(true);
+    expect(applyGates(level, opened.gatesOpen, []).changed).toHaveLength(2);
+    expect(latchPoundSwitch(opened)).toBe(opened);
+    // the whip switch still toggles
+    expect(flipSwitch(opened).gatesOpen).toBe(false);
+    expect(flipSwitch(flipSwitch(initialMechanisms())).gatesOpen).toBe(false);
   });
 });
 
@@ -172,10 +175,28 @@ describe("player: the base slam (strict gates)", () => {
     expect(swim.state.swimming).toBe(true);
   });
 
-  it("does not slam clinging to a wall, nor on the ground", () => {
+  it("does not slam on the ground", () => {
     const ground = stepPlayer({ ...initialPlayer(), grounded: true }, { ...emptyInput(), down: true }, { ...air(), grounded: true }, 16);
     expect(ground.events).not.toContain("poundStart");
     expect(ground.state.pose).toBe("crouch");
+  });
+
+  it("does not slam clinging to a wall (claws): ↓ slides down it", () => {
+    const clinging = { ...falling(), clinging: 1 as const, wallSide: 1 as const };
+    const r = stepPlayer(clinging, { ...emptyInput(), down: true }, air({ canClimb: true, wallRight: true }), 16);
+    expect(r.events).not.toContain("poundStart");
+    expect(r.state.pounding).toBe(false);
+    expect(r.state.clinging).toBe(1);
+  });
+
+  it("base slam needs height: a ↓ within ~1.5 tiles of the floor does nothing", () => {
+    expect(press(air({ airBelow: SLAM_MIN_AIR_PX - 1 })).events).not.toContain("poundStart");
+    expect(press(air({ airBelow: SLAM_MIN_AIR_PX })).events).toContain("poundStart");
+  });
+
+  it("the pound power slams at any height; so do the live rules (golden)", () => {
+    expect(press(air({ airBelow: 10, poundPower: true })).events).toContain("poundStart");
+    expect(press({ ...air({ airBelow: 10 }), baseSlam: undefined }).events).toContain("poundStart");
   });
 
   it("a held ↓ from before the jump (a super jump) never slams", () => {
@@ -207,5 +228,20 @@ describe("touch: the ▼ button is always there for a slam", () => {
     expect(b?.id).toBe("down");
     expect(inputFromTouches([{ x: 210, y: 455 }]).down).toBe(true);
     expect(inputFromTouches([{ x: 210, y: 455 }], { specialEnabled: false }).down).toBe(true);
+  });
+});
+
+describe("air below Arni's feet", () => {
+  const level = parseLevel(["P.....", "......", "......", "..=...", "......", "######"]);
+  const feet = (tx: number, bottomTy: number) => ({ left: tx * T + 8, right: tx * T + 52, top: bottomTy * T - 78, bottom: bottomTy * T });
+  it("measures to the floor, to a branch, and caps at the max", () => {
+    expect(airBelowFeet(level, feet(0, 2), 400)).toBe(3 * T);
+    expect(airBelowFeet(level, feet(2, 2), 400)).toBe(1 * T); // the branch at row 3
+    expect(airBelowFeet(level, feet(0, 2), 100)).toBe(100);
+    expect(airBelowFeet(level, feet(0, 5), 400)).toBe(0);
+  });
+  it("takes the nearest floor under either edge", () => {
+    const wide = { left: 2 * T - 20, right: 2 * T + 24, top: 0, bottom: 2 * T };
+    expect(airBelowFeet(level, wide, 400)).toBe(1 * T);
   });
 });

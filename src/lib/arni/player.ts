@@ -6,6 +6,7 @@
  * pose. Gravity lives here (the body has Arcade gravity disabled) so jump
  * arcs are fully controlled and testable.
  */
+import { SLAM_MIN_AIR_PX } from "./slam.js";
 import type { PlayerInput } from "./input.js";
 import { BABY, CURRENT, MEGA, SWIM, TUNING as T } from "./tuning.js";
 
@@ -72,6 +73,10 @@ export interface PlayerEnv {
    * water (↓ there swims down). Left off in the live game so its pound is exactly as it was.
    */
   baseSlam?: boolean;
+  /** Preview: Arni holds the pound power (it slams at any height; the base slam needs `airBelow`). */
+  poundPower?: boolean;
+  /** Preview: px of open air under his feet (only measured on the frame ↓ is pressed). Unset = plenty. */
+  airBelow?: number;
   /** Has wings: hold JUMP while falling to glide. */
   canGlide?: boolean;
   /** Has claws: push into a wall to cling and climb. */
@@ -362,6 +367,7 @@ function swimStep(
 
 /** The base slam's extra gates (preview): the coyote window is over, no thrust, and no water touching him. */
 function slamAirborne(s: PlayerState, env: PlayerEnv): boolean {
+  if (env.airBelow !== undefined && !env.poundPower && env.airBelow < SLAM_MIN_AIR_PX) return false;
   return s.coyoteMs <= 0 && !env.thrust && !(env.water && env.water.submerged > 0);
 }
 

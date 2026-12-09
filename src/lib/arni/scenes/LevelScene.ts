@@ -80,7 +80,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
-import { canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
+import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -1219,6 +1219,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         wind: this.wind.pushAt(this.arniRect()),
         canPound: canSlam(isPreview(), hasPower(this.powers, "pound"), this.isBaby()),
         baseSlam: isPreview(),
+        poundPower: hasPower(this.powers, "pound"),
+        airBelow: isPreview() && input.down ? airBelowFeet(this.level, this.arniRect(), SLAM_MIN_AIR_PX) : undefined,
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
         canSwim: hasPower(this.powers, "fins"),
