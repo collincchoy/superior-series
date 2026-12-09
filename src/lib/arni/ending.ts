@@ -41,28 +41,34 @@ export interface EndingLevel {
  */
 export function endingPlays(def: EndingLevel | undefined, save: SaveData, preview: boolean): { first: boolean } | null {
   if (!preview || !def || def.goal !== "boss" || def.boss !== FINAL_BOSS) return null;
-  return { first: !hasRocco(save) };
+  return { first: !save.hardUnlocked };
 }
 
 /**
  * Is the ending still owed? The final boss's level is beaten but the ending
- * never got saved (the app was closed on the victory card or early in the
- * hatch). The hub plays it, as a first viewing, when it loads. The level is
+ * was never seen to the end (the app was closed on the victory card, in the
+ * hatch, the party cards or the credits; Rocco may already be home). The hub
+ * plays it, as a first viewing, when it loads. The level is
  * found through FINAL_BOSS (`levels` is LEVELS in the game).
  */
 export function endingOwed(save: SaveData, preview: boolean, levels: readonly (EndingLevel & { id: string })[] = LEVELS): boolean {
-  if (!preview || hasRocco(save)) return false;
+  if (!preview || save.hardUnlocked) return false;
   return levels.some((l) => l.goal === "boss" && l.boss === FINAL_BOSS && !!save.levels[l.id]);
 }
 
 /**
- * The Golden Egg has hatched: the ending has been seen (`hardUnlocked`, which
- * is also Rocco's record), and the first time Rocco becomes the buddy. A later
- * viewing leaves the buddy as the player chose it.
+ * The Golden Egg has popped: Rocco is home, so he is saved now and never lost
+ * if the app closes. The first time he becomes the buddy; a replay leaves the
+ * buddy as the player chose it. The ending does not count as seen yet.
  */
-export function completeEnding(s: SaveData): SaveData {
+export function rescueRocco(s: SaveData): SaveData {
   const first = !hasRocco(s);
-  return { ...s, hardUnlocked: true, buddy: first ? GOLDEN_BABY.id : s.buddy };
+  return { ...s, roccoHome: true, buddy: first ? GOLDEN_BABY.id : s.buddy };
+}
+
+/** The credits finished: the ending has been seen (`hardUnlocked`: the hard door, the ending song, skippable replays). */
+export function completeEnding(s: SaveData): SaveData {
+  return { ...rescueRocco(s), hardUnlocked: true };
 }
 
 // ── The Golden Egg hatch ────────────────────────────────────────────
@@ -161,6 +167,7 @@ const GROUND = 600;
 
 /** The cards after the hatch. `party`: baby ids on the last card (partyBabies). */
 export function endingCards(party: readonly string[]): EndingCard[] {
+  const anyBabies = party.length > 0;
   const rocco = babyKey(GOLDEN_BABY.id);
   return [
     {
@@ -183,7 +190,7 @@ export function endingCards(party: readonly string[]): EndingCard[] {
     },
     {
       title: "Party at the World Hub!",
-      text: "Every baby came out to celebrate.",
+      text: anyBabies ? "Every baby came out to celebrate." : "Everyone came out to celebrate!",
       sky: 0x6a3a8f,
       props: [
         { texture: "arni-idle", x: 150, y: GROUND, scale: 1.5, bob: true },

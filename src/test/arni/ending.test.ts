@@ -21,6 +21,7 @@ import {
   paradeBabies,
   paradeX,
   partyBabies,
+  rescueRocco,
   roccoAssetList,
 } from "../../lib/arni/ending.js";
 import { ASSETS } from "../../lib/arni/assets.js";
@@ -74,6 +75,8 @@ describe("an ending still owed (the app was closed before the hatch)", () => {
     expect(endingOwed(fresh(), true, levels)).toBe(false);
     expect(endingOwed(beaten("w1-5"), true, levels)).toBe(false);
     expect(endingOwed({ ...beaten("wx-9"), hardUnlocked: true }, true, levels)).toBe(false);
+    // Rocco home but the credits unfinished: still owed.
+    expect(endingOwed({ ...beaten("wx-9"), roccoHome: true }, true, levels)).toBe(true);
   });
 
   it("never with the preview off, or with no final-boss level in the game yet", () => {
@@ -156,7 +159,89 @@ describe("completeEnding (saved when the Golden Egg hatches)", () => {
   it("changes nothing else", () => {
     const before = { ...fresh(), wallet: 12, movedIn: true };
     const after = completeEnding(before);
-    expect({ ...after, hardUnlocked: false, buddy: null }).toEqual({ ...before, hardUnlocked: false, buddy: null });
+    expect({ ...after, hardUnlocked: false, roccoHome: false, buddy: null }).toEqual({ ...before, hardUnlocked: false, roccoHome: false, buddy: null });
+  });
+});
+
+describe("an interrupted ending (Rocco saved at the pop, the ending seen only when the credits finish)", () => {
+  const skyRexLevel = { goal: "boss" as const, boss: FINAL_BOSS };
+  const levels = [{ id: "w1-1", goal: "boss" as const, boss: FINAL_BOSS }];
+  const beaten = (): SaveData => ({ ...fresh(), levels: { "w1-1": { eggs: [], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } } } });
+
+  it("the pop keeps Rocco (home, and the buddy) but does not count the ending as seen", () => {
+    const s = rescueRocco(beaten());
+    expect(s.roccoHome).toBe(true);
+    expect(s.buddy).toBe("rocco");
+    expect(s.hardUnlocked).toBe(false);
+    expect(hasRocco(s)).toBe(true);
+    expect(canBeBuddy(s, "rocco")).toBe(true);
+  });
+
+  it("closing the app after the pop: Rocco is kept, the ending is owed, and it replays as an unskippable first viewing", () => {
+    const store = memory();
+    storeSave(store, rescueRocco(beaten()));
+    const back = loadSave(store, LEVEL_IDS);
+    expect(back.buddy).toBe("rocco");
+    expect(hasRocco(back)).toBe(true);
+    expect(endingOwed(back, true, levels)).toBe(true);
+    expect(endingPlays(skyRexLevel, back, true)).toEqual({ first: true });
+    expect(endingTap(true, "credits", true)).toBe("none");
+  });
+
+  it("a replay's pop leaves a buddy the kid has since changed alone", () => {
+    const s = rescueRocco({ ...rescueRocco(beaten()), buddy: null });
+    expect(s.buddy).toBeNull();
+  });
+
+  it("finishing the credits: seen, no longer owed, later viewings skippable", () => {
+    const done = completeEnding(rescueRocco(beaten()));
+    expect(done.hardUnlocked).toBe(true);
+    expect(endingOwed(done, true, levels)).toBe(false);
+    expect(endingPlays(skyRexLevel, done, true)).toEqual({ first: false });
+  });
+});
+
+describe("the save: roccoHome", () => {
+  it("round-trips, only a real true counts, and an old save with hardUnlocked has Rocco home", () => {
+    const store = memory();
+    storeSave(store, { ...fresh(), roccoHome: true, buddy: "rocco" });
+    const back = loadSave(store, LEVEL_IDS);
+    expect(back.roccoHome).toBe(true);
+    expect(back.hardUnlocked).toBe(false);
+    expect(back.buddy).toBe("rocco");
+    const raw = JSON.parse(JSON.stringify(fresh())) as Record<string, unknown>;
+    delete raw.roccoHome;
+    store.data[SAVE_KEY] = JSON.stringify(raw);
+    expect(loadSave(store, LEVEL_IDS).roccoHome).toBe(false);
+    for (const bad of ["true", 1, {}, null]) {
+      store.data[SAVE_KEY] = JSON.stringify({ ...raw, roccoHome: bad });
+      expect(loadSave(store, LEVEL_IDS).roccoHome, String(bad)).toBe(false);
+    }
+    store.data[SAVE_KEY] = JSON.stringify({ ...raw, hardUnlocked: true, buddy: "rocco" });
+    const old = loadSave(store, LEVEL_IDS);
+    expect(old.roccoHome).toBe(true);
+    expect(old.buddy).toBe("rocco");
+  });
+
+  it("the Nest Book page and the buddy pick come with Rocco being home", () => {
+    const home = { ...fresh(), roccoHome: true };
+    expect(bookPages(home, ["jungle"])).toHaveLength(2);
+    expect(canBeBuddy(home, "rocco")).toBe(true);
+  });
+});
+
+describe("the party card's words", () => {
+  const party = (cards: ReturnType<typeof endingCards>) => cards[2];
+  it("says every baby came out when some have hatched, and shows them", () => {
+    const c = party(endingCards(["a", "b"]));
+    expect(c.text).toBe("Every baby came out to celebrate.");
+    expect(c.props).toHaveLength(4);
+  });
+
+  it("uses other words when no baby has hatched, with just Arni and Rocco", () => {
+    const c = party(endingCards([]));
+    expect(c.text).toBe("Everyone came out to celebrate!");
+    expect(c.props).toHaveLength(2);
   });
 });
 
