@@ -20,6 +20,7 @@ import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
+import { poundAssetList } from "../../lib/arni/poundArt.js";
 import { TILE_VARIANTS } from "../../lib/arni/level/parseLevel.js";
 
 const publicDir = resolve(__dirname, "../../../public");
@@ -45,7 +46,7 @@ describe("asset manifest", () => {
 
   it("every tile kind × variant has a texture (Arni 2's tiles load from their preview lists)", () => {
     const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...babyArniAssetList()].map((a) => a.key);
-    preview.push(...skyAssetList().map((a) => a.key));
+    preview.push(...skyAssetList().map((a) => a.key), ...poundAssetList().map((a) => a.key));
     for (const kind of TILE_KINDS) {
       for (const v of TILE_VARIANTS) {
         const k = tileTextureKey(kind, v);

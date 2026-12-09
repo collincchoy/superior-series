@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A pound switch (pressed): the button is flat and green. -->
+  <rect x="0" y="0" width="64" height="64" fill="#8f7cc9"/>
+  <rect x="0" y="0" width="64" height="64" fill="none" stroke="#271f40" stroke-width="3"/>
+  <rect x="0" y="30" width="64" height="34" fill="#7a68b5"/>
+  <rect x="6" y="9" width="52" height="10" rx="3" fill="#271f40"/>
+  <path d="M10 10 Q10 6 32 6 Q54 6 54 10 L54 12 L10 12 Z" fill="#5dd16b" stroke="#1f6a2a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M25 44 L32 51 L39 44" fill="none" stroke="#271f40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

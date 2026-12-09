@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- A pound switch (up): a stone block with a big red button on top. Slam it from above. -->
+  <rect x="0" y="0" width="64" height="64" fill="#8f7cc9"/>
+  <rect x="0" y="0" width="64" height="64" fill="none" stroke="#271f40" stroke-width="3"/>
+  <rect x="0" y="30" width="64" height="34" fill="#7a68b5"/>
+  <rect x="6" y="14" width="52" height="10" rx="3" fill="#271f40"/>
+  <path d="M10 14 Q10 4 32 4 Q54 4 54 14 Z" fill="#ff5d5d" stroke="#7a1f1f" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 11 Q22 7 30 7" fill="none" stroke="#ffb0b0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M32 36 L32 54 M25 47 L32 55 L39 47" fill="none" stroke="#271f40" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

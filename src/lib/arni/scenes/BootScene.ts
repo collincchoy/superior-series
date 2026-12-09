@@ -8,6 +8,7 @@ import { cosmeticAssetList } from "../cosmetics.js";
 import { decorAssetList } from "../decorations.js";
 import { powerAssetList } from "../powerups.js";
 import { mechanismAssetList } from "../mechanisms.js";
+import { poundAssetList } from "../poundArt.js";
 import { peaksAssetList } from "../peaksArt.js";
 import { exitAssetList } from "../exitArt.js";
 import { peaksExtraAssetList } from "../peaksExtraArt.js";
@@ -76,6 +77,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of decorAssetList()) svg(a);
       for (const a of powerAssetList()) svg(a);
       for (const a of mechanismAssetList()) svg(a);
+      for (const a of poundAssetList()) svg(a);
       for (const a of peaksAssetList()) svg(a);
       for (const a of exitAssetList()) svg(a);
       for (const a of peaksExtraAssetList()) svg(a);

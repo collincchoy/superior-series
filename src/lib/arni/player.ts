@@ -6,6 +6,7 @@
  * pose. Gravity lives here (the body has Arcade gravity disabled) so jump
  * arcs are fully controlled and testable.
  */
+import { SLAM_MIN_AIR_PX } from "./slam.js";
 import type { PlayerInput } from "./input.js";
 import { BABY, CURRENT, MEGA, SWIM, TUNING as T } from "./tuning.js";
 
@@ -64,8 +65,18 @@ export interface PlayerEnv {
   slippery?: boolean;
   /** Standing on ice: slipperier still (see TUNING.ice*). Wins over goo. */
   icy?: boolean;
-  /** Has the ground-pound power-up. */
+  /** May ↓ in mid-air slam (live: Arni holds the pound power-up; preview: always, see slam.ts). */
   canPound?: boolean;
+  /**
+   * Preview's base slam, with stricter gates than the live power-up: only in genuine mid-air (not in
+   * the coyote window after leaving a ledge), never while the jet pack thrusts, and never touching
+   * water (↓ there swims down). Left off in the live game so its pound is exactly as it was.
+   */
+  baseSlam?: boolean;
+  /** Preview: Arni holds the pound power (it slams at any height; the base slam needs `airBelow`). */
+  poundPower?: boolean;
+  /** Preview: px of open air under his feet (only measured on the frame ↓ is pressed). Unset = plenty. */
+  airBelow?: number;
   /** Has wings: hold JUMP while falling to glide. */
   canGlide?: boolean;
   /** Has claws: push into a wall to cling and climb. */
@@ -354,6 +365,12 @@ function swimStep(
   s.jumpBufferMs = 0;
 }
 
+/** The base slam's extra gates (preview): the coyote window is over, no thrust, and no water touching him. */
+function slamAirborne(s: PlayerState, env: PlayerEnv): boolean {
+  if (env.airBelow !== undefined && !env.poundPower && env.airBelow < SLAM_MIN_AIR_PX) return false;
+  return s.coyoteMs <= 0 && !env.thrust && !(env.water && env.water.submerged > 0);
+}
+
 export function stepPlayer(
   prev: PlayerState,
   input: PlayerInput,
@@ -415,7 +432,7 @@ export function stepPlayer(
   if (prev.pounding && s.grounded && !swimming) {
     s.pounding = false;
     events.push("poundLand");
-  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0) {
+  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0 && (!env.baseSlam || slamAirborne(s, env))) {
     s.pounding = true;
     s.rising = false;
     s.chargeMs = 0;

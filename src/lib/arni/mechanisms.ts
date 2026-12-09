@@ -131,6 +131,11 @@ export function switchesHit(level: Level, whip: Rect): TilePos[] {
   return level.spawns.filter((s) => s.kind === "switch" && overlaps(cellRect(s.tx, s.ty), whip)).map((s) => ({ tx: s.tx, ty: s.ty }));
 }
 
+/** A pound switch press: opens the gates, once. Pressing again never closes them (the whip switch still toggles). Returns the same object when nothing changes. */
+export function latchPoundSwitch(m: Mechanisms): Mechanisms {
+  return m.gatesOpen ? m : { ...m, gatesOpen: true };
+}
+
 export interface MechanismAsset {
   key: string;
   file: string;

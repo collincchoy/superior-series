@@ -43,6 +43,7 @@ import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
 import { TALL_TEST_LEVEL } from "../level/levels/tallTestLevel.js";
 import { KEYS_TEST_LEVEL } from "../level/levels/keysTestLevel.js";
+import { POUND_TEST_LEVEL } from "../level/levels/poundTestLevel.js";
 import { SPECIAL_TEST_LEVEL } from "../level/levels/specialTestLevel.js";
 import { ICE_TEST_LEVEL } from "../level/levels/iceTestLevel.js";
 import { WIND_TEST_LEVEL } from "../level/levels/windTestLevel.js";
@@ -79,6 +80,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -214,6 +216,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   skyMinions: SKY_MINIONS_TEST_LEVEL,
   skyrex: SKYREX_TEST_LEVEL,
   mega: MEGA_TEST_LEVEL,
+  pound: POUND_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -1214,7 +1217,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         icy: grounded && onSlipperyGround(this.level, this.arniRect()),
         wind: this.wind.pushAt(this.arniRect()),
-        canPound: hasPower(this.powers, "pound"),
+        canPound: canSlam(isPreview(), hasPower(this.powers, "pound"), this.isBaby()),
+        baseSlam: isPreview(),
+        poundPower: hasPower(this.powers, "pound"),
+        airBelow: isPreview() && input.down ? airBelowFeet(this.level, this.arniRect(), SLAM_MIN_AIR_PX) : undefined,
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
         canSwim: hasPower(this.powers, "fins"),
@@ -1631,9 +1637,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Ground pound landing: smash blocks underfoot, shockwave nearby minions. */
   private poundImpact(): void {
     const b = this.body;
-    this.blocks.smashBelow(this.arniRect());
-    this.enemies.poundShock(b.center.x, b.bottom, TUNING.poundRadius);
-    this.boss.poundShock(b.center.x, b.bottom, TUNING.poundRadius);
+    const preview = isPreview();
+    this.blocks.smashBelow(this.arniRect(), slamTouchesIceAndSwitches(preview));
+    // Preview: the slam is free, but only the pound power-up adds the shockwave.
+    if (slamShockwave(preview, hasPower(this.powers, "pound"))) {
+      this.enemies.poundShock(b.center.x, b.bottom, TUNING.poundRadius);
+      this.boss.poundShock(b.center.x, b.bottom, TUNING.poundRadius);
+    }
     this.cameras.main.shake(160, 0.01);
     this.squashView(1.45, 0.6, 140);
     this.dust(b.center.x - 30, b.bottom, 8);

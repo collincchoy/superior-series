@@ -27,6 +27,14 @@ export function thinIceStage(ms: number): ThinIceStage {
   return ms >= THIN_ICE.breakingAtMs ? "breaking" : "cracked";
 }
 
+/**
+ * A ground-pound slam on thin ice (preview): no waiting for the cracks to spread. It starts to give way
+ * at once and is gone a moment later, sooner than a walk-on (`goneAtMs`).
+ */
+export function slamIceSchedule(): { breakingAtMs: number; goneAtMs: number } {
+  return { breakingAtMs: 0, goneAtMs: THIN_ICE.goneAtMs - THIN_ICE.breakingAtMs };
+}
+
 /** Thin ice always grows back; on a boss's lake it takes a little less time, so the fight keeps its floor. */
 export function thinIceRegrowMs(goal: "boss" | "nest"): number {
   return goal === "boss" ? THIN_ICE.bossRegrowMs : THIN_ICE.regrowMs;

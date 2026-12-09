@@ -33,6 +33,14 @@ export function whipTargets(level: Level, whip: Rect): TileHit[] {
   return tilesInRect(level, whip).filter((t) => TILE_PROPS[t.kind].breakable || t.kind === "amber");
 }
 
+/**
+ * What a slam lands on (preview): everything the whip hits (breakables smash, amber cracks), plus
+ * thin ice (it gives way at once) and pound switches (they press).
+ */
+export function slamTargets(level: Level, strip: Rect): TileHit[] {
+  return tilesInRect(level, strip).filter((t) => TILE_PROPS[t.kind].breakable || t.kind === "amber" || t.kind === "thinIce" || t.kind === "poundSwitch");
+}
+
 export function withTile(level: Level, tx: number, ty: number, kind: TileKind | null): Level {
   const tiles = level.tiles.slice();
   tiles[ty] = tiles[ty].slice();

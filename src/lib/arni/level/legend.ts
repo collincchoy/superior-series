@@ -35,6 +35,8 @@ export const TILE_KINDS = [
   // World 5, Sky (preview only)
   "cloud", // a cloud: one-way platform like a branch (soft landing, no bounce)
   "balloon", // a balloon platform: wobbles after a landing, pops, and grows back
+  // Ground pound as a base move (preview only)
+  "poundSwitch", // a floor button: a ground-pound slam on top presses it (opens or shuts every switch gate, like a whipped switch)
 ] as const;
 export type TileKind = (typeof TILE_KINDS)[number];
 
@@ -103,6 +105,7 @@ export const TILE_PROPS: Record<TileKind, TileProps> = {
   mouseHole: { ...solid, babyPass: true },
   cloud: { ...solid, solid: false, oneWay: true },
   balloon: solid,
+  poundSwitch: solid,
 };
 
 export const SPAWN_KINDS = [
@@ -204,6 +207,7 @@ export const TILE_CHARS: Record<string, TileKind> = {
   O: "mouseHole", // the hOle
   "+": "cloud", // a puff of cloud
   "0": "balloon", // a round balloon
+  _: "poundSwitch", // a flat plate in the floor
 };
 
 export const SPAWN_CHARS: Record<string, SpawnKind> = {

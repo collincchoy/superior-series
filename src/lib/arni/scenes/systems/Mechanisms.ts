@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { TILE_SIZE } from "../../constants.js";
 import type { Rect } from "../../combat.js";
 import { MECH_ART } from "../../mechanismArt.js";
-import { applyGates, collectKey, flipSwitch, initialMechanisms, switchesHit, unlockDoor, type Mechanisms as MechState } from "../../mechanisms.js";
+import { applyGates, collectKey, flipSwitch, latchPoundSwitch, initialMechanisms, switchesHit, unlockDoor, type Mechanisms as MechState } from "../../mechanisms.js";
 import { tileCenter, spawnPoint, type TilePos } from "../../level/parseLevel.js";
 import { HUD_KEYS } from "../HudScene.js";
 import { sound } from "../sound.js";
@@ -54,6 +54,7 @@ export class Mechanisms {
     }
     scene.registry.set(HUD_KEYS.keys, hasKeys ? 0 : -1);
     blocks.onDoorBump = (tx, ty) => this.bumpDoor(tx, ty);
+    blocks.onPoundSwitch = (tx, ty) => this.pressPoundSwitch(tx, ty);
   }
 
   /** The key that started at (tx, ty) has been picked up (true if there's no key there). */
@@ -86,13 +87,29 @@ export class Mechanisms {
     this.flippedThisSwing = false;
   }
 
+  /** A ground-pound slam landed on a pound switch: it opens the same gates as a whipped switch, once (it never shuts them). */
+  private pressPoundSwitch(tx: number, ty: number): void {
+    const next = latchPoundSwitch(this.state);
+    if (next === this.state) return; // already open: one-shot, a slam never shuts the gates
+    this.state = next;
+    sound(this.ctx.host).play("switchFlip");
+    this.showSwitches();
+    this.blocks.pressFx(tx, ty);
+    this.setGates();
+  }
+
+  private showSwitches(): void {
+    const on = this.state.gatesOpen;
+    for (const img of this.switches.values()) img.setTexture(on ? MECH_ART.switchOn : MECH_ART.switchOff);
+    this.blocks.showPoundSwitches(on);
+  }
+
   private flip(at: TilePos): void {
     if (this.flippedThisSwing) return;
     this.flippedThisSwing = true;
     this.state = flipSwitch(this.state);
     sound(this.ctx.host).play("switchFlip");
-    const on = this.state.gatesOpen;
-    for (const img of this.switches.values()) img.setTexture(on ? MECH_ART.switchOn : MECH_ART.switchOff);
+    this.showSwitches();
     const img = this.switches.get(`${at.tx},${at.ty}`);
     if (img) this.ctx.host.tweens.add({ targets: img, scaleX: 1.2, scaleY: 0.85, duration: 80, yoyo: true });
     this.setGates();

@@ -592,8 +592,15 @@ function bonkableFrom(reachable: { tx: number; ty: number }[], reach: JumpReach,
   return reachable.some((r) => r.tx === tx && r.ty - ty >= 1 && r.ty - ty <= reach.bonkRise);
 }
 
+/** Options for the lint. `slam`: the ground-pound slam is a base ability (preview): ↓ in mid-air cracks an amber Arni can stand on top of. Breakable blocks are never obstacles in this model, so that is all a slam adds. Baby Arni can't slam. */
+export interface LintOptions {
+  slam?: boolean;
+}
+
 /** Can a block at (tx, ty) be bonked from below from one of these cells? (Baby-only cells bonk with the baby's smaller reach.) */
-function bonkableAt(cells: { all: Set<string>; normal: Set<string> }, reach: JumpReach, tx: number, ty: number, inRoom: ReadonlySet<string>): boolean {
+function bonkableAt(cells: { all: Set<string>; normal: Set<string> }, reach: JumpReach, tx: number, ty: number, inRoom: ReadonlySet<string>, slam = false): boolean {
+  // A slam from above: Arni (not a baby) reaches the cell on top of the amber, and slams it.
+  if (slam && !inRoom.has(key(tx, ty)) && cells.normal.has(key(tx, ty - 1))) return true;
   // A block inside a hole room is only bonked from inside it (or from a hole): never from across the wall.
   const normal = cellList(cells.normal);
   if (!inRoom.has(key(tx, ty)) && bonkableFrom(normal, reach, tx, ty)) return true;
@@ -617,7 +624,7 @@ function withDoorsOpen(level: Level): Level {
  * add the power of every amber he can reach, and repeat until nothing new
  * turns up (a power can open the way to the next amber).
  */
-export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: number): Set<Ability> {
+export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: number, opts: LintOptions = {}): Set<Ability> {
   const level = withDoorsOpen(levelIn);
   const movement = NEW_POWERS as readonly string[];
   const rooms = holeRoomCells(level);
@@ -629,7 +636,7 @@ export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: nu
       const power = level.amberContents[at];
       if (movement.indexOf(power) < 0 || have.has(power as Ability)) continue;
       const { tx, ty } = parseKey(at);
-      if (!bonkableAt(cells, reach, tx, ty, rooms)) continue;
+      if (!bonkableAt(cells, reach, tx, ty, rooms, opts.slam)) continue;
       have.add(power as Ability);
       added = true;
     }
@@ -638,9 +645,9 @@ export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: nu
 }
 
 /** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
-export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: number): Unreachable[] {
+export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: number, opts: LintOptions = {}): Unreachable[] {
   const level = withDoorsOpen(levelIn);
-  const abilities = abilitiesInReach(level, reach, waterRow);
+  const abilities = abilitiesInReach(level, reach, waterRow, opts);
   const detail = reachableDetail(level, reach, abilities, waterRow);
   const cells = detail.all;
   const normalList = cellList(detail.normal);
@@ -653,7 +660,7 @@ export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: n
   const grabbable = (tx: number, ty: number) =>
     (!rooms.has(key(tx, ty)) && normalList.some((r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= reach.grabRise)) ||
     babyOnlyList.some((r) => Math.abs(r.tx - tx) <= 2 && r.ty - ty >= 0 && r.ty - ty <= smaller.grabRise);
-  const bonkable = (tx: number, ty: number) => bonkableAt(detail, reach, tx, ty, rooms);
+  const bonkable = (tx: number, ty: number) => bonkableAt(detail, reach, tx, ty, rooms, opts.slam);
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
