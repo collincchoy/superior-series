@@ -1104,6 +1104,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.finsView = isPreview() ? this.add.image(start.x, start.y, FINS_KEY).setDepth(11).setVisible(false) : null;
     this.jetpackView = isPreview() ? this.add.image(start.x, start.y, JETPACK_KEY).setDepth(9).setVisible(false) : null;
     this.scarfView = isPreview() ? this.add.image(start.x, start.y, PEAKS_EXTRA_ART.icebreath).setDepth(11).setVisible(false) : null;
+    // The scene is reused on restart and its old views are destroyed, so the glow pool starts empty each run.
+    this.embers = [];
+    this.groundRing = null;
     this.lastBottom = this.body.bottom;
   }
 
