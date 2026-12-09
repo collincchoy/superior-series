@@ -123,7 +123,7 @@ import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, guardHit, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, tryCatch, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, guardHit, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -1414,11 +1414,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private fellOut(): void {
     // Pterodactyl buddy: catches the first fall (a pit or lava, on purpose:
     // the same rescue) and sets Arni back on safe ground.
-    const c = tryCatch(this.perks);
-    const spot = catchSpot(this.lastSafe, { chaseFront: this.chase ? this.chase.front : null, closedGateRightX: this.boss.closedGateRightX });
-    if (c.caught && spot) {
+    const c = catchFall(this.perks, catchSpot(this.lastSafe, { chaseFront: this.chase ? this.chase.front : null, closedGateRightX: this.boss.closedGateRightX }));
+    if (c.spot) {
       this.perks = c.state;
-      this.placeArniAt(spot);
+      this.placeArniAt(c.spot);
       this.health = { ...this.health, invulnMs: TUNING.invulnMs };
       sound(this).play("respawn");
       this.buddy?.cheer();

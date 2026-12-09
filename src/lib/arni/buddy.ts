@@ -302,6 +302,13 @@ export function catchSpot(spot: TilePos | null, ctx: { chaseFront: number | null
   return spot;
 }
 
+/** A fall with a spot to go back to: the catch is spent only if it really puts him back (else `spot` is null and `state` is unchanged). */
+export function catchFall(st: PerkState, spot: TilePos | null): { state: PerkState; spot: TilePos | null } {
+  if (!spot) return { state: st, spot: null };
+  const c = tryCatch(st);
+  return { state: c.state, spot: c.caught ? spot : null };
+}
+
 // ── What a perk says ────────────────────────────────────────────────
 
 const PERK_NAME: Record<Perk, string> = {
