@@ -3,7 +3,8 @@
   import ResourceKeyGrid from "./ResourceKeyGrid.svelte";
   import ImprovementTrackGrid from "./ImprovementTrackGrid.svelte";
   import PlayerChipBar from "./PlayerChipBar.svelte";
-  import { PROGRESS_CARD_INFO } from "../../lib/catan/constants.js";
+  import { PROGRESS_CARD_INFO, TRACK_BADGE_COLOR } from "../../lib/catan/constants.js";
+  import { stealableProgressCountsByTrack } from "../../lib/catan/rules.js";
   import ResourceCard from "./ResourceCard.svelte";
   import Die from "./Die.svelte";
   import type {
@@ -48,7 +49,6 @@
   let die2 = $state(1);
 
   let selectedTargetPid = $state<PlayerId | null>(null);
-  let selectedEspCardIndex = $state<number>(0);
   let gdStep = $state<1 | 2>(1);
   let gdLockedPid = $state<PlayerId | null>(null);
   let gdSelectedIndices = $state<number[]>([]);
@@ -207,12 +207,6 @@
 
 
 
-  let espTargetCards = $derived(
-    gs && selectedTargetPid
-      ? (gs.players[selectedTargetPid]?.progressCards ?? []).filter((c) => !c.isVP)
-      : [],
-  );
-
   let gdTargetResources = $derived(
     gs && selectedTargetPid
       ? (
@@ -260,15 +254,14 @@
   });
 
   $effect(() => {
-    if (card.name !== "Espionage" || !canPlayNow || !gs) return;
-    if (espionagePlayers.length === 0) return;
-    if (
-      selectedTargetPid === null ||
-      !espionagePlayers.includes(selectedTargetPid)
-    ) {
-      selectedTargetPid = espionagePlayers[0]!;
+    // No default target: the player picks one deliberately, from track counts only.
+    if (card.name !== "Espionage") return;
+    if (selectedTargetPid !== null && !espionagePlayers.includes(selectedTargetPid)) {
+      selectedTargetPid = null;
     }
   });
+
+  const ESP_TRACKS = ["science", "trade", "politics"] as const;
 
   function close() {
     onClose();
@@ -376,7 +369,8 @@
 
     if (card.name === "Espionage") {
       if (!selectedTargetPid) return;
-      store.sendAction({ type: "PLAY_PROGRESS", pid, card: "Espionage", params: { targetPid: selectedTargetPid, cardIndex: selectedEspCardIndex } });
+      // Step 1 locks the target in; EspionageModal then reveals their hand.
+      store.sendAction({ type: "PLAY_PROGRESS", pid, card: "Espionage", params: { targetPid: selectedTargetPid } });
       close();
       return;
     }
@@ -531,24 +525,27 @@
     {#if gs}
       <PlayerChipBar
         mode="single"
-        playerIds={espionagePlayers}
+        playerIds={opponents}
         gameState={gs}
+        isEnabled={(p) => espionagePlayers.includes(p)}
         bind:selectedSingle={selectedTargetPid}
-      />
+      >
+        {#snippet detail(p)}
+          {@const counts = stealableProgressCountsByTrack(gs.players[p]?.progressCards ?? [])}
+          <span class="esp-counts" aria-label="Stealable progress cards by track">
+            {#each ESP_TRACKS as t (t)}
+              <span class="esp-count" title={`${counts[t]} ${t} card${counts[t] === 1 ? "" : "s"}`}>
+                <span class="esp-dot" style="background:{TRACK_BADGE_COLOR[t]}" aria-hidden="true"></span>{counts[t]}
+              </span>
+            {/each}
+          </span>
+        {/snippet}
+      </PlayerChipBar>
     {/if}
   </div>
-  {#if selectedTargetPid && espTargetCards.length > 0}
-    <div class="picker-row">
-      <label for="esp-card">Card to steal</label>
-      <select id="esp-card" bind:value={selectedEspCardIndex}>
-        {#each espTargetCards as targetCard, i (`${targetCard.name}-${i}`)}
-          <option value={i}>{targetCard.name}</option>
-        {/each}
-      </select>
-    </div>
-  {:else if selectedTargetPid}
-    <p class="helper" style="color:#94a3b8">That player has no stealable cards.</p>
-  {/if}
+  <p class="helper">
+    Once you pick, you'll see their cards and must take one; you can't switch players.
+  </p>
 {:else if canPlayNow && card.name === "GuildDues"}
   {#if gdStep === 1}
     <p class="gd-step-label">TARGET PLAYER (&gt;= YOUR VP)</p>
@@ -641,7 +638,7 @@
         card.name === "Invention" ||
         card.name === "Taxation" ||
         card.name === "CommercialHarbor" ||
-        (card.name === "Espionage" && !!selectedTargetPid && espTargetCards.length > 0) ||
+        (card.name === "Espionage" && !!selectedTargetPid) ||
         card.name === "Intrigue" ||
         (card.name === "Treason" && !!selectedTargetPid) ||
         card.name === "Diplomacy"))}
@@ -712,6 +709,27 @@
     color: #f0e8d0;
     padding: 0.3rem 0.4rem;
     font-size: 0.82rem;
+  }
+
+  .esp-counts {
+    display: inline-flex;
+    gap: 0.4rem;
+    margin-left: 0.25rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    opacity: 0.9;
+  }
+
+  .esp-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+  }
+
+  .esp-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
   }
 
   .alchemy-picker {

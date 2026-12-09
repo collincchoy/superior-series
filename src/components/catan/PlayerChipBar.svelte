@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from "svelte";
   import { playerTextColor } from "../../lib/catan/playerColors.js";
   import type { GameState, PlayerId } from "../../lib/catan/types.js";
 
@@ -9,6 +10,7 @@
     selectedSingle = $bindable(null),
     selectedMulti = $bindable(new Set<PlayerId>()),
     isEnabled,
+    detail,
   }: {
     mode: "single" | "multi";
     playerIds: PlayerId[];
@@ -17,6 +19,8 @@
     selectedMulti?: Set<PlayerId>;
     /** When omitted, all listed players are selectable. */
     isEnabled?: (pid: PlayerId) => boolean;
+    /** Extra content rendered inside each chip after the name. */
+    detail?: Snippet<[PlayerId]>;
   } = $props();
 
   function enabled(pid: PlayerId): boolean {
@@ -48,6 +52,7 @@
         >
           <span class="color-dot"></span>
           {player.name}
+          {@render detail?.(pid)}
         </button>
       {:else}
         <button
@@ -61,6 +66,7 @@
         >
           <span class="color-dot"></span>
           {player.name}
+          {@render detail?.(pid)}
         </button>
       {/if}
     {/if}

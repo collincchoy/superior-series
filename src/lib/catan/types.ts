@@ -333,6 +333,13 @@ export interface PendingTreasonOpponentRemoveKnight {
   opponentPid: PlayerId;
 }
 
+export interface PendingEspionage {
+  /** Player who played Espionage and must now take one of the target's cards */
+  pid: PlayerId;
+  /** Opponent chosen before their hand was revealed — locked in */
+  targetPid: PlayerId;
+}
+
 export interface PendingCommercialHarbor {
   initiatorPid: PlayerId;
   offeredResource: ResourceType;
@@ -399,6 +406,7 @@ export type PendingStateField =
   | "pendingFreeRoads"
   | "pendingKnightPromotions"
   | "pendingCommercialHarbor"
+  | "pendingEspionage"
   | "pendingTreason"
   | "pendingTreasonOpponentRemoveKnight"
   | "pendingVpCardAnnouncement"
@@ -448,6 +456,8 @@ export interface GameState {
   pendingFreeRoads: PendingFreeRoads | null;
   pendingKnightPromotions: PendingKnightPromotions | null;
   pendingCommercialHarbor: PendingCommercialHarbor | null;
+  /** Espionage: target chosen, hand revealed, player must now take a card */
+  pendingEspionage: PendingEspionage | null;
   pendingTreason: PendingTreason | null;
   pendingTreasonOpponentRemoveKnight: PendingTreasonOpponentRemoveKnight | null;
   pendingVpCardAnnouncement: PendingVpCardAnnouncement | null;
@@ -559,6 +569,8 @@ export type GameAction =
   | { type: "PROGRESS_SKIP_TREASON"; pid: PlayerId }
   | { type: "PROGRESS_TREASON_OPPONENT_REMOVE_KNIGHT"; pid: PlayerId; vid: VertexId }
   | { type: "ACKNOWLEDGE_VP_CARD"; pid: PlayerId }
+  /** cardIndex counts only the target's non-VP progress cards */
+  | { type: "PROGRESS_ESPIONAGE_STEAL"; pid: PlayerId; cardIndex: number }
   | {
       type: "PROGRESS_RESPOND_COMMERCIAL_HARBOR";
       pid: PlayerId;

@@ -14,6 +14,7 @@
   import PlayerTradeModal from "./PlayerTradeModal.svelte";
   import InfoModal from "./InfoModal.svelte";
   import CommercialHarborModal from "./CommercialHarborModal.svelte";
+  import EspionageModal from "./EspionageModal.svelte";
   import RobVictimModal from "./RobVictimModal.svelte";
   import VpCardModal from "./VpCardModal.svelte";
   import MasterControlModal from "./MasterControlModal.svelte";
@@ -233,6 +234,7 @@
 {/if}
 <PlayerTradeModal {gameState} {localPid} bind:openInitiate={showPlayerTrade} />
 <CommercialHarborModal {gameState} {localPid} />
+<EspionageModal {gameState} {localPid} />
 <RobVictimModal {gameState} {localPid} {pendingAction} />
 <VpCardModal {gameState} {localPid} />
 <InfoModal />
