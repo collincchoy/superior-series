@@ -356,6 +356,31 @@ describe("updraft signs and a safe start", () => {
     expect(walkersNearStart(parseLevel(["#P" + ".".repeat(14) + "g..", "#".repeat(19)])).length).toBe(0);
   });
 
+  it("a walker follows chained drops, cloud to cloud, down to the start floor (Cloud Steps' old start Bunchling)", () => {
+    // upper cloud (cols 20-22) -> lower cloud (cols 15-18) -> the start floor (cols 0-14)
+    const rows = [
+      ".".repeat(20) + "g...",
+      ".".repeat(20) + "+++.",
+      ".".repeat(24),
+      "." .repeat(15) + "++++" + ".".repeat(5),
+      ".".repeat(24),
+      "P" + ".".repeat(14) + ".".repeat(9),
+      "#".repeat(15) + ".".repeat(9),
+    ];
+    expect(walkersNearStart(parseLevel(rows)).length).toBe(1);
+    // the same upper cloud, with the lower one too far out to drop onto: safe
+    const far = rows.slice();
+    far[3] = ".".repeat(24);
+    expect(walkersNearStart(parseLevel(far)).length).toBe(0);
+  });
+
+  it("a walker placed in the air is judged from where it lands", () => {
+    // the Bunchling hangs 3 rows above the start floor, over it: it lands beside Arni
+    expect(walkersNearStart(parseLevel(["..g...", "......", "......", "P.....", "######"])).length).toBe(1);
+    // it hangs over a pit: lands far below, never on the start floor
+    expect(walkersNearStart(parseLevel(["P....g", "###...", "###...", "######"])).length).toBe(0);
+  });
+
   it("a walker on a ledge that overhangs the start floor is flagged (Cloud Steps' old cloud)", () => {
     // ledge over cols 10-13; the start floor runs to col 12
     expect(walkersNearStart(parseLevel([".".repeat(10) + "g...", ".".repeat(10) + "++++", "P" + ".".repeat(13), "#".repeat(13) + "."])).length).toBe(1);

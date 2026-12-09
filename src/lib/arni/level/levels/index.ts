@@ -123,6 +123,12 @@ export interface LevelDef {
   /** Water (Arni 2 preview, the Lagoon): a fixed surface, a tide, or a stepped flood. See water.ts. */
   water?: WaterDef;
   rows: readonly string[];
+  /**
+   * A redesigned map for the Arni 2 preview (Worlds 1–2 are shared with the live game, so their
+   * redesigns ship as preview rows). Used when the preview is on; the live game keeps `rows`.
+   * Same id, egg spots and save keys: see `levelRows`.
+   */
+  previewRows?: readonly string[];
 }
 
 const def = (number: number, name: string, theme: Theme, rows: readonly string[]): LevelDef => ({
@@ -244,6 +250,11 @@ export const LEVELS: readonly LevelDef[] = [
   // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
   secretLevel(KEEP_WORLD, "w3b-4", 29, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
 ];
+
+/** The map a level plays on: its `previewRows` when the preview is on and it has some, else its `rows`. */
+export function levelRows(def: LevelDef, preview: boolean): readonly string[] {
+  return preview && def.previewRows ? def.previewRows : def.rows;
+}
 
 /** v1's ten levels: the live game (preview off) knows only these. */
 export const LIVE_LEVEL_COUNT = 10;
