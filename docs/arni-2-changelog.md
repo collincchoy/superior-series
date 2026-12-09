@@ -98,3 +98,6 @@ Status: `planned` → `building` → `done`
 ## Replay
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
+
+## Moves & fixes
+- `done` Crawling no longer cancels your super jump: hold ↓ and the charge keeps building while you crawl left or right, so it is easy to line up a super jump in the direction you want.
