@@ -149,4 +149,11 @@ describe("flag off: the live game has none of it", () => {
     expect(themed("branch-mid", "volcano")).toBe("branch-mid");
     expect(themed("branch-mid", "sky")).toBe("branch-mid");
   });
+
+  it("the island's cloud cap is a soft lumpy outline (arcs), not circles with a line through them", () => {
+    const src = readFileSync(join(assetDir, "sky/island.svg"), "utf8");
+    expect(src).not.toContain("<circle");
+    expect(src).not.toMatch(/<rect/);
+    expect(src).toMatch(/ A\d/);
+  });
 });

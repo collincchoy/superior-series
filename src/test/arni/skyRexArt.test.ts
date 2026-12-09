@@ -88,4 +88,13 @@ describe("Sky Rex art", () => {
       if (/^skyrex-(t-|bg-)/.test(a.key)) expect(goatified(a.key, true), a.key).toBe(a.key);
     }
   });
+
+  it("the red scarf wraps the neck below the face in every Sky Rex pose and his goat twin", () => {
+    const dir = join(__dirname, "../../../public/arni/assets");
+    for (const f of ["skyrex/idle", "skyrex/dash", "skyrex/dizzy", "skyrex/fire", "skyrex/hurt", "skyrex/defeated", "goat/skyrex", "goat/skyrex-dash", "goat/skyrex-dizzy", "goat/skyrex-fire", "goat/skyrex-hurt", "goat/skyrex-defeated"]) {
+      const src = readFileSync(join(dir, f + ".svg"), "utf8");
+      expect(src, f).toContain("#e8402a");
+      expect(src, f).not.toContain("M62 62 Q");
+    }
+  });
 });
