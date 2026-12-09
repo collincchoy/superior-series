@@ -42,6 +42,13 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 - The eggs in v1 levels count as rescued from the start: "Rex had already started stealing them." *(Superseded 2026-12-08: v1 progress turns into accolade eggs; see "Eggs → babies → buddies".)*
 - The **intro** is story cards followed by a **playable walkthrough** in the hub that teaches eggs, hatching and buddies (reworked 2026-12-08; see "The move-in intro" below).
 - **Ending**: beat Rex on his airship, the Golden Egg hatches, the hub has a party, the credits roll, and **hard mode unlocks**.
+- **Ending, decided 2026-12-09 (Milestone 7):**
+  1. Sky Rex is beaten, and the Golden Egg hatches in a scripted hatch.
+  2. Rocco becomes a buddy, with his roar beam on SPECIAL.
+  3. Title cards for the hub party, then a short credits scroll ("Made by Collin & Claude", ideas and testing by the kids (names are placeholders for now), and the cast of bosses and babies).
+  4. Back in the hub, with confetti and the Sky Rex statue.
+  5. The save records `hardUnlocked`. The hard mode door appears, showing "coming soon" until Milestone 8.
+  - Statues for Banana Split, Captain Plantain and Sky Rex join the hub decorations in Milestone 7.
 - No dialogue system. Speech bubbles stay one line, like Rex's taunts today.
 
 ## Structure: World Hub
@@ -109,6 +116,13 @@ Each world mixes level shapes, so no two levels in a row play alike:
 - **Levels:** Cloud Steps · Skyfall (fall down through clouds while dodging) · Storm Tower (keys, vertical) · The Airship Chase (autoscroll) · **Rex's Airship** (the finale).
 - **New minions:** *Bananacopter* (a flying patroller with a propeller), *Balloon Bunch* (minions floating on balloons; pop a balloon and they drop).
 - **Final boss: Sky Rex.** He uses moves from all three earlier bosses in new combinations, has more phases, and the Golden Egg is the prize.
+- **Decided 2026-12-09 (Milestone 7):**
+  - **Clouds** (`+`) are one-way platforms you jump up through, like branches. Landing gives a small squash and a puff, with no bounce. There's no drop-through with ↓.
+  - **Bobbing islands** (`Q`) are solid platforms that bob slowly up and down. **Balloon platforms** (`0`) wobble for about 1 s after Arni lands, pop, and grow back after about 4 s, like thin ice.
+  - **Mega Arni** (amber `x`): twice the size for 10 s and invincible. Touching a minion beats it, and he smashes breakable blocks, never terrain. Against a boss, a stomp counts as one normal hit, so he can't skip a fight. He's always an optional reward (reachability never needs him), and he shrinks back early where the space is too tight for him.
+  - **Bananacopter** (`e`) patrols the air in a wave. Stomp or whip it. **Balloon Bunch** (`9`) is a Bunchling under 1–2 balloons. Whip or roar to pop a balloon; once all are popped it drops and becomes a normal Bunchling. Both count for the All baddies trophy.
+  - **The Airship Chase** (w5-4) reuses `chase.ts` with its own look: storm clouds (and Rex's cannon fire) close in from the left while Arni chases the airship to the right. Sky has no secret exit.
+  - **Sky Rex** borrows from **v1 Rex, Banana Split and Captain Plantain** (not the Goat King, whom many kids won't have met). The fight is on the airship deck, in 3 phases. Each phase adds one borrowed move to Rex's own: a split dash, then cannonballs you whip back, then both. He reuses the `K` letter.
 
 ## Power-ups (from amber)
 
@@ -325,7 +339,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 5 ✅ | **Goat Keep and goat mode** | The secret goat trail in Avalanche Pass (its own milestone, not part of World 3's), 5 goat enemies plus Cutie, 3 levels, Goat King, goat mode skin swap and bleats. *Built 2026-12-07 (#55–#69); the real-iPad check is still to do.* Decided while building: the Keep is its own secret world 3-B with a hub door; stomping a fainting goat bounces Arni; Cutie scouts the trail when Arni walks up to her (not when the avalanche stops); the goat statue toggles goat mode; the King's rewards are goat-horn hats and a golden statue. *Added 2026-12-08 (#72):* Cutie guides Arni out of the Ram Halls' dead end (once he has key 1 and lingers there, or he walks right up to her), shouts "COWABUNGAAAH!" and dives down the chute. *Reworked 2026-12-08 after playing it:* the secret cave moved from a ledge over the nest to a summit at the top of a hidden climb (with a coin trail, Cutie leading the whole way, and the cave bleating from afar); leaving the Keep after the King goes to the statue, which taunts "BAAAAAH. HIT ME IF YOU DARE."; goats baa on their own. Level details: `arni-keep-levels.md`. |
 | 5.5 ✅ | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, trophy medals (Clear, 3/3 eggs, All baddies) on the level map, end screen and level start, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. *Built and merged 2026-12-08 (#75–#83, #86); the real-iPad check is still to do, and so are the user's checks of the keeper's name, the perk numbers and the Skip button size.* Decided while building: on boss levels every placed minion counts, and "N bananas left behind!" flashes before the arena gate closes (LAST ONE! never points past a closed gate or at the boss); the common raptor reaches 3 tiles (192 px); the rare and super bolt-baby point to the nearest off-screen egg with no range limit; a baby is saved at the pop, and Skip or quitting leaves the egg waiting at the nest; the very first baby still becomes the buddy by itself, except in the walkthrough, where Make buddy is required; trophy medals also show on locked levels as a teaser, and the throne keeps its old badges; the 3 egg slots and the level-start banner were swapped for those medals after the first look (too confusing, too wordy); the nest keeper is "Nana Tess" (a placeholder in `NEST_KEEPER_NAME`), her walkthrough lines sit in a bubble pinned to the top of the screen (her own greeting stays hidden until the walkthrough ends), and she stays a dino in goat mode; her art (a triceratops in profile, apron tied at her back, monocle) was signed off after two rounds. |
 | 6 ✅ | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music. *Mechanics, minions, boss and music merged by #91; the 5 levels (Banana Beach, Coral Drop, Sunken Ship, Tide Pools, and the ship with a new 3-egg dock) built 2026-12-08, the real-iPad check is still to do.* Decided while building: the reachability lint now opens locked doors (it doesn't play the keys; `enoughKeys` checks they exist), a fall's nest may sit at the bottom of a tall level, and Goat Keep's play numbers moved to 21–24 to make room. |
-| 7 | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits |
+| 7 | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits. *Decided 2026-12-09 (see "World 5: Sky" and "Story"); building now, see "Milestone 7 build order".* |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
 | 9 | **Polish and release** | **Build v1 → v2 carry-over** (the egg rule is decided in 5.5; decide unlocks and coins), balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
 
@@ -345,6 +359,22 @@ Small PRs, tests first, all preview only:
 | 8 | **Wrap** | Changelog, `arni-babies.md`, a browser check of the whole move-in flow, then the real iPad. |
 
 Art that can be made alongside PR 1: the nest keeper (idle and talking poses), card 3's scattered eggs, the LAST ONE marker, and the trophy medal icons.
+
+### Milestone 7 build order
+
+Decided 2026-12-09. Small PRs, tests first, all preview only. They target the milestone branch `claude/arni-v2-milestone-7-dbf866`, which merges to `main` as one PR at the end. Agent rules: `arni-m7-build-brief.md`.
+
+| # | PR | What | Needs |
+| --- | --- | --- | --- |
+| A | **Sky terrain** | Clouds `+`, bobbing islands `Q`, balloon platforms `0`; the `sky` theme's tiles and backdrop; a sandbox; `arni-sky-lab.html` | — |
+| B | **Mega Arni** | Amber `x`, the transform, its pose and badge, the boss rule, shrinking in tight spaces | — |
+| C | **Sky minions** | Bananacopter `e`, Balloon Bunch `9`, their art, sounds and goat looks | — |
+| D | **Sky Rex** | `skyRex` in the boss framework (3 phases borrowing Rex, Banana Split and Captain Plantain), the airship-deck arena, art, voice, a sandbox | — |
+| E | **Music** | Sky, the final boss and the ending tunes, in the `music.ts` format | — |
+| F | **The 5 Sky levels** | World 5 in `WORLDS`, Cloud Steps, Skyfall, Storm Tower, The Airship Chase, Rex's Airship; pinned rares; reachability | A–E |
+| G | **The ending** | The Golden Egg hatch, Rocco and his roar beam, party cards, credits, `hardUnlocked`, the hard mode "coming soon" door, statues for Banana Split, Captain Plantain and Sky Rex | D (and F for the real trigger) |
+
+Checkpoint 1 (after A–E) and checkpoint 2 (after F–G): a browser smoke test and an adversarial review, at most 2 review rounds each.
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

@@ -287,7 +287,7 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
 }
 
 /** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4; `ship`: Captain Plantain's ship (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship";
+export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship" | "sky";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
