@@ -12,6 +12,7 @@
  */
 import { BOSS_HIT_INSET, type BossAction, type BossDef, type BossSense } from "./bossDef.js";
 import { TILE_SIZE } from "./constants.js";
+import { pushOf, rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 
 /** Arni's box, roughly (for the perch check). */
@@ -20,7 +21,7 @@ const ARNI_HEIGHT = 48;
 
 export const PLANTAIN = {
   introMs: 1400,
-  /** The cannon is raised this long before it fires (the telegraph). */
+  /** The cannon is raised this long before it fires (the telegraph). Today's; `plantainConfig` tightens it. */
   aimMs: 800,
   hurtMs: 900,
   /** The tide warning before each flood (the surface pulses). */
@@ -29,7 +30,7 @@ export const PLANTAIN = {
   floodMs: 3200,
   /** After he lands in the nest he is harmless this long, and until Arni is out of his way. */
   perchSettleMs: 500,
-  /** Stunned this long, per phase (index = phase - 1). Phase 3 is longest: Arni may need to swim over. */
+  /** Stunned this long, per phase (index = phase - 1). Phase 3 is longest: Arni may need to swim over. Today's; `plantainConfig` tightens them. */
   stunMs: [4200, 4000, 6500] as readonly number[],
   size: { width: 112, height: 150 },
   /** The crow's nest, relative to where he stands on the deck (tiles): left and up. */
@@ -40,6 +41,10 @@ export type PlantainPhase = 1 | 2 | 3;
 
 export interface PlantainConfig {
   hitsPerPhase: number;
+  /** The cannon is raised this long before it fires (ms). */
+  aimMs: number;
+  /** Stunned this long, per phase (ms; index = phase - 1). */
+  stunMs: readonly number[];
   /** Time from the end of one shot to raising the cannon for the next (ms), per phase. */
   reloadMs: readonly number[];
   /** Cannonballs per volley, per phase. */
@@ -52,15 +57,24 @@ export interface PlantainConfig {
   depthSink: number;
 }
 
-/** Difficulty 1–10 (hard mode scales it): more hits per phase, quicker reloads, faster balls. */
-export function plantainConfig(difficulty: number): PlantainConfig {
-  const d = Math.max(1, Math.min(10, difficulty));
+/**
+ * Difficulty 1–15 (hard mode scales it): more hits per phase, quicker reloads, faster balls.
+ * `push` = `pushOf` (0 today, up to 8): the aim telegraph is 800 - 25/push (min 600) and each
+ * stun is its phase's 4200/4000/6500 - 150/push (min 2500). Past difficulty 10 the linear terms
+ * run on `rampOf` and the ball speed is capped at 560 px/s.
+ */
+export function plantainConfig(tuning: TuningInput): PlantainConfig {
+  const t = tuningOf(tuning);
+  const d = rampOf(t, 1, false);
+  const push = pushOf(t, 1, false);
   const base = Math.max(1500, 2900 - 130 * d);
   return {
     hitsPerPhase: d >= 8 ? 3 : 2,
+    aimMs: Math.max(600, PLANTAIN.aimMs - 25 * push),
+    stunMs: PLANTAIN.stunMs.map((ms) => Math.max(2500, ms - 150 * push)),
     reloadMs: [base, Math.round(base * 0.9), Math.round(base * 0.9)],
     volley: [1, 1, 2],
-    ballSpeed: 340 + 16 * d,
+    ballSpeed: Math.min(560, 340 + 16 * d),
     depthMax: d >= 8 ? 4 : d >= 4 ? 3 : 2,
     depthEveryMs: 3600 - 150 * d,
     depthSink: 50 + 5 * d,
@@ -110,7 +124,7 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
   height: PLANTAIN.size.height,
   defeatedTexture: PLANTAIN_ART.defeated,
   cannonballs: true,
-  initial: (difficulty) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(difficulty), drop: 0 }),
+  initial: (tuning) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(tuning), drop: 0 }),
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
     const actions: BossAction[] = [];
@@ -135,12 +149,12 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         events.push("aim");
         return out({ ...s, mode: "aim", t: 0 });
       case "aim":
-        if (t < PLANTAIN.aimMs) return out({ ...s, t });
+        if (t < s.cfg.aimMs) return out({ ...s, t });
         events.push("fire");
         actions.push(...volleyActions(s, sense));
         return out(reload());
       case "stunned":
-        if (t < PLANTAIN.stunMs[s.phase - 1]) return out({ ...s, t });
+        if (t < s.cfg.stunMs[s.phase - 1]) return out({ ...s, t });
         events.push("recover");
         return out(reload());
       case "hurt":

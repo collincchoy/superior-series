@@ -16,8 +16,9 @@
  */
 import { bossConfig } from "./boss.js";
 import { SPLIT } from "./bananaSplit.js";
-import { plantainConfig, PLANTAIN } from "./plantain.js";
+import { plantainConfig } from "./plantain.js";
 import type { BossAction, BossDef } from "./bossDef.js";
+import { clampDifficulty, pushOf, rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
 
 export const SKY_REX = {
@@ -90,17 +91,28 @@ export interface SkyRexConfig {
   pace: Record<SkyRexPhase, number>;
 }
 
-/** Sky Rex for a level of the given difficulty (1–10). */
-export function skyRexConfig(difficulty: number): SkyRexConfig {
-  const d = Math.max(1, Math.min(10, Math.round(difficulty)));
-  const rex = bossConfig(d);
-  const ball = plantainConfig(d);
+/**
+ * Sky Rex for a level of the given difficulty (1–15) and hard flag. With `push` = `pushOf`
+ * (0 today, up to 8): the phase pace is 1 + 0.01/push, 1 + 0.02/push and 1.2 + 0.025/push
+ * (phase 3 capped at 1.4); phase 2's volley gains a second ball at a push of 4; the dash's
+ * windup is 400 ms x the fastest pace (480 today), so its telegraph is never under 400 ms
+ * at pace; each dizzy window is today's formula on `rampOf`, never under 2 s.
+ */
+export function skyRexConfig(tuning: TuningInput): SkyRexConfig {
+  const raw = tuningOf(tuning);
+  // Whole difficulties only (4.4 is 4), as for Rex, so every borrowed config agrees.
+  const t = { ...raw, difficulty: clampDifficulty(raw.difficulty) };
+  const d = rampOf(t);
+  const push = pushOf(t);
+  const rex = bossConfig(t);
+  const ball = plantainConfig(t);
+  const pace = { 1: roundTo(1 + 0.01 * push, 1000), 2: roundTo(1 + 0.02 * push, 1000), 3: roundTo(Math.min(1.4, 1.2 + 0.025 * push), 1000) };
   return {
-    hitsPerPhase: d >= 8 ? 3 : 2,
-    pauseMs: 900 - 30 * d,
+    hitsPerPhase: t.difficulty >= 8 ? 3 : 2,
+    pauseMs: Math.round(Math.max(450, 900 - 30 * d)),
     windupMs: rex.windupMs,
-    dashWindupMs: SKY_REX.dashWindupMs,
-    aimMs: PLANTAIN.aimMs,
+    dashWindupMs: Math.round((SKY_REX.dashWindupMs / 1.2) * pace[3]),
+    aimMs: ball.aimMs,
     hurtMs: rex.hurtMs,
     chargeSpeed: rex.phases[2].chargeSpeed,
     dashSpeed: rex.phases[2].chargeSpeed * SPLIT.speedUp,
@@ -110,12 +122,14 @@ export function skyRexConfig(difficulty: number): SkyRexConfig {
     jumpMaxMs: SKY_REX.jumpMaxMs,
     moveMaxMs: rex.chargeMaxMs,
     ballSpeed: ball.ballSpeed,
-    volley: { 1: 0, 2: 1, 3: 2 },
+    volley: { 1: 0, 2: push >= 4 ? 2 : 1, 3: 2 },
     // The windows stay near the 2 s a kid needs, even at the top difficulty.
-    dizzyMs: [3300 - 100 * d, 3000 - 100 * d, 2600 - 50 * d],
-    pace: { 1: 1, 2: 1, 3: 1.2 },
+    dizzyMs: [Math.round(Math.max(2000, 3300 - 100 * d)), Math.round(Math.max(2000, 3000 - 100 * d)), Math.round(Math.max(2000, 2600 - 50 * d))],
+    pace,
   };
 }
+
+const roundTo = (x: number, k: number): number => Math.round(x * k) / k;
 
 type Mode = "intro" | "pause" | "windup" | "charge" | "dash" | "jump" | "aim" | "dizzy" | "hurt" | "defeated";
 type Facing = 1 | -1;
@@ -152,8 +166,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
   height: SKY_REX.size.height,
   defeatedTexture: SKY_REX_ART.defeated,
   cannonballs: true,
-  initial: (difficulty) => ({
-    cfg: skyRexConfig(difficulty),
+  initial: (tuning) => ({
+    cfg: skyRexConfig(tuning),
     mode: "intro",
     t: 0,
     facing: -1,

@@ -645,7 +645,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const devBoss = this.levelIndex < 0 && !this.hub && isPreview() ? DEV_BOSS[this.devLevel] : undefined;
     const bossId: BossId = def?.boss ?? devBoss?.boss ?? "rex";
     this.sceneBossId = devBoss?.boss;
-    this.boss = new Boss(this, this.blocks, this.enemies, bossId, def?.difficulty ?? devBoss?.difficulty ?? 3, def?.bossOnThrone ?? false, this.water);
+    this.boss = new Boss(this, this.blocks, this.enemies, bossId, { difficulty: def?.difficulty ?? devBoss?.difficulty ?? 3, hard: def?.hard ?? false }, def?.bossOnThrone ?? false, this.water);
     this.boss.onHits = (n) => {
       this.registry.set(HUD_KEYS.bossName, bossName(bossId));
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);

@@ -11,6 +11,7 @@ import { bossConfig, bossHit, initialBoss, stepBoss, throneCleared, type BossSta
 import type { MinionKind } from "./enemyAi.js";
 import { BANANA_SPLIT } from "./bananaSplit.js";
 import { BOSS_INFO } from "./bossInfo.js";
+import type { TuningInput } from "./bossTuning.js";
 import { GOAT_KING } from "./goatKing.js";
 import { PLANTAIN_BOSS } from "./plantain.js";
 import { SKY_REX_BOSS } from "./skyRex.js";
@@ -102,8 +103,8 @@ export interface BossDef<S> {
   throne?: { texture: string; dx: number };
   /** Fires cannonballs Arni can whip back (the runtime gives it a Cannonballs system). Default false. */
   cannonballs?: boolean;
-  /** difficulty: 1–10. throne: starts seated behind arena guards. */
-  initial(difficulty: number, opts: { throne?: boolean }): S;
+  /** tuning: the level's difficulty (1–15) and hard mode; a bare number is a difficulty, not hard. throne: starts seated behind arena guards. */
+  initial(tuning: TuningInput, opts: { throne?: boolean }): S;
   step(s: S, sense: BossSense, dtMs: number): BossStep<S>;
   hit(s: S, how?: HitHow): { state: S; result: "hit" | "immune" | "defeated" };
   vulnerable(s: S): boolean;
@@ -133,7 +134,7 @@ export const REX: BossDef<BossState> = {
   width: REX_SIZE.width,
   height: REX_SIZE.height,
   defeatedTexture: "rex-defeated",
-  initial: (difficulty, opts) => initialBoss(bossConfig(difficulty), opts),
+  initial: (tuning, opts) => initialBoss(bossConfig(tuning), opts),
   step(s, sense, dtMs) {
     const out = stepBoss(s, sense, dtMs);
     const actions: BossAction[] = out.throws.map((t) => ({ kind: "lob" as const, dx: t.dx, dy: t.dy }));
@@ -183,8 +184,8 @@ export interface BossInstance {
   hitPart(i: number): "hit" | "immune" | "defeated";
 }
 
-export function instantiate<S>(def: BossDef<S>, difficulty: number, opts: { throne?: boolean }): BossInstance {
-  let state = def.initial(difficulty, opts);
+export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { throne?: boolean }): BossInstance {
+  let state = def.initial(tuning, opts);
   return {
     id: def.id,
     staysInArena: def.staysInArena,
@@ -231,11 +232,11 @@ export function bossName(id: BossId): string {
   return BOSS_INFO[id].name;
 }
 
-/** Make the boss with this id, at a level's difficulty (1–10). */
-export const BOSSES: Record<BossId, (difficulty: number, opts: { throne?: boolean }) => BossInstance> = {
-  rex: (difficulty, opts) => instantiate(REX, difficulty, opts),
-  bananaSplit: (difficulty, opts) => instantiate(BANANA_SPLIT, difficulty, opts),
-  goatKing: (difficulty, opts) => instantiate(GOAT_KING, difficulty, opts),
-  plantain: (difficulty, opts) => instantiate(PLANTAIN_BOSS, difficulty, opts),
-  skyRex: (difficulty, opts) => instantiate(SKY_REX_BOSS, difficulty, opts),
+/** Make the boss with this id, tuned by a level's difficulty (1–15) and hard flag. */
+export const BOSSES: Record<BossId, (tuning: TuningInput, opts: { throne?: boolean }) => BossInstance> = {
+  rex: (tuning, opts) => instantiate(REX, tuning, opts),
+  bananaSplit: (tuning, opts) => instantiate(BANANA_SPLIT, tuning, opts),
+  goatKing: (tuning, opts) => instantiate(GOAT_KING, tuning, opts),
+  plantain: (tuning, opts) => instantiate(PLANTAIN_BOSS, tuning, opts),
+  skyRex: (tuning, opts) => instantiate(SKY_REX_BOSS, tuning, opts),
 };

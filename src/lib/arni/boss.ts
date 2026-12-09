@@ -8,6 +8,7 @@
  * Rex can only be hurt while dizzy; 3 hits wins. The scene supplies senses
  * (where Arni is, walls) and applies the outputs (movement, peels, minions).
  */
+import { clampDifficulty, rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 
 export type BossMode = "throne" | "intro" | "barrage" | "windup" | "charge" | "dizzy" | "hurt" | "defeated";
 export type BossPhase = 1 | 2 | 3;
@@ -38,28 +39,39 @@ export interface BossConfig {
 }
 
 /**
- * Rex for a level of the given difficulty (1–10). Rex gets tougher every
+ * Rex for a level of the given difficulty (1–15; levels use 1–10, hard mode or above 10 tightens it). Rex gets tougher every
  * level — bigger volleys, faster throws and charges, more minions, shorter
  * dizzy windows — but the dizzy window never drops below ~2s, so Rex is always
  * beatable by a kid. Difficulty 3 is the "standard" fight (BOSS).
  */
-export function bossConfig(difficulty: number): BossConfig {
-  const d = Math.max(1, Math.min(10, Math.round(difficulty)));
-  const step = Math.floor(d / 3);
+export function bossConfig(tuning: TuningInput): BossConfig {
+  const t = tuningOf(tuning);
+  const d = clampDifficulty(t.difficulty);
+  // Past difficulty 10 (or hard) everything below runs on `r`, half a step per push; up to 10 it is just d.
+  const r = rampOf(t);
+  const step = Math.floor(Math.min(r, 12) / 3);
   return {
     introMs: 1500,
     throneTauntMs: 4000,
     hurtMs: 1200,
-    windupMs: 660 - 20 * d,
+    // Telegraph never under 420 ms (today's shortest is 460); dizzy windows never under 2 s; throws no faster than every 300 ms; charges capped at 800 px/s.
+    windupMs: Math.round(Math.max(420, 660 - 20 * r)),
     firstThrowMs: 400,
     peelSpread: 80,
     hopSpeed: 260,
     hopVelocity: -700,
     chargeMaxMs: 3000,
     phases: {
-      1: { volley: 2 + step, throwEveryMs: 760 - 20 * d, dizzyMs: 3500 - 100 * d },
-      2: { chargeSpeed: 460 + 20 * d, dizzyMs: 3100 - 100 * d },
-      3: { summon: 1 + step, volley: 3 + step, throwEveryMs: 510 - 20 * d, chargeSpeed: 540 + 20 * d, dizzyMs: 2550 - 50 * d },
+      1: { volley: 2 + step, throwEveryMs: Math.round(Math.max(300, 760 - 20 * r)), dizzyMs: Math.round(Math.max(2000, 3500 - 100 * r)) },
+      2: { chargeSpeed: Math.round(Math.min(800, 460 + 20 * r)), dizzyMs: Math.round(Math.max(2000, 3100 - 100 * r)) },
+      3: {
+        // Four minions at most (the arena's summon spots are laid out for 1–4).
+        summon: Math.min(4, 1 + step),
+        volley: 3 + step,
+        throwEveryMs: Math.round(Math.max(300, 510 - 20 * r)),
+        chargeSpeed: Math.round(Math.min(800, 540 + 20 * r)),
+        dizzyMs: Math.round(Math.max(2000, 2550 - 50 * r)),
+      },
     },
     hits: d === 1 ? 1 : d === 2 ? 2 : 3,
     width: 104,

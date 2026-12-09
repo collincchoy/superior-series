@@ -106,8 +106,10 @@ export interface LevelDef {
   boss?: BossId;
   /** The boss starts on a throne, guarded by the minions in the arena (Rex's Throne). */
   bossOnThrone: boolean;
-  /** 1–10; scales the boss. */
+  /** 1–10 today (up to 15 is supported); scales the boss. */
   difficulty: number;
+  /** Hard-mode boss tuning (Milestone 8 sets it; nothing does yet). Default false. */
+  hard?: boolean;
   /** Its own backdrop instead of its theme's (a climb's cliff, a cave). */
   backdrop?: BackdropId;
   /** From this column on, ground tiles are drawn as the airship's deck (The Airship Chase's safe deck). */
