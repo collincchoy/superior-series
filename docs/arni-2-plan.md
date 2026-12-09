@@ -358,3 +358,7 @@ Even though everything ships at once, try to put Milestone 4 in front of the kid
 7. ~~**Bonus levels**~~ **Decided:** cut. Goat Keep is the only bonus content; the time goes into the main worlds.
 
 All open questions are answered (2026-12-05).
+
+## Tasks to add
+
+- **Best time per level** (asked for 2026-12-08). Keep each level's best time locally (in the save, per level id, preview save only until release) and show it on the end card beside this run's time ("Time: 0:57 · Best: 0:49"), with a little "New best!" when you beat it. Only a finished run counts (the goal or the secret exit), and a dev sandbox never records one.

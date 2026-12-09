@@ -95,6 +95,8 @@ Status: `planned` → `building` → `done`
 - `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 
 ## Replay
+- `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Buddy to hatch!" when there's an egg waiting.
+- `planned` Your best time for each level, shown on the end card next to this run's time.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
 
