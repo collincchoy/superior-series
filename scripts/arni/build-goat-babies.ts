@@ -19,7 +19,7 @@ mkdirSync(outDir, { recursive: true });
 const files = goatBabyFiles();
 for (const [name, svg] of Object.entries(files)) writeFileSync(resolve(outDir, name), svg);
 for (const f of readdirSync(outDir)) {
-  if (f.startsWith("baby-") && f.endsWith(".svg") && !(f in files)) {
+  if ((f.startsWith("baby-") || f.startsWith("rocco-")) && f.endsWith(".svg") && !(f in files)) {
     rmSync(resolve(outDir, f));
     console.log("Removed stale", f);
   }

@@ -10,7 +10,7 @@
  * than breaking the game.
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
-import { babyById } from "./babies.js";
+import { GOLDEN_BABY, babyById } from "./babies.js";
 import { eggsExpected, levelById } from "./level/levels/index.js";
 import { areaOfLevel, earnedEggs } from "./nest.js";
 import type { ClassicPower } from "./powerups.js";
@@ -78,6 +78,12 @@ export interface SaveData {
    * any left over keep their old key (see rekeyOldHatches).
    */
   hatched: Record<string, string>;
+  /**
+   * The ending has played (Milestone 7): Sky Rex is beaten and the Golden Egg
+   * has hatched. It makes Rocco yours (`hasRocco`), puts the hard mode door
+   * in the hub, and means later viewings of the ending can be skipped.
+   */
+  hardUnlocked: boolean;
 }
 
 export interface StorageLike {
@@ -102,7 +108,16 @@ export function emptySave(firstLevelId: string): SaveData {
     tourDone: false,
     movedIn: false,
     hatched: {},
+    hardUnlocked: false,
   };
+}
+
+/**
+ * Rocco, the Golden Egg's baby, is yours once the ending has played. He is
+ * not in any level's egg, so `hatched` never holds him: this is his record.
+ */
+export function hasRocco(s: SaveData): boolean {
+  return s.hardUnlocked;
 }
 
 /** Goat mode on or off (the hub's goat statue; `?dev=goat` for testing). Nothing else changes. */
@@ -273,6 +288,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   });
   const levels = cleanRecords(raw.levels, levelIds);
   const hatched = cleanHatched(raw.hatched, levels);
+  const hardUnlocked = bool(raw.hardUnlocked);
   return {
     ...base,
     unlocked,
@@ -288,8 +304,9 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     tourDone: bool(raw.tourDone),
     movedIn: bool(raw.movedIn),
     hatched,
-    // The buddy must be a hatched baby (buddy.ts decides who may become one).
-    buddy: typeof raw.buddy === "string" && Object.keys(hatched).some((k) => hatched[k] === raw.buddy) ? raw.buddy : null,
+    hardUnlocked,
+    // The buddy must be a hatched baby, or Rocco once the ending has played (buddy.ts decides who may become one).
+    buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (hardUnlocked && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
   };
 }
 

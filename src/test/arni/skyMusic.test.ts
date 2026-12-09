@@ -182,13 +182,19 @@ describe("which tune plays where (Milestone 7)", () => {
     expect(BOSS_SONGS.rex).toBe("boss");
   });
 
-  it("the jukebox hears the final boss and ending tunes once Sky Rex's level (w5-5) is beaten, and not before", () => {
+  it("the jukebox hears the ending tune once the ending has played (hardUnlocked), not when w5-5 is merely beaten", () => {
     const before = heardSongs(win(emptySave("w1-1"), "w1-1"));
     expect(before).not.toContain("finalBoss");
     expect(before).not.toContain("ending");
-    const after = heardSongs(win(win(emptySave("w1-1"), "w1-1"), "w5-5"));
+    expect(heardSongs(win(win(emptySave("w1-1"), "w1-1"), "w5-5"))).not.toContain("ending");
+    const after = heardSongs({ ...win(emptySave("w1-1"), "w1-1"), hardUnlocked: true });
     expect(after).toContain("finalBoss");
     expect(after).toContain("ending");
     expect(after.filter((s) => s === "finalBoss")).toHaveLength(1);
+    expect(after.filter((s) => s === "ending")).toHaveLength(1);
+  });
+
+  it("Sky Rex's fight tune is the final-boss tune, and the jukebox hears it from BOSS_SONGS like any boss", () => {
+    expect(BOSS_SONGS.skyRex).toBe(FINAL_BOSS_SONG);
   });
 });

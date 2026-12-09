@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { BOSS_SONGS, DECORATIONS, decorAssetList, decorShowcase, heardSongs, hubDecorations, nextSong, showsAllDecor, type DecorId } from "../../lib/arni/decorations.js";
-import { GOLD, STONE, goldenArniSvg, mapColors, rexStatueSvg } from "../../lib/arni/statues.js";
+import { GOLD, STONE, bananaSplitStatueSvg, goldenArniSvg, mapColors, plantainStatueSvg, rexStatueSvg, skyRexStatueSvg } from "../../lib/arni/statues.js";
 import { BABIES, babiesIn } from "../../lib/arni/babies.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { hatchNext } from "../../lib/arni/nest.js";
@@ -11,6 +11,7 @@ import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { existsSync, readFileSync } from "node:fs";
+import { safariProblems, xmlProblem } from "./svgLint.js";
 import { join } from "node:path";
 
 const win = (s: SaveData, id: string): SaveData => recordWin(s, id, { coins: 0, eggs: [false, false, false], trophies: { goal: true, eggs: false, coins: false, foes: false } }, null);
@@ -92,6 +93,9 @@ describe("statues made from sprites", () => {
   it("are up to date (run: node scripts/arni/build-arni-colors.ts)", () => {
     expect(read("decor/rex-statue.svg")).toBe(rexStatueSvg(read("rex.svg")));
     expect(read("decor/golden-arni.svg")).toBe(goldenArniSvg(read("arni-idle.svg")));
+    expect(read("decor/banana-split-statue.svg")).toBe(bananaSplitStatueSvg(read("peaks/banana-split.svg")));
+    expect(read("decor/plantain-statue.svg")).toBe(plantainStatueSvg(read("plantain/idle.svg")));
+    expect(read("decor/skyrex-statue.svg")).toBe(skyRexStatueSvg(read("skyrex/idle.svg")));
   });
 
   it("stone has no colour left in it, gold is gold", () => {
@@ -132,6 +136,59 @@ describe("where decorations stand in the World Hub", () => {
     for (const b of boxes) {
       for (const f of fixed) expect(b.right <= f.left || b.left >= f.right, `${b.id} overlaps a door, the nest or the shop`).toBe(true);
       for (const o of boxes) if (o !== b) expect(b.right <= o.left || b.left >= o.right, `${b.id} overlaps ${o.id}`).toBe(true);
+    }
+  });
+});
+
+describe("Milestone 7 hub: boss statues and the hard mode door", () => {
+  it("a statue for Banana Split, Captain Plantain and Sky Rex, each for beating their boss level", () => {
+    let s = emptySave("w1-1");
+    for (const id of ["bananaSplitStatue", "plantainStatue", "skyRexStatue"] as const) expect(has(s, id), id).toBe(false);
+    s = win(s, "w3-5");
+    expect(has(s, "bananaSplitStatue")).toBe(true);
+    expect(has(s, "plantainStatue")).toBe(false);
+    s = win(s, "w4-5");
+    expect(has(s, "plantainStatue")).toBe(true);
+    expect(has(s, "skyRexStatue")).toBe(false);
+    s = win(s, "w5-5");
+    expect(has(s, "skyRexStatue")).toBe(true);
+  });
+
+  it("the Sky Rex statue is there once the ending has played, even before w5-5 is in the level list", () => {
+    expect(has({ ...emptySave("w1-1"), hardUnlocked: true }, "skyRexStatue")).toBe(true);
+  });
+
+  it("locked statues get a '?' signpost saying who to beat, like the others", () => {
+    const fresh = emptySave("w1-1");
+    for (const [id, who] of [["bananaSplitStatue", "Banana Split"], ["plantainStatue", "Captain Plantain"], ["skyRexStatue", "Sky Rex"]] as const) {
+      const show = decorShowcase(fresh, false).filter((d) => d.id === id)[0];
+      expect(show.state, id).toBe("someday");
+      expect(show.text, id).toContain(who);
+    }
+  });
+
+  it("the hard mode door shows up only after the ending, with no sign before (a surprise), and says 'coming soon'", () => {
+    const fresh = emptySave("w1-1");
+    expect(has(fresh, "hardDoor")).toBe(false);
+    expect(decorShowcase(fresh, false).filter((d) => d.id === "hardDoor")[0].state).toBe("hidden");
+    const done = { ...fresh, hardUnlocked: true };
+    expect(has(done, "hardDoor")).toBe(true);
+    const show = decorShowcase(done, false).filter((d) => d.id === "hardDoor")[0];
+    expect(show.state).toBe("unlocked");
+    expect(show.text.toLowerCase()).toContain("coming soon");
+  });
+
+  it("the new art is well-formed and old-Safari safe", () => {
+    for (const f of ["banana-split-statue", "plantain-statue", "skyrex-statue", "hard-door"]) {
+      const svg = readFileSync(join(__dirname, "../../../public/arni/assets/decor", `${f}.svg`), "utf8");
+      expect(xmlProblem(svg), f).toBeNull();
+      expect(safariProblems(svg), f).toEqual([]);
+    }
+  });
+
+  it("the new art exists and stays out of the live manifest", () => {
+    for (const key of ["decor-banana-split-statue", "decor-plantain-statue", "decor-skyrex-statue", "decor-hard-door"]) {
+      expect(decorAssetList().map((a) => a.key)).toContain(key);
     }
   });
 });

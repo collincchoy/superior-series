@@ -5,7 +5,7 @@
  * (`PerkState`) and call these.
  * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Nest Book".
  */
-import { AREA_LABEL, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { AREA_LABEL, GOLDEN_BABY, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
 import { initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
@@ -13,7 +13,7 @@ import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
 import { POWER } from "./powerups.js";
 import { firstLight } from "./progress.js";
-import type { SaveData } from "./save.js";
+import { hasRocco, type SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
 import { TUNING } from "./tuning.js";
 
@@ -82,6 +82,8 @@ const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => 
 
 export function canBeBuddy(s: SaveData, babyId: string): boolean {
   const b = babyById(babyId);
+  // Rocco is never in a level egg: he is yours once the ending has played.
+  if (b === GOLDEN_BABY) return hasRocco(s);
   return !!b && hatchedIds(s).indexOf(babyId) >= 0;
 }
 
@@ -344,17 +346,17 @@ export interface BookSlot {
 }
 
 export interface BookPage {
-  area: BabyArea;
+  area: BabyArea | "finale";
   label: string;
   /** "Raptors 4/15". */
   counter: string;
   slots: BookSlot[];
 }
 
-/** One page per area shown (the areas whose world door has opened), babies in roster order. */
+/** One page per area shown (the areas whose world door has opened), babies in roster order, then Rocco's page once he is home. */
 export function bookPages(s: SaveData, areas: readonly BabyArea[]): BookPage[] {
   const hatched = hatchedIds(s);
-  return areas.map((area) => {
+  const pages: BookPage[] = areas.map((area) => {
     const babies = babiesIn(area);
     const prog = areaProgress(s, area);
     return {
@@ -364,4 +366,6 @@ export function bookPages(s: SaveData, areas: readonly BabyArea[]): BookPage[] {
       slots: babies.map((baby) => ({ baby, hatched: hatched.indexOf(baby.id) >= 0 })),
     };
   });
+  if (hasRocco(s)) pages.push({ area: "finale", label: "The Golden Egg", counter: setCounter(GOLDEN_BABY.species, 1, 1), slots: [{ baby: GOLDEN_BABY, hatched: true }] });
+  return pages;
 }

@@ -11,14 +11,14 @@
 import { DEV_DECOR_KEY } from "./devTools.js";
 import { BABIES, type BabyArea } from "./babies.js";
 import { songForLevel, type SongId } from "./audio/music.js";
-import type { BossId } from "./bossDef.js";
+import { FINAL_BOSS, type BossId } from "./bossDef.js";
 import { goatKingBeaten } from "./goatRewards.js";
 import { KEEP_ART } from "./keepArt.js";
 import { LEVELS } from "./level/levels/index.js";
 import { areaProgress, hatchedBabies } from "./nest.js";
 import type { SaveData } from "./save.js";
 
-export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "goatStatue" | "raptorSwing" | "boltConveyor";
+export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "goatStatue" | "raptorSwing" | "boltConveyor" | "bananaSplitStatue" | "plantainStatue" | "skyRexStatue" | "hardDoor";
 
 export interface Decoration {
   id: DecorId;
@@ -40,6 +40,8 @@ export interface Decoration {
   hint: string;
   /** A secret: no "Someday…" sign while locked (it would give the secret away). */
   secret?: boolean;
+  /** What it says once unlocked, instead of "★ <hint>" (the hard mode door). */
+  unlockedText?: string;
   unlocked(s: SaveData): boolean;
 }
 
@@ -61,6 +63,12 @@ export const DECORATIONS: readonly Decoration[] = [
   { id: "jukebox", asset: "decor-jukebox", x: 59.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
   { id: "treehouse", asset: "decor-treehouse", x: 69 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
   { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 51 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", secret: true, upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
+  { id: "bananaSplitStatue", asset: "decor-banana-split-statue", x: 13.6 * T, width: 176, height: 228, groundTy: GROUND, hint: "Beat Banana Split at his lake", unlocked: (s) => beat(s, "w3-5") },
+  { id: "plantainStatue", asset: "decor-plantain-statue", x: 28.35 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Captain Plantain on his ship", unlocked: (s) => beat(s, "w4-5") },
+  // Once the ending has played (hardUnlocked) too, so the dev ending shows him before w5-5 is in the level list.
+  { id: "skyRexStatue", asset: "decor-skyrex-statue", x: 65.8 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
+  // A surprise: no sign until the ending has played, then a chained door that says it is coming soon (hard mode is Milestone 8).
+  { id: "hardDoor", asset: "decor-hard-door", x: 57.2 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
   { id: "goldenArni", asset: "decor-golden-arni", x: 73.5 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 
@@ -87,7 +95,7 @@ export interface DecorShow {
 /** Every decoration spot, in DECORATIONS order. `showAll`: the dev switch (everything unlocked). */
 export function decorShowcase(s: SaveData, showAll: boolean): DecorShow[] {
   return DECORATIONS.map((d) => {
-    if (showAll || d.unlocked(s)) return { id: d.id, state: "unlocked", text: `★ ${d.hint}` };
+    if (showAll || d.unlocked(s)) return { id: d.id, state: "unlocked", text: d.unlockedText ?? `★ ${d.hint}` };
     if (d.secret) return { id: d.id, state: "hidden", text: "" };
     return { id: d.id, state: "someday", text: `Someday…\n${d.hint}` };
   });
@@ -112,6 +120,9 @@ export function decorAssetList(): DecorAsset[] {
 
 // ── The jukebox ─────────────────────────────────────────────────────
 
+/** Sky Rex's fight tune (Rex's theme remixed). */
+export const FINAL_BOSS_SONG: SongId = "finalBoss";
+
 /**
  * Each boss's fight tune. Rex's is "boss"; a new boss must add its own here
  * (the Record type makes leaving one out a type error).
@@ -122,16 +133,12 @@ export const BOSS_SONGS: Record<BossId, SongId> = {
   goatKing: "goatKing",
   // No tune of his own (the plan has none): the ship arena plays Rex's.
   plantain: "boss",
-  // Plays Rex's tune until PR E's final-boss tune is merged; then Milestone 7's levels PR points him at it.
-  skyRex: "boss",
+  // Rex's theme remixed (Milestone 7): his level, his voice and the jukebox all use it.
+  skyRex: FINAL_BOSS_SONG,
 };
 
-/** Sky Rex's fight tune (Rex's theme remixed): his level and boss definition pick this. */
-export const FINAL_BOSS_SONG: SongId = "finalBoss";
 /** The ending's tune, for the Golden Egg and the credits. */
 export const ENDING_SONG: SongId = "ending";
-/** Sky Rex's level: beating it is the ending, so the jukebox has heard both new tunes. */
-const SKY_REX_LEVEL = "w5-5";
 
 /**
  * Songs you've heard: a world's tune once you've beaten one of its levels,
@@ -147,8 +154,9 @@ export function heardSongs(s: SaveData): SongId[] {
   for (const def of beaten) add(songForLevel(def.theme));
   if (out.length) add(BOSS_SONGS.rex);
   for (const def of beaten) if (def.goal === "boss" && def.boss) add(BOSS_SONGS[def.boss]);
-  if (beat(s, SKY_REX_LEVEL)) {
-    add(FINAL_BOSS_SONG);
+  // The ending has played (hardUnlocked): he has been fought and the credits have rolled.
+  if (s.hardUnlocked) {
+    add(BOSS_SONGS[FINAL_BOSS]);
     add(ENDING_SONG);
   }
   return out;
