@@ -4,8 +4,9 @@ import type { Score } from "../pickups.js";
 import { COIN_TROPHY, ENDCARD, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
-import { ACCOLADES, awardsEggs, type Accolade } from "../accolades.js";
-import { eggsToHatch, endSlots, slotNote, type EndSlot } from "../endHatch.js";
+import { awardsEggs, type Accolade } from "../accolades.js";
+import { endSlots, nextEgg, slotNote, type EndSlot } from "../endHatch.js";
+import { freshPress } from "../input.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { HatchStartData } from "./HatchScene.js";
@@ -23,7 +24,7 @@ export interface VictoryData {
   timeMs: number;
   trophies: Trophies;
   foes: FoeCount;
-  /** Preview: the accolades earned for the first time this run; they hatch here. */
+  /** Preview: the accolades earned for the first time this run. */
   newAccolades?: Accolade[];
   /** -1 for a dev sandbox level. */
   levelIndex: number;
@@ -49,12 +50,9 @@ export class VictoryScene extends Phaser.Scene {
 
   create(data: VictoryData): void {
     this.devLevel = data.devLevel;
-    this.holdKeys = false;
-    this.armKeys = () => {
-      const kb = this.input.keyboard;
-      kb?.once("keydown-ENTER", this.mainGo);
-      kb?.once("keydown-SPACE", this.mainGo);
-    };
+    this.hatchOpen = false;
+    this.leaving = false;
+    this.hatchNext = () => false;
     const cx = VIEW_WIDTH / 2;
     const cy = VIEW_HEIGHT / 2;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
@@ -75,11 +73,11 @@ export class VictoryScene extends Phaser.Scene {
       .text(0, 0, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
       .setOrigin(0.5);
     for (let size = 24; words.height > L.blurbMaxH && size > 16; size -= 2) words.setFontSize(size);
-    // Trophy notes ("Buddy to hatch!") only take room when an earned egg waits to hatch.
+    // Trophy notes ("Tap to hatch!") only take room when an earned egg waits to hatch.
     const levelId = data.levelIndex >= 0 ? LEVELS[data.levelIndex].id : undefined;
     const eggSlots = isPreview() && levelId !== undefined && awardsEggs(levelId);
     const run = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left };
-    const notes = eggSlots && endSlots(loadPreviewSave(gameStorage()), levelId, [], run).some((sl) => !!slotNote(sl));
+    const notes = eggSlots && endSlots(loadPreviewSave(gameStorage()), levelId, run).some((sl) => !!slotNote(sl));
     // The card is as tall as its middle row needs, and the pictures sit just beside the blurb.
     const lay = endCardLayout({ notes,  blurbW: words.width, blurbH: words.height, leftHalfW: arni.displayWidth / 2, rightHalfW: pic.displayWidth / 2, artH: Math.max(arni.displayHeight, pic.displayHeight) });
     this.trophyY = lay.trophyY;
@@ -91,7 +89,7 @@ export class VictoryScene extends Phaser.Scene {
     words.setY(lay.rowY);
     panel.add([heading, arni, pic, words]);
 
-    // Trophies. Preview, on a level that awards eggs: 3 trophy medals, and newly earned eggs hatch right here.
+    // Trophies. Preview, on a level that awards eggs: 3 trophy medals; tap an egg to hatch it right here.
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
@@ -130,14 +128,26 @@ export class VictoryScene extends Phaser.Scene {
       rect.on("pointerover", () => rect.setScale(1.05));
       rect.on("pointerout", () => rect.setScale(1));
       rect.on("pointerdown", () => {
+        if (this.hatchOpen || this.leaving) return;
+        this.leaving = true;
         sound(this).play("menuSelect");
         b.go();
       });
     });
     const main = buttons.find((b) => b.main) ?? buttons[0];
-    this.mainGo = main.go;
-    // With eggs hatching on the end screen, Enter and Space wait for it to finish (drawEggSlots arms them then).
-    if (!this.holdKeys) this.armKeys();
+    // Enter and Space hatch the next waiting egg first, then take the main button. Ignored while a hatch plays over the card.
+    const confirm = freshPress(() => {
+      if (this.hatchOpen || this.leaving || this.hatchNext()) return;
+      this.leaving = true;
+      main.go();
+    });
+    const kb = this.input.keyboard;
+    kb?.on("keydown-ENTER", confirm);
+    kb?.on("keydown-SPACE", confirm);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      kb?.off("keydown-ENTER", confirm);
+      kb?.off("keydown-SPACE", confirm);
+    });
 
     panel.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 450, ease: "Back.out" });
@@ -174,38 +184,43 @@ export class VictoryScene extends Phaser.Scene {
     });
   }
 
-  private slotLayer: Phaser.GameObjects.Container | null = null;
-
-  /** Preview: goal, clutch and enemies as trophy medals. New eggs hatch on a HatchScene overlay, one by one. */
+  /** Preview: goal, clutch and enemies as trophy medals. An egg waits on its medal, wobbling, until it's tapped; it hatches on a HatchScene overlay. */
   private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string): void {
-    const newly = data.newAccolades ?? [];
-    const eggs = eggsToHatch(loadPreviewSave(gameStorage()), levelId, newly);
-    const hatching = ACCOLADES.filter((a) => eggs.indexOf(`${levelId}#${a}`) >= 0);
     const count = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left, foesTotal: data.foes.total };
     const layer = this.add.container(0, 0);
     panel.add(layer);
-    this.slotLayer = layer;
-    const draw = (fresh: boolean) => {
-      layer.removeAll(true);
-      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, fresh ? [] : hatching, count);
-      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, endCaption(slot.accolade, count, slot.state !== "missing"), fresh && hatching.indexOf(slot.accolade) >= 0 && slot.state === "baby", i));
+    const hatch = (slot: EndSlot) => {
+      if (this.hatchOpen || this.leaving) return;
+      this.hatchOpen = true;
+      sound(this).play("menuSelect");
+      this.events.once("hatch-done", () => {
+        this.hatchOpen = false;
+        draw(slot.accolade);
+      });
+      this.scene.launch("hatch", { eggs: [slot.key] } satisfies HatchStartData);
     };
-    draw(false);
-    if (eggs.length === 0) return;
-    this.holdKeys = true;
-    this.events.once("hatch-done", () => {
-      this.holdKeys = false;
-      draw(true);
-      this.armKeys();
-    });
-    this.time.delayedCall(1100, () => this.scene.launch("hatch", { eggs } satisfies HatchStartData));
+    // `popped`: the accolade whose baby just hatched, which pops in.
+    const draw = (popped?: Accolade) => {
+      layer.removeAll(true);
+      const slots = endSlots(loadPreviewSave(gameStorage()), levelId, count);
+      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, endCaption(slot.accolade, count, slot.state !== "missing"), popped === slot.accolade && slot.state === "baby", hatch));
+      this.hatchNext = () => {
+        const egg = nextEgg(slots);
+        if (egg) hatch(egg);
+        return !!egg;
+      };
+    };
+    draw();
   }
 
-  private armKeys: () => void = () => undefined;
-  private holdKeys = false;
-  private mainGo: () => void = () => undefined;
+  /** A hatch is playing over the card: the card's buttons and keys wait. */
+  private hatchOpen = false;
+  /** A button was taken: no more presses. */
+  private leaving = false;
+  /** Hatch the first waiting egg on the card; false when none is left. */
+  private hatchNext: () => boolean = () => false;
 
-  private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, i: number): void {
+  private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, hatch: (slot: EndSlot) => void): void {
     const got = slot.state !== "missing";
     // The level map's trophy medal, bigger.
     const art = trophyMedal(this, x, this.trophyY, slot.accolade, got, 44);
@@ -216,9 +231,17 @@ export class VictoryScene extends Phaser.Scene {
     // Only an egg still to hatch gets a note; no baby names or hints, to keep the card calm.
     const note = slotNote(slot);
     if (note) layer.add(this.add.text(x, this.trophyY + 80, note, { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5, 0));
+    if (slot.state === "egg") {
+      // The medal is the button: it wobbles to say so, and a tap hatches its egg.
+      art.setSize(100, 100).setInteractive({ useHandCursor: true });
+      art.on("pointerover", () => art.setScale(1.08));
+      art.on("pointerout", () => art.setScale(1));
+      art.on("pointerdown", () => hatch(slot));
+      this.tweens.add({ targets: art, angle: { from: -6, to: 6 }, duration: 260, yoyo: true, repeat: -1, repeatDelay: 900, ease: "Sine.inOut" });
+    }
     if (pop) {
       art.setScale(0);
-      this.tweens.add({ targets: art, scale: 1, duration: 450, delay: i * 200, ease: "Back.out" });
+      this.tweens.add({ targets: art, scale: 1, duration: 450, ease: "Back.out" });
     }
   }
 

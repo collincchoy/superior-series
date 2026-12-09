@@ -1,9 +1,9 @@
 /**
- * The end screen's trophies (Arni 2 preview, Milestone 5.5). A win turns each
- * accolade earned for the first time into an egg that hatches on the spot;
- * accolades earned before show their baby; missing ones are greyed out with a
- * hint. Pure: the victory scene and the hatch scene only draw it.
- * Design: docs/arni-2-plan.md, "Hatching: right away, on the end screen".
+ * The end screen's trophies (Arni 2 preview, Milestone 5.5). Each earned
+ * accolade whose egg hasn't hatched shows an egg the player taps to hatch
+ * (Enter hatches the first one); hatched ones show their baby; missing ones
+ * are greyed out with a hint. Pure: the victory scene and the hatch scene only draw it.
+ * Design: docs/arni-2-plan.md, "Hatching: tap the trophy, on the end screen".
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, type Accolade } from "./accolades.js";
 import { babyById, type Baby } from "./babies.js";
@@ -31,19 +31,6 @@ export function newAccolades(before: Trophies | undefined, after: Trophies, leve
 }
 
 /**
- * The eggs to hatch on the end screen: the newly earned accolades whose egg is
- * in the save and hasn't hatched (an old hatch re-keyed onto it counts as hatched).
- */
-export function eggsToHatch(save: SaveData, levelId: string, newly: readonly Accolade[]): string[] {
-  const rec = save.levels[levelId];
-  if (!rec || !awardsEggs(levelId)) return [];
-  const earned = accoladesEarned(rec.trophies);
-  return ACCOLADES.filter((a) => newly.indexOf(a) >= 0 && earned.indexOf(a) >= 0)
-    .map((a) => accoladeKey(levelId, a))
-    .filter((key) => !save.hatched[key]);
-}
-
-/**
  * The line under a missing trophy on the end screen, when its caption (this
  * run's count, trophyRow.ts endCaption) doesn't already say it all: the eggs
  * trophy's one-run rule. None for the baddies; the goal is never missing on a win.
@@ -60,26 +47,29 @@ export interface EndSlot {
   /** `baby`: hatched, shows its face. `egg`: earned, not hatched yet. `missing`: greyed out. */
   state: "baby" | "egg" | "missing";
   baby?: Baby;
-  /** An egg that hatches on this screen (the others wait at the nest). */
-  hatching: boolean;
   hint?: string;
 }
 
 /** The note under a trophy on the end screen: only an egg still to hatch gets one (no baby names or hints, to keep the card calm). */
 export function slotNote(slot: EndSlot): string | undefined {
-  return slot.state === "egg" ? "Buddy to hatch!" : undefined;
+  return slot.state === "egg" ? "Tap to hatch!" : undefined;
 }
 
-/** The 3 slots for a level, from the save as it stands now. `hatching` are the accolades being hatched on this screen. */
-export function endSlots(save: SaveData, levelId: string, hatching: readonly Accolade[], run: RunTally): EndSlot[] {
+/** The egg Enter or Space hatches: the first still waiting. None once all have hatched (the keys go to the main button). */
+export function nextEgg(slots: readonly EndSlot[]): EndSlot | undefined {
+  return slots.find((s) => s.state === "egg");
+}
+
+/** The 3 slots for a level, from the save as it stands now. Any unhatched egg can hatch here, a new one or one left waiting at the nest. */
+export function endSlots(save: SaveData, levelId: string, run: RunTally): EndSlot[] {
   const rec = save.levels[levelId];
   const earned = rec ? accoladesEarned(rec.trophies) : [];
   return ACCOLADES.map((accolade) => {
     const key = accoladeKey(levelId, accolade);
-    if (earned.indexOf(accolade) < 0) return { accolade, key, state: "missing", hatching: false, hint: slotHint(accolade, run) };
+    if (earned.indexOf(accolade) < 0) return { accolade, key, state: "missing", hint: slotHint(accolade, run) };
     const baby = save.hatched[key] ? babyById(save.hatched[key]) : undefined;
-    if (baby) return { accolade, key, state: "baby", baby, hatching: false };
-    return { accolade, key, state: "egg", hatching: hatching.indexOf(accolade) >= 0 };
+    if (baby) return { accolade, key, state: "baby", baby };
+    return { accolade, key, state: "egg" };
   });
 }
 

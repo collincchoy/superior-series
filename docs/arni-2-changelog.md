@@ -56,7 +56,7 @@ Status: `planned` → `building` → `done`
 - `planned` Mega Arni: go giant and stomp everything.
 
 ## Buddies & rewards
-- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Each one hatches right there on the end screen, or skip and it waits at the nest.
+- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
 - `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
 - `done` Hunting the last bananas? "10 left!" and "5 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
 - `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
@@ -95,7 +95,7 @@ Status: `planned` → `building` → `done`
 - `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 
 ## Replay
-- `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Buddy to hatch!" when there's an egg waiting.
+- `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Tap to hatch!" when there's an egg waiting.
 - `planned` Your best time for each level, shown on the end card next to this run's time.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.

@@ -79,11 +79,10 @@ describe("the end card's layout (sized to what's in it)", () => {
 });
 
 describe("the note under each end-screen trophy", () => {
-  const slot = (state: EndSlot["state"], hatching = false): EndSlot => ({ accolade: "goal", key: "w1-1#goal", state, hatching, hint: "Finish the level" });
+  const slot = (state: EndSlot["state"]): EndSlot => ({ accolade: "goal", key: "w1-1#goal", state, hint: "Finish the level" });
 
-  it("says Buddy to hatch! for an earned egg not hatched yet", () => {
-    expect(slotNote(slot("egg"))).toBe("Buddy to hatch!");
-    expect(slotNote(slot("egg", true))).toBe("Buddy to hatch!");
+  it("says Tap to hatch! for an earned egg not hatched yet (the player hatches it)", () => {
+    expect(slotNote(slot("egg"))).toBe("Tap to hatch!");
   });
 
   it("says nothing otherwise: no baby name, no hint", () => {
