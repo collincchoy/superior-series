@@ -5,14 +5,14 @@
  * it must never change once shipped. Goat Keep (world 3-B) is a secret world:
  * out of the normal play order, reached by Avalanche Pass's secret exit.
  */
-import { LEVEL_01 } from "./level01.js";
-import { LEVEL_02 } from "./level02.js";
+import { LEVEL_01, LEVEL_01_PREVIEW } from "./level01.js";
+import { LEVEL_02, LEVEL_02_PREVIEW } from "./level02.js";
 import { LEVEL_03 } from "./level03.js";
-import { LEVEL_04 } from "./level04.js";
+import { LEVEL_04, LEVEL_04_PREVIEW } from "./level04.js";
 import { LEVEL_05 } from "./level05.js";
 import { LEVEL_06 } from "./level06.js";
 import { LEVEL_07 } from "./level07.js";
-import { LEVEL_08 } from "./level08.js";
+import { LEVEL_08, LEVEL_08_PREVIEW } from "./level08.js";
 import { LEVEL_09 } from "./level09.js";
 import { LEVEL_10 } from "./level10.js";
 
@@ -178,14 +178,14 @@ const secretLevel = (world: WorldId, id: string, number: number, name: string, t
  * Secret worlds come last, so the levels in play are always a prefix.
  */
 export const LEVELS: readonly LevelDef[] = [
-  def(1, "Sunny Start", "volcano", LEVEL_01),
-  def(2, "Branch Hop", "volcano", LEVEL_02),
+  { ...def(1, "Sunny Start", "volcano", LEVEL_01), previewRows: LEVEL_01_PREVIEW },
+  { ...def(2, "Branch Hop", "volcano", LEVEL_02), previewRows: LEVEL_02_PREVIEW },
   def(3, "Thorny Trail", "volcano", LEVEL_03),
-  def(4, "Lava Lake", "volcano", LEVEL_04),
+  { ...def(4, "Lava Lake", "volcano", LEVEL_04), previewRows: LEVEL_04_PREVIEW },
   def(5, "Volcano Peak", "volcano", LEVEL_05),
   def(6, "Factory Gates", "factory", LEVEL_06),
   def(7, "Crate Canyon", "factory", LEVEL_07),
-  def(8, "Peel Plant", "factory", LEVEL_08),
+  { ...def(8, "Peel Plant", "factory", LEVEL_08), previewRows: LEVEL_08_PREVIEW },
   def(9, "Rotten Row", "factory", LEVEL_09),
   def(10, "Rex's Throne", "factory", LEVEL_10),
   nestLevel(11, "Snowy Foothills", "peaks", LEVEL_W3_1),
