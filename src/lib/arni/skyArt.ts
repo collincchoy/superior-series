@@ -19,6 +19,8 @@ export const SKY_TERRAIN = {
   cloudSolo: "sky-t-cloud-solo",
   /** A balloon platform (`0`). */
   balloon: "sky-t-balloon",
+  /** Storm spikes: the Sky's hazard, drawn for `^` (thorns) in a sky level. */
+  spikes: "sky-t-spikes",
 } as const;
 
 export const SKY_ART = {
@@ -51,7 +53,7 @@ export function skyAssetList(): SkyAsset[] {
   return [
     t(T.groundTop), t(T.groundTopLeft), t(T.groundTopRight), t(T.groundTopSolo), t(T.groundFill),
     t(T.cloudMid), t(T.cloudLeft), t(T.cloudRight), t(T.cloudSolo),
-    t(T.balloon),
+    t(T.balloon), t(T.spikes),
     a(A.island, 192, 40),
     a(A.bgSky, 1280, 720),
     a(A.bgClouds, 1280, 420),

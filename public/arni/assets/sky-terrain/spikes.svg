@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Storm spikes (the Sky's hazard): dark charged crystals on a rock base, a spark at each tip. Base meets the tile edges. -->
+  <rect y="50" width="64" height="14" fill="#6f6a96"/>
+  <path d="M0 50 H64" stroke="#4d4875" stroke-width="2"/>
+  <g stroke="#2e2a52" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M2 52 L10 12 L20 52 Z" fill="#4b4585"/>
+    <path d="M18 52 L30 6 L42 52 Z" fill="#5b54a0"/>
+    <path d="M40 52 L52 14 L62 52 Z" fill="#4b4585"/>
+  </g>
+  <g fill="none" stroke="#8d86d0" stroke-width="2" stroke-linecap="round">
+    <path d="M10 22 L8 40"/>
+    <path d="M30 18 L27 42"/>
+    <path d="M52 24 L50 42"/>
+  </g>
+  <g fill="#ffe45e" stroke="#c99a1c" stroke-width="1">
+    <path d="M10 12 L7 17 H10 L8 22 L13 15 H10 Z"/>
+    <path d="M30 6 L27 11 H30 L28 16 L33 9 H30 Z"/>
+    <path d="M52 14 L49 19 H52 L50 24 L55 17 H52 Z"/>
+  </g>
+</svg>
