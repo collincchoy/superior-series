@@ -37,7 +37,8 @@ describe("C6d: the live rows stay byte-identical", () => {
 
     it(`${id}: no trimming (the same minions, the same ambers)`, () => {
       const def = levelById(id)!;
-      const kinds = (rows: readonly string[]) => parseLevel(rows).spawns.filter((s) => isEnemyKind(s.kind)).map((s) => s.kind).sort();
+      // a ledge-blind bunchling over a drop may be swapped for a peelback (walkerLint.ts): the same weight, so the same count
+      const kinds = (rows: readonly string[]) => parseLevel(rows).spawns.filter((s) => isEnemyKind(s.kind)).map((s) => (s.kind === "peelback" ? "bunchling" : s.kind)).sort();
       const live = kinds(def.rows);
       const prev = kinds(def.previewRows!);
       // every live minion is still there; the preview may add to them
@@ -182,7 +183,7 @@ describe("C6d: Rex's Throne (preview): checkpoint spacing", () => {
     // the only differences from the live rows: the checkpoint, and the mush and the spotter (with its ledge) moved to keep the respawn calm
     const diff: string[] = [];
     def.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== def.previewRows![y][x]) diff.push(`${x},${y}:${ch}>${def.previewRows![y][x]}`); }));
-    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>="].sort());
+    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>=", "87,7:g>y", "9,11:g>y"].sort()); // + two bunchlings swapped for ledge-turning peelbacks (walkerLint.ts)
   });
 
   it("the moved checkpoint respawns Arni calmly: no foe within 6 columns of it, and nothing that wakes in the 1.2 s of invulnerability", () => {
