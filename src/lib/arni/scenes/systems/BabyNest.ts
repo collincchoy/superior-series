@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { isPreview } from "../../preview.js";
+import { GOLDEN_NEST, hasGoldenNest } from "../../hubFurniture.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperBubbleShows, keeperSpot, keeperTalks } from "../../nestKeeper.js";
 import { keeperLine } from "../../hubLines.js";
@@ -47,7 +48,9 @@ export class BabyNest {
     const scene = ctx.host;
     const { x, y } = spawnPoint(spot.tx, spot.ty);
     const a = ASSETS["hub-nest"];
-    scene.add.image(x, y, "hub-nest").setOrigin(a.originX, a.originY).setDepth(4);
+    // The golden nest from Barnaby's shop (preview) is the same size, so it drops straight in.
+    const golden = isPreview() && hasGoldenNest(save) && scene.textures.exists(GOLDEN_NEST.asset);
+    scene.add.image(x, y, golden ? GOLDEN_NEST.asset : "hub-nest").setOrigin(a.originX, a.originY).setDepth(4);
     this.rect = { left: x - a.width / 2, right: x + a.width / 2, top: y - a.height - 40, bottom: y };
     this.hasBabies = Object.keys(save.hatched).length > 0;
     if (isPreview()) {

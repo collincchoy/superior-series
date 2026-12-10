@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="26" height="28" viewBox="0 0 26 28">
+  <!-- A hero cape: hangs from the buddy's shoulders (the top right corner) and streams back to the left -->
+  <path d="M24 2 Q10 2 3 14 L1 26 Q10 22 14 26 Q16 20 18 18 Q22 14 24 2 Z" fill="#e84a5f" stroke="#7a1a28" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M22 5 Q12 6 6 15" fill="none" stroke="#ff8a9a" stroke-width="1.6" stroke-linecap="round"/>
+  <circle cx="23" cy="3.5" r="2.4" fill="#ffd34a" stroke="#8a5a00" stroke-width="1"/>
+</svg>

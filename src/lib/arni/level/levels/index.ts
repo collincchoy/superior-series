@@ -193,7 +193,8 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(13, "Icicle Caverns", "peaks", LEVEL_W3_3, { backdrop: "cave" }),
   // The snow is a little over half Arni's run speed (340): keep moving and it never catches up.
   nestLevel(14, "Avalanche Pass", "peaks", LEVEL_W3_4, {
-    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172 },
+    // The chimney's updraft never lets up (no waiting for a gust with the snow behind you).
+    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 172, steadyUpdrafts: true },
     // Past the nest, up hidden ledges onto the shelf and a scaffold climb to the summit: the cave to Goat Keep.
     secretExit: { to: "w3b-1" },
     // Cutie waits at 173, the first safe column, and hops the whole climb to the cave, waiting for Arni at each stop.

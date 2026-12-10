@@ -200,3 +200,14 @@ describe("seeing the wind", () => {
     expect(gustStarted(100, 116)).toBe(false);
   });
 });
+
+describe("steady updrafts (a chase's chimney)", () => {
+  it("an updraft never lets up when steady; every other wind still follows the gust", async () => {
+    const { pushStrength } = await import("../../lib/arni/wind.js");
+    expect(pushStrength("up", 0, true)).toBe(1);
+    expect(pushStrength("up", 0, false)).toBe(0);
+    expect(pushStrength("up", 0.4, false)).toBe(0.4);
+    expect(pushStrength("right", 0, true)).toBe(0);
+    expect(pushStrength("left", 0.7, true)).toBe(0.7);
+  });
+});

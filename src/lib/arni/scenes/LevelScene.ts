@@ -65,7 +65,7 @@ import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
 import { STAGES_TEST_LEVEL, STAGES_TEST_STAGES } from "../level/levels/stagesTestLevel.js";
-import { FINALE_STAGES, type StageDef } from "../bossStages.js";
+import { DECK_ONLY_STAGES, type StageDef } from "../bossStages.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
@@ -124,10 +124,12 @@ import { BabyNest } from "./systems/BabyNest.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
 import { TrophyBoard } from "./systems/TrophyBoard.js";
+import { Furniture } from "./systems/Furniture.js";
 import { HubBabies } from "./systems/HubBabies.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
+import { NO_RUN_TREATS, catchWithTreat, enterLevel, type RunTreats } from "../treats.js";
 import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { boardSpot, shouldPet } from "../hubLayout.js";
@@ -139,7 +141,7 @@ import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findNest, findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -242,7 +244,7 @@ const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
 const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 }, stages: { boss: "skyRex", difficulty: 5 } };
 /** Sandboxes with a staged boss fight (bossStages.ts). */
-const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: FINALE_STAGES, stages: STAGES_TEST_STAGES };
+const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: DECK_ONLY_STAGES, stages: STAGES_TEST_STAGES };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -277,6 +279,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
   private buddyRarity: Rarity = "common";
+  /** What this run has from its one-run treats (treats.ts): a feather to catch a fall, a heart snack's heart (already in `health`). */
+  private treats: RunTreats = NO_RUN_TREATS;
   /** Where Arni last stood on safe ground (a caught fall puts him back here). */
   private lastSafe: TilePos | null = null;
   private magnetCheerAt = 0;
@@ -643,7 +647,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.buddyRarity = buddyBaby ? buddyBaby.rarity : "common";
     this.upgrades = preview && !this.hub ? upgradesOf(preview) : NO_UPGRADES;
     this.lastSafe = null;
-    this.health = startHealth(this.upgrades);
+    // One-run treats (preview): bought at Barnaby's, spent on the next real level entered, win or lose. Not in the hub or a dev sandbox.
+    this.treats = NO_RUN_TREATS;
+    if (preview && !this.hub && this.levelIndex >= 0) {
+      const entered = enterLevel(preview);
+      this.treats = entered.run;
+      if (entered.save !== preview) updatePreviewSave(gameStorage(), (cur) => enterLevel(cur).save);
+    }
+    this.health = startHealth(this.upgrades, this.treats.snack);
     this.powers = initialPowers();
     if (this.upgrades.startPower) {
       this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
@@ -683,8 +694,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.icicles = new Icicles(this);
-    this.wind = new Wind(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
+    this.wind = new Wind(this, chaseDef?.steadyUpdrafts === true);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
     if (this.chase) this.chase.onGo = () => this.banner("RUN!", { x: this.body.center.x, y: this.body.top - 20 });
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
@@ -740,6 +751,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest.onHatch = () => this.openOverlay("hatch", step === "nest" || step === "more" ? ({ tour: step } satisfies HatchStartData) : undefined);
       this.babyNest.onBook = () => this.openOverlay("book");
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
+      new Furniture(this, save);
       this.shopStall = new ShopStall(this, save);
       this.shopStall.onOpen = () => this.openOverlay("shop");
       this.trophyBoard = new TrophyBoard(this, save);
@@ -781,7 +793,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const startRow = preview && def ? startTrophies(preview, def.id) : null;
     if (startRow) this.showStartTrophies(startRow);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
-    this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar") : null;
+    this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar", preview ? preview.equipped.accessory : null) : null;
     this.roccoBeam = this.buddy && this.perks.perk === "roar" ? new RoccoBeam(this, this.buddy, this.enemies) : null;
     this.lastRoccoReady = !!this.roccoBeam;
     this.registry.set(HUD_KEYS.roccoReady, this.lastRoccoReady);
@@ -825,6 +837,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         this.banner(slamHintText(isTouchMode(this.registry)), { x: this.body.center.x, y: this.body.top - 20 });
         updatePreviewSave(gameStorage(), markSlamHintSeen);
       });
+    }
+    // The one-run treats just spent: say what Arni has (a moment after the level's title).
+    if (this.treats.feather || this.treats.snack) {
+      const said = this.treats.snack ? (this.treats.feather ? "Yum! Extra heart and a feather!" : "Yum! Extra heart!") : "Magic feather ready!";
+      this.time.delayedCall(1500, () => this.banner(said, { x: this.cameras.main.worldView.centerX, y: this.body.top - 60 }));
     }
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
     if (data.hub?.atGoatStatue) this.decorations?.taunt();
@@ -1540,7 +1557,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   /** Remember solid, safe ground under Arni (for the pterodactyl's catch). */
   private trackSafeGround(): void {
-    if (this.perks.catchLeft <= 0 || !this.player.grounded) return;
+    if ((this.perks.catchLeft <= 0 && !this.treats.feather) || !this.player.grounded) return;
     const tx = Math.floor(this.body.center.x / TILE_SIZE);
     const ty = Math.floor((this.body.bottom - 1) / TILE_SIZE);
     if (isSafeGround(this.level, tx, ty)) this.lastSafe = { tx, ty };
@@ -1553,14 +1570,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private fellOut(): void {
     // Pterodactyl buddy: catches the first fall (a pit or lava, on purpose:
     // the same rescue) and sets Arni back on safe ground.
-    const c = catchFall(this.perks, catchSpot(this.lastSafe, { chaseFront: this.chase ? this.chase.front : null, closedGateRightX: this.boss.closedGateRightX }));
+    // The magic feather (a one-run treat) catches the fall once the buddy's catch is used up.
+    const c = catchWithTreat(this.perks, this.treats.feather, catchSpot(this.lastSafe, { chaseFront: this.chase ? this.chase.front : null, closedGateRightX: this.boss.closedGateRightX }));
     if (c.spot) {
       this.perks = c.state;
+      this.treats = { ...this.treats, feather: c.feather };
       this.placeArniAt(c.spot);
       this.health = { ...this.health, invulnMs: TUNING.invulnMs };
       sound(this).play("respawn");
       this.buddy?.cheer();
-      this.banner("Caught!", { x: this.body.center.x, y: this.body.top });
+      this.banner(c.by === "feather" ? "Feather!" : "Caught!", { x: this.body.center.x, y: this.body.top });
       return;
     }
     const { health, result } = damage({ ...this.health, invulnMs: 0 });

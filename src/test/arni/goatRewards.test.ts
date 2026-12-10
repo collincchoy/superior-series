@@ -85,8 +85,9 @@ describe("goat-horn hats in the shop", () => {
     expect(item.kind).toBe("hat");
     expect(shopStock(rich(found())).some((i) => i.id === item.id)).toBe(false);
     expect(shopStock(rich(beaten())).some((i) => i.id === item.id)).toBe(true);
-    // Everything else is always in stock.
-    expect(shopStock(fresh()).length).toBe(SHOP_ITEMS.length - 1);
+    // Everything else is always in stock (the set prizes only show once earned: shopDepth.test.ts).
+    const rest = SHOP_ITEMS.filter((i) => i.id !== item.id && !i.prize);
+    expect(shopStock(fresh()).map((i) => i.id)).toEqual(rest.map((i) => i.id));
   });
 
   it("can't be bought early (even with the coins), and can after", () => {

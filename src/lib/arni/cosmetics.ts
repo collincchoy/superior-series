@@ -80,6 +80,10 @@ export const HATS: readonly Hat[] = [
   { id: "shades", name: "Cool Shades", anchor: "face", width: 40, height: 20, originX: 0.65, originY: 0.5 },
   // Unlocked by the Goat King (shop.ts needs): big golden curly horns on a headband.
   { id: "goat-horns", name: "Goat Horns", anchor: "head", width: 64, height: 44, originX: 0.5, originY: 0.82 },
+  // Set-complete prizes (shop.ts `prize`): given when every baby of a species has hatched, never sold.
+  { id: "leaf-crown", name: "Leaf Crown", anchor: "head", width: 52, height: 32, originX: 0.5, originY: 0.85 },
+  { id: "earmuffs", name: "Fluffy Earmuffs", anchor: "head", width: 48, height: 40, originX: 0.5, originY: 0.1 },
+  { id: "snorkel", name: "Snorkel Mask", anchor: "face", width: 44, height: 36, originX: 0.66, originY: 0.64 },
 ];
 
 /**

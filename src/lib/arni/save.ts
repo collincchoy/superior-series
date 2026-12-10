@@ -45,6 +45,17 @@ export interface Equipped {
   trail: string | null;
   /** The timed power-up to start levels with (the Power Pack upgrade). */
   power: ClassicPower | null;
+  /** The buddy's accessory (shop id), if one is worn. */
+  accessory: string | null;
+}
+
+/**
+ * One-run treats Arni is holding (the shop's feather and heart snack): at most
+ * one of each, spent on the next level entered (treats.ts).
+ */
+export interface Treats {
+  feather: boolean;
+  heart: boolean;
 }
 
 export interface SaveData {
@@ -58,6 +69,8 @@ export interface SaveData {
   /** Shop item ids bought. */
   purchases: string[];
   equipped: Equipped;
+  /** One-run treats bought and not yet spent. */
+  treats: Treats;
   /** The baby (id) following Arni as a buddy, if any. */
   buddy: string | null;
   goatKeepFound: boolean;
@@ -107,7 +120,8 @@ export function emptySave(firstLevelId: string): SaveData {
     levels: {},
     wallet: 0,
     purchases: [],
-    equipped: { hat: null, color: null, trail: null, power: null },
+    equipped: { hat: null, color: null, trail: null, power: null, accessory: null },
+    treats: { feather: false, heart: false },
     buddy: null,
     goatKeepFound: false,
     goatModeUnlocked: false,
@@ -299,13 +313,13 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   }
   unlocked.sort((a, b) => levelIds.indexOf(a) - levelIds.indexOf(b));
   const eq = isObj(raw.equipped) ? raw.equipped : {};
-  const shop = cleanShop(Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [], {
-    hat: str(eq.hat),
-    color: str(eq.color),
-    trail: str(eq.trail),
-    power: str(eq.power),
-  });
   const hatched = cleanHatched(raw.hatched, levels);
+  const shop = cleanShop(
+    Array.isArray(raw.purchases) ? raw.purchases.filter((p): p is string => typeof p === "string") : [],
+    { hat: str(eq.hat), color: str(eq.color), trail: str(eq.trail), power: str(eq.power), accessory: str(eq.accessory) },
+    hatched,
+  );
+  const treats = isObj(raw.treats) ? { feather: bool(raw.treats.feather), heart: bool(raw.treats.heart) } : base.treats;
   const hardUnlocked = bool(raw.hardUnlocked);
   const roccoHome = bool(raw.roccoHome) || hardUnlocked;
   return {
@@ -315,6 +329,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     wallet: num(raw.wallet),
     purchases: shop.purchases,
     equipped: shop.equipped,
+    treats,
     goatKeepFound: bool(raw.goatKeepFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
