@@ -133,9 +133,8 @@ describe("upgrades", () => {
     const s = buy(rich(), "up-heart").save;
     expect(upgradesOf(rich()).extraHeart).toBe(false);
     expect(upgradesOf(s).extraHeart).toBe(true);
-    expect(startHealth(null, upgradesOf(s)).maxHearts).toBe(4);
-    expect(startHealth(null, upgradesOf(s)).hearts).toBe(4);
-    expect(startHealth("bonusHeart", upgradesOf(s)).hearts).toBe(5);
+    expect(startHealth(upgradesOf(s)).maxHearts).toBe(4);
+    expect(startHealth(upgradesOf(s)).hearts).toBe(4);
   });
 
   it("Sticky Powers (the old Longer Powers purchase) no longer stretches timers", () => {

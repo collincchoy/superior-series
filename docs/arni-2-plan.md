@@ -195,16 +195,16 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 - **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 6 perks to tune. Rocco (legendary) keeps his roar beam.
 - **Buddies never interact with levels** (decided 2026-12-08): no buddy-only routes or spots. Perks stay passive and general, so no-gates still holds.
 
-Built with these numbers in Milestone 5.5 (tune in Milestone 9). Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
+Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Milestone 7.6 (E4, preview): the goat kid is sure-footed (no heart bonus any more; an updraft's lift is not halved, so the climbs still work), the radar follows the missing trophy, and Rocco's beam has a 6 s cooldown shown on SPECIAL, with the minions it beats counting for All baddies (decided 2026-12-10).* Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
 
 | Species | Common | Rare | Super-rare |
 | --- | --- | --- | --- |
 | Raptor: **coin magnet** | pulls coins within 3 tiles | 5 tiles | 7 tiles, and pulls amber too |
-| Bolt-baby: **egg radar** | chirps when a clutch egg is on screen | also points to the nearest clutch egg off screen | also points to the last minion standing |
+| Bolt-baby: **egg radar** | points at the trophy still missing, if it is on screen: clutch eggs first (it chirps at the first), then the last minion, then the exit | the same, anywhere in the level (off screen too) | the same as rare |
 | Woolly: **fluff guard** | blocks the first hit in each level | blocks 2 hits | blocks 1 hit, and it grows back at every checkpoint |
 | Plesiosaur: **long powers** | timed powers last 25% longer | 40% | 60% |
 | Pterodactyl: **catch** | catches 1 fall per level | 2 falls | 1 fall per checkpoint |
-| Goat kid: **head-start** | 1 golden bonus heart | the golden heart comes back once, at a checkpoint, if Arni is at full hearts | 2 golden hearts |
+| Goat kid: **sure-footed** | no knockback from hits (spikes and other hazards still pop him off); wind and Screamer screams push half as hard | the same | the same |
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
@@ -401,7 +401,7 @@ After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot check
 **Rules that follow:**
 - **The live game must not change** unless a PR says so on purpose. Worlds 1–2 maps are shared with the live game, so their redesigns ship as **preview-only rows** (`LevelDef.previewRows`, picked by the flag); the live game keeps today's rows. Level ids, egg spots and save keys stay the same. A live bug fix (like #108) needs the user's OK in its PR.
 - Powers are placed for the new rules: a level that hands out a power uses it within the next screen or two, and every world from 3 on has at least one classic-power amber.
-- Level budget, checked by a test (C0; reworked 2026-12-10, see below): minions **per screen of level length** (a screen is 20 columns, or 11.25 rows in a tall level), counting the whole level as the All baddies trophy and the cues do: **W1** 0.7–1.4, **W2** 1.5–3.5, **W3** 1.5–2.5, **W4** 1.5–2.5, **W5** 2.0–3.5, **Keep** 1.5–3.0, and every non-boss level at least 4 minions. A boss level is split at its gate: at most 8 minions placed in the arena, and a run-up of 2 screens or more holds at least its world's floor (it may run busier). Plus hazards in every level from World 3 on and checkpoints no closer than about 35 columns.
+- Level budget, checked by a test (C0; reworked 2026-12-10, see below): minions **per screen of level length** (a screen is 20 columns, or 11.25 rows in a tall level), counting the whole level as the All baddies trophy and the cues do: **W1** 0.7–1.4, **W2** 1.5–3.5, **W3** 1.5–2.5, **W4** 1.5–2.5, **W5** 2.0–3.5, **Keep** 1.5–3.0, and every non-boss level at least 4 minions. A boss level is split at its gate: at most 8 minions placed in the arena, and a run-up of 2 screens or more holds at least its world's floor (it may run busier). Plus hazards in every level from World 3 on, and every two checkpoints at least 35 tiles apart across or up and down (either axis; decided 2026-12-10, so a square level like the Screaming Tower can keep a checkpoint before each pit).
 - Every level PR includes a minimap (from the C0 script) and a browser screenshot, and keeps reachability green.
 
 #### Milestone 7.5 build order (fixes, rules, tooling)
@@ -479,7 +479,7 @@ Needs B1–B4 and C0. Each world is its own track, and the tracks can run in par
 
 **Rough size:** 7.5 is about 17 PRs (mostly small); 7.6 is about 30, so it's the bigger half, at roughly Milestone 7's scale twice over. If it needs trimming, cut in this order: C6 (Worlds 1–2 vertical), D5, E3's furniture and accessory tabs, then C4b.
 
-**Still open:** whether A3's Rex summon fix also goes to the live game; whether beam-beaten minions count for All baddies once Rocco has a cooldown; the exact Lucky Amber chance and the treats' prices (Milestone 9).
+**Still open:** whether A3's Rex summon fix also goes to the live game; the exact Lucky Amber chance and the treats' prices (Milestone 9).
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

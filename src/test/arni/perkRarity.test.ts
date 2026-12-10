@@ -13,14 +13,12 @@ import {
   perkTier,
   powerDuration,
   radarTarget,
-  startHealth,
   startPerks,
   tryCatch,
 } from "../../lib/arni/buddy.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
-import { damage, hasBonusHeart, heal, initialHealth, respawnHealth, tickHealth } from "../../lib/arni/health.js";
+import { initialHealth, tickHealth } from "../../lib/arni/health.js";
 import { POWER } from "../../lib/arni/powerups.js";
-import { NO_UPGRADES } from "../../lib/arni/shop.js";
 import { firstLight } from "../../lib/arni/progress.js";
 
 const TIERS = ["common", "rare", "super"] as const;
@@ -177,72 +175,6 @@ describe("plesiosaur tough powers: the timer stretch", () => {
   });
 });
 
-describe("goat kid head-start", () => {
-  it("1 / 1 / 2 golden hearts", () => {
-    expect(startHealth("bonusHeart", NO_UPGRADES, "common").hearts).toBe(4);
-    expect(startHealth("bonusHeart", NO_UPGRADES, "rare").hearts).toBe(4);
-    expect(startHealth("bonusHeart", NO_UPGRADES, "super").hearts).toBe(5);
-    expect(hasBonusHeart(startHealth("bonusHeart", NO_UPGRADES, "super"))).toBe(true);
-  });
-
-  it("golden hearts sit on top of the shop's 4th heart", () => {
-    const up = { ...NO_UPGRADES, extraHeart: true };
-    expect(startHealth("bonusHeart", up, "super").hearts).toBe(6);
-  });
-
-  it("healing never takes a golden heart away", () => {
-    const h = startHealth("bonusHeart", NO_UPGRADES, "super");
-    expect(heal(h).hearts).toBe(5);
-  });
-
-  it("a rare's golden heart comes back once, at a checkpoint, after it was lost", () => {
-    const st = startPerks("bonusHeart", "rare");
-    let h = startHealth("bonusHeart", NO_UPGRADES, "rare");
-    // Still holding it: a checkpoint doesn't spend the comeback.
-    const keep = perkAtCheckpoint(st, h);
-    expect(keep.health.hearts).toBe(4);
-    expect(keep.state.heartBackLeft).toBe(1);
-    // Lose it, then reach a checkpoint.
-    h = noFlash(damage(h).health);
-    expect(hasBonusHeart(h)).toBe(false);
-    const back = perkAtCheckpoint(keep.state, h);
-    expect(back.health.hearts).toBe(4);
-    expect(hasBonusHeart(back.health)).toBe(true);
-    expect(back.state.heartBackLeft).toBe(0);
-    // Only once.
-    const lost = noFlash(damage(back.health).health);
-    expect(perkAtCheckpoint(back.state, lost).health.hearts).toBe(lost.hearts);
-  });
-
-  it("the comeback also works after a respawn refilled to normal hearts", () => {
-    const st = startPerks("bonusHeart", "rare");
-    const h = respawnHealth(startHealth("bonusHeart", NO_UPGRADES, "rare"));
-    expect(h.hearts).toBe(3);
-    expect(perkAtCheckpoint(st, h).health.hearts).toBe(4);
-  });
-
-  it("a hurt Arni gets no free hearts: the comeback waits until he is at full hearts", () => {
-    const st = startPerks("bonusHeart", "rare");
-    const hurt = { hearts: 1, maxHearts: 3, invulnMs: 0 };
-    const r = perkAtCheckpoint(st, hurt);
-    expect(r.health).toEqual(hurt);
-    expect(r.state.heartBackLeft).toBe(1);
-    // Healed back to full later: the next checkpoint returns the golden heart.
-    const later = perkAtCheckpoint(r.state, { ...hurt, hearts: 3 });
-    expect(later.health.hearts).toBe(4);
-    expect(later.state.heartBackLeft).toBe(0);
-  });
-
-  it("commons and supers get no comeback", () => {
-    for (const r of ["common", "super"] as const) {
-      const st = startPerks("bonusHeart", r);
-      expect(st.heartBackLeft).toBe(0);
-      const h = initialHealth();
-      expect(perkAtCheckpoint(st, h).health).toEqual(h);
-    }
-  });
-});
-
 describe("checkpoint hook leaves other perks alone", () => {
   it("magnet, radar, long powers and no perk change nothing", () => {
     for (const p of ["magnet", "radar", "tough", "roar", null] as const) {
@@ -271,13 +203,10 @@ describe("what this baby's perk says", () => {
     expect(perkAbility(first("plesio", "rare"))).toMatch(/40%/);
     expect(perkAbility(first("ptero", "rare"))).toMatch(/2 falls/);
     expect(perkAbility(first("ptero", "super"))).toMatch(/checkpoint/);
-    expect(perkAbility(first("goat", "super"))).toMatch(/2 golden/);
-    expect(perkAbility(first("goat", "rare"))).toMatch(/comes back/);
     expect(perkAbility(first("bolt", "rare"))).toMatch(/off screen/);
     expect(perkAbility(first("bolt", "common"))).not.toMatch(/off screen/);
     expect(perkAbility(first("bolt", "super"))).toMatch(/last banana/);
-    expect(perkAbility(first("bolt", "rare"))).not.toMatch(/last banana/);
-    expect(perkAbility(first("bolt", "common"))).not.toMatch(/last banana/);
+    expect(perkAbility(first("bolt", "common"))).toMatch(/last banana/);
   });
 
   it("every baby has a non-empty perk line and the description leads with the perk's name", () => {

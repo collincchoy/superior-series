@@ -31,6 +31,8 @@ export const HUD_KEYS = {
   keys: "keys",
   /** Rocco's roar beam is charged (Arni 2 preview): SPECIAL shows his icon. */
   roccoReady: "roccoReady",
+  /** Rocco is recharging (Arni 2 preview): whole seconds left, 0 when charged. The SPECIAL button shows them. */
+  roccoCooldown: "roccoCooldown",
 } as const;
 
 /** Game-wide events the HUD emits. */
@@ -200,7 +202,8 @@ export class HudScene extends Phaser.Scene {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
-    const face = specialFaceWithRocco(timers, this.registry.get(HUD_KEYS.roccoReady) === true);
+    const cooldown = ((this.registry.get(HUD_KEYS.roccoCooldown) as number | undefined) ?? 0) * 1000;
+    const face = specialFaceWithRocco(timers, this.registry.get(HUD_KEYS.roccoReady) === true, cooldown);
     const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
     Object.assign(shared, inputFromTouches(points, { specialEnabled: !!face }));
     for (const b of this.touchButtons) {

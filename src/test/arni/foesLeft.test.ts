@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { pointerPlacement, foesLeftCue, foesLeftText, lastMinionPointer, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, inGateWarnZone, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
+import { pointerPlacement, foesLeftCue, foesLeftText, LEFT_CUES, soleFoe, behindGate, reachable, leftBehindText, stepGateWarning, inGateWarnZone, GATE_WARN_TILES } from "../../lib/arni/foesLeft.js";
 import { SFX, SFX_IDS } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 
@@ -62,18 +62,6 @@ describe("pointerPlacement (the last-standing chevron)", () => {
     const p = pointerPlacement({ x: 1640, y: 3000 }, view, 60);
     expect(p.onScreen).toBe(false);
     expect(p.y).toBe(720 - 60);
-  });
-});
-
-describe("lastMinionPointer (super-rare bolt-baby)", () => {
-  const m = { x: 500, y: 300 };
-  it("points at the last minion only for a super-rare", () => {
-    expect(lastMinionPointer("super", m)).toEqual(m);
-    expect(lastMinionPointer("rare", m)).toBeNull();
-    expect(lastMinionPointer("common", m)).toBeNull();
-  });
-  it("points at nothing when no minion is last", () => {
-    expect(lastMinionPointer("super", null)).toBeNull();
   });
 });
 
