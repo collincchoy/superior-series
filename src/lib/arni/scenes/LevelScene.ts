@@ -784,7 +784,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
     // The base slam, taught once in the first level where it matters (preview only).
-    if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), def.id, isPreview())) {
+    if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
       this.time.delayedCall(3200, () => {
         this.banner(slamHintText(isTouchMode(this.registry)), { x: this.body.center.x, y: this.body.top - 20 });
         updatePreviewSave(gameStorage(), markSlamHintSeen);

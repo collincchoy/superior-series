@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS, levelsInPlay } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, levelRows } from "../../lib/arni/level/levels/index.js";
 import { emptySave, loadSave, storeSave, type StorageLike } from "../../lib/arni/save.js";
-import { firstSlamLevelId, markSlamHintSeen, slamHintText, slamMatters, slamHintDue } from "../../lib/arni/slamHint.js";
+import { markSlamHintSeen, slamHintText, slamMatters, slamHintDue } from "../../lib/arni/slamHint.js";
 
 const ids = LEVELS.map((l) => l.id);
 const memory = (): StorageLike & { data: Record<string, string> } => {
@@ -26,20 +26,22 @@ describe("the base-slam hint", () => {
     expect(slamHintText(true)).not.toContain("↓");
   });
 
-  it("belongs to the first level in the game where a slam matters, and no other", () => {
-    const first = firstSlamLevelId(levelsInPlay(true));
-    expect(first).toBeDefined();
+  it("is due in any level with something to slam, whichever it is, until it has been seen", () => {
     const save = emptySave("w1-1");
-    expect(slamHintDue(save, first!, true)).toBe(true);
-    for (const l of LEVELS) if (l.id !== first) expect(slamHintDue(save, l.id, true), l.id).toBe(false);
+    const withSlam = LEVELS.filter((l) => slamMatters(levelRows(l, true)));
+    expect(withSlam.length).toBeGreaterThan(1);
+    for (const l of withSlam) expect(slamHintDue(save, levelRows(l, true), true), l.id).toBe(true);
+    const bare = LEVELS.find((l) => !slamMatters(levelRows(l, true)));
+    expect(slamHintDue(save, levelRows(bare!, true), true)).toBe(false);
   });
 
   it("is shown once: marking it seen turns it off, and the preview being off never shows it", () => {
-    const first = firstSlamLevelId(levelsInPlay(true))!;
+    const rows = ["P.N", "#R#"];
     const seen = markSlamHintSeen(emptySave("w1-1"));
     expect(seen.slamHintSeen).toBe(true);
-    expect(slamHintDue(seen, first, true)).toBe(false);
-    expect(slamHintDue(emptySave("w1-1"), first, false)).toBe(false);
+    expect(slamHintDue(seen, rows, true)).toBe(false);
+    expect(slamHintDue(emptySave("w1-1"), rows, false)).toBe(false);
+    expect(slamHintDue(emptySave("w1-1"), rows, true)).toBe(true);
   });
 
   it("is stored in the save, and an older save without it loads as not seen", () => {
