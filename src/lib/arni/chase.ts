@@ -2,6 +2,7 @@ import type { Rect } from "./combat.js";
 import { TILE_SIZE } from "./constants.js";
 import type { Level } from "./level/parseLevel.js";
 import { TUNING } from "./tuning.js";
+import { WIND, windZones } from "./wind.js";
 
 /**
  * A scrolling chase (Arni 2 preview only): something comes from the left
@@ -96,6 +97,34 @@ export function caughtByChase(s: ChaseState, arni: Rect): boolean {
 /** The leftmost the camera may scroll (px): no looking back into the snow. */
 export function chaseCameraLeft(front: number): number {
   return Math.max(0, front - CHASE.cameraBehindPx);
+}
+
+/** Room to spare (px) between the chase and Arni when he steps off the top of a chimney. */
+const ESCAPE_MARGIN_PX = 128;
+
+/**
+ * The longest it can take Arni to ride an updraft `tiles` rows tall, from the
+ * foot: the whole lull until the next gust, the gust's ramp, then the rise at
+ * the wind's top speed (ms).
+ */
+export function updraftEscapeMs(tiles: number): number {
+  return WIND.offMs + WIND.rampMs + (tiles * TILE_SIZE * 1000) / TUNING.windMaxRise;
+}
+
+/**
+ * Updrafts the front would reach before Arni is up them. The chase never lets
+ * the gap grow past `maxGapPx`, so that is the most lead he can have at the
+ * foot; the gust wait and the climb must leave a margin of it.
+ */
+export function chaseUpdraftProblems(level: Level, def: ChaseDef): string[] {
+  const out: string[] = [];
+  for (const z of windZones(level)) {
+    if (z.dir !== "up" || z.left / TILE_SIZE >= def.stopCol) continue;
+    const tiles = (z.bottom - z.top) / TILE_SIZE;
+    const needed = (def.speed * updraftEscapeMs(tiles)) / 1000 + ESCAPE_MARGIN_PX;
+    if (needed > def.maxGapPx) out.push(`the updraft at column ${z.left / TILE_SIZE} (${tiles} rows) takes up to ${Math.round(needed)} px of lead, the chase leaves at most ${def.maxGapPx}`);
+  }
+  return out;
 }
 
 /** Why a chase level isn't fair (empty = fine). */
