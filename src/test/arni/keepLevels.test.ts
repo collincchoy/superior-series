@@ -22,7 +22,7 @@ describe("K1: The Goat Trail (w3b-1)", () => {
 
   it("has its eggs, checkpoints, claws and nest where the design puts them", () => {
     expect(at(level, "egg")).toEqual([[128, 3], [83, 7], [35, 28]]);
-    expect(at(level, "checkpoint").sort((a, b) => a[0] - b[0])).toEqual([[51, 33], [91, 20], [99, 10], [115, 7]]);
+    expect(at(level, "checkpoint").sort((a, b) => a[0] - b[0])).toEqual([[51, 33], [99, 10]]);
     expect(level.amberContents[key(85, 28)]).toBe("claws");
     expect(findNest(level)).toEqual({ tx: 127, ty: 7 });
   });

@@ -131,6 +131,7 @@ function bananaSplitVoice(): BossVoice {
           v.dust(60, 20, 14);
           v.wobble();
         } else if (e === "land") v.shake(90, 0.004);
+        else if (e === "thaw") v.play("thaw");
       }
     },
   };
@@ -245,6 +246,12 @@ function plantainVoice(): BossVoice {
             break;
           case "flood":
             v.shake(900, 0.005);
+            break;
+          case "wash":
+            v.say("Man overboard!", "#bfeaff", 1000);
+            break;
+          case "crew":
+            v.say("All hands! Swing in!", "#ffd36a", 1200);
             break;
           case "perch":
             v.say("To the crow's nest!", "#ffd36a", 1400);

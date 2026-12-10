@@ -51,13 +51,13 @@ describe("the goat-kid buddy", () => {
   const kid = babiesIn("goat")[0];
   const hatched = (): SaveData => ({ ...found(), hatched: { [eggKey("w3b-1", "goal")]: kid.id } });
 
-  it("can be picked in the nest and gives the golden bonus heart", () => {
+  it("can be picked in the nest and is sure-footed", () => {
     const s = setBuddy(hatched(), kid.id);
     expect(s.buddy).toBe(kid.id);
     const perk = buddyPerk(currentBuddy(s));
-    expect(perk).toBe("bonusHeart");
-    const h = startHealth(perk);
-    expect(h.hearts).toBe(h.maxHearts + 1);
+    expect(perk).toBe("sureFooted");
+    const h = startHealth();
+    expect(h.hearts).toBe(h.maxHearts);
   });
 
   it("can't be picked before it has hatched", () => {

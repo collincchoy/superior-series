@@ -4,9 +4,11 @@ import type { WaterDef } from "../../water.js";
  * World 4, level 2: Coral Drop (lagoon; Arni 2 preview only)
  *
  * A fall down a reef. Drop from ledge to ledge in the sun, splash into the
- * water halfway down (the line is row 24) and swim down past the coral
+ * water halfway down (the line is row 32) and swim down past the coral
  * shelves to the nest on the bottom: a downward current helps, a jellyfish
- * bounces you off a shelf, and Peel Sharks patrol the deep.
+ * bounces you off a shelf, and Peel Sharks patrol the deep. Up top, dig
+ * claws clear a sand-capped chamber with an egg (dig down through the cap,
+ * or dig out its left wall), and a sword amber waits before the minions.
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
@@ -31,7 +33,7 @@ export const LEVEL_W4_2: readonly string[] = [
   "##.......w............##",
   "##....................##",
   "##....................##",
-  "##.C.^^....s..........##",
+  "##.C..^^.s............##",
   "##############........##",
   "##....................##",
   "##....................##",
@@ -62,7 +64,7 @@ export const LEVEL_W4_2: readonly string[] = [
   "##.o.o................##",
   "##..........T.........##",
   "##....................##",
-  "##....^^..............##",
+  "##..........^^........##",
   "###############.......##",
   "##....................##",
   "##.......T............##",

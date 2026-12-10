@@ -7,7 +7,8 @@ World 4, level 1: Banana Beach (lagoon; Arni 2 preview only)
  * amber offers the swim fins (nothing needs them). Swim a right-flowing
  * current, meet your first Peel Shark, bounce off a jellyfish to a high
  * shelf, then swim against a left current to the last pool. Puffnanas wait
- * on the beaches.
+ * on the beaches. The second amber is dig claws: a sand dune on the mound
+ * hides an egg (dig in from the side).
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the

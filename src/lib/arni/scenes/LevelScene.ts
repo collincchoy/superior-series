@@ -132,16 +132,16 @@ import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, t
 import { Buddy } from "./systems/Buddy.js";
 import { boardSpot, shouldPet } from "../hubLayout.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
-import { canRoar } from "../roccoBeam.js";
+import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
 import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, freezeMs, guardHit, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
-import { findSecretExit, levelGoal, type Goal } from "../goal.js";
+import { findNest, findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
@@ -269,6 +269,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Rocco's roar beam (Arni 2 preview): only with Rocco as the buddy, in a level. */
   private roccoBeam: RoccoBeam | null = null;
   private lastRoccoReady: boolean | null = null;
+  /** The cooldown seconds last shown on the HUD (so the registry is only written when they change). */
+  private lastRoccoSecs = -1;
+  /** Where the goal nest stands (the bolt-baby's radar points there once eggs and minions are done), or null on a boss level. */
+  private exitSpot: { x: number; y: number } | null = null;
   /** The enemies-left flashes and the last-standing pointer (Arni 2 preview, levels with a goal). */
   private foesLeft: FoesLeft | null = null;
   private perks: PerkState = perksFor(null);
@@ -575,7 +579,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Rocco's roar beam: SPECIAL, when no timed power-up uses it. */
   private tryRoccoRoar(input: PlayerInput): void {
     const beam = this.roccoBeam;
-    if (!beam || !input.special || this.specialHeld || !canRoar(this.perks.perk, null, beam.running)) return;
+    if (!beam || !input.special || this.specialHeld || !canRoar(this.perks.perk, null, beam.running, beam.cooldownMs)) return;
     beam.start(this.player.facing);
   }
 
@@ -639,7 +643,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.buddyRarity = buddyBaby ? buddyBaby.rarity : "common";
     this.upgrades = preview && !this.hub ? upgradesOf(preview) : NO_UPGRADES;
     this.lastSafe = null;
-    this.health = startHealth(this.perks.perk, this.upgrades, this.buddyRarity);
+    this.health = startHealth(this.upgrades);
     this.powers = initialPowers();
     if (this.upgrades.startPower) {
       this.powers = grantStartPower(this.powers, this.upgrades.startPower, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
@@ -781,6 +785,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.roccoBeam = this.buddy && this.perks.perk === "roar" ? new RoccoBeam(this, this.buddy, this.enemies) : null;
     this.lastRoccoReady = !!this.roccoBeam;
     this.registry.set(HUD_KEYS.roccoReady, this.lastRoccoReady);
+    this.lastRoccoSecs = 0;
+    this.registry.set(HUD_KEYS.roccoCooldown, 0);
+    const nestAt = this.perks.perk === "radar" ? findNest(this.level) : null;
+    this.exitSpot = nestAt ? spawnPoint(nestAt.tx, nestAt.ty) : null;
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
     this.platforms.addArniCollider();
@@ -920,13 +928,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.foesLeft?.update();
     if (this.roccoBeam) {
       this.roccoBeam.update(dt);
-      const ready = canRoar(this.perks.perk, specialPower(this.powers), this.roccoBeam.running);
+      const ready = canRoar(this.perks.perk, specialPower(this.powers), this.roccoBeam.running, this.roccoBeam.cooldownMs);
       if (ready !== this.lastRoccoReady) {
         this.lastRoccoReady = ready;
         this.registry.set(HUD_KEYS.roccoReady, ready);
       }
+      const secs = cooldownSeconds(this.roccoBeam.cooldownMs);
+      if (secs !== this.lastRoccoSecs) {
+        this.lastRoccoSecs = secs;
+        this.registry.set(HUD_KEYS.roccoCooldown, secs);
+      }
     }
-    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null);
+    this.buddy?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing }, this.perks.perk === "radar" ? this.pickups.eggsLeft() : [], this.foesLeft?.lastMinion ?? null, this.exitSpot);
     this.updateCamera();
     this.lastBottom = this.body.bottom;
   }
@@ -1298,7 +1311,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canStand: this.canStand(),
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         icy: grounded && onSlipperyGround(this.level, this.arniRect()),
-        wind: this.wind.pushAt(this.arniRect()),
+        wind: scaleWind(this.wind.pushAt(this.arniRect()), pushScale(this.perks.perk, this.buddyRarity), input.right ? 1 : input.left ? -1 : this.player.facing),
         canPound: canSlam(isPreview(), hasPower(this.powers, "pound"), this.isBaby()),
         baseSlam: isPreview(),
         poundPower: hasPower(this.powers, "pound"),
@@ -1382,16 +1395,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       return;
     }
     const fromAbove = this.body.bottom <= tile.top + 8;
-    this.hurtArni(fromAbove ? 0 : (Math.sign(tile.center.x - this.body.center.x) as -1 | 1));
+    this.hurtArni(fromAbove ? 0 : (Math.sign(tile.center.x - this.body.center.x) as -1 | 1), 1, true);
   }
 
-  hurtArni(fromDir: -1 | 0 | 1, knock = 1): void {
+  /** `hazard`: a spike or other hazard tile, which pops even a sure-footed goat kid's buddy off it. */
+  hurtArni(fromDir: -1 | 0 | 1, knock = 1, hazard = false): void {
     if (this.dying) return;
     // Mega Arni: nothing hurts him (a pit or lava still sends him back: fellOut).
     if (this.isMega()) return;
     // Baby Arni: a hit pops him back to normal Arni instead of costing a heart (the Woolly buddy's block isn't spent).
     if (this.isBaby()) {
-      this.popBack(fromDir, knock);
+      this.popBack(fromDir, knock * hitKnock(this.perks.perk, this.buddyRarity, hazard));
       return;
     }
     // Woolly buddy: the first hit of the level is blocked.
@@ -1413,10 +1427,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.die();
       return;
     }
-    this.player = applyHurt(this.player, fromDir, knock);
-    if (this.player.pose !== "stand" && this.canStand()) this.player.pose = "stand";
-    this.resizeBody(this.player.pose);
-    this.body.setVelocity(this.player.vx, this.player.vy);
+    // A sure-footed goat kid buddy: the hit costs its heart but doesn't fling or stun Arni.
+    const flung = knockedBack(this.player, fromDir, knock, this.perks.perk, this.buddyRarity, hazard);
+    if (flung !== this.player) {
+      this.player = flung;
+      if (this.player.pose !== "stand" && this.canStand()) this.player.pose = "stand";
+      this.resizeBody(this.player.pose);
+      this.body.setVelocity(this.player.vx, this.player.vy);
+    }
     this.cameras.main.shake(120, 0.006);
     sound(this).play("hurt");
     this.hurtFlashUntil = this.time.now + 140;
@@ -1441,8 +1459,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.powers = hit.powers;
     this.health = hit.health;
     this.changeForm(spot.cx, spot.pose);
-    this.player = applyHurt(this.player, fromDir, Math.min(knock, 1) * 0.7);
-    this.body.setVelocity(this.player.vx, this.player.vy);
+    if (knock > 0) {
+      this.player = applyHurt(this.player, fromDir, Math.min(knock, 1) * 0.7);
+      this.body.setVelocity(this.player.vx, this.player.vy);
+    }
     sound(this).play("popBack");
     this.hurtFlashUntil = this.time.now + 140;
     this.cameras.main.shake(90, 0.004);
@@ -1494,6 +1514,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       sound(this).play("megaShrink");
       this.popFx(spot.cx, b.center.y);
     }
+  }
+
+  /** How much of a Screamer's shove (and the wind's push) reaches Arni: half with a sure-footed goat kid buddy, else 1. */
+  pushScale(): number {
+    return pushScale(this.perks.perk, this.buddyRarity);
   }
 
   /** A Screamer's shockwave ring: shoved toward `dir`, no damage. */
@@ -1596,6 +1621,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (!had) this.powers = refillTough(this.powers, toughHits(this.perks.perk, this.buddyRarity));
     }
     sound(this).play("respawn");
+    this.boss.crewOverboard();
     this.placeArniAt(respawnTile(this.level, this.progress));
     this.chase?.restart(this.body.center.x, this.body.bottom);
     this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });

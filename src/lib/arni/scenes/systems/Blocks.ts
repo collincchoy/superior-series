@@ -350,6 +350,28 @@ export class Blocks {
     if (sprite && this.ctx.level.tiles[ty]?.[tx] === "thinIce") this.startThinIce(tx, ty, sprite);
   }
 
+  /**
+   * Banana Split's lake, round 2 (preview): a tile of solid ice cracks (a warning), then turns into thin ice.
+   * Until it turns it is still plain ice, so Arni standing on it has `warnMs` to step off.
+   */
+  openIce(tx: number, ty: number, warnMs: number): void {
+    const k = key(tx, ty);
+    const sprite = this.sprites.get(k);
+    if (!sprite || this.ctx.level.tiles[ty]?.[tx] !== "ice") return;
+    const { host: scene } = this.ctx;
+    sprite.setTexture(thinIceTexture("cracked"));
+    sound(scene).play("iceCrack");
+    scene.tweens.add({ targets: sprite, x: sprite.x + 2, duration: 40, yoyo: true, repeat: Math.max(1, Math.floor(warnMs / 80)) });
+    scene.time.delayedCall(warnMs, () => {
+      // Something may have changed the tile while it cracked (not today; checked so it can't turn a hole into ice).
+      if (this.ctx.level.tiles[ty]?.[tx] !== "ice") return;
+      sprite.setPosition(tileCenter(tx, ty).x, sprite.y);
+      sprite.setData("tile", { tx, ty, kind: "thinIce" });
+      sprite.setTexture(thinIceTexture("intact"));
+      this.ctx.level = withTile(this.ctx.level, tx, ty, "thinIce");
+    });
+  }
+
   /** A ground-pound slam (preview) on thin ice: it gives way at once, bringing forward a crack already under way. */
   private slamThinIce(tx: number, ty: number): void {
     const sprite = this.sprites.get(key(tx, ty));
