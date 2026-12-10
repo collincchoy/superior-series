@@ -1,10 +1,8 @@
 /**
  * Enemies-left cues (Arni 2 preview, Milestone 5.5): "10 enemies remain!" and
  * "3 enemies remain!" as the foes of a level run out, the "last standing"
- * pointer for the final one, and the pointer a super-rare bolt-baby shows
- * toward the last minion. Pure; the scene system flashes them.
+ * pointer for the final one. Pure; the scene system flashes them.
  */
-import type { Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
 
 export type LeftCue = "ten" | "three";
@@ -59,11 +57,6 @@ export function pointerPlacement(at: Spot, view: ViewRect, margin: number): { x:
 /** The one minion left standing, or null (none, several, or foes still to come such as a Mush's splits or the boss). */
 export function soleFoe(standing: readonly Spot[], left: number): Spot | null {
   return standing.length === 1 && left === 1 ? standing[0] : null;
-}
-
-/** The super-rare bolt-baby also points at the last minion standing. */
-export function lastMinionPointer(rarity: Rarity, last: Spot | null): Spot | null {
-  return rarity === "super" && last ? last : null;
 }
 
 // ── The boss gate ────────────────────────────────────────────────────

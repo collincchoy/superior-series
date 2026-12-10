@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Sky door: a puffy cloud arch with golden trim and a pale sky-blue door. The scene writes the world number on the sign. -->
+  <path d="M6 160 V62 Q6 8 56 8 Q106 8 106 62 V160 Z" fill="#f2f7ff" stroke="#6a86b8" stroke-width="4" stroke-linejoin="round"/>
+  <circle cx="14" cy="64" r="9" fill="#ffffff" stroke="#6a86b8" stroke-width="3"/>
+  <circle cx="98" cy="64" r="9" fill="#ffffff" stroke="#6a86b8" stroke-width="3"/>
+  <circle cx="12" cy="104" r="8" fill="#ffffff" stroke="#6a86b8" stroke-width="3"/>
+  <circle cx="100" cy="104" r="8" fill="#ffffff" stroke="#6a86b8" stroke-width="3"/>
+  <path d="M22 76 Q22 26 56 26 Q90 26 90 76" fill="none" stroke="#ffd36a" stroke-width="5"/>
+  <path d="M56 4 L60 12 L68 13 L62 18 L64 26 L56 22 L48 26 L50 18 L44 13 L52 12 Z" fill="#ffd36a" stroke="#b8860b" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 160 V78 Q24 34 56 34 Q88 34 88 78 V160 Z" fill="#8fc8ee" stroke="#3a6a9a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M45 37 V160 M67 37 V160" stroke="#6aaad8" stroke-width="3"/>
+  <path d="M26 92 H86 M26 136 H86" stroke="#3a6a9a" stroke-width="5"/>
+  <circle cx="78" cy="116" r="5" fill="#ffd36a" stroke="#3a6a9a" stroke-width="2.5"/>
+  <path d="M30 152 Q36 144 42 150 Q48 142 56 150 Q62 144 70 150" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+  <rect x="34" y="48" width="44" height="34" rx="8" fill="#fff6e0" stroke="#3a6a9a" stroke-width="3.5"/>
+</svg>

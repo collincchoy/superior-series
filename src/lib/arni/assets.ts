@@ -10,6 +10,7 @@
  * (0.5, 0.5) = center (tiles).
  */
 import { PEAKS_TERRAIN, type PeaksTerrainKey } from "./peaksTerrainArt.js";
+import { OLD_TERRAIN, type OldPieceKey } from "./oldPiecesArt.js";
 import type { TileVariant } from "./level/parseLevel.js";
 import type { PowerUpKind, SpawnKind, TileKind } from "./level/legend.js";
 import { MECH_ART, type MechArtKey } from "./mechanismArt.js";
@@ -358,7 +359,7 @@ const KEEP: Partial<Record<AssetKey, KeepArtKey | KeepExtraArtKey>> = {
 };
 
 /** The Lagoon: sand for ground, coral shelves, a barnacled rock, urchins, and loose sand (lagoonArt.ts). */
-const LAGOON: Partial<Record<string, LagoonArtKey>> = {
+const LAGOON: Partial<Record<string, LagoonArtKey | OldPieceKey>> = {
   "ground-top": LAGOON_TERRAIN.groundTop,
   "ground-top-left": LAGOON_TERRAIN.groundTopLeft,
   "ground-top-right": LAGOON_TERRAIN.groundTopRight,
@@ -373,10 +374,14 @@ const LAGOON: Partial<Record<string, LagoonArtKey>> = {
   boulder: LAGOON_TERRAIN.rock,
   thorns: LAGOON_TERRAIN.spikes,
   [MECH_ART.sand]: LAGOON_TERRAIN.sand,
+  // Old pieces (oldPiecesArt.ts): driftwood crumble, a sea-anemone bounce pad, a driftwood raft.
+  crumble: OLD_TERRAIN.lagoon.crumble,
+  bounce: OLD_TERRAIN.lagoon.bounce,
+  platform: OLD_TERRAIN.lagoon.platform,
 };
 
 /** The Sky: a floating rock under a cloud cap for ground (skyArt.ts). Everything else keeps its own art. */
-const SKY: Partial<Record<string, SkyArtKey>> = {
+const SKY: Partial<Record<string, SkyArtKey | OldPieceKey>> = {
   "ground-top": SKY_TERRAIN.groundTop,
   "ground-top-left": SKY_TERRAIN.groundTopLeft,
   "ground-top-right": SKY_TERRAIN.groundTopRight,
@@ -384,6 +389,10 @@ const SKY: Partial<Record<string, SkyArtKey>> = {
   "ground-fill": SKY_TERRAIN.groundFill,
   "ground-crystal": SKY_TERRAIN.groundFill,
   "ground-crack": SKY_TERRAIN.groundFill,
+  // Old pieces (oldPiecesArt.ts): a thinning puff of cloud, a cloud-spring pad, a cloud raft.
+  crumble: OLD_TERRAIN.sky.crumble,
+  bounce: OLD_TERRAIN.sky.bounce,
+  platform: OLD_TERRAIN.sky.platform,
 };
 
 /** Captain Plantain's ship: deck planks for ground, rigging planks for one-way ledges (plantainArt.ts). */
@@ -425,7 +434,7 @@ export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: n
 }
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey {
+export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey | OldPieceKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;

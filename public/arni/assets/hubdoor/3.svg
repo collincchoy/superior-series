@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Frozen Peaks door: a pale ice arch with a snow cap and icicles, and a frosty wooden door. The scene writes the world number on the sign. -->
+  <path d="M6 160 V62 Q6 8 56 8 Q106 8 106 62 V160 Z" fill="#bfe3f2" stroke="#3b6a86" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M14 70 L22 78 M98 70 L90 78 M10 112 L18 118 M102 112 L94 118" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <path d="M22 76 Q22 26 56 26 Q90 26 90 76" fill="none" stroke="#e8f6fc" stroke-width="5"/>
+  <path d="M8 40 Q14 8 56 6 Q98 8 104 40 Q96 30 88 36 Q80 26 72 34 Q64 22 56 32 Q48 22 40 34 Q32 26 24 36 Q16 30 8 40 Z" fill="#ffffff" stroke="#3b6a86" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M30 38 L34 56 L38 38 M74 38 L78 52 L82 38" fill="#e8f6fc" stroke="#3b6a86" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M24 160 V78 Q24 34 56 34 Q88 34 88 78 V160 Z" fill="#a8845a" stroke="#3b3350" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M45 37 V160 M67 37 V160" stroke="#7d5f3c" stroke-width="3"/>
+  <path d="M26 92 H86 M26 136 H86" stroke="#3b3350" stroke-width="5"/>
+  <path d="M26 150 Q40 140 56 148 Q72 140 86 150 V160 H26 Z" fill="#ffffff" stroke="#3b6a86" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="78" cy="116" r="5" fill="#9ad8f0" stroke="#3b6a86" stroke-width="2.5"/>
+  <rect x="34" y="48" width="44" height="34" rx="8" fill="#fff6e0" stroke="#3b6a86" stroke-width="3.5"/>
+</svg>

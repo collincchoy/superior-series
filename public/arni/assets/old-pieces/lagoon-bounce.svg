@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Lagoon bounce pad: a springy sea anemone with a pink cap and wavy fringe. Land on it to spring high. -->
+  <path d="M24 64 Q22 44 26 34 H38 Q42 44 40 64 Z" fill="#fff0d8" stroke="#2f6f7a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M2 34 Q2 4 32 4 Q62 4 62 34 Q48 40 32 38 Q16 40 2 34 Z" fill="#ff8fb3" stroke="#a02a5a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M4 34 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0 q3 6 6 0" fill="none" stroke="#ffd0e0" stroke-width="3" stroke-linecap="round"/>
+  <path d="M14 13 Q20 7 30 7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <g fill="#ffe6f0" stroke="#a02a5a" stroke-width="1.5"><circle cx="16" cy="24" r="3"/><circle cx="34" cy="21" r="3.5"/><circle cx="50" cy="25" r="2.5"/></g>
+  <g fill="none" stroke="#2f6f7a" stroke-width="1.5"><circle cx="56" cy="50" r="3"/><circle cx="8" cy="52" r="2"/></g>
+  <path d="M28 50 q4 3 8 0" fill="none" stroke="#2f6f7a" stroke-width="2" stroke-linecap="round"/>
+</svg>

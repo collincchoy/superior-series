@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="28" viewBox="0 0 128 28">
+  <!-- Sky moving platform: a cloud-topped slab with a little propeller at each end. -->
+  <path d="M6 9 H122 Q126 9 126 13 V19 Q126 23 120 25 L104 27 H24 L8 25 Q2 23 2 19 V13 Q2 9 6 9 Z" fill="#b9c9ea" stroke="#5a6fa0" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M4 3 Q4 -1 10 1 Q16 -2 22 2 Q30 -1 36 2 Q46 -2 54 2 Q64 -1 72 2 Q82 -2 90 2 Q100 -1 106 2 Q114 -1 118 1 Q124 -1 124 4 Q124 12 118 12 H10 Q4 12 4 6 Z" fill="#ffffff" stroke="#8fa8d6" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M20 17 H108" stroke="#eef4ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="10 8"/>
+  <g fill="#a36b00" stroke="#5c3a00" stroke-width="1.5"><rect x="6" y="19" width="6" height="6" rx="2"/><rect x="116" y="19" width="6" height="6" rx="2"/></g>
+  <g fill="#e8eefc" stroke="#5a6fa0" stroke-width="1.2"><ellipse cx="9" cy="26" rx="7" ry="1.4"/><ellipse cx="119" cy="26" rx="7" ry="1.4"/></g>
+</svg>
