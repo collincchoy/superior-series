@@ -16,7 +16,7 @@
  * when the stage needs its own behaviour, a hook in scenes/systems/stageHooks.ts. This module is
  * pure: the arena runtime (scenes/systems/Boss.ts) drives it.
  */
-import type { Arena } from "./arena.js";
+import { arenaCameraBounds, type Arena } from "./arena.js";
 import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 
 export interface StageDef {
@@ -36,19 +36,27 @@ export interface StageDef {
   endsOnReach?: boolean;
   /** A line shown over the boss when the stage opens. */
   title?: string;
+  /**
+   * The camera never scrolls below this arena's floor (two rows under it at most): the stage sits high
+   * above a drop with nothing to show, and the follow camera would otherwise settle with the floor
+   * mid-screen. The balloon roof's.
+   */
+  cameraAtFloor?: boolean;
   /** A behaviour hook for this stage: a key of STAGE_HOOKS (scenes/systems/stageHooks.ts). */
   hook?: string;
 }
 
 /**
  * Rex's Airship: the rigging (Arni climbs while Rex taunts and fires from above; it ends when he
- * reaches the deck, never on hits), then the deck, where Sky Rex fights as he always has. D4c dresses
- * the deck and D4d adds the balloon roof after it.
+ * reaches the deck, never on hits), then the deck (phases 1 and 2), then the balloon roof (phase 3),
+ * where the last blow pops the balloon.
  */
 export const FINALE_STAGES: readonly StageDef[] = [
   { id: "rigging", endsOnReach: true },
-  // The deck is dressed by the "deck" hook (airshipDeck.ts). It has no endsAt yet: phases 1–3 all play here until D4d adds the balloon roof after it.
-  { id: "deck", hook: "deck" },
+  // The deck is dressed by the "deck" hook (airshipDeck.ts). It ends on the hit that opens phase 3: two thirds of his hits (4 of 6, 6 of 9).
+  { id: "deck", endsAt: 2 / 3, hook: "deck" },
+  // The roof is dressed by the "roof" hook (airshipRoof.ts). It is the last stage: only his defeat ends it.
+  { id: "roof", hook: "roof", cameraAtFloor: true },
 ];
 
 /** Sky Rex on the deck alone (the `skyrex` sandbox): one stage, ended only by his defeat. */
@@ -159,6 +167,20 @@ export function stageCameraTarget(a: Arena, levelRows: number): { x: number; y: 
   if (worldH <= VIEW_HEIGHT) return { x, y: (worldH - VIEW_HEIGHT) / 2 };
   const y = Math.max(0, Math.min(worldH - VIEW_HEIGHT, (a.floorTy + 2) * TILE_SIZE - VIEW_HEIGHT));
   return { x, y };
+}
+
+/** The box the camera is locked to while a stage's fight is on: the arena's (gate to right wall, the level's full height), less what lies below a `cameraAtFloor` stage's floor. */
+export function stageCameraBounds(a: Arena, levelRows: number, stage: StageDef): { x: number; y: number; width: number; height: number } {
+  const b = arenaCameraBounds(a, levelRows);
+  return stage.cameraAtFloor ? { ...b, height: Math.min(b.height, (a.floorTy + 2) * TILE_SIZE) } : b;
+}
+
+/** How far (tiles) below a stage's floor Arni may be before he counts as having fallen out of it. */
+export const STRAY_TILES = 3;
+
+/** Has Arni (top edge at `arniTop`, px) fallen out of the bottom of this stage's arena? A staged fight's floors are solid, so only something unforeseen takes him there. */
+export function strayedFromStage(a: Arena, arniTop: number): boolean {
+  return arniTop > (a.floorTy + 1 + STRAY_TILES) * TILE_SIZE;
 }
 
 /** Where Arni is set down when the stage opens: just inside the gate, on the floor (centre x, feet y). */

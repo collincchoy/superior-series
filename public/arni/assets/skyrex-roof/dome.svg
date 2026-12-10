@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420">
+  <!-- The balloon's crown: a striped dome standing on the roof (its foot is the bottom edge). -->
+<g stroke="#3a2260" stroke-width="6" stroke-linejoin="round"><ellipse cx="640" cy="420" rx="636" ry="414" fill="#e8546a"/><path d="M640 8 C470 40 330 160 300 420 L980 420 C950 160 810 40 640 8 Z" fill="#ffd36a"/><path d="M640 8 C580 60 540 180 540 420 L740 420 C740 180 700 60 640 8 Z" fill="#f2f0ff"/></g><g stroke="#3a2260" stroke-width="4" fill="none" opacity="0.3"><path d="M120 300 C260 250 400 235 520 232"/><path d="M1160 300 C1020 250 880 235 760 232"/><path d="M40 390 C220 340 380 322 500 320"/><path d="M1240 390 C1060 340 900 322 780 320"/></g><path d="M170 190 C250 110 340 70 440 48" stroke="#ffffff" stroke-width="14" stroke-linecap="round" fill="none" opacity="0.4"/><circle cx="640" cy="22" r="12" fill="#8a5a2c" stroke="#3a2260" stroke-width="4"/>
+</svg>

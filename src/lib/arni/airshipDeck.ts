@@ -3,9 +3,9 @@
  * that rush past. Pure: the scene adapter (scenes/systems/DeckDressing.ts) only places images at
  * what this works out and calls `stepClouds` every frame.
  *
- * Hand-off to stage 3 (the balloon roof, D4d): the deck stage is `FINALE_STAGES[1]`. It has no
- * `endsAt` yet, so Sky Rex's phases 1–3 all play here as they always have; D4d gives it one (and adds
- * the roof stage after it), and the dressing is taken down by the hook's `exit` when it ends.
+ * Hand-off to stage 3 (the balloon roof, airshipRoof.ts): the deck stage is `FINALE_STAGES[1]` and ends on
+ * the hit that opens phase 3 (two thirds of Sky Rex's hits). The roof stage's hook takes the dressing
+ * down once the camera has risen to it, so the move up leaves the deck in view.
  */
 import type { Arena } from "./arena.js";
 import { TILE_SIZE, VIEW_WIDTH } from "./constants.js";

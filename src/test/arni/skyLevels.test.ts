@@ -3,7 +3,8 @@ import { LEVELS, LIVE_LEVEL_COUNT, WORLDS, levelById, levelRows, levelsInPlay, n
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { isTallLevel } from "../../lib/arni/camera.js";
 import { findNest } from "../../lib/arni/goal.js";
-import { findArena } from "../../lib/arni/arena.js";
+import { ROOF_SLAB_ROWS } from "../../lib/arni/airshipRoof.js";
+import { findArena, findArenas } from "../../lib/arni/arena.js";
 import { caughtByChase, chaseProblems, restartChase } from "../../lib/arni/chase.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
@@ -179,9 +180,11 @@ describe("World 5: Sky (preview only)", () => {
     const maxHeight = Math.max(...others.map((p) => p.height));
     const maxSpawns = Math.max(...others.map((p) => p.spawns.length));
     const maxMinions = Math.max(...others.map((p) => p.spawns.filter((s) => isEnemyKind(s.kind)).length));
+    // A later arena of a staged fight (the finale's balloon roof) is a stage Arni is carried to, not ground he covers: its columns above its slab don't count.
+    const walked = (p: ReturnType<typeof parseLevel>) => p.width * p.height - findArenas(p).slice(1).reduce((n, a) => n + (a.rightTx - a.gateTx + 1) * (a.floorTy + 1 + ROOF_SLAB_ROWS), 0);
     for (const l of sky) {
       const p = parseLevel(l.rows);
-      expect(p.width * p.height, `${l.id} area`).toBeLessThanOrEqual(maxArea);
+      expect(walked(p), `${l.id} area`).toBeLessThanOrEqual(maxArea);
       expect(p.width, `${l.id} width`).toBeLessThanOrEqual(maxWidth);
       expect(p.height, `${l.id} height`).toBeLessThanOrEqual(maxHeight);
       expect(p.spawns.length, `${l.id} spawns`).toBeLessThanOrEqual(maxSpawns);

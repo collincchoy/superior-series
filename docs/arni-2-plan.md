@@ -395,7 +395,7 @@ After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot check
 | Ground pound | **A base move**: ↓ in mid-air always slams, breaking what's underfoot (crates, boulders, amber), cracking thin ice and pressing pound switches. The pound amber adds the **shockwave** (hits nearby minions, stuns goat herds, startles fainting goats) |
 | Enemies-left flashes | Stay at **10 and 3**. Levels are sized so that at least "3 left!" fires (more than 3 minions); boss levels are exempt |
 | Levels | **Everything**: retune every level, place the missing powers, redesign the flat Arni 2 levels, and grow some Worlds 1–2 levels vertically |
-| Finale | **Multi-stage Sky Rex**: rigging chase, deck fight, balloon-roof fight; the last whipped-back cannonball pops the balloon |
+| Finale | **Multi-stage Sky Rex**: rigging chase, deck fight, balloon-roof fight; the blow that defeats him pops the balloon (a whipped-back ball only stuns him, as in every phase) |
 | Hub and shop | Replay flow basics, the living hub, shop depth (**Barnaby stays at his stall**, no walking around) and the buddy perk retune are all in |
 
 **Rules that follow:**
@@ -469,13 +469,15 @@ Needs B1–B4 and C0. Each world is its own track, and the tracks can run in par
 | D4a | **Finale framework** | A boss fight with stages: an arena per stage, a camera move between them, health and phase carried over. Ported first with Sky Rex unchanged | M |
 | D4b | **Stage 1: the rigging** | Rex taunts and fires from above while Arni climbs the rigging through gusts; it ends on the deck. Replaces Rex's Airship's run-up | L |
 | D4c | **Stage 2: the deck** | Today's phases 1–2 with airship art (hull planks, rigging, the balloon above, clouds rushing past) | M |
-| D4d | **Stage 3: the balloon roof** | Clouds, a jet pack amber, phase 3's moves; the last whipped-back cannonball pops the balloon and leads into the ending | L |
+| D4d | **Stage 3: the balloon roof** | Clouds, a jet pack amber, phase 3's moves; the blow that defeats him pops the balloon (a whipped-back ball only stuns him, as in every phase) and leads into the ending | L |
 | D5 | **Boss personality** | Taunts that react (a miss, two hits in a row) for every boss; the babies and Rocco's egg cheer in the finale's last stage | S |
 | E2 | **Living hub** | Babies roam the whole valley and sit on the decorations they unlocked; WHIP your buddy to pet it; Nana Tess's and Barnaby's lines point at your next missing trophy or a new world; a missing-trophies board by the nest that jumps into the level; doors in their world's look; the hub's empty right end gets decorations spread into it | L |
 | E3 | **Shop depth** | Barnaby stays at his stall but gets a "today's special" and a line for every item; hats priced by tier, not list order; new tabs for **buddy accessories** and **hub furniture** (fixed spots); **one-run treats** (a feather that catches one fall, a heart snack); a big late coin sink (a golden nest); the set-complete prizes (snorkel, earmuffs, leaf crown) as rewards, not buys. Prices are tuned in Milestone 9 | L |
 | E4 | **Buddy perk retune** | Goat kid becomes **sure-footed** (no knockback, wind and screams push half as hard) so it isn't a second Woolly; egg radar points at whatever trophy is still missing (clutch eggs, then the last minion, then the exit); Rocco's beam gets a cooldown. Numbers tuned in Milestone 9 | M |
 | F1 | **Goat-mode coverage** | Decide on goat looks for snowballs, icicles, cannonballs and the ice-breath puff; a test that every minion, boss and projectile sprite has a goat or is on an explicit list | S |
 | W | **Wrap** | Changelog, `arni-design.md` notes, the minimaps of every level in the PR, a browser pass of every world, then the real iPad and a kids' playtest | S |
+
+**Decided 2026-12-10 (D4d):** the blow that defeats him pops the balloon (a whipped-back ball only stuns him, as in every phase).
 
 **Rough size:** 7.5 is about 17 PRs (mostly small); 7.6 is about 30, so it's the bigger half, at roughly Milestone 7's scale twice over. If it needs trimming, cut in this order: C6 (Worlds 1–2 vertical), D5, E3's furniture and accessory tabs, then C4b.
 

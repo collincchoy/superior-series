@@ -26,6 +26,7 @@ import { skyMinionAssetList } from "../skyMinionArt.js";
 import { plantainAssetList } from "../plantainArt.js";
 import { skyRexAssetList } from "../skyRexArt.js";
 import { deckAssetList } from "../airshipDeckArt.js";
+import { roofAssetList } from "../airshipRoofArt.js";
 import { keepExtraAssetList } from "../keepExtraArt.js";
 import { scatterAssetList } from "../intro.js";
 import { roccoAssetList } from "../ending.js";
@@ -96,6 +97,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of plantainAssetList()) svg(a);
       for (const a of skyRexAssetList()) svg(a);
       for (const a of deckAssetList()) svg(a);
+      for (const a of roofAssetList()) svg(a);
       for (const a of babyArniAssetList()) svg(a);
       for (const a of megaArniAssetList()) svg(a);
       for (const a of keepExtraAssetList()) svg(a);

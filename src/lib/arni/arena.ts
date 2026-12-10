@@ -21,6 +21,8 @@ export function arenaTriggerX(a: Arena): number {
 }
 
 export function findArena(level: Level): Arena | null {
+  // A staged fight with several boss spots: "the" arena is the first one, by gate.
+  if (level.spawns.filter((s) => s.kind === "rex").length > 1) return findArenas(level)[0] ?? null;
   const rex = level.spawns.find((s) => s.kind === "rex");
   if (!rex) return null;
   const gate = level.spawns.find((s) => s.kind === "gate" && s.ty === rex.ty && s.tx < rex.tx);

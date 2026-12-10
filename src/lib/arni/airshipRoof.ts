@@ -1,0 +1,72 @@
+/**
+ * The balloon roof (the finale's stage 3; preview only): where the dressing goes and how the balloon
+ * pops. Pure: the scene adapter (scenes/systems/RoofDressing.ts) only places images at what this works
+ * out. The clouds rushing past are the deck's (airshipDeck.ts: `makeCloudPool`, `stepClouds`).
+ *
+ * The roof is the second arena of w5-5, high above the deck: one screen wide, so the camera move up to
+ * it (bossStages.ts `stageCameraTarget`) shows the whole dome. Its floor is a solid slab three tiles
+ * thick, so there is no edge to fall off and onto the deck. Phase 3's moves are Sky Rex's own (skyRex.ts);
+ * only the place is new. The last blow (his defeat) pops the balloon, then the ending plays as it always has.
+ */
+import type { Arena } from "./arena.js";
+import { TILE_SIZE } from "./constants.js";
+
+/** The stage hook that dresses the roof (a key of STAGE_HOOKS). */
+export const ROOF_HOOK = "roof";
+
+/** The floor slab under the roof's floor row is this many tiles thick (the level rows are tested against it). */
+export const ROOF_SLAB_ROWS = 3;
+
+/** The dome is this tall (px): the balloon's crown, seen against the sky. */
+export const ROOF_DOME_HEIGHT = 420;
+
+export interface RoofDressing {
+  /** The balloon's crown behind the fight: it stands on the floor line and spans the arena (x is its left edge). */
+  dome: { x: number; bottom: number; width: number; height: number };
+  /** Balloon fabric over the floor slab (a tiled strip). */
+  fabric: { x: number; y: number; width: number; height: number };
+}
+
+/** Where each piece of the roof's dressing goes, for an arena. The same every time. */
+export function roofDressing(a: Arena): RoofDressing {
+  const left = a.gateTx * TILE_SIZE;
+  const width = (a.rightTx + 1 - a.gateTx) * TILE_SIZE;
+  const floorTop = (a.floorTy + 1) * TILE_SIZE;
+  return {
+    dome: { x: left, bottom: floorTop, width, height: ROOF_DOME_HEIGHT },
+    fabric: { x: left, y: floorTop, width, height: ROOF_SLAB_ROWS * TILE_SIZE },
+  };
+}
+
+// ── The pop ────────────────────────────────────────────────────
+
+/** How long the pop's scraps take to fly off (ms). */
+export const POP_MS = 900;
+/** How many scraps of balloon fly out (a fixed set, made with the dressing). */
+export const SCRAP_COUNT = 8;
+
+export interface Scrap {
+  /** Where it ends up, relative to where it starts (the dome's middle), px. */
+  dx: number;
+  dy: number;
+  /** How far it spins on the way (degrees). */
+  angle: number;
+  /** Ms before it flies. */
+  delay: number;
+}
+
+const SCRAPS: readonly Scrap[] = [
+  { dx: -520, dy: -140, angle: -300, delay: 0 },
+  { dx: 520, dy: -170, angle: 280, delay: 0 },
+  { dx: -300, dy: -260, angle: -200, delay: 40 },
+  { dx: 330, dy: -230, angle: 240, delay: 40 },
+  { dx: -140, dy: 180, angle: -360, delay: 80 },
+  { dx: 160, dy: 220, angle: 320, delay: 80 },
+  { dx: -420, dy: 120, angle: -180, delay: 120 },
+  { dx: 440, dy: 90, angle: 200, delay: 120 },
+];
+
+/** Where each scrap flies. A constant table: the same objects every call. */
+export function scrapPlan(): readonly Scrap[] {
+  return SCRAPS;
+}

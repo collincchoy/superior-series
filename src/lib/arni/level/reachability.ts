@@ -7,6 +7,8 @@
  * Numbers are derived from TUNING so retuning the jump re-checks levels.
  */
 import { TILE_SIZE } from "../constants.js";
+import { findArenas, type Arena } from "../arena.js";
+import { stageEntry } from "../bossStages.js";
 import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
 import { ISLAND } from "../sky.js";
@@ -650,8 +652,29 @@ export function abilitiesInReach(levelIn: Level, reach: JumpReach, waterRow?: nu
   }
 }
 
-/** Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good. */
+/**
+ * Everything placed in the level that Arni can't get to (using the powers he can find there). Empty = all good.
+ *
+ * A staged boss fight with several arenas (the finale's deck and roof) is not walked: Arni is set down
+ * in each later arena when its stage opens. So what stands in a later arena is checked from that arena's
+ * entry (where `stageEntry` puts him), on its own, and the rest from the player start as ever.
+ */
 export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: number, opts: LintOptions = {}): Unreachable[] {
+  const arenas = levelIn.spawns.filter((s) => s.kind === "rex").length > 1 ? findArenas(levelIn).slice(1) : [];
+  if (arenas.length === 0) return unreachableFrom(levelIn, reach, waterRow, opts);
+  const inArena = (a: Arena) => (u: { tx: number; ty: number }) => u.tx >= a.gateTx && u.tx <= a.rightTx && u.ty <= a.floorTy;
+  const inLater = (u: { tx: number; ty: number }) => arenas.some((a) => inArena(a)(u));
+  const out = unreachableFrom(levelIn, reach, waterRow, opts).filter((u) => !inLater(u));
+  for (const a of arenas) {
+    const entry = { tx: Math.floor(stageEntry(a).x / TILE_SIZE), ty: a.floorTy };
+    // The gate has risen behind him: the arena is closed on the left, so nothing below the deck's side is credited.
+    const tiles = levelIn.tiles.map((row, ty) => (ty <= a.floorTy ? row.map((k, tx) => (tx === a.gateTx ? ("ground" as const) : k)) : row));
+    out.push(...unreachableFrom({ ...levelIn, tiles, playerStart: entry }, reach, waterRow, opts).filter(inArena(a)));
+  }
+  return out.sort((x, y) => x.ty - y.ty || x.tx - y.tx);
+}
+
+function unreachableFrom(levelIn: Level, reach: JumpReach, waterRow: number | undefined, opts: LintOptions): Unreachable[] {
   const level = withDoorsOpen(levelIn);
   const abilities = abilitiesInReach(level, reach, waterRow, opts);
   const detail = reachableDetail(level, reach, abilities, waterRow);

@@ -123,7 +123,7 @@ Each worktree starts from `origin/main` as it stands when the PR starts. PRs in 
 - Today's phases 1–2 with airship art: hull planks, rigging, the balloon above, clouds rushing past.
 
 ### D4d: Stage 3, the balloon roof (after D4c)
-- Clouds, a jet pack amber, phase 3's moves; the last whipped-back cannonball pops the balloon and leads into the ending. w5-5 leaves the budget's `KNOWN` list.
+- Clouds, a jet pack amber, phase 3's moves; the blow that defeats him pops the balloon (a whipped-back ball only stuns him, as in every phase) and leads into the ending. w5-5 leaves the budget's `KNOWN` list.
 
 ### D5: Boss personality (after D2, D3, D4d)
 - Taunts that react (a miss, two hits in a row) for every boss; the babies and Rocco's egg cheer in the finale's last stage. Goat-mode bleats for every new line (the bleat test passes).

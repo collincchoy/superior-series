@@ -1367,7 +1367,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     b.setVelocity(this.player.vx, this.player.vy);
     this.lastSetVy = this.player.vy;
 
-    if (!this.dying && b.top > this.level.height * TILE_SIZE + TILE_SIZE) this.fellOut();
+    if (!this.dying && (b.top > this.level.height * TILE_SIZE + TILE_SIZE || this.boss.strayed(b.top))) this.fellOut();
 
     this.playEvents(events);
   }
