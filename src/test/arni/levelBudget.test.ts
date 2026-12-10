@@ -13,7 +13,6 @@ import { DENSITY_BANDS, MAX_ARENA_MINIONS, MIN_MINIONS, isBossLevel, levelBudget
  * tile (World 3 on), checkpoints = two closer than the minimum gap on both axes.
  */
 const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
-  "w1-1": { codes: ["checkpoints", "minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires; checkpoints at (65, 11) and (85, 11), under 35 apart on both axes" },
   "w2-5": { codes: ["checkpoints"], why: "checkpoints at (191, 11) and (200, 11), under 35 apart on both axes" },
   "w3-3": { codes: ["minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires" },
 };
