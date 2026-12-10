@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { LEVELS, LIVE_LEVEL_COUNT, WORLDS, levelById, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
+import { LEVELS, LIVE_LEVEL_COUNT, WORLDS, levelById, levelRows, levelsInPlay, nextLevelId } from "../../lib/arni/level/levels/index.js";
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { isTallLevel } from "../../lib/arni/camera.js";
 import { findNest } from "../../lib/arni/goal.js";
 import { findArena } from "../../lib/arni/arena.js";
-import { chaseProblems } from "../../lib/arni/chase.js";
+import { caughtByChase, chaseProblems, restartChase } from "../../lib/arni/chase.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
@@ -145,14 +145,23 @@ describe("World 5: Sky (preview only)", () => {
 
   it("The Airship Chase is a fair autoscroll chase that stops before the nest", () => {
     const def = levelById("w5-4")!;
-    const l = parsed("w5-4");
+    // the map in play is the rigging version (chaseRigging.test.ts covers its climb); its deck starts at the chase's stop column
+    const l = parseLevel(levelRows(def, true));
     expect(def.chase).toBeDefined();
     expect(chaseProblems(l, def.chase!)).toEqual([]);
     expect(l.width).toBeGreaterThan(150);
     // The airship deck is safe ground: its checkpoint is past the line where the storm stops, and the storm stops at the deck's start.
-    expect(def.chase!.stopCol).toBeLessThanOrEqual(Math.min(...l.spawns.filter((x) => x.kind === "checkpoint" && x.tx > 140).map((x) => x.tx)));
+    expect(def.chase!.stopCol).toBeLessThanOrEqual(Math.min(...l.spawns.filter((x) => x.kind === "checkpoint" && x.tx >= def.chase!.stopCol).map((x) => x.tx)));
     expect(def.secretExit).toBeUndefined();
     expect(kinds("w5-4")).not.toContain("secretExit");
+    expect(l.spawns.some((x) => x.kind === "checkpoint" && x.tx >= def.chase!.stopCol)).toBe(true);
+    // respawning at any checkpoint must not put the restarted storm on Arni (the front never starts past its stop column)
+    for (const c of l.spawns.filter((x) => x.kind === "checkpoint")) {
+      const cx = (c.tx + 0.5) * TILE_SIZE;
+      const again = restartChase(def.chase!, cx, (c.ty + 1) * TILE_SIZE);
+      expect(again.front, `checkpoint ${c.tx}`).toBeLessThanOrEqual(def.chase!.stopCol * TILE_SIZE);
+      expect(caughtByChase(again, { left: cx - 22, right: cx + 22, top: c.ty * TILE_SIZE, bottom: (c.ty + 1) * TILE_SIZE }), `checkpoint ${c.tx}`).toBe(false);
+    }
   });
 
   it("Rex's Airship has a run-up of 3 eggs before the gate, then the arena", () => {

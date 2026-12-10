@@ -13,8 +13,8 @@ import { LEVEL_05 } from "./level05.js";
 import { LEVEL_06 } from "./level06.js";
 import { LEVEL_07 } from "./level07.js";
 import { LEVEL_08, LEVEL_08_PREVIEW } from "./level08.js";
-import { LEVEL_09 } from "./level09.js";
-import { LEVEL_10 } from "./level10.js";
+import { LEVEL_09, LEVEL_09_PREVIEW } from "./level09.js";
+import { LEVEL_10, LEVEL_10_PREVIEW } from "./level10.js";
 
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
@@ -41,7 +41,7 @@ import { LEVEL_W4_5, W4_5_WATER } from "./w4-5.js";
 import { LEVEL_W5_1 } from "./w5-1.js";
 import { LEVEL_W5_2 } from "./w5-2.js";
 import { LEVEL_W5_3 } from "./w5-3.js";
-import { LEVEL_W5_4 } from "./w5-4.js";
+import { LEVEL_W5_4, LEVEL_W5_4_PREVIEW } from "./w5-4.js";
 import { LEVEL_W5_5 } from "./w5-5.js";
 import type { WaterDef } from "../../water.js";
 
@@ -186,8 +186,8 @@ export const LEVELS: readonly LevelDef[] = [
   def(6, "Factory Gates", "factory", LEVEL_06),
   def(7, "Crate Canyon", "factory", LEVEL_07),
   { ...def(8, "Peel Plant", "factory", LEVEL_08), previewRows: LEVEL_08_PREVIEW },
-  def(9, "Rotten Row", "factory", LEVEL_09),
-  def(10, "Rex's Throne", "factory", LEVEL_10),
+  { ...def(9, "Rotten Row", "factory", LEVEL_09), previewRows: LEVEL_09_PREVIEW },
+  { ...def(10, "Rex's Throne", "factory", LEVEL_10), previewRows: LEVEL_10_PREVIEW },
   nestLevel(11, "Snowy Foothills", "peaks", LEVEL_W3_1),
   nestLevel(12, "The Big Climb", "peaks", LEVEL_W3_2, { backdrop: "climb" }),
   nestLevel(13, "Icicle Caverns", "peaks", LEVEL_W3_3, { backdrop: "cave" }),
@@ -225,9 +225,12 @@ export const LEVELS: readonly LevelDef[] = [
   nestLevel(22, "Skyfall", "sky", LEVEL_W5_2, { backdrop: "skyTall" }),
   nestLevel(23, "Storm Tower", "sky", LEVEL_W5_3, { backdrop: "skyTall" }),
   // The storm is a little over half Arni's run speed (340): keep moving and it never catches up. It stops on the airship's deck.
+  // The preview map climbs the airship's rigging mid-chase: the storm stops where the deck starts (col 170), and its updrafts blow steady.
   nestLevel(24, "The Airship Chase", "sky", LEVEL_W5_4, {
-    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 144 },
-    deckFromCol: 144,
+    chase: { speed: 190, startDelayMs: 2000, startGapPx: 420, maxGapPx: 760, stopCol: 170, steadyUpdrafts: true },
+    deckFromCol: 170,
+    backdrop: "skyTall",
+    previewRows: LEVEL_W5_4_PREVIEW,
   }),
   // Sky Rex, the final boss: difficulty 8 scales him (hard mode will pass a higher one in Milestone 8). The deck's run-up plays the Sky tune.
   { ...def(25, "Rex's Airship", "airship", LEVEL_W5_5), boss: "skyRex", difficulty: 8, stages: FINALE_STAGES },
