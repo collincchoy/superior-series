@@ -156,6 +156,13 @@ describe("until-hit powers in the HUD", () => {
     expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: 0 }), 16)).toBe("fizzle");
     expect(powerCue(timersWith({ fire: 9000 }), timersWith({ fire: 0 }), 16)).toBeNull();
   });
+  it("does not fizzle when a level-long SPECIAL replaces a held fire", () => {
+    for (const k of ["jetpack", "dig", "iceBreath"] as const)
+      expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: 0, [k]: INF }), 16), k).toBeNull();
+  });
+  it("still fizzles when a hit takes a held fire while a level-long SPECIAL is already on", () => {
+    expect(powerCue(timersWith({ fire: INF, jetpack: INF }), timersWith({ fire: 0, jetpack: INF }), 16)).toBe("fizzle");
+  });
 });
 
 describe("the new sounds", () => {

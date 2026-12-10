@@ -79,6 +79,12 @@ export type PowerCue = "tick" | "fizzle";
  */
 export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPower, number>, dtMs: number): PowerCue | null {
   let tick = false;
+  // A level-long SPECIAL picked up this frame replaces a held fire: that is not a hit taking it, so no fizzle.
+  let replaced = false;
+  for (let i = 0; i < TIMED_POWERS.length; i++) {
+    const k = TIMED_POWERS[i];
+    if (lastsWholeLevel(k) && prev[k] <= 0 && now[k] > 0) replaced = true;
+  }
   for (let i = 0; i < TIMED_POWERS.length; i++) {
     const k = TIMED_POWERS[i];
     if (lastsWholeLevel(k)) continue;
@@ -87,7 +93,7 @@ export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPowe
     if (before <= 0) continue;
     // Held until a hit: no tick, and the hit that takes it away fizzles so the child notices.
     if (before === Number.POSITIVE_INFINITY) {
-      if (after <= 0) return "fizzle";
+      if (after <= 0 && !replaced) return "fizzle";
       continue;
     }
     if (after <= 0) {
