@@ -160,6 +160,10 @@ describe("until-hit powers in the HUD", () => {
     for (const k of ["jetpack", "dig", "iceBreath"] as const)
       expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: 0, [k]: INF }), 16), k).toBeNull();
   });
+  it("still fizzles for a held power in another slot taken in the same frame a level-long SPECIAL arrives", () => {
+    expect(powerCue(timersWith({ sword: INF }), timersWith({ sword: 0, jetpack: INF }), 16)).toBe("fizzle");
+    expect(powerCue(timersWith({ pound: INF, fire: INF }), timersWith({ pound: 0, dig: INF }), 16)).toBe("fizzle");
+  });
   it("still fizzles when a hit takes a held fire while a level-long SPECIAL is already on", () => {
     expect(powerCue(timersWith({ fire: INF, jetpack: INF }), timersWith({ fire: 0, jetpack: INF }), 16)).toBe("fizzle");
   });
