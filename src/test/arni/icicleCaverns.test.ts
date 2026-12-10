@@ -7,6 +7,7 @@ import { eggIds } from "../../lib/arni/level/eggGuard.js";
 import { windZones, WIND } from "../../lib/arni/wind.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { placedMinions } from "../../lib/arni/accolades.js";
+import { isEnemyKind } from "../../lib/arni/combat.js";
 import { levelScreens } from "../../lib/arni/level/budget.js";
 
 /**
@@ -105,24 +106,76 @@ describe("Icicle Caverns (w3-3, redesigned)", () => {
     expect(flood(level, { digSnow: true, openDoors: true }).has(key(nest.tx, nest.ty))).toBe(true);
   });
 
-  it("the gallery and the egg shelf need an ice step: out of reach on a jump alone, in reach with ice breath", () => {
+  it("the way up to the gallery needs no minion: one charged jump to a ledge, then a plain jump", () => {
     const [, k2] = [...at("key")].sort((a, b) => b.ty - a.ty);
-    const eggs = at("egg").sort((a, b) => a.ty - b.ty);
-    const shelfEgg = eggs[0];
-    const bare = reachableCells(level, jumpReach(), new Set());
-    const breath = reachableCells(level, jumpReach(), new Set(["iceBreath"]));
-    for (const c of [k2, shelfEgg]) {
-      expect(bare.has(key(c.tx, c.ty)), `${c.tx},${c.ty} bare`).toBe(false);
-      expect(breath.has(key(c.tx, c.ty)), `${c.tx},${c.ty} breath`).toBe(true);
-    }
+    const nest = at("nest")[0];
+    const bare = { ...level, spawns: level.spawns.filter((s) => !isEnemyKind(s.kind)) };
+    const reach = jumpReach();
+    const cells = reachableCells(bare, reach, new Set());
+    for (const c of [k2, nest]) expect(cells.has(key(c.tx, c.ty)), `${c.kind} with no minions`).toBe(true);
+    // ...but it does take a charged jump (the ledge is 3 tiles up) and never an ice step.
+    const plainOnly = reachableCells(bare, { ...reach, chargedRise: reach.rise }, new Set());
+    expect(plainOnly.has(key(k2.tx, k2.ty))).toBe(false);
+    // the ledge sits beside the lip, not under it, so the plain jump from it is clear
+    const lip = [...cells].map((c) => c.split(",").map(Number)).filter(([x, y]) => y === 7 && x >= 80 && x <= 90);
+    expect(lip.length).toBeGreaterThan(0);
   });
 
-  it("at least two Frostlings wait at each step, so freezing one is never the only chance", () => {
-    const frosts = at("frostling");
-    const nearEgg = (x: number) => frosts.filter((f) => Math.abs(f.tx - x) <= 6 && f.ty >= 10).length;
-    const [, k2] = [...at("key")].sort((a, b) => b.ty - a.ty);
-    expect(frosts.filter((f) => f.tx > k2.tx + 20 && f.ty === 12 && f.tx >= 85 && f.tx <= 90).length).toBeGreaterThanOrEqual(2);
-    expect(nearEgg(91)).toBeGreaterThanOrEqual(1);
+  it("the egg shelf is the optional ice-breath step: out of reach bare, in reach with ice breath", () => {
+    const shelfEgg = at("egg").sort((a, b) => a.ty - b.ty)[0];
+    const bare = reachableCells(level, jumpReach(), new Set());
+    const breath = reachableCells(level, jumpReach(), new Set(["iceBreath"]));
+    expect(bare.has(key(shelfEgg.tx, shelfEgg.ty))).toBe(false);
+    expect(breath.has(key(shelfEgg.tx, shelfEgg.ty))).toBe(true);
+  });
+
+  it("two Frostlings wait on the islet under the shelf, and nothing mandatory depends on them", () => {
+    const shelfEgg = at("egg").sort((a, b) => a.ty - b.ty)[0];
+    const islet = at("frostling").filter((f) => f.ty === 12 && Math.abs(f.tx - shelfEgg.tx) <= 8);
+    expect(islet.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("no hurting tile has an underside Arni can reach with a plain jump (a jump under the gallery thorns used to cost a heart)", () => {
+    const rise = jumpReach().bonkRise;
+    for (let ty = 0; ty < level.height; ty++)
+      for (let tx = 0; tx < level.width; tx++) {
+        const k = level.tiles[ty][tx];
+        if (k === null || !TILE_PROPS[k].hazard) continue;
+        for (let y = ty + 1; y < level.height; y++) {
+          const below = level.tiles[y][tx];
+          if (below !== null && TILE_PROPS[below].solid) break;
+          const hasFloor = level.tiles[y + 1]?.[tx] != null && TILE_PROPS[level.tiles[y + 1][tx]!].standable;
+          if (hasFloor) {
+            expect(y - ty, `thorns at ${tx},${ty} over standing room at ${tx},${y}`).toBeGreaterThan(rise);
+            break;
+          }
+        }
+      }
+  });
+
+  it("every amber has free air above it and somewhere to stand within a plain jump below", () => {
+    const rise = jumpReach().bonkRise;
+    level.tiles.forEach((row, ty) =>
+      row.forEach((k, tx) => {
+        if (k !== "amber") return;
+        const above = level.tiles[ty - 1]?.[tx];
+        expect(above === null || (above !== undefined && !TILE_PROPS[above].solid), `amber ${tx},${ty} has rock above`).toBe(true);
+        let stand = false;
+        for (let d = 1; d <= rise; d++) {
+          const cell = level.tiles[ty + d]?.[tx];
+          const floor = level.tiles[ty + d + 1]?.[tx];
+          if (cell === null && floor != null && TILE_PROPS[floor].standable) stand = true;
+        }
+        expect(stand, `amber ${tx},${ty}`).toBe(true);
+      }),
+    );
+  });
+
+  it("no minion waits within 6 columns behind a checkpoint, and every checkpoint stands on a floor", () => {
+    for (const c of at("checkpoint")) {
+      expect(level.tiles[c.ty + 1][c.tx] !== null, `checkpoint ${c.tx},${c.ty} floor`).toBe(true);
+      for (const m of level.spawns) if (isEnemyKind(m.kind) && m.ty >= c.ty - 6 && m.ty <= c.ty + 6) expect(c.tx - m.tx > 6 || c.tx - m.tx < 0, `${m.kind} at ${m.tx},${m.ty} behind checkpoint ${c.tx}`).toBe(true);
+    }
   });
 
   it("the trip back left is into a headwind (wind blowing right), and every updraft is liftable", () => {
