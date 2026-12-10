@@ -3,7 +3,7 @@ import { arenaCameraBounds, arenaTriggerX, bossFloor, bossHeldInArena, findArena
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
-import { PAN_MS, arenaOfStage, panAt, stageAfterHit, stageCameraTarget, stageEntry, stageProblems, type StageDef } from "../../bossStages.js";
+import { PAN_MS, arenaOfStage, panAt, stageCameraTarget, stageEntry, stageProblems, stageToBegin, type StageDef } from "../../bossStages.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -64,6 +64,8 @@ export class Boss {
   onHits: ((hitsLeft: number) => void) | null = null;
   /** Called when the fight starts, and when each later stage opens (e.g. to move the respawn point inside the arena). */
   onStart: ((arena: Arena) => void) | null = null;
+  /** Is Arni in his death spin (or otherwise not playing)? A stage change waits for him. Set by the scene. */
+  arniDown: () => boolean = () => false;
   /** Called with true while the camera moves between stages (the scene holds the world still), false once it has arrived. */
   onHold: ((hold: boolean) => void) | null = null;
 
@@ -199,6 +201,7 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
+    this.checkStageChange();
     if (boss.defeated()) {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
@@ -361,13 +364,16 @@ export class Boss {
     this.stageHook?.enter?.(this.stageApi);
   }
 
-  /** A hit landed: if it ended the stage, hand the fight over to the next one. */
-  private afterHit(): void {
+  /**
+   * Every frame: has the current stage's last hit landed? Then hand the fight over, but never while
+   * Arni is dying (the change waits until he is back; a game over puts the hits back and cancels it).
+   */
+  private checkStageChange(): void {
     const stages = this.stages;
-    if (!stages || this.panning) return;
+    if (!stages) return;
     const maxHits = this.boss.maxHits();
-    const next = stageAfterHit(stages, this.stageIdx, maxHits - this.boss.hitsLeft(), maxHits);
-    if (next !== this.stageIdx) this.beginPan(next);
+    const next = stageToBegin(stages, this.stageIdx, maxHits - this.boss.hitsLeft(), maxHits, { arniDown: this.arniDown(), panning: this.panning });
+    if (next !== null) this.beginPan(next);
   }
 
   /**
@@ -386,6 +392,8 @@ export class Boss {
     const a = this.arenas[arenaOfStage(stages, next)];
     this.arena = a;
     this.panning = true;
+    // Arni's respawn point is the new stage's from now on, so a respawn or restart never sends him back to the old arena.
+    this.onStart?.(a);
     this.onHold?.(true);
     this.addFloor(a);
     this.buildGate(a);
@@ -399,12 +407,13 @@ export class Boss {
     cam.removeBounds();
     const from = { x: cam.scrollX, y: cam.scrollY };
     const to = stageCameraTarget(a, this.ctx.level.height);
+    const pos = { x: 0, y: 0 };
     scene.tweens.addCounter({
       from: 0,
       to: PAN_MS,
       duration: PAN_MS,
       onUpdate: (tw) => {
-        const p = panAt(from, to, tw.getValue() ?? PAN_MS);
+        const p = panAt(from, to, tw.getValue() ?? PAN_MS, pos);
         cam.setScroll(p.x, p.y);
       },
       onComplete: () => this.endPan(a),
@@ -419,7 +428,6 @@ export class Boss {
     sound(scene).play("gateClose");
     this.lockCamera(a);
     this.onHits?.(this.boss.hitsLeft());
-    this.onStart?.(a);
     this.onHold?.(false);
     this.openStage();
   }
@@ -612,7 +620,6 @@ export class Boss {
     if (result === "hit") {
       sound(scene).play(this.voice.hitSound);
       this.voice.onHit(hitsLeft, this.voiceApi, how);
-      this.afterHit();
       return result;
     }
     this.defeat();

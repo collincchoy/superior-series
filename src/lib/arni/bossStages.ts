@@ -50,6 +50,17 @@ export function stageAfterHit(stages: readonly StageDef[], index: number, hitsDo
   return Math.min(stages.length - 1, index + 1);
 }
 
+/**
+ * The stage to begin now, or null. Worked out from the boss's hits every frame rather than from a
+ * one-off event, so a stage-ending hit that lands while Arni is dying simply waits until he is back
+ * (and a game over that puts the boss's hits back cancels it), and no change starts during a pan.
+ */
+export function stageToBegin(stages: readonly StageDef[], index: number, hitsDone: number, maxHits: number, now: { arniDown: boolean; panning: boolean }): number | null {
+  if (now.arniDown || now.panning) return null;
+  const next = stageAfterHit(stages, index, hitsDone, maxHits);
+  return next === index ? null : next;
+}
+
 /** The arena of the level a stage plays in. */
 export function arenaOfStage(stages: readonly StageDef[], index: number): number {
   return stages[index].arena ?? index;
@@ -87,12 +98,13 @@ export function stageProblems(stages: readonly StageDef[], arenaCount: number, m
 
 const smooth = (t: number): number => t * t * (3 - 2 * t);
 
-/** The camera's scroll `elapsedMs` into a pan from `from` to `to`: eased, and exactly `to` once PAN_MS is up. */
-export function panAt(from: { x: number; y: number }, to: { x: number; y: number }, elapsedMs: number): { x: number; y: number } {
+/** The camera's scroll `elapsedMs` into a pan from `from` to `to`: eased, and exactly `to` once PAN_MS is up. Fills `out` (pass one to allocate nothing). */
+export function panAt(from: { x: number; y: number }, to: { x: number; y: number }, elapsedMs: number, out: { x: number; y: number } = { x: 0, y: 0 }): { x: number; y: number } {
   const t = Math.max(0, Math.min(1, elapsedMs / PAN_MS));
-  if (t >= 1) return { x: to.x, y: to.y };
-  const e = smooth(t);
-  return { x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
+  const e = t >= 1 ? 1 : smooth(t);
+  out.x = t >= 1 ? to.x : from.x + (to.x - from.x) * e;
+  out.y = t >= 1 ? to.y : from.y + (to.y - from.y) * e;
+  return out;
 }
 
 /**

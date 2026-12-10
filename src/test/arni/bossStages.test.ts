@@ -7,6 +7,7 @@ import {
   arenaOfStage,
   panAt,
   stageAfterHit,
+  stageToBegin,
   stageCameraTarget,
   stageEndHits,
   stageEntry,
@@ -88,6 +89,30 @@ describe("stage ends", () => {
   });
 });
 
+describe("when a stage change may begin", () => {
+  // TWO: stage a ends at 1/3 of 9 = 3 hits, b at 6.
+  it("begins once the stage's end is reached and Arni is up and no pan is on", () => {
+    expect(stageToBegin(TWO, 0, 3, 9, { arniDown: false, panning: false })).toBe(1);
+    expect(stageToBegin(TWO, 0, 2, 9, { arniDown: false, panning: false })).toBeNull();
+  });
+
+  it("a stage-ending hit that lands while Arni is dying waits until he is back", () => {
+    expect(stageToBegin(TWO, 0, 3, 9, { arniDown: true, panning: false })).toBeNull();
+    // ...and is still due afterwards (the hits stand through a lost heart)
+    expect(stageToBegin(TWO, 0, 3, 9, { arniDown: false, panning: false })).toBe(1);
+  });
+
+  it("a game over while it waits undoes the hit: the stage never changes", () => {
+    // restartStage put the boss's hits back to the stage's start (2 of 9 here)
+    expect(stageToBegin(TWO, 0, 2, 9, { arniDown: false, panning: false })).toBeNull();
+  });
+
+  it("never begins during a pan, nor on the defeat", () => {
+    expect(stageToBegin(TWO, 0, 3, 9, { arniDown: false, panning: true })).toBeNull();
+    expect(stageToBegin(TWO, 2, 9, 9, { arniDown: false, panning: false })).toBeNull();
+  });
+});
+
 describe("stage data", () => {
   it("each stage uses an arena of the level (by default its own index)", () => {
     expect(arenaOfStage(TWO, 2)).toBe(2);
@@ -119,6 +144,10 @@ describe("the camera move between stages", () => {
     expect(panAt(from, to, 0)).toEqual(from);
     expect(panAt(from, to, PAN_MS)).toEqual(to);
     expect(panAt(from, to, PAN_MS * 5)).toEqual(to);
+    // a caller can hand in an object to fill, so the camera tween allocates nothing
+    const out = { x: -1, y: -1 };
+    expect(panAt(from, to, PAN_MS / 2, out)).toBe(out);
+    expect(out.x).toBeCloseTo(1100);
     let prev = 100;
     for (let ms = 0; ms <= PAN_MS; ms += 50) {
       const p = panAt(from, to, ms);

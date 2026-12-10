@@ -693,6 +693,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.progress = activateCheckpoint(this.progress, { tx: arena.leftTx, ty: arena.floorTy }).progress;
     };
     this.boss.onHold = (hold) => this.holdForStage(hold);
+    this.boss.arniDown = () => this.dying;
     this.boss.onDefeated = () => this.win();
     this.exiting = false;
     this.physics.world.resume();
