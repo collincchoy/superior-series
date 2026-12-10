@@ -10,29 +10,28 @@ import { DENSITY_BANDS, MAX_ARENA_MINIONS, MIN_MINIONS, isBossLevel, levelBudget
  * Codes: minions = minions per screen outside the world's band (a non-boss
  * level with 3 or fewer is always out; on a boss level, the run-up before the
  * gate), arena = more than 8 minions inside a boss arena, hazard = no hazard
- * tile (World 3 on), checkpoints = two closer than the minimum gap.
+ * tile (World 3 on), checkpoints = two closer than the minimum gap on both axes.
  */
 const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
-  "w1-1": { codes: ["checkpoints", "minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires; checkpoints at 65 and 85 (columns), under 35 apart" },
-  "w2-5": { codes: ["checkpoints"], why: "checkpoints at 191 and 200 (columns), under 35 apart" },
+  "w1-1": { codes: ["checkpoints", "minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires; checkpoints at (65, 11) and (85, 11), under 35 apart on both axes" },
+  "w2-5": { codes: ["checkpoints"], why: "checkpoints at (191, 11) and (200, 11), under 35 apart on both axes" },
   "w3-1": { codes: ["minions"], why: "4 minions in the level over 6.6 screens (0.61 a screen), band 1.5–2.5: wants 10–16" },
-  "w3-2": { codes: ["checkpoints", "hazard", "minions"], why: "2 minions, wants at least 4 so \"3 left!\" fires; no hazard tile; checkpoints at 20 and 40 (rows), under 35 apart" },
+  "w3-2": { codes: ["checkpoints", "hazard", "minions"], why: "2 minions, wants at least 4 so \"3 left!\" fires; no hazard tile; checkpoints at (4, 20) and (11, 40), under 35 apart on both axes" },
   "w3-3": { codes: ["minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires" },
-  "w3-5": { codes: ["minions"], why: "4 minions before the arena over 4.3 screens (0.93 a screen), band 1.5–2.5: wants 7 or more" },
-  "w4-1": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 6.0 screens (1.17 a screen), band 1.5–2.5: wants 9–15; no hazard tile; checkpoints at 15 and 43 (columns), under 35 apart" },
-  "w4-2": { codes: ["checkpoints", "minions"], why: "4 minions in the level over 4.1 screens (0.98 a screen), band 1.5–2.5: wants 7–10; checkpoints at 19 and 39 (rows), under 35 apart" },
-  "w4-3": { codes: ["checkpoints", "hazard", "minions"], why: "8 minions in the level over 5.5 screens (1.45 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at 8 and 42 (columns), under 35 apart" },
-  "w4-4": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 5.5 screens (1.27 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at 44 and 78 (columns), under 35 apart" },
-  "w4-5": { codes: ["checkpoints", "hazard", "minions"], why: "2 minions before the arena over 2.5 screens (0.82 a screen), band 1.5–2.5: wants 4 or more; no hazard tile; checkpoints at 24 and 46 (columns), under 35 apart" },
-  "w5-1": { codes: ["checkpoints", "hazard", "minions"], why: "11 minions in the level over 6.6 screens (1.67 a screen), band 2–3.5: wants 14–23; no hazard tile; checkpoints at 44 and 68 (columns), under 35 apart" },
-  "w5-2": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at 22 and 39 (rows), under 35 apart" },
-  "w5-3": { codes: ["checkpoints", "hazard", "minions"], why: "22 minions in the level over 4.3 screens (5.16 a screen), band 2–3.5: wants 9–14; no hazard tile; checkpoints at 5 and 15 (rows), under 35 apart" },
+  "w4-1": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 6.0 screens (1.17 a screen), band 1.5–2.5: wants 9–15; no hazard tile; checkpoints at (15, 7) and (43, 7), under 35 apart on both axes" },
+  "w4-2": { codes: ["checkpoints", "minions"], why: "4 minions in the level over 4.1 screens (0.98 a screen), band 1.5–2.5: wants 7–10; checkpoints at (19, 19) and (5, 39), under 35 apart on both axes" },
+  "w4-3": { codes: ["checkpoints", "hazard", "minions"], why: "8 minions in the level over 5.5 screens (1.45 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at (8, 3) and (42, 3), under 35 apart on both axes" },
+  "w4-4": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 5.5 screens (1.27 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at (44, 10) and (78, 10), under 35 apart on both axes" },
+  "w4-5": { codes: ["checkpoints", "hazard", "minions"], why: "2 minions before the arena over 2.5 screens (0.82 a screen), band 1.5–2.5: wants 4 or more; no hazard tile; checkpoints at (24, 11) and (46, 11), under 35 apart on both axes" },
+  "w5-1": { codes: ["checkpoints", "hazard", "minions"], why: "11 minions in the level over 6.6 screens (1.67 a screen), band 2–3.5: wants 14–23; no hazard tile; checkpoints at (44, 4) and (68, 12), under 35 apart on both axes" },
+  "w5-2": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (17, 22) and (16, 39), under 35 apart on both axes" },
+  "w5-3": { codes: ["checkpoints", "hazard", "minions"], why: "22 minions in the level over 4.3 screens (5.16 a screen), band 2–3.5: wants 9–14; no hazard tile; checkpoints at (8, 5) and (25, 15), under 35 apart on both axes" },
   "w5-4": { codes: ["hazard", "minions"], why: "19 minions in the level over 9.6 screens (1.98 a screen), band 2–3.5: wants 20–33; no hazard tile" },
-  "w5-5": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at 41 and 74 (columns), under 35 apart" },
-  "w3b-1": { codes: ["checkpoints", "minions"], why: "8 minions in the level over 6.6 screens (1.21 a screen), band 1.5–3: wants 10–19; checkpoints at 91 and 99 (columns), under 35 apart" },
-  "w3b-2": { codes: ["checkpoints"], why: "checkpoints at 37 and 60 (columns), under 35 apart" },
-  "w3b-3": { codes: ["checkpoints", "minions"], why: "7 minions in the level over 5.3 screens (1.31 a screen), band 1.5–3: wants 8–16; checkpoints at 18 and 20 (columns), under 35 apart" },
-  "w3b-4": { codes: ["checkpoints"], why: "checkpoints at 36 and 63 (columns), under 35 apart" },
+  "w5-5": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (41, 11) and (74, 11), under 35 apart on both axes" },
+  "w3b-1": { codes: ["checkpoints", "minions"], why: "8 minions in the level over 6.6 screens (1.21 a screen), band 1.5–3: wants 10–19; checkpoints at (115, 7) and (99, 10), under 35 apart on both axes" },
+  "w3b-2": { codes: ["checkpoints"], why: "checkpoints at (77, 9) and (60, 27), under 35 apart on both axes" },
+  "w3b-3": { codes: ["checkpoints", "minions"], why: "7 minions in the level over 5.3 screens (1.31 a screen), band 1.5–3: wants 8–16; checkpoints at (51, 29) and (18, 30), under 35 apart on both axes" },
+  "w3b-4": { codes: ["checkpoints"], why: "checkpoints at (36, 13) and (63, 13), under 35 apart on both axes" },
 };
 
 function problemsOf(d: LevelDef) {
@@ -141,15 +140,26 @@ describe("the level budget (what a level in play must hold)", () => {
     expect(levelBudgetProblems(boss, short)).toEqual([]);
   });
 
-  it("a tall level measures checkpoint spacing in rows", () => {
+  it("two checkpoints are far enough apart when they are 35 tiles apart on either axis (decided 2026-12-10)", () => {
     const d = LEVELS.filter((l) => l.id === "w1-1")[0];
-    const rows: string[] = [];
-    for (let y = 0; y < 60; y++) rows.push(y === 20 || y === 40 ? "C.g.g.g.g.g.g." : y === 59 ? "P#############" : "..............");
-    // 20 rows apart on a 60-row, 14-column level: too close
-    expect(levelBudgetProblems(d, parseLevel(rows)).map((p) => p.code)).toContain("checkpoints");
-    rows[40] = "..............";
-    rows[55] = "C.............";
-    expect(levelBudgetProblems(d, parseLevel(rows)).map((p) => p.code)).not.toContain("checkpoints");
+    const grid = (cps: readonly [number, number][]) => {
+      const rows: string[][] = [];
+      for (let y = 0; y < 60; y++) rows.push(Array.from({ length: 60 }, () => (y === 59 ? "#" : ".")));
+      rows[59][0] = "P";
+      for (let i = 0; i < 6; i++) rows[58][2 + i * 2] = "g";
+      for (const [x, y] of cps) rows[y][x] = "C";
+      return parseLevel(rows.map((r) => r.join("")));
+    };
+    const codes = (cps: readonly [number, number][]) => levelBudgetProblems(d, grid(cps)).map((p) => p.code);
+    // 20 across and 20 up: too close on both axes
+    expect(codes([[5, 40], [25, 20]])).toContain("checkpoints");
+    // 5 across but 36 up: far enough
+    expect(codes([[5, 50], [10, 14]])).not.toContain("checkpoints");
+    // 40 across, same row: far enough
+    expect(codes([[5, 30], [45, 30]])).not.toContain("checkpoints");
+    // every pair counts, not just neighbours in one order: a third checkpoint close to the first fails
+    expect(codes([[5, 50], [10, 14], [12, 45]])).toContain("checkpoints");
+    expect(levelBudgetProblems(d, grid([[5, 40], [25, 20]]))[0].detail).toContain("(25, 20) and (5, 40)");
   });
 
   it("every level in play meets the budget, or is on the known list for exactly the reasons given", () => {
