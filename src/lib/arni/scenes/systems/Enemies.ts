@@ -797,6 +797,8 @@ export class Enemies {
         else if (breathFreezes(target.kind, target.ai.mode)) this.freeze(target);
         else this.clang(target);
         this.killBreath(p);
+      } else if (this.extraBreathTarget?.(r)) {
+        this.killBreath(p);
       } else if (p.travelled >= BREATH.rangePx || rectHitsSolid(this.ctx.level, r.left, r.top, r.right, r.bottom)) {
         this.killBreath(p);
       }
@@ -987,6 +989,8 @@ export class Enemies {
 
   /** Other things fireballs can hit (Rex). Return true if the fireball was used up. */
   extraFireTarget: ((r: Rect) => boolean) | null = null;
+  /** The boss's body takes a puff of ice breath (Banana Split's halves freeze); true if it stopped it. */
+  extraBreathTarget: ((r: Rect) => boolean) | null = null;
 
   private updatePeels(dtMs: number, arni: Rect): void {
     for (const p of this.peels) {
@@ -1182,7 +1186,7 @@ export class Enemies {
       const dir = ringPush(r, arni);
       if (dir !== 0 && ringReaches(level, r, centerX(arni), (arni.top + arni.bottom) / 2)) {
         w.ring = { ...r, pushed: true };
-        this.ctx.shoveArni(dir, r.power);
+        this.ctx.shoveArni(dir, (r.power ?? 1) * this.ctx.pushScale());
       }
       for (const m of this.minions) {
         if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk") continue;

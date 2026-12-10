@@ -435,7 +435,7 @@ describe("reachability with Baby Arni", () => {
   it("the baby's own reach is never better than normal Arni's (it's the conservative approximation)", () => {
     const n = jumpReach();
     const b = babyReach(n);
-    for (const k of Object.keys(n) as (keyof typeof n)[]) expect(b[k], k).toBeLessThanOrEqual(n[k]);
+    for (const k of Object.keys(n) as (keyof typeof n)[]) expect(b[k], k).toBeLessThanOrEqual(n[k] ?? Infinity);
     // He's shorter, so he can't bonk as high (and grabs no higher)
     expect(b.bonkRise).toBeLessThan(n.bonkRise);
     expect(b.grabRise).toBeLessThanOrEqual(n.grabRise);

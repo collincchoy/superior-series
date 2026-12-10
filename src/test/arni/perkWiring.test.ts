@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { BUBBLE_HOME_AFTER_MS, bubbleHomes, checkpointPerks, magnetPullsAmber, magnetRadius, startHealth, startPerks } from "../../lib/arni/buddy.js";
-import { damage, heartSlots, initialHealth } from "../../lib/arni/health.js";
-import { NO_UPGRADES } from "../../lib/arni/shop.js";
+import { BUBBLE_HOME_AFTER_MS, bubbleHomes, checkpointPerks, magnetPullsAmber, magnetRadius, startPerks } from "../../lib/arni/buddy.js";
+import { heartSlots, initialHealth } from "../../lib/arni/health.js";
 
 // The pure halves of the perk wiring the scenes call: LevelScene's checkpoint
 // hook, Pickups' amber-bubble pull and HudScene's heart row.
 
 const A = { tx: 4, ty: 7 };
 const B = { tx: 30, ty: 7 };
-const noFlash = <T extends { invulnMs: number }>(h: T): T => ({ ...h, invulnMs: 0 });
 
 describe("checkpointPerks (LevelScene's checkpoint hook)", () => {
   it("regrows a super woolly's fluff on the first light only", () => {
@@ -26,21 +24,6 @@ describe("checkpointPerks (LevelScene's checkpoint hook)", () => {
     expect(again.lit).toEqual(["4,7"]);
     // A new checkpoint regrows it.
     expect(checkpointPerks(again.lit, B, again.state, h).state.fluffLeft).toBe(1);
-  });
-
-  it("gives a rare goat kid's golden heart back once, at full hearts, and the HUD needs an update", () => {
-    const st = startPerks("bonusHeart", "rare");
-    const lost = noFlash(damage(startHealth("bonusHeart", NO_UPGRADES, "rare")).health);
-    expect(lost.hearts).toBe(3);
-    const r = checkpointPerks([], A, st, lost);
-    expect(r.health.hearts).toBe(4);
-    expect(r.cheer).toBe(true);
-    expect(r.health).not.toBe(lost);
-    // Lost again: the next checkpoint doesn't bring it back.
-    const lostAgain = noFlash(damage(r.health).health);
-    const next = checkpointPerks(r.lit, B, r.state, lostAgain);
-    expect(next.health).toBe(lostAgain);
-    expect(next.cheer).toBe(false);
   });
 
   it("does nothing (and doesn't cheer) when no perk has anything to regrow", () => {

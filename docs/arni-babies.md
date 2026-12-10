@@ -20,7 +20,7 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 ## Already decided (from the plan)
 
-- 6 species, one per area, and each species is a buddy with its own perk, which gets stronger with the baby's rarity (the table in `arni-2-plan.md`, "Buddies and perks"): Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (bonus heart).
+- 6 species, one per area, and each species is a buddy with its own perk, which gets stronger with the baby's rarity (the table in `arni-2-plan.md`, "Buddies and perks"): Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (sure-footed).
 - 84 eggs: 15 in the Volcanic Jungle (levels 1–5) and 15 in the Banana Factory (levels 6–10), which together are the 30 v1 eggs, then 15 each in Frozen Peaks, Lagoon and Sky, and 9 in Goat Keep.
 - Eggs never gate progress. Any hatched baby can be a buddy (decided 2026-12-06; it used to take 3 of a species).
 
@@ -121,7 +121,7 @@ Rocco is a buddy too, and his perk is the only one you trigger yourself. The res
 The timings and the light spots are data (`ROCCO_BEAM` in `babies.ts`), so the game and the Baby Lab use the same numbers. The whole sequence is under 3 seconds. Play it in the Baby Lab with **▶ Roar beam** (key B), or open `baby-lab.html#rocco:beam`.
 
 Decided:
-- **No limit.** Use it as often as you like. The sequence itself (about 2.8 s) is the only cooldown.
+- **A cooldown (Milestone 7.6, preview, tuned in Milestone 9).** After a roar he needs about 6 s to recharge (`ROCCO_COOLDOWN_MS`, from the moment the beam ends). The SPECIAL button shows his picture dimmed with the seconds left. Minions the beam beats **count for All baddies**, like any other kill.
 - **The beam never hurts Arni.** Rocco follows behind Arni, so the beam often passes right through Arni (`ROCCO_BEAM.hurtsArni` is `false`).
 
 Proposed rules, not decided yet:
@@ -163,7 +163,7 @@ Buddy perk: Coin magnet: pulls in nearby coins.
 
 ### Banana Factory: Bolt-babies (15)
 
-Buddy perk: Egg radar: chirps and points when an egg is on screen.
+Buddy perk: Egg radar: points at what you still need in the level: eggs first, then the last banana, then the exit.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |
@@ -251,7 +251,7 @@ Buddy perk: Catch: once per level, saves you from falling out of the world.
 
 ### Goat Keep: Goat kids (9)
 
-Buddy perk: Head-start: begin each level with a golden bonus heart.
+Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |

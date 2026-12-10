@@ -131,6 +131,7 @@ function bananaSplitVoice(): BossVoice {
           v.dust(60, 20, 14);
           v.wobble();
         } else if (e === "land") v.shake(90, 0.004);
+        else if (e === "thaw") v.play("thaw");
       }
     },
   };
