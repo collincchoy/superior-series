@@ -1182,7 +1182,7 @@ export class Enemies {
       const dir = ringPush(r, arni);
       if (dir !== 0 && ringReaches(level, r, centerX(arni), (arni.top + arni.bottom) / 2)) {
         w.ring = { ...r, pushed: true };
-        this.ctx.shoveArni(dir, r.power);
+        this.ctx.shoveArni(dir, (r.power ?? 1) * this.ctx.pushScale());
       }
       for (const m of this.minions) {
         if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk") continue;
