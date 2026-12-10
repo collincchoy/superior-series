@@ -63,6 +63,8 @@ import { SKY_MINIONS_TEST_LEVEL } from "../level/levels/skyMinionsTestLevel.js";
 import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
+import { STAGES_TEST_LEVEL, STAGES_TEST_STAGES } from "../level/levels/stagesTestLevel.js";
+import { FINALE_STAGES, type StageDef } from "../bossStages.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
@@ -83,6 +85,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { markSlamHintSeen, slamHintDue, slamHintText } from "../slamHint.js";
 import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
@@ -221,6 +224,7 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   sky: SKY_TEST_LEVEL,
   skyMinions: SKY_MINIONS_TEST_LEVEL,
   skyrex: SKYREX_TEST_LEVEL,
+  stages: STAGES_TEST_LEVEL,
   mega: MEGA_TEST_LEVEL,
   pound: POUND_TEST_LEVEL,
 };
@@ -230,9 +234,11 @@ const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF 
 /** Sandboxes with water. */
 const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", sky: "sky" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", stages: "airship", sky: "sky" };
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
-const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 } };
+const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 }, stages: { boss: "skyRex", difficulty: 5 } };
+/** Sandboxes with a staged boss fight (bossStages.ts). */
+const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: FINALE_STAGES, stages: STAGES_TEST_STAGES };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -335,6 +341,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private guideKey: { tx: number; ty: number } | null = null;
   private keepDoor: KeepDoor | null = null;
   private melting = false;
+  /** The camera is between a staged boss fight's stages. */
+  private stageHold = false;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -681,7 +689,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const devBoss = this.levelIndex < 0 && !this.hub && isPreview() ? DEV_BOSS[this.devLevel] : undefined;
     const bossId: BossId = def?.boss ?? devBoss?.boss ?? "rex";
     this.sceneBossId = devBoss?.boss;
-    this.boss = new Boss(this, this.blocks, this.enemies, bossId, { difficulty: def?.difficulty ?? devBoss?.difficulty ?? 3, hard: def?.hard ?? false }, def?.bossOnThrone ?? false, this.water);
+    this.boss = new Boss(this, this.blocks, this.enemies, bossId, { difficulty: def?.difficulty ?? devBoss?.difficulty ?? 3, hard: def?.hard ?? false }, def?.bossOnThrone ?? false, this.water, def?.stages ?? (this.levelIndex < 0 && !this.hub ? DEV_STAGES[this.devLevel] : undefined) ?? null);
     this.boss.onHits = (n) => {
       this.registry.set(HUD_KEYS.bossName, bossName(bossId));
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
@@ -691,6 +699,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // Respawn inside the arena once the gate has closed.
       this.progress = activateCheckpoint(this.progress, { tx: arena.leftTx, ty: arena.floorTy }).progress;
     };
+    this.boss.onHold = (hold) => this.holdForStage(hold);
+    this.boss.arniDown = () => this.dying;
     this.boss.onDefeated = () => this.win();
     this.exiting = false;
     this.physics.world.resume();
@@ -747,6 +757,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const doorAt = isPreview() ? mainDoor(this.level) : null;
     this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
     this.melting = false;
+    this.stageHold = false;
     if (this.keepDoor) {
       this.keepDoor.onMeltStart = (focus) => this.holdForMelt(focus);
       this.keepDoor.onMeltEnd = () => this.endMelt();
@@ -796,6 +807,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
     else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
+    // The base slam, taught once in the first level where it matters (preview only).
+    if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
+      this.time.delayedCall(3200, () => {
+        this.banner(slamHintText(isTouchMode(this.registry)), { x: this.body.center.x, y: this.body.top - 20 });
+        updatePreviewSave(gameStorage(), markSlamHintSeen);
+      });
+    }
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
     if (data.hub?.atGoatStatue) this.decorations?.taunt();
     sound(this).playMusic(this.hub ? (data.hub?.party ? ENDING_SONG : hubSong(songForLevel(this.theme))) : songForLevel(this.theme));
@@ -836,7 +854,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // The hat and trail follow Arni into the gate.
       this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false, this.isBaby(), this.isMega() ? 2 : 1);
     }
-    if (dt === 0 || this.exiting || this.melting) {
+    if (dt === 0 || this.exiting || this.melting || this.stageHold) {
       this.updateCamera();
       return;
     }
@@ -993,6 +1011,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const cam = this.cameras.main;
     cam.stopFollow();
     cam.pan(focus.x, focus.y, 450, "Sine.easeInOut");
+  }
+
+  /** The camera is moving between a staged boss fight's stages: hold everything still, then give the camera back to Arni. */
+  private holdForStage(hold: boolean): void {
+    this.stageHold = hold;
+    if (hold) {
+      this.body.setVelocity(0, 0);
+      this.physics.world.pause();
+      return;
+    }
+    this.physics.world.resume();
+    this.cameras.main.startFollow(this.view, true, 0.12, 0.08);
   }
 
   /** The door is open: back to playing. */
@@ -1553,6 +1583,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     if (this.gameOver) {
       this.gameOver = false;
+      // A staged finale starts the stage he lost in over (the boss is back at that stage's health).
+      this.boss.restartStage();
       // Sticky Powers keeps the held power, and then the Power Pack gives nothing (it only fills an empty slot).
       const had = holdsUntilHit(this.powers);
       this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
