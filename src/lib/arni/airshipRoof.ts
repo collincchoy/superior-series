@@ -70,3 +70,28 @@ const SCRAPS: readonly Scrap[] = [
 export function scrapPlan(): readonly Scrap[] {
   return SCRAPS;
 }
+
+// ── The cheering crew ──────────────────────────────────────────
+
+/** At most this many babies cheer on the roof (old iPads), besides Rocco's egg. */
+export const MAX_CHEER_BABIES = 4;
+
+export interface CrewSpot {
+  kind: "egg" | "baby";
+  /** Where it stands: its middle and its feet. */
+  x: number;
+  bottom: number;
+}
+
+/** Where the cheering crew stands on the roof: Rocco's egg in the middle, the babies out toward the two ends, always the same. */
+export function roofCrewSpots(a: Arena, babies: number): CrewSpot[] {
+  const left = a.gateTx * TILE_SIZE;
+  const width = (a.rightTx + 1 - a.gateTx) * TILE_SIZE;
+  const bottom = (a.floorTy + 1) * TILE_SIZE;
+  const at = (f: number) => Math.round(left + width * f);
+  const out: CrewSpot[] = [{ kind: "egg", x: at(0.5), bottom }];
+  // Outermost first on the left, then the right, then in a step.
+  const fractions = [0.14, 0.86, 0.26, 0.74];
+  for (let i = 0; i < Math.min(babies, MAX_CHEER_BABIES); i++) out.push({ kind: "baby", x: at(fractions[i]), bottom });
+  return out;
+}

@@ -34,6 +34,8 @@ export interface StageHook {
   exit?(api: StageApi): void;
   /** The boss's last blow has landed (the last stage): the victory starts. */
   defeat?(api: StageApi): void;
+  /** Arni landed a hit and the stage's crowd should cheer (the runtime has already rationed it: not over an announcement, not too often). */
+  cheer?(api: StageApi): void;
 }
 
 /** The finale's deck dressing, per scene (a scene is reused on restart, and its old objects are gone with it). */
@@ -92,9 +94,11 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
       roofOf(ctx, arena, true);
     },
     update: ({ ctx }, dtMs) => roofs.get(ctx.host)?.update(dtMs),
+    cheer: ({ ctx }) => roofs.get(ctx.host)?.cheer(false),
     defeat: ({ ctx }) => {
       const roof = roofs.get(ctx.host);
       if (!roof?.alive()) return;
+      roof.cheer(true);
       roof.pop();
       ctx.sparks(roof.popAt.x, roof.popAt.y, 60);
     },

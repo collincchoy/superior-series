@@ -2,8 +2,15 @@ import type Phaser from "phaser";
 import type { Arena } from "../../arena.js";
 import { CLOUD_COUNT, makeCloudPool, stepClouds, type CloudSlot } from "../../airshipDeck.js";
 import { DECK_ART } from "../../airshipDeckArt.js";
-import { POP_MS, roofDressing, scrapPlan, SCRAP_COUNT } from "../../airshipRoof.js";
+import { MAX_CHEER_BABIES, POP_MS, roofCrewSpots, roofDressing, scrapPlan, SCRAP_COUNT } from "../../airshipRoof.js";
 import { ROOF_ART } from "../../airshipRoofArt.js";
+import { CHIRPS, type SoundId } from "../../audio/sfx.js";
+import { CHEER_LINES } from "../../bossReactions.js";
+import { BABY_LOAD_SIZE, SHELL_SCALE, babyKey } from "../../babyAssets.js";
+import { nestCrowd } from "../../nest.js";
+import { loadPreviewSave } from "../../saveStore.js";
+import { gameStorage } from "../../storage.js";
+import { sound } from "../sound.js";
 
 /** How long the dressing fades in when it is built as the stage opens (ms). */
 const FADE_IN_MS = 700;
@@ -24,6 +31,9 @@ export class RoofDressing {
   private center: { x: number; y: number };
   private ms = 0;
   private popped = false;
+  /** The cheering crew: Rocco's egg and the player's babies (no per-frame work; they only move when they cheer). */
+  private crew: { img: Phaser.GameObjects.Image; scale: number; chirp: SoundId; voice: number }[] = [];
+  private cheers = 0;
 
   /** `fade`: fade in once the stage is on (not when it was built early, under the camera's move up). */
   constructor(
@@ -47,12 +57,56 @@ export class RoofDressing {
     this.fading.push(this.dome);
     const fabric = keep(scene.add.tileSprite(d.fabric.x, d.fabric.y, d.fabric.width, d.fabric.height, ROOF_ART.fabric)).setOrigin(0, 0).setDepth(0.5);
     this.fading.push(fabric);
+    this.addCrew(arena, keep);
     this.center = { x: d.dome.x + d.dome.width / 2, y: d.dome.bottom - d.dome.height * 0.55 };
     for (let i = 0; i < SCRAP_COUNT; i++) this.scraps.push(keep(scene.add.image(this.center.x, this.center.y, ROOF_ART.scrap)).setDepth(20).setVisible(false));
     if (fade) {
       this.ms = 0;
       for (const o of this.fading) o.setAlpha(0);
     } else this.ms = FADE_IN_MS;
+  }
+
+  /** Rocco's egg and the babies the player has hatched stand along the roof, behind the fight. */
+  private addCrew(arena: Arena, keep: <T extends Phaser.GameObjects.GameObject>(o: T) => T): void {
+    const scene = this.scene;
+    const babies = nestCrowd(loadPreviewSave(gameStorage()), MAX_CHEER_BABIES, Math.random);
+    let next = 0;
+    for (const spot of roofCrewSpots(arena, babies.length)) {
+      const baby = spot.kind === "baby" ? babies[next++] : null;
+      const key = baby ? babyKey(baby.id) : "shell-egg-golden";
+      if (!scene.textures.exists(key)) continue;
+      const scale = baby ? 64 / BABY_LOAD_SIZE : 56 / (52 * SHELL_SCALE);
+      const img = keep(scene.add.image(spot.x, spot.bottom, key)).setOrigin(0.5, 1).setScale(scale).setDepth(5);
+      this.crew.push({ img, scale, chirp: baby ? CHIRPS[baby.species] : "chirpRocco", voice: baby ? baby.voice : 1 });
+      this.fading.push(img);
+    }
+  }
+
+  /** The crew cheers: a hop each and a word over one baby and the egg (all of them, and louder, for the last blow). */
+  cheer(big: boolean): void {
+    if (this.crew.length === 0) return;
+    const scene = this.scene;
+    const n = this.cheers++;
+    for (const c of this.crew) {
+      if (!c.img.active) continue;
+      scene.tweens.add({ targets: c.img, y: c.img.y - 34, scaleY: c.scale * 1.12, duration: 160, yoyo: true, repeat: big ? 2 : 0, ease: "Quad.out", onComplete: () => c.img.setScale(c.scale) });
+    }
+    // Rocco's egg is first in the crew; one baby (a different one each time) joins it.
+    const egg = this.crew[0];
+    const pick = this.crew.length > 1 ? this.crew[1 + (n % (this.crew.length - 1))] : null;
+    this.shout(egg, CHEER_LINES.egg[n % CHEER_LINES.egg.length]);
+    if (pick) this.shout(pick, CHEER_LINES.babies[n % CHEER_LINES.babies.length]);
+    if (big) for (let i = 1; i < this.crew.length; i++) if (this.crew[i] !== pick) sound(scene).play(this.crew[i].chirp, this.crew[i].voice);
+  }
+
+  private shout(c: { img: Phaser.GameObjects.Image; chirp: SoundId; voice: number }, line: string): void {
+    const scene = this.scene;
+    sound(scene).play(c.chirp, c.voice);
+    const t = scene.add
+      .text(c.img.x, c.img.y - c.img.displayHeight - 8, line, { fontFamily: "system-ui, sans-serif", fontSize: "24px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 5 })
+      .setOrigin(0.5, 1)
+      .setDepth(24);
+    scene.tweens.add({ targets: t, y: t.y - 28, alpha: 0, delay: 900, duration: 500, onComplete: () => t.destroy() });
   }
 
   /** Every frame: the clouds rush past, and the fade-in runs. */
@@ -101,6 +155,7 @@ export class RoofDressing {
     for (const o of this.objects) o.destroy();
     this.objects = [];
     this.fading = [];
+    this.crew = [];
     this.clouds = [];
     this.scraps = [];
   }

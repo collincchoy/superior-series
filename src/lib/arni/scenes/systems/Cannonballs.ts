@@ -32,6 +32,8 @@ export class Cannonballs {
     private target: () => Rect | null,
     /** A whipped ball hit him. */
     private onStrike: () => void,
+    /** Boss personality (preview): a ball hurt Arni, or was spent (ran out, sank, hit a wall) without reaching him. */
+    private note?: { hurt(): void; spent(): void },
   ) {}
 
   fire(from: { x: number; y: number }, to: { x: number; y: number }, speed: number): void {
@@ -77,15 +79,20 @@ export class Cannonballs {
         if (!wasSunk) sound(this.ctx.host).play("plunk");
         l.fade += dtMs;
         l.img.setAlpha(Math.max(0, 1 - l.fade / FADE_MS));
-        if (l.fade >= FADE_MS) return gone();
+        if (l.fade >= FADE_MS) {
+          if (!b.reflected) this.note?.spent();
+          return gone();
+        }
       }
       if (ballExpired(b) || isSolidTile(this.ctx.level, Math.floor(b.x / TILE_SIZE), Math.floor(b.y / TILE_SIZE))) {
         this.ctx.sparks(b.x, b.y, 6);
+        if (!b.reflected && !b.sunk) this.note?.spent();
         return gone();
       }
       const r = ballRect(b);
       if (ballDangerous(b) && overlaps(r, arni)) {
         this.ctx.hurtArni((Math.sign(b.vx) || 1) as -1 | 1);
+        this.note?.hurt();
         this.ctx.sparks(b.x, b.y, 12);
         return gone();
       }

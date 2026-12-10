@@ -27,6 +27,7 @@ import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 import { BananaLake } from "./BananaLake.js";
 import { thawing } from "../../iceBreath.js";
+import { noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, reactAdvance, reactionLine, reactionsFor, reactReset, tryCheer, type LineSource, type ReactionKind, type ReactState } from "../../bossReactions.js";
 import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
 
 /** How high above his feet each speed line trails (px). */
@@ -89,6 +90,10 @@ export class Boss {
   private panning = false;
   private floored: Arena[] = [];
   private stageHook: StageHook | undefined;
+  /** Boss personality (preview only; null live): when a reaction taunt is due. */
+  private reactions: ReactState | null = reactionsFor(isPreview());
+  /** Who a line is for (so a reaction never talks over an announcement or his hit line). */
+  private sayAs: LineSource = "announce";
   private stageApi: StageApi | null = null;
   // Stage 1 of a staged fight that starts with a climb (rigging.ts): Rex hangs above Arni, out of reach, until Arni reaches the arena.
   private climbing = false;
@@ -109,7 +114,7 @@ export class Boss {
     private ctx: LevelContext,
     private blocks: Blocks,
     private enemies: Enemies,
-    bossId: BossId = "rex",
+    private bossId: BossId = "rex",
     /** How tough the boss is in this level: difficulty 1–15 and the hard-mode flag. */
     private tuning: BossTuning = { difficulty: 3, hard: false },
     /** The boss starts on a throne behind the arena's guards. */
@@ -166,7 +171,7 @@ export class Boss {
       this.depth = new DepthBananas(ctx);
       this.swings = new Swings(ctx, enemies);
     }
-    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
+    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => noteArniHurt(this.reactions!), spent: () => (this.climbing ? undefined : noteCannonSpent(this.reactions!)) } : undefined);
 
     this.buildGate(a);
   }
@@ -361,6 +366,7 @@ export class Boss {
       }
     }
     this.voice.onEvents(out.events, this.voiceApi);
+    if (this.reactions) this.reactStep(out.events, dtMs);
     if (this.lake) {
       this.lake.update(dtMs, out.events, boss.round(), boss.facing());
       // The halves are only asked about while one is (or just got) frozen: boss.parts() allocates.
@@ -609,6 +615,7 @@ export class Boss {
     if (this.glideMs >= 0) this.endGlide();
     if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;
     this.boss.restartStage();
+    if (this.reactions) reactReset(this.reactions);
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
     b.reset(x - b.width / 2, y - b.height);
     this.balls?.clear();
@@ -657,6 +664,7 @@ export class Boss {
       return wasOpen ? "stomp" : "bounce";
     }
     if (result === "hurt" && !this.boss.harmless()) {
+      if (this.reactions) noteArniHurt(this.reactions);
       this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(this.ctx.arniRect())) || 1) as -1 | 1);
     }
     return "none";
@@ -822,6 +830,7 @@ export class Boss {
         return p.vulnerable ? "stomp" : "bounce";
       }
       if (result === "hurt" && !p.harmless) {
+        if (this.reactions) noteArniHurt(this.reactions);
         this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(arni)) || 1) as -1 | 1);
         return "none";
       }
@@ -836,7 +845,9 @@ export class Boss {
     const { host: scene } = this.ctx;
     const v = part === undefined ? this.view! : this.partViews[part];
     if (result === "immune") {
+      this.sayAs = "hit";
       this.voice.onImmune(wasMode, this.voiceApi);
+      this.sayAs = "announce";
       return result;
     }
     const hitsLeft = this.boss.hitsLeft();
@@ -847,7 +858,14 @@ export class Boss {
     scene.time.delayedCall(120, () => v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
     if (result === "hit") {
       sound(scene).play(this.voice.hitSound);
+      if (this.reactions) {
+        noteBossHit(this.reactions);
+        // The stage's crowd (the roof's babies and egg) cheers, unless the boss is mid-announcement.
+        if (this.stageApi && this.stageHook?.cheer && tryCheer(this.reactions)) this.stageHook.cheer(this.stageApi);
+      }
+      this.sayAs = "hit";
       this.voice.onHit(hitsLeft, this.voiceApi, how);
+      this.sayAs = "announce";
       return result;
     }
     this.defeat();
@@ -907,7 +925,21 @@ export class Boss {
     };
   }
 
+  /** Every frame the fight runs (preview): feed the boss's events to the tracker and say the reaction that is due, if any. */
+  private reactStep(events: readonly string[], dtMs: number): void {
+    const r = this.reactions!;
+    for (let i = 0; i < events.length; i++) noteBossEvent(r, this.bossId, events[i]);
+    const kind: ReactionKind | null = reactAdvance(r, dtMs);
+    if (kind === null) return;
+    const line = reactionLine(this.bossId, kind, r.fired);
+    sound(this.ctx.host).play(line.sound);
+    this.sayAs = "reaction";
+    this.say(line.text, line.color, 1400);
+    this.sayAs = "announce";
+  }
+
   private say(text: string, color: string, ms: number): void {
+    if (this.reactions) noteLine(this.reactions, this.sayAs, ms);
     const { host: scene } = this.ctx;
     const b = this.body!;
     const t = scene.add
