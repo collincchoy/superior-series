@@ -1,30 +1,54 @@
 /**
- * The level budget (Arni 2, Milestone 7.5): what every level in play must
- * hold, so the later worlds can't go flat again. Pure checks over a parsed
+ * The level budget (Arni 2, Milestones 7.5 and 7.6): what every level in play
+ * must hold, so the later worlds can't go flat again. Pure checks over a parsed
  * level; src/test/arni/levelBudget.test.ts runs them over every level, with an
  * explicit list of the levels that don't meet it yet.
  *
- * - Minions placed (see `placedMinions`): a range per world, a smaller one for
- *   a world's boss level. A non-boss range always starts above 3, so the
- *   "3 left!" cue (enemies-left flashes at 10 and 3) always fires.
+ * - Minions (see `placedMinions`, the same count the All baddies trophy and the
+ *   "10 left!"/"3 left!" cues use) per screen of level length: a band per
+ *   world that rises after World 1, so a longer level holds more. Where they go
+ *   is up to the level; there is no per-screen rule. A non-boss level always
+ *   holds at least `MIN_MINIONS`, so the "3 left!" cue always fires.
+ * - A boss level (see `isBossLevel`) is split at its arena gate: at most
+ *   `MAX_ARENA_MINIONS` placed inside the arena, and a run-up of at least
+ *   `MIN_RUN_UP_SCREENS` holds at least its world's band floor and may run
+ *   busier, as a world's finale stretch (w1-5 and Rex's Throne are whole
+ *   levels with Rex at the end). A shorter run-up has no minion floor.
  * - A hazard tile (thorns, lava) in every level from World 3 on.
  * - Checkpoints at least `MIN_CHECKPOINT_GAP` apart (columns; rows in a tall level, one taller than it is wide).
  */
-import { placedMinions } from "../accolades.js";
+import { foeWeight, placedMinions } from "../accolades.js";
+import { findArena } from "../arena.js";
+import { isEnemyKind } from "../combat.js";
+import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { TILE_PROPS } from "./legend.js";
 import type { Level } from "./parseLevel.js";
 import type { LevelDef, WorldId } from "./levels/index.js";
 
-/** Inclusive minion range per world, and for boss levels. */
-export const BUDGET_RANGES: Record<WorldId | "boss", readonly [number, number]> = {
-  "1": [5, 10],
-  "2": [12, 25],
-  "3": [8, 14],
-  "4": [8, 12],
-  "5": [12, 22],
-  "3b": [10, 16],
-  boss: [3, 8],
+/** Inclusive minions-per-screen band per world (decided 2026-12-10). */
+export const DENSITY_BANDS: Record<WorldId, readonly [number, number]> = {
+  "1": [0.7, 1.4],
+  "2": [1.5, 3.5],
+  "3": [1.5, 2.5],
+  "4": [1.5, 2.5],
+  "5": [2.0, 3.5],
+  "3b": [1.5, 3.0],
 };
+
+/** Fewest minions in a non-boss level: more than 3, so "3 left!" fires. */
+export const MIN_MINIONS = 4;
+/** Most minions placed inside a boss arena (the boss summons more). */
+export const MAX_ARENA_MINIONS = 8;
+/** A boss level's run-up this long or longer must meet its world's band. */
+export const MIN_RUN_UP_SCREENS = 2;
+
+const SCREEN_TILES_W = VIEW_WIDTH / TILE_SIZE;
+const SCREEN_TILES_H = VIEW_HEIGHT / TILE_SIZE;
+
+/** A level's length in screens along its long axis: columns / 20, or rows / 11.25 in a tall level. */
+export function levelScreens(level: Level): number {
+  return level.height > level.width ? level.height / SCREEN_TILES_H : level.width / SCREEN_TILES_W;
+}
 
 /** Checkpoints closer than this many columns (rows in a tall level) are too many. */
 export const MIN_CHECKPOINT_GAP = 35;
@@ -32,7 +56,7 @@ export const MIN_CHECKPOINT_GAP = 35;
 /** Worlds whose levels must hold a hazard tile (3 on; the Keep is a World 3 bonus). */
 const HAZARD_WORLDS: readonly WorldId[] = ["3", "4", "5", "3b"];
 
-export type BudgetCode = "minions" | "hazard" | "checkpoints";
+export type BudgetCode = "minions" | "arena" | "hazard" | "checkpoints";
 
 export interface BudgetProblem {
   code: BudgetCode;
@@ -44,15 +68,45 @@ export function isBossLevel(def: LevelDef): boolean {
   return def.goal === "boss" && def.id.endsWith(def.world === "3b" ? "-4" : "-5");
 }
 
-export function minionRange(def: LevelDef): readonly [number, number] {
-  return isBossLevel(def) ? BUDGET_RANGES.boss : BUDGET_RANGES[def.world];
+function inBand(n: number, screens: number, band: readonly [number, number]): boolean {
+  // a small slack so a level right on a band edge isn't missed by float noise
+  return n >= band[0] * screens - 1e-9 && n <= band[1] * screens + 1e-9;
+}
+
+function bandDetail(n: number, screens: number, band: readonly [number, number], what: string): string {
+  const lo = Math.ceil(band[0] * screens - 1e-9);
+  const hi = Math.floor(band[1] * screens + 1e-9);
+  return `${n} minions ${what} over ${screens.toFixed(1)} screens (${(n / screens).toFixed(2)} a screen), band ${band[0]}–${band[1]}: wants ${lo}–${hi}`;
+}
+
+function minionProblems(def: LevelDef, level: Level): BudgetProblem[] {
+  const band = DENSITY_BANDS[def.world];
+  const arena = isBossLevel(def) ? findArena(level) : null;
+  if (!arena) {
+    const n = placedMinions(level);
+    const screens = levelScreens(level);
+    if (n < MIN_MINIONS) return [{ code: "minions", detail: `${n} minions, wants at least ${MIN_MINIONS} so "3 left!" fires` }];
+    if (!inBand(n, screens, band)) return [{ code: "minions", detail: bandDetail(n, screens, band, "in the level") }];
+    return [];
+  }
+  const out: BudgetProblem[] = [];
+  let inside = 0;
+  let runUp = 0;
+  for (const s of level.spawns) {
+    if (!isEnemyKind(s.kind)) continue;
+    if (s.tx >= arena.leftTx && s.tx <= arena.rightTx) inside += foeWeight(s.kind);
+    else if (s.tx < arena.gateTx) runUp += foeWeight(s.kind);
+  }
+  const runUpScreens = arena.gateTx / SCREEN_TILES_W;
+  // a run-up is the world's finale stretch: it holds at least the band's floor and may run busier
+  const busy: readonly [number, number] = [band[0], Infinity];
+  if (runUpScreens >= MIN_RUN_UP_SCREENS && !inBand(runUp, runUpScreens, busy)) out.push({ code: "minions", detail: bandDetail(runUp, runUpScreens, band, "before the arena").replace(/–\d+$/, " or more") });
+  if (inside > MAX_ARENA_MINIONS) out.push({ code: "arena", detail: `${inside} minions in the arena, at most ${MAX_ARENA_MINIONS}` });
+  return out;
 }
 
 export function levelBudgetProblems(def: LevelDef, level: Level): BudgetProblem[] {
-  const out: BudgetProblem[] = [];
-  const [min, max] = minionRange(def);
-  const minions = placedMinions(level);
-  if (minions < min || minions > max) out.push({ code: "minions", detail: `${minions} minions, budget ${min}–${max}` });
+  const out: BudgetProblem[] = minionProblems(def, level);
 
   if (HAZARD_WORLDS.indexOf(def.world) >= 0) {
     let hazards = 0;

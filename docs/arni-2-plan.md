@@ -401,7 +401,7 @@ After Milestone 7 an audit (2026-12-09: five code sweeps plus browser spot check
 **Rules that follow:**
 - **The live game must not change** unless a PR says so on purpose. Worlds 1–2 maps are shared with the live game, so their redesigns ship as **preview-only rows** (`LevelDef.previewRows`, picked by the flag); the live game keeps today's rows. Level ids, egg spots and save keys stay the same. A live bug fix (like #108) needs the user's OK in its PR.
 - Powers are placed for the new rules: a level that hands out a power uses it within the next screen or two, and every world from 3 on has at least one classic-power amber.
-- Level budget, checked by a test (C0): **W1** 5–10 minions, **W2** 12–25, **W3** 8–14, **W4** 8–12, **W5** 12–22, **Keep** 10–16, boss arenas 3–8, each level more than 3 minions except boss levels. Plus hazards in every level from World 3 on and checkpoints no closer than about 35 columns.
+- Level budget, checked by a test (C0; reworked 2026-12-10, see below): minions **per screen of level length** (a screen is 20 columns, or 11.25 rows in a tall level), counting the whole level as the All baddies trophy and the cues do: **W1** 0.7–1.4, **W2** 1.5–3.5, **W3** 1.5–2.5, **W4** 1.5–2.5, **W5** 2.0–3.5, **Keep** 1.5–3.0, and every non-boss level at least 4 minions. A boss level is split at its gate: at most 8 minions placed in the arena, and a run-up of 2 screens or more holds at least its world's floor (it may run busier). Plus hazards in every level from World 3 on and checkpoints no closer than about 35 columns.
 - Every level PR includes a minimap (from the C0 script) and a browser screenshot, and keeps reachability green.
 
 #### Milestone 7.5 build order (fixes, rules, tooling)
@@ -436,6 +436,8 @@ What changed while building, beyond the table:
 - B4: Tough charges belong to the power (a new pickup refills them); the last heart spends no charge; Sticky Powers keeps the power and its charges through a game over, and the Power Pack then only fills an empty slot; Sticky Powers drops the old +20% duration; Lucky Amber keeps the 15% coin-amber roll and adds a 10% drop from level-placed baddies (never fire during a level-long SPECIAL; boss summons never drop).
 - D1 raised the boss difficulty cap to 15, with floors and caps per boss; `LevelDef.hard` exists but nothing sets it yet.
 
+**Budget reworked (2026-12-10).** Measured, World 2 held about 2.2 minions a screen, World 3 about 0.5 and World 4 about 1.2, and the count ranges would have trimmed World 2 for being long rather than crowded. So the budget became a band of minions per screen that rises after World 1 (above). There is no per-screen rule: a level places its minions where it likes as long as the total fits its length, and later levels may be made longer when they need the room (same id, egg spots and save keys). No per-screen cap unless pile-ups show up.
+
 Follow-ups for 7.6:
 - The "Move into the World Hub" button on the old map covers the subtitle under the title.
 - Sky Rex's dash speed lines are faint against the pale sky.
@@ -461,7 +463,7 @@ Needs B1–B4 and C0. Each world is its own track, and the tracks can run in par
 | C4a | **Sky retune** | Cloud Steps, Skyfall and Storm Tower to budget; switch gates in Storm Tower; Crownies as flyers | M |
 | C4b | **Airship Chase rigging** | A mid-chase climb up the rigging onto the airship | M |
 | C5 | **Goat Keep check** | Budget and perf (the Ram Halls is 1.65× the biggest v1 map): trim if the iPad struggles | S |
-| C6a–d | **Worlds 1–2 vertical (preview rows)** | Branch Hop gets a branch tower, Lava Lake a cave under the lake, Peel Plant a lift shaft, Rotten Row a sewer; Rotten Row and Rex's Throne trimmed toward 25 minions; classic powers placed for the until-hit rule | M each |
+| C6a–d | **Worlds 1–2 vertical (preview rows)** | Branch Hop gets a branch tower, Lava Lake a cave under the lake, Peel Plant a lift shaft, Rotten Row a sewer; no trimming (World 2 already sits in its band); Sunny Start gets a 4th minion and Rex's Throne its checkpoint spacing; classic powers placed for the until-hit rule | M each |
 | D2 | **Banana Split** | An ice breath amber in the arena (a frozen half is a step and a hit); round 2 changes the lake (thin ice opens, icicles drop from his crashes) | M |
 | D3 | **Captain Plantain** | Phase 2 differs from phase 1: he walks the deck, or fires two cannons, or his crew swings in | M |
 | D4a | **Finale framework** | A boss fight with stages: an arena per stage, a camera move between them, health and phase carried over. Ported first with Sky Rex unchanged | M |
