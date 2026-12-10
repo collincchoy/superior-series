@@ -32,7 +32,7 @@ const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
   "w5-5": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at 41 and 74 (columns), under 35 apart" },
   "w3b-1": { codes: ["checkpoints", "minions"], why: "8 minions in the level over 6.6 screens (1.21 a screen), band 1.5–3: wants 10–19; checkpoints at 91 and 99 (columns), under 35 apart" },
   "w3b-2": { codes: ["checkpoints"], why: "checkpoints at 37 and 60 (columns), under 35 apart" },
-  "w3b-3": { codes: ["checkpoints"], why: "checkpoints at 18 and 20 (columns), under 35 apart" },
+  "w3b-3": { codes: ["checkpoints", "minions"], why: "7 minions in the level over 5.3 screens (1.31 a screen), band 1.5–3: wants 8–16; checkpoints at 18 and 20 (columns), under 35 apart" },
   "w3b-4": { codes: ["checkpoints"], why: "checkpoints at 36 and 63 (columns), under 35 apart" },
 };
 
@@ -57,6 +57,10 @@ describe("the level budget (what a level in play must hold)", () => {
     const tall: string[] = [];
     for (let y = 0; y < 45; y++) tall.push(y === 44 ? "P#########" : "..........");
     expect(levelScreens(parseLevel(tall))).toBe(4);
+    // a square-ish level counts along whichever side is more screens long: 60 rows (5.3 screens) beats 64 columns (3.2)
+    const squarish: string[] = [];
+    for (let y = 0; y < 60; y++) squarish.push(y === 59 ? "P" + "#".repeat(63) : ".".repeat(64));
+    expect(levelScreens(parseLevel(squarish))).toBeCloseTo(60 / 11.25, 5);
   });
 
   it("a boss level is the last level of a world that ends at a boss", () => {
@@ -120,6 +124,19 @@ describe("the level budget (what a level in play must hold)", () => {
     expect(levelBudgetProblems(boss, arena(2, 2)).map((p) => p.code)).toEqual(["minions"]);
     expect(levelBudgetProblems(boss, arena(2, 2))[0].detail).toContain("wants 3 or more");
     expect(levelBudgetProblems(boss, arena(25, 2))).toEqual([]);
+    // a run-up of exactly 2 screens (gate at column 40) holds the floor; just under it doesn't need to
+    const atEdge = (gate: number) => {
+      const row = Array.from({ length: gate + 20 }, () => ".");
+      row[0] = "P";
+      row[gate] = "|";
+      row[gate + 15] = "K";
+      row[gate + 19] = "#";
+      return parseLevel([row.join(""), "#".repeat(gate + 20)]);
+    };
+    expect(levelBudgetProblems(boss, atEdge(40)).map((p) => p.code)).toEqual(["minions"]);
+    expect(levelBudgetProblems(boss, atEdge(39))).toEqual([]);
+    // a boss level must have an arena
+    expect(levelBudgetProblems(boss, parseLevel(["P.....", "######"])).map((p) => p.code)).toEqual(["arena"]);
     // an arena-only boss level (run-up under 2 screens) has no minion floor
     const short = parseLevel(["P..........|..K..#", "##################"]);
     expect(levelBudgetProblems(boss, short)).toEqual([]);

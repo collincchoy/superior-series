@@ -45,9 +45,9 @@ export const MIN_RUN_UP_SCREENS = 2;
 const SCREEN_TILES_W = VIEW_WIDTH / TILE_SIZE;
 const SCREEN_TILES_H = VIEW_HEIGHT / TILE_SIZE;
 
-/** A level's length in screens along its long axis: columns / 20, or rows / 11.25 in a tall level. */
+/** A level's length in screens along its long axis, measured in screens: the larger of columns / 20 and rows / 11.25. */
 export function levelScreens(level: Level): number {
-  return level.height > level.width ? level.height / SCREEN_TILES_H : level.width / SCREEN_TILES_W;
+  return Math.max(level.height / SCREEN_TILES_H, level.width / SCREEN_TILES_W);
 }
 
 /** Checkpoints closer than this many columns (rows in a tall level) are too many. */
@@ -81,7 +81,9 @@ function bandDetail(n: number, screens: number, band: readonly [number, number],
 
 function minionProblems(def: LevelDef, level: Level): BudgetProblem[] {
   const band = DENSITY_BANDS[def.world];
-  const arena = isBossLevel(def) ? findArena(level) : null;
+  const boss = isBossLevel(def);
+  const arena = boss ? findArena(level) : null;
+  if (boss && !arena) return [{ code: "arena", detail: "a boss level with no arena (no Rex 'K' with a gate '|')" }];
   if (!arena) {
     const n = placedMinions(level);
     const screens = levelScreens(level);
