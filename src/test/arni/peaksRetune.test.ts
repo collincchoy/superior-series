@@ -100,3 +100,24 @@ describe("The Big Climb (w3-2): more foes, a hazard, spaced checkpoints and an i
     expect(eggs(l)).toHaveLength(3);
   });
 });
+
+describe("every amber in w3-1 and w3-2 can be bonked", () => {
+  for (const id of ["w3-1", "w3-2"]) {
+    it(`${id}: free air above each amber for its bubble, and a standing spot 2-3 rows below with open air between`, () => {
+      const l = load(id);
+      const keys = Object.keys(l.amberContents);
+      expect(keys.length).toBeGreaterThan(0);
+      for (const k of keys) {
+        const [tx, ty] = k.split(",").map(Number);
+        expect(l.tiles[ty - 1]?.[tx], `${id} amber ${k}: cell above`).toBeNull();
+        const stands = [2, 3].filter((d) => {
+          const s = ty + d;
+          const below = l.tiles[s + 1]?.[tx];
+          const airBetween = l.tiles[ty + 1]?.[tx] === null && l.tiles[s]?.[tx] === null;
+          return airBetween && below !== null && below !== undefined && TILE_PROPS[below].standable;
+        });
+        expect(stands.length, `${id} amber ${k}: a stand cell 2-3 rows below`).toBeGreaterThan(0);
+      }
+    });
+  }
+});
