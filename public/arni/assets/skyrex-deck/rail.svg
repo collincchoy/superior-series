@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Balustrade: posts under a brass-capped wooden rail; its feet touch the bottom edge. Tiles sideways. -->
+<g stroke="#4a2a10" stroke-width="2.5" stroke-linejoin="round"><rect x="0" y="22" width="64" height="9" rx="3" fill="#d89a4a"/><rect x="0" y="50" width="64" height="7" rx="2" fill="#b07a34"/><rect x="6" y="31" width="9" height="33" rx="3" fill="#c08440"/><rect x="26" y="31" width="9" height="33" rx="3" fill="#c08440"/><rect x="46" y="31" width="9" height="33" rx="3" fill="#c08440"/></g><path d="M2 25 H62" stroke="#ffe2a8" stroke-width="2.5" stroke-linecap="round"/><g fill="#f2c25a" stroke="#4a2a10" stroke-width="2"><circle cx="10" cy="22" r="4"/><circle cx="30" cy="22" r="4"/><circle cx="50" cy="22" r="4"/></g>
+</svg>

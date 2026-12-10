@@ -252,6 +252,8 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
+    // The stage's scenery keeps moving through the boss's defeat (the clouds don't stop for the victory).
+    if (this.stageApi) this.stageHook?.update?.(this.stageApi, dtMs);
     this.checkStageChange();
     if (boss.defeated()) {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
@@ -362,7 +364,6 @@ export class Boss {
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
     this.swings?.update(dtMs);
-    if (this.stageApi) this.stageHook?.update?.(this.stageApi, dtMs);
   }
 
   syncView(): void {
