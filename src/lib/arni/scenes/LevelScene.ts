@@ -60,6 +60,7 @@ import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
 import { SKY_MINIONS_TEST_LEVEL } from "../level/levels/skyMinionsTestLevel.js";
+import { OLD_PIECES_TEST_LEVEL } from "../level/levels/oldPiecesTestLevel.js";
 import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
@@ -220,6 +221,9 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   skyrex: SKYREX_TEST_LEVEL,
   mega: MEGA_TEST_LEVEL,
   pound: POUND_TEST_LEVEL,
+  oldPeaks: OLD_PIECES_TEST_LEVEL,
+  oldLagoon: OLD_PIECES_TEST_LEVEL,
+  oldSky: OLD_PIECES_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -227,7 +231,7 @@ const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF 
 /** Sandboxes with water. */
 const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", sky: "sky" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", sky: "sky", oldPeaks: "peaks", oldLagoon: "lagoon", oldSky: "sky" };
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
 const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 } };
 

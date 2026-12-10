@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Lagoon crumble block: soft, cracked coral rock that gives way soon after you stand on it. -->
+  <g stroke="#2f6f7a" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M2 4 H30 L28 30 L4 34 Z" fill="#f8d2b6"/>
+    <path d="M30 4 H62 L60 28 L28 30 Z" fill="#f2bfa0"/>
+    <path d="M4 34 L28 30 L30 60 L6 58 Z" fill="#efb99a"/>
+    <path d="M28 30 L60 28 L58 58 L30 60 Z" fill="#f6c8aa"/>
+  </g>
+  <path d="M4 6 H28 M32 6 H60" stroke="#fff1e2" stroke-width="3" stroke-linecap="round"/>
+  <g fill="none" stroke="#c9795a" stroke-width="1.5" stroke-linecap="round"><path d="M14 12 l4 8 l-3 5"/><path d="M44 36 l-3 7 l4 6"/></g>
+  <g fill="#fff" stroke="#2f6f7a" stroke-width="1.5"><circle cx="46" cy="14" r="3"/><circle cx="16" cy="46" r="2.5"/><circle cx="22" cy="50" r="1.5"/></g>
+  <path d="M16 62 l2 2 M40 62 l-2 2 M52 62 l2 2" stroke="#efb99a" stroke-width="2" stroke-linecap="round"/>
+</svg>
