@@ -55,7 +55,7 @@ Each worktree starts from `origin/main` as it stands when the PR starts. PRs in 
 
 ## Rules for every level PR (C2–C6, and D2–D4 where they edit a boss level)
 
-- **Budget:** the level passes `levelBudget.test.ts` and its entry leaves `KNOWN` (minions per screen in band, at least 4 minions, a hazard tile from World 3 on, checkpoints ≥ 35 apart). If the band needs more room, lengthen the level rather than packing it.
+- **Budget:** the level passes `levelBudget.test.ts` and its entry leaves `KNOWN` (minions per screen in band, at least 4 minions, a hazard tile from World 3 on, every two checkpoints ≥ 35 tiles apart on either axis). If the band needs more room, lengthen the level rather than packing it.
 - **Powers:** a level that hands out a power uses it within the next screen or two. Every world from 3 on keeps at least one classic-power amber (fire, sword, pound). No fire amber in a level with a jet pack, dig claws or ice breath (the B3 lint).
 - **Keep:** the level id, 3 eggs (same egg ids and count; a `previewRows` level must match `rows`' eggs), keys and save keys. Reachability, `slamAudit`, `skyLint` and every other level test stay green; update their known lists only with a reason.
 - **Minimap:** run `pnpm arni:minimaps <dir>` (dir in your worktree's scratch, not committed) and look at your level's SVG; say in the PR what changed shape-wise (a short ASCII sketch of the new layout is welcome).
