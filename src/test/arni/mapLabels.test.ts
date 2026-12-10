@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { mapTitleY, moveInButtonY, MOVE_IN_HEIGHT, MOVE_IN_PULSE, SUMMARY_LINE_BOTTOM, MAP_ROW_Y } from "../../lib/arni/mapLabels.js";
+import { mapTitleY, moveInButtonY, moveInHalfHeight, MEDAL_ABOVE, MEDAL_R, MEDAL_TOP, NODE_R, SUMMARY_LINE_BOTTOM, MAP_ROW_Y } from "../../lib/arni/mapLabels.js";
 
 describe("level map titles", () => {
   it("live (preview off) keeps the original title heights", () => {
@@ -15,12 +15,14 @@ describe("level map titles", () => {
 });
 
 describe("the Move into the World Hub button", () => {
-  it("sits below the summary line, even at the top of its pulse", () => {
-    const top = moveInButtonY() - (MOVE_IN_HEIGHT * MOVE_IN_PULSE) / 2;
+  it("clears the summary line above and the first row's trophy medals below, even at the top of its pulse", () => {
+    const top = moveInButtonY() - moveInHalfHeight();
+    const bottom = moveInButtonY() + moveInHalfHeight();
     expect(top).toBeGreaterThan(SUMMARY_LINE_BOTTOM);
+    expect(bottom).toBeLessThan(MEDAL_TOP);
   });
-  it("stays well above the first row of levels", () => {
-    const bottom = moveInButtonY() + (MOVE_IN_HEIGHT * MOVE_IN_PULSE) / 2;
-    expect(bottom).toBeLessThan(MAP_ROW_Y[0] - 60);
+  it("uses the real medal geometry: the first row's medals reach up to MEDAL_TOP", () => {
+    expect(MEDAL_TOP).toBe(MAP_ROW_Y[0] - NODE_R - MEDAL_ABOVE - MEDAL_R);
+    expect(MEDAL_TOP).toBeLessThan(MAP_ROW_Y[0] - NODE_R);
   });
 });

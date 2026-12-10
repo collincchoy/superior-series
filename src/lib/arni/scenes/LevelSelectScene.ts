@@ -1,4 +1,4 @@
-import { MAP_ROW_Y, MOVE_IN_HEIGHT, MOVE_IN_PULSE, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY, moveInButtonY } from "../mapLabels.js";
+import { MAP_ROW_Y, MEDAL_ABOVE, MEDAL_R, MOVE_IN_HEIGHT, MOVE_IN_STROKE, NODE_R, MOVE_IN_PULSE, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY, moveInButtonY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
@@ -23,12 +23,10 @@ import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
 const FONT = "system-ui, sans-serif";
-const NODE_R = 46;
 /** Vertical position of each row of level stops (volcano, factory). */
 const ROW_Y = MAP_ROW_Y;
 
 /** A level's trophy medals above its stop: radius and centre-to-centre gap. */
-const MEDAL_R = 20;
 const MEDAL_GAP = 46;
 
 /** A trophy badge's background: warm when earned, dark when not. */
@@ -220,7 +218,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const entry = this.map[i];
     const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
     const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
-    if (slots) slots.forEach((t, k) => trophyMedal(this, x + (k - 1) * MEDAL_GAP, y - NODE_R - 28, t.accolade, t.earned, MEDAL_R));
+    if (slots) slots.forEach((t, k) => trophyMedal(this, x + (k - 1) * MEDAL_GAP, y - NODE_R - MEDAL_ABOVE, t.accolade, t.earned, MEDAL_R));
     if (shown) {
       // One line above the stop: goal badge · eggs · baddies badge.
       const rowY = y - NODE_R - 22;
@@ -264,8 +262,8 @@ export class LevelSelectScene extends Phaser.Scene {
   private addMoveInButton(): void {
     const x = VIEW_WIDTH / 2;
     const y = moveInButtonY();
-    const bg = this.add.rectangle(x, y, 400, MOVE_IN_HEIGHT, 0xffd36a).setStrokeStyle(5, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
-    const label = this.add.text(x, y, "Move into the World Hub ▶", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
+    const bg = this.add.rectangle(x, y, 400, MOVE_IN_HEIGHT, 0xffd36a).setStrokeStyle(MOVE_IN_STROKE, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
+    const label = this.add.text(x, y, "Move into the World Hub ▶", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
     this.tweens.add({ targets: [bg, label], scale: MOVE_IN_PULSE, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     let going = false;
     const go = () => {
