@@ -3,7 +3,9 @@
  * buddy ability. With Rocco as the buddy, SPECIAL makes his three tummy lights
  * come on one at a time, then flash together, then he roars and fires a wide
  * beam across the screen that beats every minion in its path (never a boss).
- * No limit on uses; the sequence itself (about 2.8 s) is the only cooldown.
+ * Preview, Milestone 7.6: after the beam he needs ROCCO_COOLDOWN_MS to recharge
+ * (shown on the SPECIAL button). Minions the beam beats count for All baddies,
+ * like any other kill (the foe count is read from who is defeated, not how).
  * The timings and the mouth spot are data in `ROCCO_BEAM` (babies.ts), so the
  * game and the Baby Lab play the same sequence. The scene is a thin adapter
  * (scenes/systems/RoccoBeam.ts).
@@ -93,19 +95,43 @@ export function beamRect(mouth: { x: number; y: number }, facing: 1 | -1, view: 
  * ice breath, jetpack): while either is active the beam stays blocked, and it
  * comes back when the timed one runs out (a level-long one lasts the level).
  */
-export function canRoar(perk: string | null, specialPower: TimedPower | null, running: boolean): boolean {
-  return perk === "roar" && !running && specialPower === null;
+export function canRoar(perk: string | null, specialPower: TimedPower | null, running: boolean, cooldownMs = 0): boolean {
+  return perk === "roar" && !running && specialPower === null && cooldownMs <= 0;
 }
+
+/** After a roar he needs this long to recharge (starts when the beam ends; tuned in Milestone 9). */
+export const ROCCO_COOLDOWN_MS = 6000;
+
+/** One frame of the cooldown running down; never below 0. */
+export function tickCooldown(cooldownMs: number, dtMs: number): number {
+  return cooldownMs > 0 ? Math.max(0, cooldownMs - dtMs) : 0;
+}
+
+/** Whole seconds left, rounded up (6, 5, … 1; 0 when charged). */
+export function cooldownSeconds(cooldownMs: number): number {
+  return cooldownMs > 0 ? Math.ceil(cooldownMs / 1000) : 0;
+}
+
+/** The SPECIAL button while Rocco recharges: his picture, dimmed, with the seconds left. */
+export function roccoCooldownFace(cooldownMs: number): SpecialButtonFace & { icon: "baby-rocco" } {
+  return { ...ROCCO_BUTTON_FACE, label: `${cooldownSeconds(cooldownMs)}s`, color: ROCCO_COOLDOWN_COLOR };
+}
+
+/** The cooling button's colour: a dull grey-blue, so it reads as "not yet". */
+const ROCCO_COOLDOWN_COLOR = 0x6b7a8f;
 
 /** The touch SPECIAL button while Rocco's beam is charged. */
 export const ROCCO_BUTTON_FACE: SpecialButtonFace & { icon: "baby-rocco" } = { power: "fire", icon: "baby-rocco", label: "ROAR", color: 0x7df9ff };
 
 /**
  * What the touch SPECIAL button shows: a timed power-up's face first, else
- * Rocco's when the beam is ready, else nothing (the button stays hidden).
+ * Rocco's when the beam is ready, else his dimmed face with the seconds left
+ * while he recharges, else nothing (the button stays hidden).
  */
-export function specialFaceWithRocco(timers: Record<TimedPower, number> | undefined, roccoReady: boolean): SpecialButtonFace | null {
+export function specialFaceWithRocco(timers: Record<TimedPower, number> | undefined, roccoReady: boolean, cooldownMs = 0): SpecialButtonFace | null {
   const face = specialButtonFace(timers);
   if (face) return face;
-  return roccoReady && specialPowerFromTimers(timers) === null ? ROCCO_BUTTON_FACE : null;
+  if (specialPowerFromTimers(timers) !== null) return null;
+  if (roccoReady) return ROCCO_BUTTON_FACE;
+  return cooldownMs > 0 ? roccoCooldownFace(cooldownMs) : null;
 }

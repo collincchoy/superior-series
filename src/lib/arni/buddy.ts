@@ -27,7 +27,7 @@ export const BUDDY_SIZE = 64;
  */
 export const BUDDY_REST_GAP = 82;
 
-export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "bonusHeart" | "roar";
+export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "sureFooted" | "roar";
 
 const SPECIES_PERK: Record<BabySpecies, Perk> = {
   raptor: "magnet",
@@ -35,7 +35,7 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
   woolly: "fluff",
   plesio: "tough",
   ptero: "catch",
-  goat: "bonusHeart",
+  goat: "sureFooted",
   golden: "roar",
 };
 
@@ -71,16 +71,16 @@ export interface PerkNumbers {
   catchFalls: number;
   /** Pterodactyl: the catch comes back at every checkpoint. */
   catchRegrows: boolean;
-  /** Goat kid: golden bonus hearts at the start of a level. */
-  goldenHearts: number;
-  /** Goat kid: golden hearts that come back at a checkpoint after being lost (once per level). */
-  goldenComebacks: number;
+  /** Goat kid (sure-footed): how much of a hit's knockback is left (0 = none). A spike or other hazard still pops him off (hitKnock). */
+  sureKnock: number;
+  /** Goat kid (sure-footed): how much of wind's sideways push and a Screamer's shove is left (0.5 = half as hard). */
+  surePush: number;
 }
 
 export const PERK_TABLE: Record<PerkTier, PerkNumbers> = {
-  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, toughHits: 1, toughRegrows: false, catchFalls: 1, catchRegrows: false, goldenHearts: 1, goldenComebacks: 0 },
-  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, toughHits: 2, toughRegrows: false, catchFalls: 2, catchRegrows: false, goldenHearts: 1, goldenComebacks: 1 },
-  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, toughHits: 1, toughRegrows: true, catchFalls: 1, catchRegrows: true, goldenHearts: 2, goldenComebacks: 0 },
+  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, toughHits: 1, toughRegrows: false, catchFalls: 1, catchRegrows: false, sureKnock: 0, surePush: 0.5 },
+  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, toughHits: 2, toughRegrows: false, catchFalls: 2, catchRegrows: false, sureKnock: 0, surePush: 0.5 },
+  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, toughHits: 1, toughRegrows: true, catchFalls: 1, catchRegrows: true, sureKnock: 0, surePush: 0.5 },
 };
 
 const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => s.hatched[k]);
@@ -126,8 +126,6 @@ export interface PerkState {
   fluffLeft: number;
   /** Pterodactyl: falls it can still catch. */
   catchLeft: number;
-  /** Goat kid: golden hearts that can still come back at a checkpoint. */
-  heartBackLeft: number;
 }
 
 /** A level run's perk, built from the buddy's species (`perk`) and rarity. */
@@ -139,7 +137,6 @@ export function startPerks(perk: Perk | null, rarity: Rarity = "common"): PerkSt
     tier,
     fluffLeft: perk === "fluff" ? n.fluffHits : 0,
     catchLeft: perk === "catch" ? n.catchFalls : 0,
-    heartBackLeft: perk === "bonusHeart" ? n.goldenComebacks : 0,
   };
 }
 
@@ -161,15 +158,12 @@ export function tryCatch(st: PerkState): { state: PerkState; caught: boolean } {
 
 /**
  * Arni lit a new checkpoint. Super woollies and pterodactyls get their trick
- * back; a rare goat kid's lost golden heart returns (once).
+ * back.
  */
 export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; health: Health } {
   const n = PERK_TABLE[st.tier];
   if (st.perk === "fluff" && n.fluffRegrows && st.fluffLeft < n.fluffHits) return { state: { ...st, fluffLeft: n.fluffHits }, health: h };
   if (st.perk === "catch" && n.catchRegrows && st.catchLeft < n.catchFalls) return { state: { ...st, catchLeft: n.catchFalls }, health: h };
-  if (st.perk === "bonusHeart" && st.heartBackLeft > 0 && h.hearts === h.maxHearts) {
-    return { state: { ...st, heartBackLeft: st.heartBackLeft - 1 }, health: { ...h, hearts: h.maxHearts + 1 } };
-  }
   return { state: st, health: h };
 }
 
@@ -212,11 +206,35 @@ export function toughAtCheckpoint(p: Powers, perk: Perk | null, rarity: Rarity =
   return refillTough(p, toughHits(perk, rarity));
 }
 
-/** Hearts at the start of a level: the shop's 4th heart, then the goat kid's golden bonus heart(s) on top. */
-export function startHealth(perk: Perk | null, up: Upgrades = NO_UPGRADES, rarity: Rarity = "common"): Health {
+/** Hearts at the start of a level: three, or four with the shop's 4th heart. (The goat kid used to add a golden heart; it is sure-footed now.) */
+export function startHealth(up: Upgrades = NO_UPGRADES): Health {
   const base = initialHealth();
-  const h = up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
-  return perk === "bonusHeart" ? { ...h, hearts: h.maxHearts + PERK_TABLE[perkTier(rarity)].goldenHearts } : h;
+  return up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
+}
+
+/**
+ * How much of a hit's knockback this buddy lets through: 0 for the sure-footed
+ * goat kid (a hit still costs its heart, but he stays put), 1 for everyone
+ * else. A hazard tile (spikes) still pops him off: standing on them would
+ * bleed a heart every flash.
+ */
+export function hitKnock(perk: Perk | null, rarity: Rarity = "common", fromHazard = false): number {
+  return perk === "sureFooted" && !fromHazard ? PERK_TABLE[perkTier(rarity)].sureKnock : 1;
+}
+
+/** How much of the wind's sideways push and a Screamer's shove this buddy lets through (0.5 for the goat kid, 1 for anyone else). */
+export function pushScale(perk: Perk | null, rarity: Rarity = "common"): number {
+  return perk === "sureFooted" ? PERK_TABLE[perkTier(rarity)].surePush : 1;
+}
+
+/**
+ * The wind at Arni, with its sideways push scaled. An updraft's lift is left
+ * alone: levels are built (and linted) so one gust carries Arni up, and half a
+ * lift would strand him. Scale 1 returns `w` itself.
+ */
+export function scaleWind(w: { x: number; y: number } | undefined, scale: number): { x: number; y: number } | undefined {
+  if (!w || scale === 1) return w;
+  return { x: w.x * scale, y: w.y };
 }
 
 export const MAGNET = {
@@ -300,6 +318,47 @@ export function radarTarget(
   return null;
 }
 
+export type RadarKind = "egg" | "minion" | "exit";
+
+export interface RadarGoal {
+  kind: RadarKind;
+  at: { x: number; y: number };
+  /** Is it in the camera's view (an egg only chirps for the first time then)? */
+  onScreen: boolean;
+  /** The egg's id (kind "egg"). */
+  id?: string;
+}
+
+/**
+ * Bolt-baby radar, Milestone 7.6: it points at whichever of the level's
+ * trophies is still missing, in this order: the clutch eggs not found yet
+ * (the nearest), then the last minion standing, then the exit. A common one
+ * only sees what is on screen; a rare or super one points anywhere. While an
+ * egg is missing it never skips ahead to the minion or the exit, even when
+ * that egg is off screen for a common one (it just stays quiet).
+ */
+export function radarGoal(
+  rarity: Rarity,
+  eggs: readonly RadarEgg[],
+  lastMinion: { x: number; y: number } | null,
+  exit: { x: number; y: number } | null,
+  view: { left: number; right: number; top: number; bottom: number },
+  from: { x: number; y: number },
+): RadarGoal | null {
+  if (eggs.length > 0) {
+    const found = radarTarget(rarity, eggs, view, from);
+    return found ? { kind: "egg", at: { x: found.egg.x, y: found.egg.y }, onScreen: found.onScreen, id: found.egg.id } : null;
+  }
+  const anywhere = PERK_TABLE[perkTier(rarity)].radarOffscreen;
+  if (lastMinion) return radarPick("minion", lastMinion, view, anywhere);
+  return exit ? radarPick("exit", exit, view, anywhere) : null;
+}
+
+function radarPick(kind: RadarKind, at: { x: number; y: number }, view: { left: number; right: number; top: number; bottom: number }, anywhere: boolean): RadarGoal | null {
+  const onScreen = at.x >= view.left && at.x <= view.right && at.y >= view.top && at.y <= view.bottom;
+  return onScreen || anywhere ? { kind, at, onScreen } : null;
+}
+
 /** A cell Arni can be put back in after a caught fall: empty, on top of solid ground that won't hurt, crumble, crack or pop. */
 export function isSafeGround(level: Level, tx: number, ty: number): boolean {
   if (ty + 1 >= level.height || tx < 0 || tx >= level.width) return false;
@@ -338,7 +397,7 @@ const PERK_NAME: Record<Perk, string> = {
   fluff: "Fluff guard",
   tough: "Tough powers",
   catch: "Catch",
-  bonusHeart: "Head-start",
+  sureFooted: "Sure-footed",
   roar: "Roar beam",
 };
 
@@ -357,7 +416,9 @@ export function perkAbility(b: Baby): string {
     case "magnet":
       return `pulls coins within ${n.magnetTiles} tiles${n.magnetAmber ? ", and amber power-ups too" : ""}`;
     case "radar":
-      return `chirps when an egg is on screen${n.radarOffscreen ? " and points to the nearest egg off screen" : ""}${perkTier(b.rarity) === "super" ? ", and to the last banana standing" : ""}`;
+      return n.radarOffscreen
+        ? "points to what you still need, even off screen: eggs first, then the last banana, then the exit"
+        : "points to what you still need when it's on screen: eggs first (it chirps at the first), then the last banana, then the exit";
     case "fluff":
       return n.fluffRegrows
         ? `blocks ${plural(n.fluffHits, "hit", "hits")}, and it grows back at every checkpoint`
@@ -366,8 +427,8 @@ export function perkAbility(b: Baby): string {
       return `lets your fire, sword and pound survive ${plural(n.toughHits, "hit", "hits")}${n.toughRegrows ? " (it grows back at every checkpoint)" : ""}, and makes Mega Arni and ice freezes last ${Math.round(n.powerBonus * 100)}% longer`;
     case "catch":
       return n.catchRegrows ? `catches ${plural(n.catchFalls, "fall", "falls")} at every checkpoint` : `catches ${plural(n.catchFalls, "fall", "falls")} per level`;
-    case "bonusHeart":
-      return `gives you ${plural(n.goldenHearts, "golden bonus heart", "golden bonus hearts")} at the start of each level${n.goldenComebacks > 0 ? ", and one comes back at a checkpoint" : ""}`;
+    case "sureFooted":
+      return `isn't knocked back when you're hit, and wind and Screamer screams push you only ${n.surePush === 0.5 ? "half" : Math.round(n.surePush * 100) + "%"} as hard`;
     case "roar":
       return SPECIES_PERK_TEXT.golden.replace(/^[^:]*:\s*/, "");
   }
