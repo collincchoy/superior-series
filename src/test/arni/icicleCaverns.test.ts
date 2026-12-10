@@ -106,19 +106,29 @@ describe("Icicle Caverns (w3-3, redesigned)", () => {
     expect(flood(level, { digSnow: true, openDoors: true }).has(key(nest.tx, nest.ty))).toBe(true);
   });
 
-  it("the way up to the gallery needs no minion: one charged jump to a ledge, then a plain jump", () => {
+  it("the way up to the gallery needs no minion: plain jumps up two one-way steps", () => {
     const [, k2] = [...at("key")].sort((a, b) => b.ty - a.ty);
     const nest = at("nest")[0];
     const bare = { ...level, spawns: level.spawns.filter((s) => !isEnemyKind(s.kind)) };
     const reach = jumpReach();
     const cells = reachableCells(bare, reach, new Set());
     for (const c of [k2, nest]) expect(cells.has(key(c.tx, c.ty)), `${c.kind} with no minions`).toBe(true);
-    // ...but it does take a charged jump (the ledge is 3 tiles up) and never an ice step.
-    const plainOnly = reachableCells(bare, { ...reach, chargedRise: reach.rise }, new Set());
-    expect(plainOnly.has(key(k2.tx, k2.ty))).toBe(false);
-    // the ledge sits beside the lip, not under it, so the plain jump from it is clear
-    const lip = [...cells].map((c) => c.split(",").map(Number)).filter(([x, y]) => y === 7 && x >= 80 && x <= 90);
-    expect(lip.length).toBeGreaterThan(0);
+    // the steps are one-way, never a solid roof Arni has to squeeze under
+    expect(level.tiles[11][87]).toBe("branch");
+    expect(level.tiles[9][87]).toBe("branch");
+  });
+
+  it("every cell Arni can stand on in the level has 2 clear rows over it (he is 78 px tall: no crawling under a roof)", () => {
+    const cells = reachableCells({ ...level, spawns: level.spawns.filter((s) => !isEnemyKind(s.kind)) }, jumpReach(), new Set());
+    const low: string[] = [];
+    for (const c of cells) {
+      const [tx, ty] = c.split(",").map(Number);
+      const above = level.tiles[ty - 1]?.[tx];
+      // the top of an amber isn't somewhere to stand (it cracks), and snow digs away
+      if (level.tiles[ty + 1]?.[tx] === "amber") continue;
+      if (above != null && above !== "snow" && TILE_PROPS[above].solid) low.push(c);
+    }
+    expect(low).toEqual([]);
   });
 
   it("the egg shelf is the optional ice-breath step: out of reach bare, in reach with ice breath", () => {
