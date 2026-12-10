@@ -25,14 +25,14 @@ Status: `planned` → `building` → `done`
 - `done` Every decoration still to earn has a "?" signpost where it will stand: walk up to one to see what unlocks it ("Someday… Rescue 25 babies"), and walk past an unlocked one to see the achievement it marks. Secret ones stay hidden until you find them.
 - `done` Statues of Banana Split, Captain Plantain and Sky Rex join Rex's in the World Hub once you beat them.
 - `planned` More decorations: the other sets' toys, and a night sky after hard mode.
-- `planned` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
+- `done` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
 - `done` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
 - `done` New World 3 minions: Frostlings that slide across the ice and can't stop, and Snowpeels that throw snowballs which grow as they roll.
-- `planned` Fresh layouts and a tougher climb: Worlds 3 to 5 get more baddies and hazards, Icicle Caverns, Avalanche Pass, Sunken Ship and Tide Pools are rebuilt to go up, down and back, and a few Worlds 1–2 levels grow a tower, a cave, a lift shaft or a sewer.
-- `planned` Dig through snow and sand with dig claws, and freeze Frostlings into steps with ice breath, in the Peaks and the Lagoon.
+- `done` Fresh layouts and a tougher climb: Worlds 3 to 5 get more baddies and hazards, Icicle Caverns, Avalanche Pass, Sunken Ship and Tide Pools are rebuilt to go up, down and back, and a few Worlds 1–2 levels grow a tower, a cave, a lift shaft or a sewer.
+- `done` Dig through snow and sand with dig claws, and freeze Frostlings into steps with ice breath, in the Peaks and the Lagoon.
 - `done` Avalanche Pass and the Airship Chase wait for you to start running, and you hear and see the avalanche coming.
 - `done` Boss: Banana Split, a giant frozen banana on an icy lake with thin-ice patches that break under you and freeze over again. It splits into two halves you fight at once, then joins back together, faster. Climb onto a ledge above him and both halves hop up after you!
 - `done` World 4, Lagoon: five new levels in the sea. Stroll Banana Beach, drop down the reef in Coral Drop, find the keys in the flooded Sunken Ship, and ride the tide through Tide Pools, then face Captain Plantain on his ship. (Still to check on the real iPad.)
@@ -50,8 +50,53 @@ Status: `planned` → `building` → `done`
 - `done` Keys open locked doors, and switches open gates (whip a switch to flip it).
 - `done` Boss: Captain Plantain, a pirate banana on his ship, fires banana cannonballs. Whip a cannonball back at him to stun him, then stomp or whip him. The deck floods in three steps (dry, knee-deep, then fully underwater with him up in the crow's nest), with a warning before each flood. Underwater, he also drops slow, sinking depth bananas to dodge (one heart each); landing in his crow's nest never costs a heart. Face him at the end of World 4, on his ship.
 - `done` The final boss, Sky Rex, on the deck of his airship: he's learned tricks from Banana Split and Captain Plantain, and uses them all in three phases.
-- `planned` A bigger finale: climb the airship's rigging under fire, fight Sky Rex on the deck, then finish him on top of the balloon.
-- `planned` Livelier boss fights: use ice breath against Banana Split, a new second phase for Captain Plantain, and bosses who react when you dodge or land a hit.
+- `done` A bigger finale: climb the airship's rigging under fire, fight Sky Rex on the deck, then finish him on top of the balloon.
+- `done` Livelier boss fights: use ice breath against Banana Split, a new second phase for Captain Plantain, and bosses who react when you dodge or land a hit.
+
+## Milestone 7.6: content rework (preview only)
+Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The live game, its save and Worlds 1–2 `rows` are unchanged (the new Worlds 1–2 maps are `previewRows`, and a hash test pins `rows`). Nothing here has been played on the real iPad yet.
+
+### Levels, world by world
+- `done` Worlds 1–2 (preview maps): Sunny Start gets two more bunchlings and its checkpoints spaced; Branch Hop gets a 24-tile branch tower; Lava Lake gets a cave under the lake (the old death pit is now a soft drop into it); Peel Plant gets a lift shaft with five lifts; Rotten Row gets a sewer under the street with an egg in it (no baddies trimmed); Rex's Throne gets its checkpoint moved.
+- `done` World 3: Snowy Foothills has dig claws and an egg buried in a snow drift. The Big Climb grows a 16-row base with thorns and an ice breath moment (freeze a Frostling into a step up to an egg). Icicle Caverns is rebuilt as a keys level that goes down a dig-snow shaft, up an updraft and back left through headwinds. Avalanche Pass is a stepped downhill run with the avalanche behind you, then an escape chimney up an updraft (the secret goat climb is unchanged).
+- `done` World 4: Banana Beach and Coral Drop get dig claws, buried eggs, coral spikes and a sword amber. Sunken Ship is a wreck stood on end: key in the flooded bilge, door at the top, a mouse-hole egg. Tide Pools is a cliff where low tide opens a cave and high tide lets you swim up, with an up-current elevator and a mouse-hole egg room.
+- `done` World 5: Cloud Steps, Skyfall and Storm Tower get storm spikes; Storm Tower has fewer foes and a gate you open by ground-pounding a floor plate. The Airship Chase adds a climb up the rigging in the middle of the storm chase.
+- `done` Goat Keep: a few more kids on the Goat Trail and in the Screaming Tower, and fewer checkpoints. The Ram Halls lift shaft now climbs with plain jumps (six lifts, a ledge between each).
+- `done` The old pieces (crumbly blocks, bounce pads, moving platforms, Spotter, Bruiser, Mush, Crownie) have Peaks, Lagoon and Sky looks, so later worlds can use them.
+
+### Bosses and the finale
+- `done` Banana Split: an ice breath amber in the arena. A frozen half is a step you can stand on, and a whip, ground pound or fire takes it down like a stomp. In round 2 the middle of the lake turns to thin ice and icicles shake loose by the wall after each crash.
+- `done` Captain Plantain, phase 2: his crew swings in on ropes, lands on deck and slashes while he keeps firing. Whip or stomp them; they never drop Lucky Amber and don't count for All baddies. The flood into phase 3 washes them overboard.
+- `done` Sky Rex's finale has three stages: climb the airship's rigging while he fires from above, fight him on the deck (hull planks, masts, the balloon above, clouds rushing past), then the balloon roof with clouds, a jet pack amber and his last moves. The blow that defeats him pops the balloon; a whipped-back ball only stuns him. A game over restarts the current stage with Sky Rex's health back to where that stage began.
+- `done` Boss reactions: every boss has a line for a miss, for two hits in a row and for hurting you twice. On the roof, the babies and Rocco's egg cheer each hit. These lines are preview only.
+
+### Hub, shop and buddies
+- `done` The hub: babies roam the whole valley and sit on decorations; whip your buddy to pet it; Nana Tess and Barnaby point at your next missing trophy or a newly opened world; every door has its world's look; the late decorations are spread out.
+- `done` The missing-trophies board by the nest: whip it, pick a level, and it starts straight away.
+- `done` Barnaby's shop has seven tabs: a special of the day (25% off, changes with the date), a line for every item, hats priced by tier, buddy accessories (bow tie, halo, hero cape), hub furniture (banana lamp, picnic parasol), the Golden Nest (600 coins), and one-run treats.
+- `done` One-run treats: a Magic Feather (catches one fall) and a Heart Snack (+1 heart). You buy them in the shop and they are used on the next level you enter, win or lose. You can hold at most one of each.
+- `done` Prize hats are rewards, not buys: the leaf crown (raptors), earmuffs (woollies) and snorkel (plesiosaurs) arrive once you've hatched every baby of that kind.
+- `done` Buddy retune: the goat kid is sure-footed (no knockback; headwinds and screams push half as hard; no bonus heart). The bolt-baby's radar points at what you're still missing: clutch eggs, then the last baddie, then the exit. Rocco's beam has a 6 second cooldown shown on SPECIAL, and baddies it beats count for All baddies.
+- `done` Goat mode covers snowballs, icicles, cannonballs and the ice breath puff.
+- `done` Small fixes: the "Move into the World Hub" button no longer covers the map subtitle; Sky Rex's dash lines show against the pale sky; a one-time hint teaches the ground pound; a level-long power replacing a held fire no longer fizzles; tall levels sit Arni lower on screen.
+
+### Calm respawns and the wrap
+- `done` Calm starts: no foe can hurt an idle Arni in the first 3 seconds after the level starts or after any checkpoint (walkers, chargers, thrown peels and snowballs, flyers, Peel Sharks, anything within 2 tiles). Foes were moved in the preview maps to fit. Sky Rex's rigging waits 3 seconds after a respawn before its first shot. Live Worlds 1–2 are unchanged.
+- `done` Respawns reset the neighbourhood: when you respawn, every baddie still alive within 27 tiles goes back to its starting spot, asleep. Beaten baddies stay beaten, so All baddies and "left!" counts don't change. It skips bosses, boss summons, arena baddies during a fight and the avalanche or storm front. Preview only.
+
+### Decided during 7.6
+- Minions are budgeted per screen of level length, a band per world (W1 0.7–1.4, W2 1.5–3.5, W3 and W4 1.5–2.5, W5 2.0–3.5, Keep 1.5–3.0), with no per-screen cap. World 2 is not trimmed, and later levels may be made longer to fit.
+- Two checkpoints must be at least 35 tiles apart on either axis (so a square level like the Screaming Tower can keep one before a pit).
+- Plantain's crew swings in during phase 2; they are boss summons.
+- Rocco's beam kills count for All baddies; the beam has a 6 second cooldown.
+- Goat them all: snowballs, icicles, cannonballs and the ice puff are goats too.
+- Treats are bought, then spent on the next level entered, with at most one of each held.
+- The missing-trophies board starts the level straight away.
+- A finale game over restarts the current stage, with the boss's health back to that stage's start.
+- The blow that defeats Sky Rex pops the balloon; a whipped-back ball only stuns him.
+- Prize hats: raptors give the leaf crown, woollies the earmuffs, plesiosaurs the snorkel.
+- Respawns send nearby living baddies back to their spots, asleep (27 tiles); beaten ones stay beaten (decided by the user, preview only).
+- Boss reaction taunts are preview only (they are new text a kid would notice).
 
 ## Power-ups
 - `done` The FIRE button becomes SPECIAL, and it does whatever your power-up does. Its icon shows which power you have, and a new SPECIAL power replaces the old one.
@@ -83,9 +128,9 @@ Status: `planned` → `building` → `done`
   - Pterodactyl catches you when you fall (into a pit or lava), once per level.
   - Goat kid gives you a bonus heart.
 - `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
-- `planned` More to buy from Barnaby: a special of the day, accessories for your buddy, furniture for the World Hub, one-run treats like a feather that catches one fall, and a golden nest for the richest dinos.
+- `done` More to buy from Barnaby: a special of the day, accessories for your buddy, furniture for the World Hub, one-run treats like a feather that catches one fall, and a golden nest for the richest dinos.
 - `done` New perks and upgrades: the Plesiosaur's **Tough powers** let your power survive a hit (two for a rare one; a super-rare one's comes back at each checkpoint), **Sticky Powers** keeps your power through a game over, and with **Lucky Amber** a beaten baddie sometimes drops a power bubble.
-- `planned` Buddies with clearer tricks: the goat kid keeps you sure-footed, the bolt-baby sniffs out whatever trophy you're still missing, and the Plesiosaur keeps your power through a hit.
+- `done` Buddies with clearer tricks: the goat kid keeps you sure-footed, the bolt-baby sniffs out whatever trophy you're still missing, and the Plesiosaur keeps your power through a hit.
 - `planned (decide at release)` Your coins from Arni 1 carry over.
 - `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
 - `done` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).

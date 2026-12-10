@@ -110,6 +110,19 @@ Arni is its own home-screen app, separate from Catan. Everything lives in `publi
 7. Rex boss fight + victory screen.
 8. Touch controls; build the full jungle → factory level; polish (particles, sound).
 
+## Arni 2 systems added in Milestone 7.6 (preview only)
+Short notes; the plan (`arni-2-plan.md`) has the decisions.
+- **Boss stages (`bossStages.ts`, `arena.ts`):** a fight is a list of `StageDef`s, one arena each (`findArenas` pairs each `K` with the nearest `|` to its left). A stage ends on a share of the boss's hits (`endsAt`) or when Arni reaches the next arena (`endsOnReach`, the rigging). Health and phase carry across stages. A game over restarts the current stage with the boss's health back to that stage's start. Scene behaviour hangs off `STAGE_HOOKS` (`enter`, `update`, `exit`, `restart`, `approach`, `defeat`, `cheer`). The finale (w5-5) is rigging, deck, balloon roof; the defeating blow pops the balloon.
+- **Boss reactions (`bossReactions.ts`):** pure triggers (miss, streak, smug, roof cheer) with a 6 s cooldown, never over a phase shout. Preview only.
+- **Lift lint (`level/liftLint.ts`):** no lift can crush Arni, and every lift has a ledge to board from and leave to, reachable with a plain jump against the lift's real motion (`hopMarginPx`).
+- **Updraft lint (`level/updraftLint.ts`):** reachability only says an updraft "carries him up", so the lint runs the real player, wind and gust code from the foot of each column and checks he reaches the ledge it serves (the chimney exit simulation, over every gust phase).
+- **Chase fairness (`chase.ts`, `chaseClimb.ts`):** `chaseUpdraftProblems` checks the gust wait plus the climb fits in the lead the chase allows; `climbLead` walks a route at 0.75 of run speed and reports the thinnest lead.
+- **Walker lint (`level/walkerLint.ts`):** a bunchling or a frostling on ice can't turn at a ledge, so its floor run may not end in a fall of more than 3 rows, a hazard or a pit.
+- **Headroom lint (`level/headroomLint.ts`):** flags reachable stand cells with under 2 clear rows (Arni is 1.22 tiles tall standing); crawl tunnels, dug snow and harmless nooks are allowed.
+- **Near the start (`skyLint.ts`):** `walkersNearStart` (a walker that reaches an idle Arni) and `chargersNearSpots` (a Peelback or Billy Ram with a clear line onto the start or a checkpoint).
+- **Density budget (`level/budget.ts`):** minions per screen of level length, a band per world (`DENSITY_BANDS`), at least 4 per non-boss level, at most 8 in a boss arena, a hazard tile from World 3, checkpoints 35 tiles apart on either axis. Known offenders sit in `KNOWN` lists in the tests, each with a reason.
+- **Preview rows (`LevelDef.previewRows`):** Worlds 1–2 redesigns ship here; `rows` stays byte-identical (hash tests), and `eggGuard.ts` checks egg counts and ids match.
+
 ## Open Questions (non-blocking)
 - Sound/music: prototype with simple SFX? Source?
 - Story intro: a title card / short cutscene of Rex's villainy?
