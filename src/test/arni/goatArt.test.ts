@@ -16,6 +16,7 @@ import { plantainAssetList } from "../../lib/arni/plantainArt.js";
 import { skyRexAssetList } from "../../lib/arni/skyRexArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
+import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
 import { goatBabyFiles } from "../../../scripts/arni/goat-baby-build.ts";
 
@@ -30,6 +31,7 @@ for (const a of [
   ...mechanismAssetList(),
   ...powerAssetList(),
   ...peaksAssetList(),
+  ...peaksExtraAssetList(),
   ...lagoonAssetList(), ...skyMinionAssetList(), ...plantainAssetList(),
   ...skyRexAssetList(),
   ...cosmeticAssetList(),

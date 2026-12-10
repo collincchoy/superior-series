@@ -20,6 +20,8 @@ import { LAGOON_ART } from "./lagoonArt.js";
 import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
+import { PEAKS_ART } from "./peaksArt.js";
+import { PEAKS_EXTRA_ART } from "./peaksExtraArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
@@ -73,6 +75,12 @@ export const GOAT_ART = {
   skyRexDizzy: "goat-skyrex-dizzy",
   skyRexHurt: "goat-skyrex-hurt",
   skyRexDefeated: "goat-skyrex-defeated",
+  // Projectiles and effects: wool snowballs, goat-horn icicles, hay-bale cannonballs and a bleating frost puff
+  snowball: "goat-snowball",
+  icicle: "goat-icicle",
+  icicleShard: "goat-icicle-shard",
+  cannonball: "goat-cannonball",
+  iceBreathPuff: "goat-icebreath-puff",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -149,6 +157,11 @@ export function goatAssetList(): GoatAsset[] {
     a(G.skyRexDizzy, 128, 160),
     a(G.skyRexHurt, 128, 160),
     a(G.skyRexDefeated, 128, 160),
+    a(G.snowball, 32, 32),
+    a(G.icicle, 64, 64),
+    a(G.icicleShard, 24, 24),
+    a(G.cannonball, 32, 32),
+    a(G.iceBreathPuff, 56, 36),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -215,6 +228,11 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [SKY_REX_ART.dizzy]: G.skyRexDizzy,
     [SKY_REX_ART.hurt]: G.skyRexHurt,
     [SKY_REX_ART.defeated]: G.skyRexDefeated,
+    [PEAKS_ART.snowball]: G.snowball,
+    [PEAKS_ART.icicle]: G.icicle,
+    [PEAKS_ART.icicleShard]: G.icicleShard,
+    [PLANTAIN_ART.cannonball]: G.cannonball,
+    [PEAKS_EXTRA_ART.icebreathPuff]: G.iceBreathPuff,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {
