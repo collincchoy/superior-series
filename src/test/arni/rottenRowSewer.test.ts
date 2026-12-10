@@ -187,7 +187,7 @@ describe("C6d: Rex's Throne (preview): checkpoint spacing", () => {
     // the only differences from the live rows: the checkpoint, and the mush and the spotter (with its ledge) moved to keep the respawn calm
     const diff: string[] = [];
     def.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== def.previewRows![y][x]) diff.push(`${x},${y}:${ch}>${def.previewRows![y][x]}`); }));
-    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>=", "87,7:g>b", "9,11:g>.", "13,11:.>b", "115,11:y>.", "112,11:.>y", "51,8:c>.", "49,8:.>c", "115,8:c>.", "108,8:.>c", "196,11:g>.", "193,11:.>g"].sort()); // + the walker swaps (walkerLint.ts), a peelback moved out of its checkpoint's sight (skyLint.ts), and two crownies, the peelback and a bunchling moved off the checkpoints so a respawn is calm (calmLint.ts)
+    expect(diff.sort()).toEqual(["108,8:.>c", "115,11:y>.", "115,8:c>.", "126,11:.>y", "13,11:.>b", "158,11:.>C", "159,11:m>.", "165,11:.>m", "165,7:s>.", "168,8:.>=", "169,7:.>s", "169,8:.>=", "185,11:.>y", "187,11:y>.", "191,11:C>g", "196,11:g>.", "210,11:y>.", "219,11:.>y", "49,8:.>c", "51,8:c>.", "53,11:.>m", "55,11:m>.", "87,7:g>b", "9,11:g>."].sort()); // the checkpoint, the mush and the spotter (with its ledge) moved to keep the respawn calm, the walker swaps (walkerLint.ts), a peelback moved out of its checkpoint's sight (skyLint.ts), and the crownies, peelbacks, mushes and bunchlings moved off the checkpoints (calmLint.ts)
   });
 
   it("the moved checkpoint respawns Arni calmly: no foe within 6 columns of it, and nothing that wakes in the 1.2 s of invulnerability", () => {

@@ -65,7 +65,9 @@ describe("C6a: Sunny Start (preview)", () => {
 
   it("the new bunchlings stand clear of the heart amber and the first pit (the first level stays gentle)", () => {
     const live = parseLevel(def.rows).spawns.filter((x) => x.kind === "bunchling").map((x) => x.tx);
-    const added = level.spawns.filter((x) => x.kind === "bunchling" && live.indexOf(x.tx) < 0);
+    // one of the live bunchlings was moved a few tiles so a respawn at the checkpoint is calm (calmLint.ts): it is not a new one
+    const movedForCalm = [42];
+    const added = level.spawns.filter((x) => x.kind === "bunchling" && live.indexOf(x.tx) < 0 && movedForCalm.indexOf(x.tx) < 0);
     expect(added).toHaveLength(2);
     const amber = def.rows[8].indexOf("h");
     for (const g of added) {
