@@ -10,6 +10,10 @@
  * from the bridge over the balloons). Egg 1 tops the steps, egg 2 sits on a
  * balloon over the bridge's end, egg 3 is up the updraft.
  *
+ * Retuned (Milestone 7.6, C4a): a sword amber over the top steps (it pops the
+ * copters and balloons ahead), Crownies in the air, Spotters and a Bruiser on the
+ * last rocks, and a pit of storm spikes before the nest.
+ *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * end, at least one checkpoint, and everything reachable (also without the

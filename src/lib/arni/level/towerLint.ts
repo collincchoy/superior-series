@@ -103,7 +103,15 @@ function triggerInReach(level: Level, reach: ReadonlySet<string>): boolean {
     for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy <= 1; dy++) if (reach.has(key(s.tx + dx, s.ty + dy))) return true;
   }
   for (let ty = 1; ty < level.height; ty++)
-    for (let tx = 0; tx < level.width; tx++) if (level.tiles[ty][tx] === "poundSwitch" && reach.has(key(tx, ty - 1))) return true;
+    for (let tx = 0; tx < level.width; tx++) {
+      if (level.tiles[ty][tx] !== "poundSwitch" || !reach.has(key(tx, ty - 1))) continue;
+      // the base slam needs 1.5 tiles of air under his feet: two clear rows over the plate
+      const clear = (y: number) => {
+        const k = level.tiles[y]?.[tx];
+        return y >= 0 && (k === null || k === undefined || !TILE_PROPS[k].solid);
+      };
+      if (clear(ty - 1) && clear(ty - 2)) return true;
+    }
   return false;
 }
 

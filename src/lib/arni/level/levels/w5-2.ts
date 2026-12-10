@@ -9,6 +9,9 @@
  * ledge's far wall, egg 2 on a side cloud guarded by a copter (a tailwind
  * carries you there), egg 3 on a little cloud in the corner, under a copter.
  *
+ * Retuned (Milestone 7.6, C4a): two Crownies, storm spikes on the end of the
+ * start rock (in view before the drop), checkpoints a screen-and-a-bit apart.
+ *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * bottom (it's a fall), at least one checkpoint, and everything reachable.
@@ -19,7 +22,7 @@ export const LEVEL_W5_2: readonly string[] = [
   "##......................##",
   "##....ooo...............##",
   "##.P....................##",
-  "##########..............##",
+  "########^^..............##",
   "##########..............##",
   "##......................##",
   "##..............9.......##",
@@ -72,7 +75,7 @@ export const LEVEL_W5_2: readonly string[] = [
   "##...............9......##",
   "##....ooo...............##",
   "##........g....y....N...##",
-  "#####^^^##################",
+  "##########################",
   "##########################",
   "##########################",
   "##########################",

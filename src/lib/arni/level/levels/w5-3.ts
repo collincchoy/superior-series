@@ -11,6 +11,12 @@
  * cloud ladder on floor 2. Mega Arni's amber (floor 3) smashes the crates and
  * the minions past the door.
  *
+ * Retuned (Milestone 7.6, C4a): 12 minions (down from 22), with a Crownie on the
+ * top floor. A wall of switch gates (col 12) shuts floor 4 off from its updraft;
+ * a pound plate in the floor on the arrival side opens it (slam on it from the
+ * air). Storm spikes sit between the gate and the updraft, over a double-thick
+ * ceiling so they can't be hit from floor 3. One checkpoint, on floor 3.
+ *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * top (it's a climb), at least one checkpoint, a key for every door, and
@@ -22,7 +28,7 @@ export const LEVEL_W5_3: readonly string[] = [
   "##................c.............##",
   "##........ooo........9..........##",
   "##..............................##",
-  "##......C................y....N.##",
+  "##.......................y....N.##",
   "###''#############################",
   "##.''.......G...................##",
   "##.''.......G..E................##",
@@ -34,7 +40,7 @@ export const LEVEL_W5_3: readonly string[] = [
   "##.''....oo.G..........oo.......##",
   "##.''.......G...................##",
   "########^^#########000#_####''####",
-  "##..............#...........''..##",
+  "##......##......#...........''..##",
   "##..............#...........''..##",
   "##..............#...........''..##",
   "##.......q......#...........''..##",
@@ -42,7 +48,7 @@ export const LEVEL_W5_3: readonly string[] = [
   "##..........+++.L....x....e.''..##",
   "##..............L...........''..##",
   "##...........+++L......oo...''..##",
-  "##.....g........L....y.XX...''..##",
+  "##.....g........L.C..y.XX...''..##",
   "###''#############################",
   "##.''............#..............##",
   "##.''............#..............##",
@@ -62,7 +68,7 @@ export const LEVEL_W5_3: readonly string[] = [
   "##.......+++....L...Q.......''e.##",
   "##....o...o.....L...........''..##",
   "##...+++........L++.....oo..''..##",
-  "##.P............L.C.....g...''..##",
+  "##.P............L.......g...''..##",
   "##################################",
   "##################################",
 ];

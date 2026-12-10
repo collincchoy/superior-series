@@ -83,6 +83,34 @@ describe("C4a Sky retune: Cloud Steps, Skyfall and Storm Tower", () => {
   });
 });
 
+describe("hazards are met from the top only", () => {
+  it("every hurting tile in the three levels has solid ground under it, so a head bump from a room below can't hurt", () => {
+    for (const id of SKY_RETUNED) {
+      const l = parsed(id);
+      l.tiles.forEach((row, ty) =>
+        row.forEach((k, tx) => {
+          if (k === null || !TILE_PROPS[k].hazard) return;
+          const below = l.tiles[ty + 1]?.[tx];
+          expect(below !== null && below !== undefined && TILE_PROPS[below].solid && !TILE_PROPS[below].hazard, `${id} hazard at ${tx},${ty} has open air under it`).toBe(true);
+        }),
+      );
+    }
+  });
+
+  it("Storm Tower has a single checkpoint, on floor 3", () => {
+    const cps = parsed("w5-3").spawns.filter((s) => s.kind === "checkpoint");
+    expect(cps.map((c) => c.ty)).toEqual([25]);
+  });
+
+  it("Skyfall's spikes are on the start rock, in view before the drop, not at the bottom of a fall", () => {
+    const l = parsed("w5-2");
+    const hazards: number[] = [];
+    l.tiles.forEach((row, ty) => row.forEach((k) => k !== null && TILE_PROPS[k].hazard && hazards.push(ty)));
+    expect(hazards.length).toBeGreaterThan(0);
+    for (const ty of hazards) expect(ty).toBeLessThan(12);
+  });
+});
+
 describe("Storm Tower's switch gates", () => {
   const l = parsed("w5-3");
   const tiles = (kind: string) => l.tiles.flat().filter((k) => k === kind).length;
@@ -126,11 +154,18 @@ describe("the route lint opens switch gates once a switch is in reach", () => {
   });
 
   it("a pound plate counts when Arni can drop onto it from above", () => {
-    const open = parseLevel(["P.....GG.N", "###_######"]);
+    const open = parseLevel(["..........", "..........", "P.....GG.N", "###_######"]);
     // the plate is in the floor under col 3: standable from above
     expect(keyRouteProblems(open)).toEqual([]);
-    const behind = parseLevel(["P..GG.....N", "####_######"].map((r) => r));
+    const behind = parseLevel(["..G...", "P.G..N", "####_#"]);
     expect(keyRouteProblems(behind).length).toBeGreaterThan(0);
+  });
+
+  it("a plate under a low ceiling doesn't count: the slam needs 1.5 tiles of air over it", () => {
+    const low = parseLevel(["..#.....", "P.....GN", "##_#####"]);
+    expect(keyRouteProblems(low).length).toBeGreaterThan(0);
+    const clear = parseLevel(["........", "P.....GN", "##_#####"]);
+    expect(keyRouteProblems(clear)).toEqual([]);
   });
 });
 
