@@ -18,10 +18,10 @@ describe("Rex's Airship, stage 1: the rigging (w5-5)", () => {
   it("is staged: the rigging, which ends on reaching the deck, then the deck", () => {
     expect(def.stages).toBe(FINALE_STAGES);
     expect(def.stages![0].endsOnReach).toBe(true);
-    expect(findArenas(level)).toHaveLength(1);
-    expect(stageProblems(def.stages!, 1, [6, 9])).toEqual([]);
-    // both stages use the one arena: the rigging leads into it
-    expect(def.stages!.map((_, i) => arenaOfStage(def.stages!, i))).toEqual([0, 0]);
+    expect(findArenas(level)).toHaveLength(2); // the deck's, and the roof's above it (D4d)
+    expect(stageProblems(def.stages!, 2, [6, 9])).toEqual([]);
+    // the rigging and the deck use the one arena (the rigging leads into it); the roof has its own
+    expect(def.stages!.map((_, i) => arenaOfStage(def.stages!, i))).toEqual([0, 0, 1]);
   });
 
   it("starts at the bottom of a climb at least two screens tall, below the deck", () => {

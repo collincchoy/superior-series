@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Quilted balloon fabric: a stitched seam along the top, a pucker in the middle. -->
+<rect width="64" height="64" fill="#d9475f"/><rect y="0" width="64" height="6" fill="#ffd36a"/><path d="M0 12 H64" stroke="#8c2438" stroke-width="3" stroke-dasharray="8 6"/><path d="M0 44 C16 36 48 36 64 44" stroke="#b8344c" stroke-width="4" fill="none"/><path d="M0 62 H64" stroke="#3a2260" stroke-width="4" opacity="0.5"/><circle cx="16" cy="28" r="3" fill="#ffb3c0" opacity="0.6"/><circle cx="48" cy="54" r="3" fill="#ffb3c0" opacity="0.6"/>
+</svg>

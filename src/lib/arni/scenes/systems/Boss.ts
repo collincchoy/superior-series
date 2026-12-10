@@ -3,7 +3,7 @@ import { arenaCameraBounds, arenaTriggerX, bossFloor, bossHeldInArena, findArena
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
-import { PAN_MS, arenaOfStage, panAt, stageCameraTarget, stageEntry, stageProblems, stageToBegin, type StageDef } from "../../bossStages.js";
+import { PAN_MS, arenaOfStage, panAt, stageCameraBounds, stageCameraTarget, stageEntry, stageProblems, stageToBegin, strayedFromStage, type StageDef } from "../../bossStages.js";
 import { canAimFrom, rigConfig, rigPerch, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
@@ -223,6 +223,14 @@ export class Boss {
     return this.stages ? { ...out, stage: this.stageIdx } : out;
   }
 
+  /**
+   * Has Arni (top edge at `arniTop`) fallen out of the bottom of the stage he is in (a staged fight only)? The scene
+   * treats that as a fall: a heart, and back to the stage's entry (never a drop to the stage below).
+   */
+  strayed(arniTop: number): boolean {
+    return this.stages !== null && this.started && !this.climbing && !this.panning && this.arena !== null && strayedFromStage(this.arena, arniTop);
+  }
+
   /** Where the fight starts (Arni's x), until it has; null if there is no arena or it already did. */
   get triggerX(): number | null {
     return this.arena && !this.started ? arenaTriggerX(this.arena) : null;
@@ -430,7 +438,7 @@ export class Boss {
 
   /** Lock the camera to the arena. */
   private lockCamera(a: Arena): void {
-    const b = arenaCameraBounds(a, this.ctx.level.height);
+    const b = this.stages ? stageCameraBounds(a, this.ctx.level.height, this.stages[this.stageIdx]) : arenaCameraBounds(a, this.ctx.level.height);
     this.ctx.host.cameras.main.setBounds(b.x, b.y, b.width, b.height);
   }
 
@@ -545,6 +553,9 @@ export class Boss {
     // Arni's respawn point is the new stage's from now on, so a respawn or restart never sends him back to the old arena.
     this.onStart?.(a);
     this.onHold?.(true);
+    // The next stage's scenery goes up now, so the camera's move travels through it.
+    const upcoming = stages[next];
+    if (upcoming.hook !== undefined) STAGE_HOOKS[upcoming.hook]?.approach?.({ ctx: this.ctx, stage: upcoming, index: next, arena: a });
     this.addFloor(a);
     this.buildGate(a);
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
@@ -862,6 +873,8 @@ export class Boss {
     scene.tweens.killTweensOf(v);
     v.setTexture(this.boss.defeatedTexture).setScale(this.boss.artScale);
     this.say(this.voice.defeatLine, "#fff6e0", 1600);
+    // A staged fight's last stage can pop its own balloon (the finale's roof).
+    if (this.stageApi) this.stageHook?.defeat?.(this.stageApi);
     scene.cameras.main.flash(400, 255, 246, 214);
     scene.tweens.add({ targets: v, y: v.y - 40, duration: 300, yoyo: true, ease: "Quad.out" });
     scene.tweens.add({

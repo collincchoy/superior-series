@@ -9,7 +9,9 @@ import type { StageDef } from "../../bossStages.js";
 import { DECK_HOOK } from "../../airshipDeck.js";
 import { isPreview } from "../../preview.js";
 import type { LevelContext } from "../context.js";
+import { ROOF_HOOK } from "../../airshipRoof.js";
 import { DeckDressing } from "./DeckDressing.js";
+import { RoofDressing } from "./RoofDressing.js";
 
 export interface StageApi {
   ctx: LevelContext;
@@ -20,6 +22,8 @@ export interface StageApi {
 }
 
 export interface StageHook {
+  /** The camera has started moving to this stage's arena (it is not the stage yet, and nothing is updated while it moves): build scenery now so the move travels through it. */
+  approach?(api: StageApi): void;
   /** The stage has opened: the camera has arrived and the boss is placed. */
   enter?(api: StageApi): void;
   /** Every frame the stage is on (the boss is not frozen), `dtMs` ms since the last. */
@@ -28,10 +32,24 @@ export interface StageHook {
   restart?(api: StageApi): void;
   /** The stage's last hit has landed: it is about to hand over to the next one. */
   exit?(api: StageApi): void;
+  /** The boss's last blow has landed (the last stage): the victory starts. */
+  defeat?(api: StageApi): void;
 }
 
 /** The finale's deck dressing, per scene (a scene is reused on restart, and its old objects are gone with it). */
 const dressings = new WeakMap<object, DeckDressing>();
+/** The finale's roof dressing, per scene (same reasons). */
+const roofs = new WeakMap<object, RoofDressing>();
+
+/** The roof's dressing for this scene, built now if it is not there (or its objects are gone: a scene that restarts keeps its identity). `fade`: fade it in. */
+function roofOf(ctx: StageApi["ctx"], arena: Arena, fade: boolean): RoofDressing | undefined {
+  if (!isPreview()) return undefined;
+  const have = roofs.get(ctx.host);
+  if (have?.alive()) return have;
+  const made = new RoofDressing(ctx.host, arena, fade);
+  roofs.set(ctx.host, made);
+  return made;
+}
 
 /** Hook ids a stage can name. */
 export const STAGE_HOOKS: Record<string, StageHook> = {
@@ -41,8 +59,9 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
   },
   /**
    * The finale's deck (stage 2): hull planks, rail, masts and rigging, the balloon above and clouds
-   * rushing past (airshipDeck.ts). Phases 1–3 play as they always have. D4d ends this stage on a hit
-   * share and the dressing comes down in `exit`.
+   * rushing past (airshipDeck.ts). Phases 1 and 2 play here as they always have; the stage ends on the
+   * hit that opens phase 3 and the roof's `enter` takes the dressing down once the camera has arrived
+   * (so the move up leaves the deck in view rather than a bare sky).
    */
   [DECK_HOOK]: {
     enter: ({ ctx, arena }) => {
@@ -50,9 +69,27 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
       dressings.set(ctx.host, new DeckDressing(ctx.host, arena));
     },
     update: ({ ctx }, dtMs) => dressings.get(ctx.host)?.update(dtMs),
-    exit: ({ ctx }) => {
+  },
+  /**
+   * The finale's balloon roof (stage 3): the balloon's crown behind the fight, fabric on the floor and the
+   * clouds rushing past (airshipRoof.ts). Phase 3's moves are Sky Rex's own. It is built as the camera
+   * starts to rise (`approach`) and ensured again as the stage opens; a game over keeps it (no rebuild,
+   * so no duplicates); the last blow pops the balloon.
+   */
+  [ROOF_HOOK]: {
+    approach: ({ ctx, arena }) => void roofOf(ctx, arena, false),
+    enter: ({ ctx, arena }) => {
+      // The deck is behind us now.
       dressings.get(ctx.host)?.destroy();
       dressings.delete(ctx.host);
+      roofOf(ctx, arena, true);
+    },
+    update: ({ ctx }, dtMs) => roofs.get(ctx.host)?.update(dtMs),
+    defeat: ({ ctx }) => {
+      const roof = roofs.get(ctx.host);
+      if (!roof?.alive()) return;
+      roof.pop();
+      ctx.sparks(roof.popAt.x, roof.popAt.y, 60);
     },
   },
 };

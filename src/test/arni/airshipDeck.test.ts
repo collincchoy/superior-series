@@ -31,13 +31,13 @@ function takeHit(rex: BossInstance): void {
 }
 
 describe("the deck stage (D4c)", () => {
-  it("is the finale's second and last stage, with a hook of its own that exists", () => {
-    expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck"]);
+  it("is the finale's second stage (D4d adds the roof after it), with a hook of its own that exists", () => {
+    expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck", "roof"]);
     const deck = FINALE_STAGES[1];
     expect(deck.hook).toBe(DECK_HOOK);
     expect(STAGE_HOOKS[DECK_HOOK]).toBeDefined();
-    expect(deck.endsAt).toBeUndefined(); // until D4d: phase 3 still runs here, ended only by his defeat
-    expect(stageProblems(FINALE_STAGES, 1, [6, 9])).toEqual([]);
+    expect(deck.endsAt).toBe(2 / 3); // the hit that opens phase 3 hands over to the roof
+    expect(stageProblems(FINALE_STAGES, 2, [6, 9])).toEqual([]);
   });
 
   it("a game over on the deck puts Sky Rex back to the deck's starting health (full, at the start of the stage)", () => {

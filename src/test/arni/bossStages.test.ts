@@ -269,9 +269,11 @@ describe("Sky Rex on the framework", () => {
     expect(LEVELS.filter((l) => l.id !== "w5-5" && l.stages !== undefined)).toEqual([]);
   });
 
-  it("the rows of Rex's Airship still have exactly one arena", () => {
+  it("the rows of Rex's Airship have two arenas (the deck, and the balloon roof above it since D4d), in that order", () => {
     const w55 = LEVELS.find((l) => l.id === "w5-5")!;
-    expect(findArenas(parseLevel(w55.rows))).toHaveLength(1);
+    const arenas = findArenas(parseLevel(w55.rows));
+    expect(arenas).toHaveLength(2);
+    expect(arenas[1].floorTy).toBeLessThan(arenas[0].floorTy);
   });
 });
 
@@ -399,12 +401,13 @@ describe("hits that land while a stage change waits never skip a stage", () => {
 });
 
 describe("the finale's stages", () => {
-  it("are the rigging (ends on reaching the deck), then the deck (ends only with Rex)", () => {
-    expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck"]);
+  it("are the rigging (ends on reaching the deck), the deck (ends at two thirds of his hits, where phase 3 opens), then the roof (ends only with Rex)", () => {
+    expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck", "roof"]);
     expect(FINALE_STAGES[0].endsOnReach).toBe(true);
     expect(FINALE_STAGES[0].endsAt).toBeUndefined();
-    expect(FINALE_STAGES[1].endsAt).toBeUndefined();
-    expect(stageProblems(FINALE_STAGES, 1, [6, 9])).toEqual([]);
+    expect(FINALE_STAGES[1].endsAt).toBe(2 / 3);
+    expect(FINALE_STAGES[2].endsAt).toBeUndefined();
+    expect(stageProblems(FINALE_STAGES, 2, [6, 9])).toEqual([]);
   });
 
   it("the Sky Rex sandbox stays a deck fight alone", () => {
