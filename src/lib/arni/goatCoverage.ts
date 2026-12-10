@@ -94,6 +94,7 @@ export const GOAT_EXCEPTIONS: Record<string, string> = {
  */
 const NON_CREATURE_FAMILIES: readonly RegExp[] = [
   /^(peaks|lagoon|sky|plantain|skyrex)-t-/, // themed terrain tiles
+  /^skyrex-d-/, // the airship deck's scenery: hull, rail, masts, rigging, balloon, clouds
   /^old-(peaks|lagoon|sky)-(crumble|bounce|platform)$/, // old pieces' themed crumble blocks, bounce pads and moving platforms
   /^(ground|branch|f)-/, // live terrain and the factory tiles
   /(^|-)bg-/, // backdrops

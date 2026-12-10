@@ -47,7 +47,8 @@ export interface StageDef {
  */
 export const FINALE_STAGES: readonly StageDef[] = [
   { id: "rigging", endsOnReach: true },
-  { id: "deck" },
+  // The deck is dressed by the "deck" hook (airshipDeck.ts). It has no endsAt yet: phases 1–3 all play here until D4d adds the balloon roof after it.
+  { id: "deck", hook: "deck" },
 ];
 
 /** Sky Rex on the deck alone (the `skyrex` sandbox): one stage, ended only by his defeat. */

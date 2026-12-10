@@ -6,7 +6,10 @@
  */
 import type { Arena } from "../../arena.js";
 import type { StageDef } from "../../bossStages.js";
+import { DECK_HOOK } from "../../airshipDeck.js";
+import { isPreview } from "../../preview.js";
 import type { LevelContext } from "../context.js";
+import { DeckDressing } from "./DeckDressing.js";
 
 export interface StageApi {
   ctx: LevelContext;
@@ -27,10 +30,29 @@ export interface StageHook {
   exit?(api: StageApi): void;
 }
 
+/** The finale's deck dressing, per scene (a scene is reused on restart, and its old objects are gone with it). */
+const dressings = new WeakMap<object, DeckDressing>();
+
 /** Hook ids a stage can name. */
 export const STAGE_HOOKS: Record<string, StageHook> = {
   /** The sandbox's second stage: a burst of sparks at the arena's middle when it opens. */
   sparkle: {
     enter: ({ ctx, arena }) => ctx.sparks(((arena.leftTx + arena.rightTx + 1) / 2) * 64, arena.floorTy * 64, 40),
+  },
+  /**
+   * The finale's deck (stage 2): hull planks, rail, masts and rigging, the balloon above and clouds
+   * rushing past (airshipDeck.ts). Phases 1–3 play as they always have. D4d ends this stage on a hit
+   * share and the dressing comes down in `exit`.
+   */
+  [DECK_HOOK]: {
+    enter: ({ ctx, arena }) => {
+      if (!isPreview() || dressings.get(ctx.host)?.alive()) return;
+      dressings.set(ctx.host, new DeckDressing(ctx.host, arena));
+    },
+    update: ({ ctx }, dtMs) => dressings.get(ctx.host)?.update(dtMs),
+    exit: ({ ctx }) => {
+      dressings.get(ctx.host)?.destroy();
+      dressings.delete(ctx.host);
+    },
   },
 };
