@@ -13,6 +13,8 @@ import { isEnemyKind } from "../../lib/arni/combat.js";
 import { findArena } from "../../lib/arni/arena.js";
 import { PLATFORM } from "../../lib/arni/platforms.js";
 
+const isSolidAt = (l: Level, tx: number, ty: number): boolean => { const k = l.tiles[ty]?.[tx]; return k !== null && k !== undefined && TILE_PROPS[k].solid; };
+
 const peel: LevelDef = LEVELS.filter((l) => l.id === "w2-3")[0];
 const live = parseLevel(peel.rows);
 const rows = peel.previewRows ?? [];
@@ -179,6 +181,30 @@ describe("C6c: Peel Plant's lift shaft (previewRows)", () => {
       // a screen or two: 30 columns across, 17 rows up or down
       const near = foes.filter((s) => Math.abs(s.tx - tx) <= 30 && Math.abs(s.ty - ty) <= 17);
       expect(near.length, `${l.amberContents[k]} amber at ${k}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("no ledge-blind walker in the shaft stands on a ledge with a drop beside it, and the lift landing and checkpoint are calm", () => {
+    // Bunchlings (and kids, frostlings) walk off ledges and wake at load: over a drop they are gone before Arni arrives.
+    const l = level();
+    const BLIND = ["bunchling", "kid", "frostling"];
+    const standable = (tx: number, ty: number) => { const k = l.tiles[ty]?.[tx]; return k !== null && k !== undefined && TILE_PROPS[k].standable; };
+    for (const sp of l.spawns) {
+      if (BLIND.indexOf(sp.kind) < 0 || sp.tx < 116) continue;
+      for (let tx = sp.tx - 1; tx <= sp.tx + 1; tx++) expect(standable(tx, sp.ty + 1), `${sp.kind} at ${sp.tx},${sp.ty}: no floor at ${tx}`).toBe(true);
+      // walk the run of floor both ways: it must end in a wall, not a drop
+      for (const dir of [-1, 1]) {
+        let tx = sp.tx;
+        while (standable(tx + dir, sp.ty + 1) && !isSolidAt(l, tx + dir, sp.ty)) tx += dir;
+        expect(isSolidAt(l, tx + dir, sp.ty), `${sp.kind} at ${sp.tx},${sp.ty} walks off the ledge at ${tx + dir}`).toBe(true);
+      }
+    }
+    // the top ledge (where lift 5 lands) and its checkpoint: no charger or walker within 6 columns on the catwalk row
+    const cp = l.spawns.filter((s) => s.kind === "checkpoint" && s.ty < 20)[0];
+    for (const sp of l.spawns) {
+      if (["peelback", "bunchling", "bruiser", "mush", "spotter"].indexOf(sp.kind) < 0) continue;
+      const calm = Math.abs(sp.tx - cp.tx) >= 6 || Math.abs(sp.ty - cp.ty) > 3;
+      expect(calm, `${sp.kind} at ${sp.tx},${sp.ty} is near the top checkpoint`).toBe(true);
     }
   });
 
