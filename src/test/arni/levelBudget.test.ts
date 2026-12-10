@@ -21,16 +21,11 @@ const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
   "w4-2": { codes: ["checkpoints", "minions"], why: "4 minions in the level over 4.1 screens (0.98 a screen), band 1.5–2.5: wants 7–10; checkpoints at (19, 19) and (5, 39), under 35 apart on both axes" },
   "w4-3": { codes: ["checkpoints", "hazard", "minions"], why: "8 minions in the level over 5.5 screens (1.45 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at (8, 3) and (42, 3), under 35 apart on both axes" },
   "w4-4": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 5.5 screens (1.27 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at (44, 10) and (78, 10), under 35 apart on both axes" },
-  "w4-5": { codes: ["checkpoints", "hazard", "minions"], why: "2 minions before the arena over 2.5 screens (0.82 a screen), band 1.5–2.5: wants 4 or more; no hazard tile; checkpoints at (24, 11) and (46, 11), under 35 apart on both axes" },
   "w5-1": { codes: ["checkpoints", "hazard", "minions"], why: "11 minions in the level over 6.6 screens (1.67 a screen), band 2–3.5: wants 14–23; no hazard tile; checkpoints at (44, 4) and (68, 12), under 35 apart on both axes" },
   "w5-2": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (17, 22) and (16, 39), under 35 apart on both axes" },
   "w5-3": { codes: ["checkpoints", "hazard", "minions"], why: "22 minions in the level over 4.3 screens (5.16 a screen), band 2–3.5: wants 9–14; no hazard tile; checkpoints at (8, 5) and (25, 15), under 35 apart on both axes" },
   "w5-4": { codes: ["hazard", "minions"], why: "19 minions in the level over 9.6 screens (1.98 a screen), band 2–3.5: wants 20–33; no hazard tile" },
   "w5-5": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (41, 11) and (74, 11), under 35 apart on both axes" },
-  "w3b-1": { codes: ["checkpoints", "minions"], why: "8 minions in the level over 6.6 screens (1.21 a screen), band 1.5–3: wants 10–19; checkpoints at (115, 7) and (99, 10), under 35 apart on both axes" },
-  "w3b-2": { codes: ["checkpoints"], why: "checkpoints at (77, 9) and (60, 27), under 35 apart on both axes" },
-  "w3b-3": { codes: ["checkpoints", "minions"], why: "7 minions in the level over 5.3 screens (1.31 a screen), band 1.5–3: wants 8–16; checkpoints at (51, 29) and (18, 30), under 35 apart on both axes" },
-  "w3b-4": { codes: ["checkpoints"], why: "checkpoints at (36, 13) and (63, 13), under 35 apart on both axes" },
 };
 
 function problemsOf(d: LevelDef) {
