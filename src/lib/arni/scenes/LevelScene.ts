@@ -64,7 +64,7 @@ import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
 import { STAGES_TEST_LEVEL, STAGES_TEST_STAGES } from "../level/levels/stagesTestLevel.js";
-import { FINALE_STAGES, type StageDef } from "../bossStages.js";
+import { DECK_ONLY_STAGES, type StageDef } from "../bossStages.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
@@ -235,7 +235,7 @@ const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
 const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 }, stages: { boss: "skyRex", difficulty: 5 } };
 /** Sandboxes with a staged boss fight (bossStages.ts). */
-const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: FINALE_STAGES, stages: STAGES_TEST_STAGES };
+const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: DECK_ONLY_STAGES, stages: STAGES_TEST_STAGES };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;

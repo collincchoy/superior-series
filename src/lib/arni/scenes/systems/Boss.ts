@@ -4,6 +4,7 @@ import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
 import { PAN_MS, arenaOfStage, panAt, stageCameraTarget, stageEntry, stageProblems, stageToBegin, type StageDef } from "../../bossStages.js";
+import { canAimFrom, rigConfig, rigPerch, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -77,6 +78,15 @@ export class Boss {
   private floored: Arena[] = [];
   private stageHook: StageHook | undefined;
   private stageApi: StageApi | null = null;
+  // Stage 1 of a staged fight that starts with a climb (rigging.ts): Rex hangs above Arni, out of reach, until Arni reaches the arena.
+  private climbing = false;
+  private rig: RigState | null = null;
+  private rigCfg: RigConfig | null = null;
+  private perch = { x: 0, bottom: 0 };
+  private perchSet = false;
+  private perchArni = { x: 0, top: 0 };
+  private perchFeet = { x: 0, bottom: 0 };
+  private climbFacing: 1 | -1 = -1;
 
   constructor(
     private ctx: LevelContext,
@@ -102,6 +112,7 @@ export class Boss {
       const problems = stageProblems(stages, this.arenas.length, [this.boss.maxHits()]);
       if (problems.length > 0) throw new Error(`Bad boss stages: ${problems.join("; ")}`);
       this.arena = this.arenas[arenaOfStage(stages, 0)];
+      this.climbing = stages[0].endsOnReach === true;
     } else {
       this.arena = findArena(ctx.level);
     }
@@ -115,6 +126,13 @@ export class Boss {
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
     this.addFloor(a);
+    if (this.climbing) {
+      // He hangs in the air, out of everything's way, until Arni is on the deck.
+      this.rigCfg = rigConfig(tuning);
+      this.rig = rigStart(this.rigCfg);
+      this.body.setAllowGravity(false);
+      this.body.checkCollision.none = true;
+    }
     if (throne) {
       // The boss lounges in front of the golden throne (or its own) until the guards are beaten.
       const own = this.boss.throne;
@@ -197,7 +215,10 @@ export class Boss {
     if (!a || !this.body || !this.view) return;
     const arni = this.ctx.arniRect();
     if (!this.started) {
-      if (centerX(arni) > arenaTriggerX(a)) this.start();
+      if (this.climbing) {
+        this.climbUpdate(dtMs, arni, a);
+        if (!this.started) return;
+      } else if (centerX(arni) > arenaTriggerX(a)) this.start();
       else return;
     }
     const boss = this.boss;
@@ -290,7 +311,7 @@ export class Boss {
     this.view.setVisible(parts.length === 0);
     this.syncParts(parts);
     this.view.setPosition(this.body.center.x, this.body.bottom);
-    this.view.setFlipX(this.boss.facing() > 0);
+    this.view.setFlipX((this.climbing ? this.climbFacing : this.boss.facing()) > 0);
     this.view.setTexture(this.boss.texture());
     this.syncStreaks();
   }
@@ -350,6 +371,62 @@ export class Boss {
   private lockCamera(a: Arena): void {
     const b = arenaCameraBounds(a, this.ctx.level.height);
     this.ctx.host.cameras.main.setBounds(b.x, b.y, b.width, b.height);
+  }
+
+  // ── The rigging: stage 1 of the finale (a staged fight that starts with a climb) ──
+
+  /**
+   * Every frame of the climb: Rex hangs above Arni, taunts and fires down at him (rigging.ts), and
+   * the stage ends the moment Arni reaches the deck: the fight starts as it always has, the boss
+   * back on his spot in the arena with his health full.
+   */
+  private climbUpdate(dtMs: number, arni: Rect, a: Arena): void {
+    const stages = this.stages!;
+    const cfg = this.rigCfg!;
+    const b = this.body!;
+    const next = stageToBegin(stages, this.stageIdx, 0, this.boss.maxHits(), { arniDown: this.arniDown(), panning: false, reached: centerX(arni) > arenaTriggerX(a) });
+    if (next !== null) {
+      this.climbing = false;
+      this.stageIdx = next;
+      this.rig = null;
+      this.balls?.clear();
+      b.checkCollision.none = false;
+      b.setAllowGravity(true);
+      const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
+      b.reset(x - b.width / 2, y - b.height);
+      this.start();
+      return;
+    }
+    const p = this.perch;
+    if (!this.perchSet) {
+      // First frame: he is already above Arni, not flying in from the arena.
+      this.perchSet = true;
+      p.x = centerX(arni);
+      p.bottom = arni.top - cfg.aboveGap;
+    }
+    const at = this.perchArni;
+    at.x = centerX(arni);
+    at.top = arni.top;
+    // never above the top of what the camera shows, so he is always on screen to be seen taunting
+    rigPerch(p, at, cfg, dtMs, this.ctx.level.width * TILE_SIZE, p, this.ctx.host.cameras.main.worldView.y + b.height + 40);
+    // a gentle bob, so he reads as floating
+    const bob = Math.sin(this.ctx.host.time.now / 420) * 6;
+    b.reset(p.x - b.width / 2, p.bottom + bob - b.height);
+    this.climbFacing = centerX(arni) < p.x ? -1 : 1;
+    const feet = this.perchFeet;
+    feet.x = at.x;
+    feet.bottom = arni.bottom;
+    const aimable = canAimFrom(p, feet, cfg);
+    const r = rigStep(this.rig!, cfg, dtMs, { arniDown: this.arniDown(), aimable });
+    this.rig = r.state;
+    for (const e of r.events) {
+      if (e === "taunt") this.voice.onEvents(["taunt"], this.voiceApi);
+      else {
+        sound(this.ctx.host).play("cannon");
+        this.balls?.fire({ x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 }, { x: centerX(arni), y: arni.top + 24 }, cfg.ballSpeed);
+      }
+    }
+    this.balls?.update(dtMs);
   }
 
   // ── Stages (a staged fight only) ───────────────────────────────
@@ -437,6 +514,12 @@ export class Boss {
    * health and phase back to where the stage began. Arni comes back at the stage's checkpoint.
    */
   restartStage(): void {
+    if (this.climbing && this.rigCfg) {
+      // The rigging starts over: his clock too (no hits were taken here, so his health is full).
+      this.rig = rigStart(this.rigCfg);
+      this.balls?.clear();
+      return;
+    }
     const a = this.arena;
     const b = this.body;
     if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;

@@ -1,0 +1,71 @@
+import { describe, it, expect } from "vitest";
+import { findArenas } from "../../lib/arni/arena.js";
+import { FINALE_STAGES, arenaOfStage, stageProblems } from "../../lib/arni/bossStages.js";
+import { VIEW_HEIGHT, TILE_SIZE as T } from "../../lib/arni/constants.js";
+import { foeWeight } from "../../lib/arni/accolades.js";
+import { isEnemyKind } from "../../lib/arni/combat.js";
+import { DENSITY_BANDS, MIN_CHECKPOINT_GAP, levelBudgetProblems } from "../../lib/arni/level/budget.js";
+import { TILE_PROPS } from "../../lib/arni/level/legend.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+
+const def = LEVELS.find((l) => l.id === "w5-5")!;
+const level = parseLevel(def.rows);
+const [arena] = findArenas(level);
+const start = level.playerStart;
+
+describe("Rex's Airship, stage 1: the rigging (w5-5)", () => {
+  it("is staged: the rigging, which ends on reaching the deck, then the deck", () => {
+    expect(def.stages).toBe(FINALE_STAGES);
+    expect(def.stages![0].endsOnReach).toBe(true);
+    expect(findArenas(level)).toHaveLength(1);
+    expect(stageProblems(def.stages!, 1, [6, 9])).toEqual([]);
+    // both stages use the one arena: the rigging leads into it
+    expect(def.stages!.map((_, i) => arenaOfStage(def.stages!, i))).toEqual([0, 0]);
+  });
+
+  it("starts at the bottom of a climb at least two screens tall, below the deck", () => {
+    const climbTiles = start.ty - arena.floorTy;
+    expect(climbTiles / (VIEW_HEIGHT / T)).toBeGreaterThanOrEqual(2);
+    expect(level.height).toBeGreaterThan(climbTiles);
+  });
+
+  it("the climb has gusts of wind and a hazard to get past, and no floor from the start to the deck", () => {
+    const winds = level.tiles.flat().filter((k) => k !== null && TILE_PROPS[k].wind !== null).length;
+    expect(winds).toBeGreaterThanOrEqual(12);
+    const hooks = level.tiles.flatMap((row, ty) => row.map((k, tx) => (k !== null && TILE_PROPS[k].hazard ? { tx, ty } : null))).filter((h) => h !== null);
+    expect(hooks.length).toBeGreaterThanOrEqual(2);
+    // every hazard is in the climb (left of the arena's gate, below the deck)
+    for (const h of hooks) {
+      expect(h!.tx).toBeLessThan(arena.gateTx);
+      expect(h!.ty).toBeGreaterThan(arena.floorTy);
+    }
+    // nothing solid runs from the start island straight up to the deck: a column of ground under it would be a shortcut
+    const x = start.tx + 8;
+    for (let ty = arena.floorTy + 1; ty < start.ty; ty++) expect(level.tiles[ty][x], `col ${x} row ${ty}`).not.toBe("ground");
+  });
+
+  it("holds the World 5 floor over the run-up (the climb is over two screens, so minions are required, not waived)", () => {
+    const screens = arena.gateTx / 20;
+    expect(screens).toBeGreaterThanOrEqual(2);
+    let runUp = 0;
+    for (const s of level.spawns) if (isEnemyKind(s.kind) && s.tx < arena.gateTx) runUp += foeWeight(s.kind);
+    expect(runUp).toBeGreaterThanOrEqual(Math.ceil(DENSITY_BANDS["5"][0] * screens));
+    // and at most 8 inside the arena (none are placed there)
+    expect(level.spawns.filter((s) => isEnemyKind(s.kind) && s.tx > arena.gateTx).length).toBeLessThanOrEqual(8);
+  });
+
+  it("meets the whole budget with no known exceptions (hazard, checkpoints at least 35 apart)", () => {
+    expect(levelBudgetProblems(def, level)).toEqual([]);
+    const cs = level.spawns.filter((s) => s.kind === "checkpoint").map((s) => s.tx).sort((a, b) => a - b);
+    for (let i = 1; i < cs.length; i++) expect(cs[i] - cs[i - 1]).toBeGreaterThanOrEqual(MIN_CHECKPOINT_GAP);
+    // one checkpoint is inside the climb (below the deck), so a fall high up doesn't send him back to the start
+    expect(level.spawns.some((s) => s.kind === "checkpoint" && s.ty > arena.floorTy + 2)).toBe(true);
+  });
+
+  it("keeps its three eggs, all before the gate", () => {
+    const eggs = level.spawns.filter((s) => s.kind === "egg");
+    expect(eggs).toHaveLength(3);
+    for (const e of eggs) expect(e.tx).toBeLessThan(arena.gateTx);
+  });
+});
