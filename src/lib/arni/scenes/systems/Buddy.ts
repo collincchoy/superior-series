@@ -1,10 +1,12 @@
 import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
 import { BUDDY_REST_GAP, BUDDY_SIZE, radarGoal, type RadarKind } from "../../buddy.js";
+import { ACCESSORY_LOAD_SCALE, accessoryAnchor, accessoryById, accessoryKey, accessoryPlacement, accessorySpecies, type BuddyAccessory } from "../../buddyAccessories.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
 import type { Spot } from "../../foesLeft.js";
 import { followStep, followTarget, Trail } from "../../follow.js";
+import { goatSkinLoaded } from "../BootScene.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
@@ -34,6 +36,10 @@ export class Buddy {
   /** Rocco's roar: he faces the way Arni does while it plays (otherwise he faces the way he walks). */
   private heldFacing: 1 | -1 | null = null;
   private radar: Phaser.GameObjects.Graphics | null = null;
+  /** The shop accessory it wears (a layer that rides on the sprite), and where on this kind of baby it sits. */
+  private acc: { def: BuddyAccessory; img: Phaser.GameObjects.Image; at: { x: number; y: number } } | null = null;
+  /** Rocco's open-mouthed roar frame is a different drawing of him: the accessory sits out while it shows. */
+  private posed = false;
   /** Eggs the radar has already chirped about this level (it points at them again, but only cheers once). */
   private announced: string[] = [];
 
@@ -42,11 +48,19 @@ export class Buddy {
     private baby: Baby,
     start: { x: number; y: number },
     withRadar: boolean,
+    accessoryId: string | null = null,
   ) {
     const scene = ctx.host;
     this.img = scene.add.image(start.x - BEHIND, start.y, babyKey(baby.id)).setOrigin(0.5, 1).setScale(SCALE).setDepth(9);
     if (!scene.textures.exists(babyKey(baby.id))) this.img.setVisible(false);
     if (withRadar) this.radar = scene.add.graphics().setDepth(31);
+    const def = accessoryById(accessoryId);
+    if (def && scene.textures.exists(accessoryKey(def.id))) {
+      const at = accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(scene)), def.anchor, baby.art.feature);
+      const img = scene.add.image(0, 0, accessoryKey(def.id)).setOrigin(def.originX, def.originY).setDepth(def.behind ? 8.9 : 9.1);
+      this.acc = { def, img, at };
+      this.syncAccessory();
+    }
     this.lastX = start.x;
     this.lastY = start.y;
   }
@@ -69,7 +83,22 @@ export class Buddy {
       this.stillMs = -4000; // then wait a while before the next one
       this.quirk();
     }
+    this.syncAccessory();
     if (this.radar) this.updateRadar(eggs, lastMinion, exit);
+  }
+
+  /** Keep the accessory on the buddy: it moves, mirrors, squashes and wiggles with it. */
+  private syncAccessory(): void {
+    const a = this.acc;
+    if (!a) return;
+    const img = this.img;
+    const p = accessoryPlacement(a.at, { x: img.x, y: img.y, flip: img.flipX, angle: img.angle, sx: Math.abs(img.scaleX) / SCALE, sy: Math.abs(img.scaleY) / SCALE });
+    a.img
+      .setPosition(p.x, p.y)
+      .setFlipX(p.flip)
+      .setAngle(p.angle)
+      .setScale(p.sx / ACCESSORY_LOAD_SCALE, p.sy / ACCESSORY_LOAD_SCALE)
+      .setVisible(img.visible && !this.posed);
   }
 
   /** A little double hop and a chirp: its quirk, or "my perk just helped!". */
@@ -104,11 +133,14 @@ export class Buddy {
       this.img.setFlipX(facing < 0);
     }
     this.img.setTexture(key ?? babyKey(this.baby.id));
+    this.posed = key !== null && key.indexOf("roar") >= 0;
+    this.syncAccessory();
   }
 
   /** The roar is over: he goes back to facing the way he walks. */
   release(): void {
     this.heldFacing = null;
+    this.posed = false;
     this.img.setAngle(0).setTexture(babyKey(this.baby.id));
   }
 

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="36" viewBox="0 0 44 36">
+  <!-- Snorkel mask in profile: the lens sits over Arni's eye (the origin), the strap runs back and a tube rises behind (the plesiosaur set prize) -->
+  <path d="M2 24 L16 22" stroke="#2a4a7a" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M10 22 L8 6 Q8 2 12 2 L16 2" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="14" y="0" width="6" height="5" rx="2" fill="#ff8a3d" stroke="#a04a10" stroke-width="1.5"/>
+  <path d="M16 18 Q16 14 22 14 L38 14 Q42 14 42 20 Q42 32 30 32 Q16 32 16 18 Z" fill="#ffd23f" stroke="#a07800" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M21 18 Q22 17 26 17 L37 17 Q38 24 31 28 Q22 28 21 18 Z" fill="#bfefff" stroke="#2a4a7a" stroke-width="1.5"/>
+  <path d="M25 20 L30 19" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+</svg>

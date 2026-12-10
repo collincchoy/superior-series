@@ -18,6 +18,9 @@ import { powerDuration, startHealth } from "../../lib/arni/buddy.js";
 import { POWER, grantPower, hasPower, initialPowers } from "../../lib/arni/powerups.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { cosmeticAssetList } from "../../lib/arni/cosmetics.js";
+import { accessoryAssetList } from "../../lib/arni/buddyAccessories.js";
+import { furnitureAssetList } from "../../lib/arni/hubFurniture.js";
+import { treatAssetList } from "../../lib/arni/treats.js";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
@@ -35,21 +38,22 @@ class FakeStorage {
 }
 
 describe("the shop's stock", () => {
-  it("sells hats, colours, trails and upgrades, each with a unique id and a price", () => {
+  it("sells hats, colours, trails and upgrades, each with a unique id and a price (prizes are free: they're never sold)", () => {
     for (const kind of ["hat", "color", "trail", "upgrade"] as const) expect(SHOP_ITEMS.filter((i) => i.kind === kind).length, kind).toBeGreaterThan(0);
     const ids = SHOP_ITEMS.map((i) => i.id);
     expect(new Set(ids).size).toBe(ids.length);
-    for (const i of SHOP_ITEMS) expect(i.price, i.id).toBeGreaterThan(0);
+    for (const i of SHOP_ITEMS) expect(i.price, i.id).toBeGreaterThanOrEqual(i.prize ? 0 : 1);
+    for (const i of SHOP_ITEMS.filter((it) => it.prize)) expect(i.price, i.id).toBe(0);
   });
 
   it("upgrades cost more than cosmetics", () => {
-    const cosmetic = Math.max(...SHOP_ITEMS.filter((i) => i.kind !== "upgrade").map((i) => i.price));
+    const cosmetic = Math.max(...SHOP_ITEMS.filter((i) => i.kind === "hat" || i.kind === "color" || i.kind === "trail").map((i) => i.price));
     const upgrade = Math.min(...SHOP_ITEMS.filter((i) => i.kind === "upgrade").map((i) => i.price));
     expect(upgrade).toBeGreaterThan(cosmetic);
   });
 
   it("every hat, colour and trail has its art (loaded in preview only, never in the live manifest)", () => {
-    const keys = cosmeticAssetList().map((a) => a.key);
+    const keys = [...cosmeticAssetList(), ...accessoryAssetList(), ...furnitureAssetList(), ...treatAssetList()].map((a) => a.key);
     for (const i of SHOP_ITEMS) {
       if (i.kind === "upgrade") continue;
       expect(i.art.length, i.id).toBeGreaterThan(0);
