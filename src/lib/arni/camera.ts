@@ -15,6 +15,14 @@ export const CAMERA = {
   farScrollY: 0.25,
   /** v1's follow offset: the camera sits a little above Arni. */
   baseOffsetY: 40,
+  /**
+   * Tall levels at rest: the camera sits well above Arni, so he stands low on the screen (about 3/4 down (in play the camera deadzone puts him between that and a little lower),
+   * where v1's short levels end up when the bottom of the map stops the camera) and most of the screen shows
+   * what is above him, instead of clamping him to the middle of the screen with the level's old surface cut off.
+   */
+  tallRestOffsetY: 190,
+  /** Tall levels, climbing: still lower on the screen, to see more of what is above. */
+  tallLookUpOffsetY: 270,
   /** Falling faster than this looks down (a short hop doesn't). */
   lookDownSpeed: 600,
   lookDownOffsetY: -150,
@@ -39,10 +47,20 @@ export function farLayer(scrollX: number, scrollY: number, worldH: number, tall:
   return { tileX, y: VIEW_HEIGHT + risen * CAMERA.farScrollY };
 }
 
-/** The camera's vertical follow offset (positive shows more above Arni). */
-export function followOffsetY(p: { vy: number; grounded: boolean; clinging: Facing | 0; jetting?: boolean }, tall: boolean): number {
+/**
+ * The camera's vertical follow offset (positive shows more above Arni).
+ * `held`: a boss arena, a stage pan or a chase has the camera framed already (its own bounds and rules), so the
+ * tall rest framing doesn't apply and the offsets are the ones they were.
+ */
+export function followOffsetY(p: { vy: number; grounded: boolean; clinging: Facing | 0; jetting?: boolean }, tall: boolean, held = false): number {
   if (!tall) return CAMERA.baseOffsetY;
-  if ((p.clinging !== 0 || p.jetting) && p.vy < 0) return CAMERA.lookUpOffsetY;
+  const free = !held;
+  if ((p.clinging !== 0 || p.jetting) && p.vy < 0) return free ? CAMERA.tallLookUpOffsetY : CAMERA.lookUpOffsetY;
   if (!p.grounded && p.vy > CAMERA.lookDownSpeed) return CAMERA.lookDownOffsetY;
-  return CAMERA.baseOffsetY;
+  return free ? CAMERA.tallRestOffsetY : CAMERA.baseOffsetY;
+}
+
+/** Where the camera's top edge ends up with the follow offset settled, a target `targetY` (Arni's centre) in a world `worldH` tall. */
+export function settledScrollY(targetY: number, offsetY: number, worldH: number): number {
+  return Math.max(0, Math.min(targetY - offsetY - VIEW_HEIGHT / 2, worldH - VIEW_HEIGHT));
 }

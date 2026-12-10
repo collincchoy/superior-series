@@ -675,8 +675,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // and old Key objects die with the previous run's keyboard plugin.
     this.keys = new Map();
     this.lookahead = 0;
-    this.lookY = CAMERA.baseOffsetY;
     this.tall = isTallLevel(this.level.height);
+    this.lookY = CAMERA.baseOffsetY;
     this.hurtFlashUntil = 0;
     this.won = false;
     this.startedAt = this.time.now;
@@ -697,6 +697,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
     this.wind = new Wind(this, chaseDef?.steadyUpdrafts === true);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
+    // A tall level starts at its rest framing; a chase frames the camera itself (see updateCamera).
+    if (this.tall && !this.chase) this.lookY = CAMERA.tallRestOffsetY;
     if (this.chase) this.chase.onGo = () => this.banner("RUN!", { x: this.body.center.x, y: this.body.top - 20 });
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
     this.water = waterDef ? new Water(this, waterDef) : null;
@@ -2033,7 +2035,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const target = Math.abs(p.vx) > 40 ? p.facing * LOOKAHEAD_X : this.lookahead;
     this.lookahead += (target - this.lookahead) * 0.04;
     // Tall levels also look up while climbing and down while falling fast (camera.ts).
-    this.lookY += (followOffsetY(p, this.tall) - this.lookY) * 0.04;
+    // A boss arena, a stage pan or a chase frames the camera itself: the tall levels' rest framing is for free roaming.
+    const held = this.chase !== null || this.boss.active || this.stageHold;
+    this.lookY += (followOffsetY(p, this.tall, held) - this.lookY) * 0.04;
     this.cameras.main.setFollowOffset(-this.lookahead, this.lookY);
     // A chase: the camera never looks back into the snow.
     if (this.chase) {
