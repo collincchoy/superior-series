@@ -68,6 +68,8 @@ export interface SaveData {
   introSeen: boolean;
   /** World Hub's first-visit tour is over (tour.ts). */
   tourDone: boolean;
+  /** The one-time base-slam hint has been shown (slamHint.ts). */
+  slamHintSeen: boolean;
   /** Moved into the World Hub: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
@@ -113,6 +115,7 @@ export function emptySave(firstLevelId: string): SaveData {
     hard: {},
     introSeen: false,
     tourDone: false,
+    slamHintSeen: false,
     movedIn: false,
     hatched: {},
     hardUnlocked: false,
@@ -318,6 +321,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     tourDone: bool(raw.tourDone),
+    slamHintSeen: bool(raw.slamHintSeen),
     movedIn: bool(raw.movedIn),
     hatched,
     hardUnlocked,

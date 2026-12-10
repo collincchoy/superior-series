@@ -12,10 +12,12 @@ import { decorAssetList } from "../../lib/arni/decorations.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { lagoonAssetList } from "../../lib/arni/lagoonArt.js";
 import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
+import { oldPiecesAssetList } from "../../lib/arni/oldPiecesArt.js";
 import { plantainAssetList } from "../../lib/arni/plantainArt.js";
 import { skyRexAssetList } from "../../lib/arni/skyRexArt.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
+import { peaksExtraAssetList } from "../../lib/arni/peaksExtraArt.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
 import { goatBabyFiles } from "../../../scripts/arni/goat-baby-build.ts";
 
@@ -30,7 +32,8 @@ for (const a of [
   ...mechanismAssetList(),
   ...powerAssetList(),
   ...peaksAssetList(),
-  ...lagoonAssetList(), ...skyMinionAssetList(), ...plantainAssetList(),
+  ...peaksExtraAssetList(),
+  ...lagoonAssetList(), ...skyMinionAssetList(), ...oldPiecesAssetList(), ...plantainAssetList(),
   ...skyRexAssetList(),
   ...cosmeticAssetList(),
   ...decorAssetList(),

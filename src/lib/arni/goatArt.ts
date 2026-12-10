@@ -17,9 +17,12 @@ import { BABIES, GOLDEN_BABY, ROCCO_BEAM, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
 import { MEGA_ART } from "./megaArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
+import { OLD_PIECE_THEMES, oldPieceArt } from "./oldPiecesArt.js";
 import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
+import { PEAKS_ART } from "./peaksArt.js";
+import { PEAKS_EXTRA_ART } from "./peaksExtraArt.js";
 import { ARNI_COLORS, colorFile } from "./cosmetics.js";
 
 export const GOAT_ART = {
@@ -73,6 +76,22 @@ export const GOAT_ART = {
   skyRexDizzy: "goat-skyrex-dizzy",
   skyRexHurt: "goat-skyrex-hurt",
   skyRexDefeated: "goat-skyrex-defeated",
+  // Projectiles and effects: wool snowballs, goat-horn icicles, hay-bale cannonballs and a bleating frost puff
+  snowball: "goat-snowball",
+  icicle: "goat-icicle",
+  icicleShard: "goat-icicle-shard",
+  cannonball: "goat-cannonball",
+  iceBreathPuff: "goat-icebreath-puff",
+  // Avalanche debris (wool clump, hay bale, tufted rock) and its powder puff
+  avalancheChunk1: "goat-avalanche-chunk-1",
+  avalancheChunk2: "goat-avalanche-chunk-2",
+  avalancheChunk3: "goat-avalanche-chunk-3",
+  avalanchePuff: "goat-avalanche-puff",
+  // Thrown and shot things: Arni's horned fireball, the Crownie's horned orb, a thrown pair of horns, a milk puddle
+  fireball: "goat-fireball",
+  enemyFire: "goat-enemy-fire",
+  peel: "goat-peel",
+  goo: "goat-goo",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -149,6 +168,19 @@ export function goatAssetList(): GoatAsset[] {
     a(G.skyRexDizzy, 128, 160),
     a(G.skyRexHurt, 128, 160),
     a(G.skyRexDefeated, 128, 160),
+    a(G.snowball, 32, 32),
+    a(G.icicle, 64, 64),
+    a(G.icicleShard, 24, 24),
+    a(G.cannonball, 32, 32),
+    a(G.iceBreathPuff, 56, 36),
+    a(G.avalancheChunk1, 40, 40),
+    a(G.avalancheChunk2, 36, 36),
+    a(G.avalancheChunk3, 32, 32),
+    a(G.avalanchePuff, 64, 64),
+    a(G.fireball, 44, 28),
+    a(G.enemyFire, 32, 32),
+    a(G.peel, 36, 28),
+    a(G.goo, 56, 14),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -215,7 +247,28 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [SKY_REX_ART.dizzy]: G.skyRexDizzy,
     [SKY_REX_ART.hurt]: G.skyRexHurt,
     [SKY_REX_ART.defeated]: G.skyRexDefeated,
+    [PEAKS_ART.snowball]: G.snowball,
+    [PEAKS_ART.icicle]: G.icicle,
+    [PEAKS_ART.icicleShard]: G.icicleShard,
+    [PLANTAIN_ART.cannonball]: G.cannonball,
+    [PEAKS_EXTRA_ART.icebreathPuff]: G.iceBreathPuff,
+    [PEAKS_ART.avalancheChunk1]: G.avalancheChunk1,
+    [PEAKS_ART.avalancheChunk2]: G.avalancheChunk2,
+    [PEAKS_ART.avalancheChunk3]: G.avalancheChunk3,
+    [PEAKS_ART.avalanchePuff]: G.avalanchePuff,
+    fireball: G.fireball,
+    "enemy-fire": G.enemyFire,
+    peel: G.peel,
+    goo: G.goo,
   };
+  // Old pieces in new worlds: each theme's skin of the Spotter, Bruiser, Mush and Crownie is the same goat as the live one.
+  for (const theme of OLD_PIECE_THEMES) {
+    m[oldPieceArt(theme, "spotter")] = G.spotter;
+    m[oldPieceArt(theme, "bruiser")] = G.bruiser;
+    m[oldPieceArt(theme, "mush")] = G.mush;
+    m[oldPieceArt(theme, "miniMush")] = G.miniMush;
+    m[oldPieceArt(theme, "crownie")] = G.crownie;
+  }
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {
     m[`arni-${c.id}-idle`] = G.arniIdle;

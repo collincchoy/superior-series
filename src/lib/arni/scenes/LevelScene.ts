@@ -60,9 +60,12 @@ import { Currents } from "./systems/Currents.js";
 import { Lagoon } from "./systems/Lagoon.js";
 import { LAGOON_TEST_DEF, LAGOON_TEST_LEVEL } from "../level/levels/lagoonTestLevel.js";
 import { SKY_MINIONS_TEST_LEVEL } from "../level/levels/skyMinionsTestLevel.js";
+import { OLD_PIECES_TEST_LEVEL } from "../level/levels/oldPiecesTestLevel.js";
 import { MEGA_TEST_LEVEL } from "../level/levels/megaTestLevel.js";
 import { LEVEL_W4_5, W4_5_WATER } from "../level/levels/w4-5.js";
 import { SKYREX_TEST_LEVEL } from "../level/levels/skyRexTestLevel.js";
+import { STAGES_TEST_LEVEL, STAGES_TEST_STAGES } from "../level/levels/stagesTestLevel.js";
+import { FINALE_STAGES, type StageDef } from "../bossStages.js";
 import type { BossId } from "../bossDef.js";
 import { NO_WATER, levelWater, type WaterContact, type WaterDef } from "../water.js";
 import { TIDES_TEST_DEF, TIDES_TEST_LEVEL } from "../level/levels/tidesTestLevel.js";
@@ -83,6 +86,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { markSlamHintSeen, slamHintDue, slamHintText } from "../slamHint.js";
 import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
@@ -119,11 +123,14 @@ import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
+import { TrophyBoard } from "./systems/TrophyBoard.js";
+import { HubBabies } from "./systems/HubBabies.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
 import { showsAllDecor } from "../decorations.js";
 import type { DevSandbox } from "../devTools.js";
 import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
+import { boardSpot, shouldPet } from "../hubLayout.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
@@ -193,7 +200,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBoard?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -218,8 +225,12 @@ const DEV_LEVELS: Record<DevLevel, readonly string[]> = {
   sky: SKY_TEST_LEVEL,
   skyMinions: SKY_MINIONS_TEST_LEVEL,
   skyrex: SKYREX_TEST_LEVEL,
+  stages: STAGES_TEST_LEVEL,
   mega: MEGA_TEST_LEVEL,
   pound: POUND_TEST_LEVEL,
+  oldPeaks: OLD_PIECES_TEST_LEVEL,
+  oldLagoon: OLD_PIECES_TEST_LEVEL,
+  oldSky: OLD_PIECES_TEST_LEVEL,
 };
 
 /** Sandboxes with a scrolling chase. */
@@ -227,9 +238,11 @@ const DEV_CHASES: Partial<Record<DevLevel, ChaseDef>> = { chase: CHASE_TEST_DEF 
 /** Sandboxes with water. */
 const DEV_WATER: Partial<Record<DevLevel, WaterDef>> = { water: WATER_TEST_DEF, lagoon: LAGOON_TEST_DEF, tides: TIDES_TEST_DEF, plantain: W4_5_WATER };
 /** Sandboxes with a world's look. */
-const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", sky: "sky" };
+const DEV_THEME: Partial<Record<DevLevel, Theme>> = { lagoon: "lagoon", tides: "lagoon", plantain: "ship", skyrex: "airship", stages: "airship", sky: "sky", oldPeaks: "peaks", oldLagoon: "lagoon", oldSky: "sky" };
 /** Sandboxes with a boss other than Rex (and how tough: 1–10). */
-const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 } };
+const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> = { plantain: { boss: "plantain", difficulty: 5 }, skyrex: { boss: "skyRex", difficulty: 5 }, stages: { boss: "skyRex", difficulty: 5 } };
+/** Sandboxes with a staged boss fight (bossStages.ts). */
+const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: FINALE_STAGES, stages: STAGES_TEST_STAGES };
 
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
@@ -243,12 +256,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private doors: Doors | null = null;
   private babyNest: BabyNest | null = null;
   private shopStall: ShopStall | null = null;
+  private trophyBoard: TrophyBoard | null = null;
   private decorations: Decorations | null = null;
   /** Arni 2 preview: what Arni wears and the shop upgrades he owns. */
   private outfit: Outfit | null = null;
   private upgrades: Upgrades = NO_UPGRADES;
   /** The buddy baby following Arni (Arni 2 preview), and what its perk has left this run. */
   private buddy: Buddy | null = null;
+  /** Hub: WHIP was held last frame, and when the buddy was last petted. */
+  private petHeld = true;
+  private lastPetAt = -9999;
   /** Rocco's roar beam (Arni 2 preview): only with Rocco as the buddy, in a level. */
   private roccoBeam: RoccoBeam | null = null;
   private lastRoccoReady: boolean | null = null;
@@ -332,6 +349,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private guideKey: { tx: number; ty: number } | null = null;
   private keepDoor: KeepDoor | null = null;
   private melting = false;
+  /** The camera is between a staged boss fight's stages. */
+  private stageHold = false;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -678,7 +697,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const devBoss = this.levelIndex < 0 && !this.hub && isPreview() ? DEV_BOSS[this.devLevel] : undefined;
     const bossId: BossId = def?.boss ?? devBoss?.boss ?? "rex";
     this.sceneBossId = devBoss?.boss;
-    this.boss = new Boss(this, this.blocks, this.enemies, bossId, { difficulty: def?.difficulty ?? devBoss?.difficulty ?? 3, hard: def?.hard ?? false }, def?.bossOnThrone ?? false, this.water);
+    this.boss = new Boss(this, this.blocks, this.enemies, bossId, { difficulty: def?.difficulty ?? devBoss?.difficulty ?? 3, hard: def?.hard ?? false }, def?.bossOnThrone ?? false, this.water, def?.stages ?? (this.levelIndex < 0 && !this.hub ? DEV_STAGES[this.devLevel] : undefined) ?? null);
     this.boss.onHits = (n) => {
       this.registry.set(HUD_KEYS.bossName, bossName(bossId));
       this.registry.set(HUD_KEYS.bossMaxHits, this.boss.maxHits);
@@ -688,6 +707,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // Respawn inside the arena once the gate has closed.
       this.progress = activateCheckpoint(this.progress, { tx: arena.leftTx, ty: arena.floorTy }).progress;
     };
+    this.boss.onHold = (hold) => this.holdForStage(hold);
+    this.boss.arniDown = () => this.dying;
     this.boss.onDefeated = () => this.win();
     this.exiting = false;
     this.physics.world.resume();
@@ -703,6 +724,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.doors = null;
     this.babyNest = null;
     this.shopStall = null;
+    this.trophyBoard = null;
+    this.petHeld = true;
+    this.lastPetAt = -9999;
     this.decorations = null;
     this.outfit = preview ? new Outfit(this, lookOf(preview, goatSkinLoaded(this))) : null;
     if (this.hub) {
@@ -716,12 +740,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest.onHatch = () => this.openOverlay("hatch", step === "nest" || step === "more" ? ({ tour: step } satisfies HatchStartData) : undefined);
       this.babyNest.onBook = () => this.openOverlay("book");
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
-      this.shopStall = new ShopStall(this);
+      this.shopStall = new ShopStall(this, save);
       this.shopStall.onOpen = () => this.openOverlay("shop");
+      this.trophyBoard = new TrophyBoard(this, save);
+      this.trophyBoard.onOpen = () => this.openOverlay("board");
+      const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
+      if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -737,6 +765,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const doorAt = isPreview() ? mainDoor(this.level) : null;
     this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
     this.melting = false;
+    this.stageHold = false;
     if (this.keepDoor) {
       this.keepDoor.onMeltStart = (focus) => this.holdForMelt(focus);
       this.keepDoor.onMeltEnd = () => this.endMelt();
@@ -788,8 +817,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
+    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
+    // The base slam, taught once in the first level where it matters (preview only).
+    if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
+      this.time.delayedCall(3200, () => {
+        this.banner(slamHintText(isTouchMode(this.registry)), { x: this.body.center.x, y: this.body.top - 20 });
+        updatePreviewSave(gameStorage(), markSlamHintSeen);
+      });
+    }
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
     if (data.hub?.atGoatStatue) this.decorations?.taunt();
     sound(this).playMusic(this.hub ? (data.hub?.party ? ENDING_SONG : hubSong(songForLevel(this.theme))) : songForLevel(this.theme));
@@ -830,7 +866,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // The hat and trail follow Arni into the gate.
       this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false, this.isBaby(), this.isMega() ? 2 : 1);
     }
-    if (dt === 0 || this.exiting || this.melting) {
+    if (dt === 0 || this.exiting || this.melting || this.stageHold) {
       this.updateCamera();
       return;
     }
@@ -856,10 +892,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying) this.nest.update();
     if (!this.dying) this.secretExit?.update();
     const use = hubInteract(input);
-    if (!this.dying && this.doors) this.doors.update(use);
-    if (!this.dying && this.babyNest) this.babyNest.update(use);
-    if (!this.dying && this.shopStall) this.shopStall.update(use);
-    if (!this.dying && this.decorations) this.decorations.update(use);
+    let usedElsewhere = false;
+    if (!this.dying && this.doors && this.doors.update(use)) usedElsewhere = true;
+    if (!this.dying && this.babyNest && this.babyNest.update(use)) usedElsewhere = true;
+    if (!this.dying && this.shopStall && this.shopStall.update(use)) usedElsewhere = true;
+    if (!this.dying && this.trophyBoard && this.trophyBoard.update(use)) usedElsewhere = true;
+    if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
+    if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 
     if (!this.dying) {
       this.useSpecial(input);
@@ -992,6 +1031,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     cam.pan(focus.x, focus.y, 450, "Sine.easeInOut");
   }
 
+  /** The camera is moving between a staged boss fight's stages: hold everything still, then give the camera back to Arni. */
+  private holdForStage(hold: boolean): void {
+    this.stageHold = hold;
+    if (hold) {
+      this.body.setVelocity(0, 0);
+      this.physics.world.pause();
+      return;
+    }
+    this.physics.world.resume();
+    this.cameras.main.startFollow(this.view, true, 0.12, 0.08);
+  }
+
   /** The door is open: back to playing. */
   private endMelt(): void {
     if (!this.melting) return;
@@ -1016,6 +1067,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** The world of the level being played (for the pause menu's Level Map). */
   get world(): WorldId | undefined {
     return this.levelIndex >= 0 ? LEVELS[this.levelIndex].world : undefined;
+  }
+
+  /** Hub only: a fresh WHIP press with the buddy close pets it (hearts and a chirp, nothing else). */
+  private petBuddy(use: boolean, usedElsewhere: boolean): void {
+    const fresh = use && !this.petHeld;
+    this.petHeld = use;
+    if (!fresh || !this.buddy) return;
+    const buddy = this.buddy.position;
+    if (!shouldPet({ fresh, usedElsewhere, now: this.time.now, lastPetAt: this.lastPetAt, arni: { x: this.body.center.x, y: this.body.bottom }, buddy })) return;
+    this.lastPetAt = this.time.now;
+    this.buddy.pet();
   }
 
   /** Through a hub door: that world's level list. */
@@ -1058,7 +1120,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop", data?: HatchStartData): void {
+  private openOverlay(key: "hatch" | "book" | "shop" | "board", data?: HatchStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
@@ -1551,6 +1613,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.lastSafe = null;
     if (this.gameOver) {
       this.gameOver = false;
+      // A staged finale starts the stage he lost in over (the boss is back at that stage's health).
+      this.boss.restartStage();
       // Sticky Powers keeps the held power, and then the Power Pack gives nothing (it only fills an empty slot).
       const had = holdsUntilHit(this.powers);
       this.powers = grantPackPower(this.powers, this.upgrades, powerDuration(this.perks.perk, this.buddyRarity), isPreview());
