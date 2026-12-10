@@ -7,15 +7,27 @@
  *
  * The rule: the floor run under a walker (the standable tiles on its row, left and right
  * until a wall) must not end in
- *   - a fall of more than MAX_DROP rows (a short step down onto ground Arni meets anyway is fine),
+ *   - a fall of more than MAX_DROP rows, unless it is a downhill step on the route: a drop of at most
+ *     MAX_ROUTE_DROP rows onto a stand cell Arni can reach that is nearer the level's exit (nest or Rex)
+ *     than where the walker stood, so it lands where he is headed anyway (downhill stairs, a chase run),
  *   - a fall that lands on a hazard tile, or
  *   - no floor at all (a pit down to the bottom of the level).
  */
 import { TILE_PROPS } from "./legend.js";
+import { jumpReach, standCells } from "./reachability.js";
 import type { Level, Spawn } from "./parseLevel.js";
 
 /** A step down of this many rows or fewer onto ground is fine. */
 export const MAX_DROP = 3;
+
+/** A longer fall is fine too if it lands on the route, nearer the exit (see above), but never further than this. */
+export const MAX_ROUTE_DROP = 6;
+
+interface Route {
+  /** Where the nest or Rex stands, if the level has one. */
+  exit: { tx: number; ty: number } | null;
+  stand: () => Set<string>;
+}
 
 export interface WalkerProblem {
   kind: string;
@@ -38,11 +50,19 @@ const solidAt = (level: Level, tx: number, ty: number) => {
 };
 
 /** What a walker meets stepping off a floor end at column `tx` (the first column with no floor under row `ty`). */
-function dropAt(level: Level, tx: number, ty: number): string | null {
+function dropAt(level: Level, tx: number, ty: number, route: Route, fromTx: number): string | null {
   for (let y = ty + 1; y < level.height; y++) {
     const k = level.tiles[y][tx];
     if (k && TILE_PROPS[k].hazard) return `falls onto ${k} at ${tx},${y}`;
-    if (k && TILE_PROPS[k].standable) return y - ty > MAX_DROP ? `drops ${y - ty} rows at ${tx}` : null;
+    if (k && TILE_PROPS[k].standable) {
+      const rows = y - ty;
+      if (rows <= MAX_DROP) return null;
+      if (rows <= MAX_ROUTE_DROP && route.exit && route.stand().has(`${tx},${y - 1}`)) {
+        const dist = (x: number, yy: number) => Math.abs(x - route.exit!.tx) + Math.abs(yy - route.exit!.ty);
+        if (dist(tx, y - 1) < dist(fromTx, ty)) return null;
+      }
+      return `drops ${rows} rows at ${tx}`;
+    }
   }
   return `falls into a pit at ${tx}`;
 }
@@ -58,6 +78,9 @@ const SKID_TILES = 2;
 
 export function walkerProblems(level: Level): WalkerProblem[] {
   const out: WalkerProblem[] = [];
+  let stand: Set<string> | null = null;
+  const exit = level.spawns.find((e) => e.kind === "nest") ?? level.spawns.find((e) => e.kind === "rex") ?? null;
+  const route: Route = { exit, stand: () => (stand ??= standCells(level, jumpReach(), undefined, { slam: true })) };
   for (const s of level.spawns) {
     if (!isBlind(level, s)) continue;
     if (!standableAt(level, s.tx, s.ty + 1)) {
@@ -73,7 +96,7 @@ export function walkerProblems(level: Level): WalkerProblem[] {
         if (nx < 0 || nx >= level.width || solidAt(level, nx, s.ty)) break; // a wall (or the level's edge) turns it
         if (slider && level.tiles[s.ty + 1][nx] !== "ice" && ++skid > SKID_TILES) break; // off the ice and walking: it turns at ledges
         if (!standableAt(level, nx, s.ty + 1)) {
-          const d = dropAt(level, nx, s.ty);
+          const d = dropAt(level, nx, s.ty, route, s.tx);
           if (d) out.push({ kind: s.kind, tx: s.tx, ty: s.ty, detail: `${dir < 0 ? "left" : "right"} end ${d}` });
           break;
         }

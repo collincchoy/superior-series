@@ -15,13 +15,20 @@ describe("the headroom lint (Arni is 1.22 tiles tall standing, 0.7 crouched)", (
     expect(types(["..........", "..........", "..........", "...####...", "P.........", "##########"])).toEqual(["tunnel 3-6,4"]);
   });
 
-  it("a one-row gap under snow he digs is a dug tunnel (allowed)", () => {
-    expect(types(["..........", "..........", "..........", "...****...", "P.........", "##########"])).toEqual(["dug 3-6,4"]);
+  it("a one-row gap under snow is a dug tunnel only where the dig claws are in reach; otherwise it is judged as any other gap", () => {
+    expect(types(["..........", "..........", "..........", "...****...", "P.........", "##########"])).toEqual(["tunnel 3-6,4"]); // crawlable, but not "dug"
+    expect(types(["..........", "..........", "..........", "...*******", "P......*.#", "##########"].map((r, i) => (i === 4 ? "P.....#..#" : r)))).not.toContain("dug");
+    expect(types(["..........", "..........", ".d........", "...****...", "P.........", "##########"])).toEqual(["dug 3-6,4"]);
   });
 
   it("a cramped dead end with nothing in it is a harmless nook; with an egg in it, it is needed", () => {
     expect(types(["..........", "..........", "..........", ".....#####", "P.......##", "##########"])).toEqual(["nook 5-7,4"]);
     expect(types(["..........", "..........", "..........", ".....#####", "P.......E#", "##########"])).toEqual(["needed 5-8,4"]);
+  });
+
+  it("'needed' is judged per nook: the one holding an egg is needed, the empty one beside it is not", () => {
+    const rows = [".............", ".............", ".............", "#####...#####", "#....P.....E#", "#############"];
+    expect(types(rows)).toEqual(["nook 1-4,4", "needed 8-11,4"]);
   });
 
   it("a locked door above a cell is open once its key is found, so it doesn't cramp the cell", () => {
