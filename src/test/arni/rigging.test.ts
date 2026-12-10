@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { plantainConfig } from "../../lib/arni/plantain.js";
-import { canAimFrom, rigConfig, rigPerch, rigStart, rigStep, type RigState } from "../../lib/arni/rigging.js";
+import { CALM_MS } from "../../lib/arni/level/calmLint.js";
+import { canAimFrom, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, type RigState } from "../../lib/arni/rigging.js";
 
 const UP = { arniDown: false, aimable: true };
 
@@ -132,5 +133,32 @@ describe("where rigging Rex hangs", () => {
     expect(canAimFrom(rex, { x: 20 * T, bottom: 4 * T }, cfg)).toBe(false);
     // far off to the side (off screen)
     expect(canAimFrom(rex, { x: 40 * T, bottom: 15 * T }, cfg)).toBe(false);
+  });
+});
+
+describe("rigging Rex: a calm respawn", () => {
+  it("after a respawn the first ball waits until CALM_MS has passed, even if one was about to come", () => {
+    const cfg = rigConfig(8);
+    for (const lead of [0, 40, 700, 2500]) {
+      // a clock part-way through: a ball due in `lead` ms, or already aimed
+      const s: RigState = { taunt: 1000, fire: lead, aimed: lead === 40 };
+      rigRespawn(s, cfg);
+      const { out } = run(cfg, 8000, 16, UP, s);
+      const fire = out.find((o) => o.e === "fire")!;
+      expect(fire.at, `lead ${lead}`).toBeGreaterThanOrEqual(CALM_MS);
+      expect(out.find((o) => o.e === "aim")!.at, "the warning comes first").toBeLessThan(fire.at);
+    }
+  });
+
+  it("never brings a ball forward: a later one stays later, and the beat after is unchanged", () => {
+    const cfg = rigConfig(8);
+    const s: RigState = { taunt: 500, fire: 9000, aimed: false };
+    rigRespawn(s, cfg);
+    expect(s.fire).toBe(9000);
+    const t: RigState = { taunt: 500, fire: 100, aimed: false };
+    rigRespawn(t, cfg);
+    const { out } = run(cfg, 12000, 16, UP, t);
+    const fires = out.filter((o) => o.e === "fire");
+    expect(fires[1].at - fires[0].at).toBeGreaterThanOrEqual(cfg.fireEveryMs - 20);
   });
 });

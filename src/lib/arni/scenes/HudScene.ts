@@ -5,7 +5,7 @@ import { heartSlots } from "../health.js";
 import { TIMED_POWERS, badgeFraction, type TimedPower } from "../powerups.js";
 import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
-import { badgeSlot, showsRing } from "../powerHud.js";
+import { showsRing } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
 import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
 
@@ -277,7 +277,7 @@ export class HudScene extends Phaser.Scene {
         badge = { icon: this.add.image(0, 0, `powerup-${kind}`), ring: this.add.graphics() };
         this.powerBadges.set(kind, badge);
       }
-      const x = 48 + (fixed ? badgeSlot(kind) : slot) * 60;
+      const x = 48 + slot * 60;
       const y = 196;
       slot++;
       // Blink during the last 3 seconds so kids notice it's running out.

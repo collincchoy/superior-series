@@ -4,7 +4,7 @@ import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
 import { PAN_MS, arenaOfStage, panAt, stageCameraBounds, stageCameraTarget, stageEntry, stageProblems, stageToBegin, strayedFromStage, type StageDef } from "../../bossStages.js";
-import { canAimFrom, rigConfig, rigPerch, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
+import { canAimFrom, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -197,6 +197,13 @@ export class Boss {
       const img = scene.add.image(c.x, c.y + TILE_SIZE * (a.floorTy + 1), "gate").setDepth(6).setVisible(false);
       this.gate.push(img);
     }
+  }
+
+  /** Arni was set down at a checkpoint again: in the rigging Rex holds his fire for CALM_MS (rigging.ts), and a ball already in the air is popped. The deck and the roof are not touched. */
+  respawned(): void {
+    if (!this.climbing || !this.rig || !this.rigCfg) return;
+    rigRespawn(this.rig, this.rigCfg);
+    this.balls?.clear();
   }
 
   /** Captain Plantain's crew: ropes in the air and pirates on deck all go (the flood, his defeat, Arni's respawn). */
@@ -620,6 +627,7 @@ export class Boss {
     if (this.climbing && this.rigCfg) {
       // The rigging starts over: his clock too (no hits were taken here, so his health is full).
       this.rig = rigStart(this.rigCfg);
+      rigRespawn(this.rig, this.rigCfg);
       this.balls?.clear();
       return;
     }
