@@ -43,8 +43,8 @@ export function powerHint(kind: PowerUpKind, touch: boolean): string {
 }
 
 /**
- * HUD badge slots: every power has one fixed place, so a badge ending never
- * slides the others. Powers that can never be held together share a slot
+ * Badge slot groups. The HUD packs active badges left in order, so these are
+ * only used to tell which powers can never be held together: powers that can never be held together share a slot
  * (the three level-long SPECIAL powers; Baby and Mega).
  */
 const SLOT_GROUPS: readonly (readonly TimedPower[])[] = [

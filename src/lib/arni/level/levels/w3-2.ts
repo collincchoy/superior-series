@@ -9,7 +9,9 @@
  * The ledge under the middle checkpoint has a two-tile hole at its left end
  * (with the rock above it, a one-tile hole left no room to wall-kick clear
  * from a cling); the nook below it holds an egg and a trail of gems for
- * anyone who drops in or climbs the left wall. Branch steps zigzag up the
+ * anyone who drops in or climbs the left wall. The nook's floor has a two-tile
+ * gap at its left end: branches are one-way (jump up through, never drop
+ * through), so without a gap to drop out of the nook was a soft lock. Branch steps zigzag up the
  * pit under the nook, so a missed jump for that egg can climb back out.
  * Small scaffold steps sit above the icy ledge and above each thin-ice strip:
  * ice is slippery, and thin ice gives way in 0.8 s (less than a charged jump
@@ -91,7 +93,7 @@ export const LEVEL_W3_2: readonly string[] = [
   "#########.....=====.##",
   "##......#....s....####",
   "##.oEo..#=====......##",
-  "##======#......b....##",
+  "##..====#......b....##",
   "##...........=====..##",
   "##...F..............##",
   "##IIIIIII####.......##",
