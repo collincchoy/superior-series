@@ -63,13 +63,13 @@ export function copterClearance(level: Level): { tx: number; ty: number }[] {
   return out;
 }
 
-/** Minions that walk (or charge) along the ground, and how many tiles away on the start's floor they could reach Arni within ~5 s of his standing still. */
+/** Minions that walk (or charge) along the ground, and how many tiles away on the start's floor they could reach Arni within ~5-10 s of his standing still. */
 const WALKER_TILES: Partial<Record<string, number>> = {
   bunchling: 10, // 90 px/s for 5 s, plus its panic dashes
   kid: 10,
   peelback: 8, // sees 7 tiles and charges
   billyRam: 8,
-  bruiser: 4,
+  bruiser: 8, // 50 px/s: about 8 tiles in 10 s of idling
   mush: 4,
   frostling: 5,
   fainter: 3,
@@ -158,6 +158,42 @@ export function walkersNearStart(level: Level): { kind: string; tx: number; ty: 
       if (connected) out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
     } else if (ty < start.ty && dropsToStart(s.tx, ty)) {
       out.push({ kind: s.kind, tx: s.tx, ty: s.ty });
+    }
+  }
+  return out;
+}
+
+/** Foes that charge in a line once they see Arni, and how many tiles away they see him (enemyAi.ts `sightTiles`). */
+const CHARGERS: Partial<Record<string, number>> = { peelback: 7, billyRam: 8 };
+
+/**
+ * Charging foes with a charge line onto the start or a checkpoint: on the spot's floor row (a foe placed in
+ * the air is judged from where it lands), within its sight range, with unbroken floor and no wall between.
+ * Arni who respawns (1.2 s of grace) or idles at the start is hit by the charge. Empty = no such foe.
+ */
+export function chargersNearSpots(level: Level): { kind: string; tx: number; ty: number; at: string }[] {
+  const out: { kind: string; tx: number; ty: number; at: string }[] = [];
+  const tileAt = (tx: number, ty: number) => level.tiles[ty]?.[tx];
+  const solidAt = (tx: number, ty: number): boolean => {
+    const t = tileAt(tx, ty);
+    return t !== null && t !== undefined && TILE_PROPS[t].solid;
+  };
+  const standableAt = (tx: number, ty: number): boolean => {
+    const t = tileAt(tx, ty);
+    return t !== null && t !== undefined && TILE_PROPS[t].standable;
+  };
+  const spots = [{ ...level.playerStart, name: "start" }, ...level.spawns.filter((s) => s.kind === "checkpoint").map((s) => ({ tx: s.tx, ty: s.ty, name: "checkpoint" }))];
+  for (const f of level.spawns) {
+    const sight = CHARGERS[f.kind];
+    if (sight === undefined) continue;
+    let ty = f.ty;
+    while (ty < level.height && !standableAt(f.tx, ty + 1)) ty++;
+    if (ty >= level.height) continue;
+    for (const sp of spots) {
+      if (sp.ty !== ty || Math.abs(sp.tx - f.tx) > sight) continue;
+      let line = true;
+      for (let tx = Math.min(sp.tx, f.tx); tx <= Math.max(sp.tx, f.tx); tx++) if (!standableAt(tx, ty + 1) || solidAt(tx, ty)) line = false;
+      if (line) out.push({ kind: f.kind, tx: f.tx, ty: f.ty, at: `${sp.name} ${sp.tx},${sp.ty}` });
     }
   }
   return out;

@@ -23,6 +23,8 @@ const LIVE_ROWS_SHA: Record<string, string> = {
   "w2-5": "91c4828786ec7b89b98655b7bd14ac2b4d6c8cbb3a08fb244f946adfacd429db",
 };
 
+const BUNCHLING_TO_BRUISER: Record<string, number> = { "w2-4": 3, "w2-5": 2 };
+
 describe("C6d: the live rows stay byte-identical", () => {
   for (const id of ["w2-4", "w2-5"]) {
     it(`${id}: rows are unchanged, the live game plays them, previewRows keep the eggs`, () => {
@@ -38,7 +40,10 @@ describe("C6d: the live rows stay byte-identical", () => {
     it(`${id}: no trimming (the same minions, the same ambers)`, () => {
       const def = levelById(id)!;
       const kinds = (rows: readonly string[]) => parseLevel(rows).spawns.filter((s) => isEnemyKind(s.kind)).map((s) => s.kind).sort();
+      // the intended swaps (walkerLint.ts): a ledge-blind bunchling over a drop became a Bruiser (a ledge-turner that doesn't charge)
       const live = kinds(def.rows);
+      for (let n = 0; n < (BUNCHLING_TO_BRUISER[id] ?? 0); n++) live[live.indexOf("bunchling")] = "bruiser";
+      live.sort();
       const prev = kinds(def.previewRows!);
       // every live minion is still there; the preview may add to them
       const left = prev.slice();
@@ -182,7 +187,7 @@ describe("C6d: Rex's Throne (preview): checkpoint spacing", () => {
     // the only differences from the live rows: the checkpoint, and the mush and the spotter (with its ledge) moved to keep the respawn calm
     const diff: string[] = [];
     def.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== def.previewRows![y][x]) diff.push(`${x},${y}:${ch}>${def.previewRows![y][x]}`); }));
-    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>="].sort());
+    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>=", "87,7:g>b", "9,11:g>.", "13,11:.>b", "115,11:y>.", "114,11:.>y"].sort()); // + the walker swaps (walkerLint.ts) and a peelback moved out of its checkpoint's sight (skyLint.ts)
   });
 
   it("the moved checkpoint respawns Arni calmly: no foe within 6 columns of it, and nothing that wakes in the 1.2 s of invulnerability", () => {
