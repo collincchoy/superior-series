@@ -21,7 +21,6 @@ const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
   "w3-4": { codes: ["minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires" },
   "w4-1": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 6.0 screens (1.17 a screen), band 1.5–2.5: wants 9–15; no hazard tile; checkpoints at (15, 7) and (43, 7), under 35 apart on both axes" },
   "w4-2": { codes: ["checkpoints", "minions"], why: "4 minions in the level over 4.1 screens (0.98 a screen), band 1.5–2.5: wants 7–10; checkpoints at (19, 19) and (5, 39), under 35 apart on both axes" },
-  "w4-4": { codes: ["checkpoints", "hazard", "minions"], why: "7 minions in the level over 5.5 screens (1.27 a screen), band 1.5–2.5: wants 9–13; no hazard tile; checkpoints at (44, 10) and (78, 10), under 35 apart on both axes" },
   "w5-1": { codes: ["checkpoints", "hazard", "minions"], why: "11 minions in the level over 6.6 screens (1.67 a screen), band 2–3.5: wants 14–23; no hazard tile; checkpoints at (44, 4) and (68, 12), under 35 apart on both axes" },
   "w5-2": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (17, 22) and (16, 39), under 35 apart on both axes" },
   "w5-3": { codes: ["checkpoints", "hazard", "minions"], why: "22 minions in the level over 4.3 screens (5.16 a screen), band 2–3.5: wants 9–14; no hazard tile; checkpoints at (8, 5) and (25, 15), under 35 apart on both axes" },
