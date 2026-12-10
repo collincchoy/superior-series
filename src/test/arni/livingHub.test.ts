@@ -13,8 +13,8 @@ describe("the hub's ground", () => {
   it("has a surface at every column, flat at the valley floor and higher on the Keep's hill", () => {
     expect(ground.length).toBe(level.width);
     expect(ground[10]).toBe(12 * T);
-    expect(ground[40]).toBe(10 * T); // the hill's top
-    expect(ground[35]).toBe(11 * T); // its foot
+    expect(ground[44]).toBe(10 * T); // the hill's top
+    expect(ground[39]).toBe(11 * T); // its foot
   });
 
   it("stays clear of the end walls", () => {

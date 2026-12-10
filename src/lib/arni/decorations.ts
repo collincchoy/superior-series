@@ -18,6 +18,9 @@ import { LEVELS } from "./level/levels/index.js";
 import { areaProgress, hatchedBabies } from "./nest.js";
 import type { SaveData } from "./save.js";
 
+/** The Wish Book's pages (wishBook.ts). */
+export type WishGroup = "trophies" | "babies" | "secrets";
+
 export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "goatStatue" | "raptorSwing" | "boltConveyor" | "bananaSplitStatue" | "plantainStatue" | "skyRexStatue" | "hardDoor";
 
 export interface Decoration {
@@ -36,10 +39,18 @@ export interface Decoration {
   floor?: boolean;
   /** The art it changes into once `when` is true (the goat statue goes golden). */
   upgrade?: { asset: string; when(s: SaveData): boolean };
-  /** What unlocks it: on its "Someday…" sign while locked, then as the achievement it marks. */
+  /** Its name on the Wish Book's card. */
+  name: string;
+  /** Its Wish Book page. */
+  group: WishGroup;
+  /** What unlocks it: on its "Someday…" outline while locked, then as the achievement it marks. */
   hint: string;
-  /** A secret: no "Someday…" sign while locked (it would give the secret away). */
+  /** How far along you are (baby milestones and set rewards), for the Wish Book's counter. */
+  progress?(s: SaveData): { have: number; need: number };
+  /** A secret: no outline while locked, and a "???" card in the Wish Book (it would give the secret away). */
   secret?: boolean;
+  /** A secret's Wish Book nudge while it's still hidden (it mustn't name it). */
+  secretHint?: string;
   /** What it says once unlocked, instead of "★ <hint>" (the hard mode door). */
   unlockedText?: string;
   unlocked(s: SaveData): boolean;
@@ -53,23 +64,28 @@ const setDone = (s: SaveData, area: BabyArea) => {
   const p = areaProgress(s, area);
   return p.hatched >= p.total;
 };
+const setProgress = (area: BabyArea) => (s: SaveData) => {
+  const p = areaProgress(s, area);
+  return { have: p.hatched, need: p.total };
+};
+const babyProgress = (need: number) => (s: SaveData) => ({ have: babies(s), need });
 
 export const DECORATIONS: readonly Decoration[] = [
-  { id: "raptorSwing", asset: "decor-raptor-swing", x: 5.5 * T, width: 96, height: 232, groundTy: GROUND, hang: true, hint: "Hatch every raptor", unlocked: (s) => setDone(s, "jungle") },
-  { id: "boltConveyor", asset: "decor-bolt-conveyor", x: 74.4 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
-  { id: "rexStatue", asset: "decor-rex-statue", x: 17.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
-  { id: "rexThrone", asset: "decor-rex-throne", x: 38.25 * T, width: 128, height: 168, groundTy: 9, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
-  { id: "fountain", asset: "decor-fountain", x: 81.3 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
-  { id: "jukebox", asset: "decor-jukebox", x: 60.25 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
-  { id: "treehouse", asset: "decor-treehouse", x: 70.4 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
-  { id: "goatStatue", asset: KEEP_ART.goatStatue, x: 51 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", secret: true, upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
-  { id: "bananaSplitStatue", asset: "decor-banana-split-statue", x: 14.125 * T, width: 176, height: 228, groundTy: GROUND, hint: "Beat Banana Split at his lake", unlocked: (s) => beat(s, "w3-5") },
-  { id: "plantainStatue", asset: "decor-plantain-statue", x: 32.375 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Captain Plantain on his ship", unlocked: (s) => beat(s, "w4-5") },
+  { id: "raptorSwing", name: "Raptor Swing", group: "babies", progress: setProgress("jungle"), asset: "decor-raptor-swing", x: 5.5 * T, width: 96, height: 232, groundTy: GROUND, hang: true, hint: "Hatch every raptor", unlocked: (s) => setDone(s, "jungle") },
+  { id: "boltConveyor", name: "Bolt Conveyor", group: "babies", progress: setProgress("factory"), asset: "decor-bolt-conveyor", x: 89.25 * T, width: 160, height: 40, groundTy: GROUND, floor: true, hint: "Hatch every bolt-baby", unlocked: (s) => setDone(s, "factory") },
+  { id: "rexStatue", name: "Rex Statue", group: "trophies", asset: "decor-rex-statue", x: 19.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Rex at Volcano Peak", unlocked: (s) => beat(s, "w1-5") },
+  { id: "rexThrone", name: "Rex's Empty Throne", group: "trophies", asset: "decor-rex-throne", x: 32.5 * T, width: 128, height: 168, groundTy: GROUND, hint: "Beat Rex on his throne", unlocked: (s) => beat(s, "w2-5") },
+  { id: "fountain", name: "Fountain", group: "babies", progress: babyProgress(25), asset: "decor-fountain", x: 92.5 * T, width: 192, height: 160, groundTy: GROUND, hint: "Rescue 25 babies", unlocked: (s) => babies(s) >= 25 },
+  { id: "jukebox", name: "Jukebox", group: "babies", progress: babyProgress(50), asset: "decor-jukebox", x: 81.5 * T, width: 96, height: 144, groundTy: GROUND, hint: "Rescue 50 babies", unlocked: (s) => babies(s) >= 50 },
+  { id: "treehouse", name: "Treehouse", group: "babies", progress: babyProgress(75), asset: "decor-treehouse", x: 85.75 * T, width: 224, height: 320, groundTy: GROUND, hint: "Rescue 75 babies", unlocked: (s) => babies(s) >= 75 },
+  { id: "goatStatue", name: "Goat Statue", group: "secrets", secretHint: "A secret! Keep exploring the worlds…", asset: KEEP_ART.goatStatue, x: 53 * T, width: 128, height: 176, groundTy: GROUND, hint: "Find Goat Keep (golden after the Goat King)", secret: true, upgrade: { asset: KEEP_ART.goldenGoat, when: goatKingBeaten }, unlocked: (s) => s.goatKeepFound || goatKingBeaten(s) },
+  { id: "bananaSplitStatue", name: "Banana Split Statue", group: "trophies", asset: "decor-banana-split-statue", x: 46 * T, width: 176, height: 228, groundTy: 9, hint: "Beat Banana Split at his lake", unlocked: (s) => beat(s, "w3-5") },
+  { id: "plantainStatue", name: "Captain Plantain Statue", group: "trophies", asset: "decor-plantain-statue", x: 65.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Captain Plantain on his ship", unlocked: (s) => beat(s, "w4-5") },
   // Once the ending has played (hardUnlocked) too, so the dev ending shows him before w5-5 is in the level list.
-  { id: "skyRexStatue", asset: "decor-skyrex-statue", x: 66.6 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
+  { id: "skyRexStatue", name: "Sky Rex Statue", group: "trophies", asset: "decor-skyrex-statue", x: 73.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
   // A surprise: no sign until the ending has played, then a chained door that says it is coming soon (hard mode is Milestone 8).
-  { id: "hardDoor", asset: "decor-hard-door", x: 57.5 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
-  { id: "goldenArni", asset: "decor-golden-arni", x: 77.8 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
+  { id: "hardDoor", name: "Hard Mode Door", group: "secrets", secretHint: "A secret! Finish the story…", asset: "decor-hard-door", x: 77.5 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
+  { id: "goldenArni", name: "Golden Arni", group: "babies", progress: babyProgress(BABIES.length), asset: "decor-golden-arni", x: 97 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 
 /** The decorations this save has unlocked. */
@@ -80,10 +96,10 @@ export function hubDecorations(s: SaveData): DecorId[] {
 /**
  * What a decoration's spot shows, so players can tell they're achievements:
  * `unlocked` (the decoration, with "★ <achievement>" when Arni walks by),
- * `someday` (a sign saying what will unlock it) or `hidden` (a secret one,
- * not found yet: nothing at all).
+ * `outline` (a faint outline of it, saying what will unlock it when Arni is
+ * near) or `hidden` (a secret one, not found yet: nothing at all).
  */
-export type DecorShowState = "unlocked" | "someday" | "hidden";
+export type DecorShowState = "unlocked" | "outline" | "hidden";
 
 export interface DecorShow {
   id: DecorId;
@@ -97,7 +113,7 @@ export function decorShowcase(s: SaveData, showAll: boolean): DecorShow[] {
   return DECORATIONS.map((d) => {
     if (showAll || d.unlocked(s)) return { id: d.id, state: "unlocked", text: d.unlockedText ?? `★ ${d.hint}` };
     if (d.secret) return { id: d.id, state: "hidden", text: "" };
-    return { id: d.id, state: "someday", text: `Someday…\n${d.hint}` };
+    return { id: d.id, state: "outline", text: `Someday…\n${d.hint}` };
   });
 }
 

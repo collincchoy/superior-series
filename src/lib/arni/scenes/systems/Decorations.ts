@@ -1,4 +1,4 @@
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { SONGS, type SongId } from "../../audio/music.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
@@ -14,6 +14,9 @@ import { goatSkinLoaded, reloadSkins } from "../BootScene.js";
 import { sound } from "../sound.js";
 
 const FONT = "system-ui, sans-serif";
+/** A locked decoration's outline: a pale silhouette, barely there. */
+const OUTLINE_TINT = 0xffffff;
+const OUTLINE_ALPHA = 0.3;
 const SONG_NAME: Record<SongId, string> = {
   volcano: "Volcanic Jungle",
   factory: "Banana Factory",
@@ -38,7 +41,7 @@ export function hubSong(fallback: SongId): SongId {
 
 /**
  * World Hub's decorations (Arni 2 preview): draws the ones the save has
- * unlocked (or all of them with ?dev=decor), a "Someday…" sign where each
+ * unlocked (or all of them with ?dev=decor), a faint outline where each
  * locked one will stand (secret ones excepted), and a caption naming the
  * achievement (or what unlocks it) while Arni is near. Runs the jukebox: WHIP
  * at it plays the next song you've heard. The goat statue switches
@@ -73,8 +76,9 @@ export class Decorations {
       if (show.state === "hidden") return;
       const ground = (d.groundTy + 1) * TILE_SIZE;
       const art = decorAsset(d, save);
-      if (show.state === "someday" || !scene.textures.exists(art)) {
-        if (show.state === "someday") this.addCaption(d, show.text, d.hang ? this.drawHangingSign(d) : this.drawSign(d.floor ? d.x + d.width / 2 - 10 : d.x, ground));
+      if (!scene.textures.exists(art)) return;
+      if (show.state === "outline") {
+        this.drawOutline(d, art, ground, show.text);
         return;
       }
       if (d.hang) {
@@ -125,25 +129,21 @@ export class Decorations {
     this.captions.push({ rect: { left: d.x - half, right: d.x + half, top, bottom: ground }, label });
   }
 
-  /** A little wooden "?" signpost where a locked decoration will stand. Returns the caption's bottom y. */
-  private drawSign(x: number, ground: number): number {
-    const g = this.ctx.host.add.graphics().setDepth(3);
-    g.fillStyle(0x5c3a1a).fillRect(x - 5, ground - 64, 10, 64);
-    g.fillStyle(0x5c3a1a).fillRoundedRect(x - 32, ground - 92, 64, 40, 6);
-    g.fillStyle(0xd99a55).fillRoundedRect(x - 28, ground - 88, 56, 32, 4);
-    this.ctx.host.add.text(x, ground - 72, "?", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5).setDepth(4);
-    return ground - 100;
-  }
-
-  /** The same sign, hanging on two ropes from the branch (where the swing will hang). Returns the caption's bottom y. */
-  private drawHangingSign(d: Decoration): number {
-    const top = (d.groundTy - 4) * TILE_SIZE + 20;
-    const g = this.ctx.host.add.graphics().setDepth(3);
-    g.lineStyle(3, 0x8a6a3a).lineBetween(d.x - 22, top, d.x - 22, top + 40).lineBetween(d.x + 22, top, d.x + 22, top + 40);
-    g.fillStyle(0x5c3a1a).fillRoundedRect(d.x - 32, top + 36, 64, 40, 6);
-    g.fillStyle(0xd99a55).fillRoundedRect(d.x - 28, top + 40, 56, 32, 4);
-    this.ctx.host.add.text(d.x, top + 56, "?", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5).setDepth(4);
-    return top - 30;
+  /**
+   * Where a locked decoration will stand: its own shape, faint and pale, so the
+   * hub hints at what's coming without a signpost each. The caption (what
+   * unlocks it) shows only while Arni is near; Barnaby's Wish Book lists them all.
+   */
+  private drawOutline(d: Decoration, art: string, ground: number, text: string): void {
+    const scene = this.ctx.host;
+    const ghost = (img: Phaser.GameObjects.Image) => img.setTint(OUTLINE_TINT).setTintMode(Phaser.TintModes.FILL).setAlpha(OUTLINE_ALPHA).setDepth(2);
+    if (d.hang) {
+      ghost(scene.add.image(d.x, (d.groundTy - 4) * TILE_SIZE + 20, art).setOrigin(0.5, 0));
+      this.addCaption(d, text, (d.groundTy - 4) * TILE_SIZE - 10);
+      return;
+    }
+    ghost(scene.add.image(d.x, ground, art).setOrigin(0.5, 1));
+    this.addCaption(d, text, ground - d.height - 30);
   }
 
   /** `pressed`: WHIP held this frame. The jukebox plays on the press, not the hold. */

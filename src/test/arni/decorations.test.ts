@@ -158,11 +158,11 @@ describe("Milestone 7 hub: boss statues and the hard mode door", () => {
     expect(has({ ...emptySave("w1-1"), hardUnlocked: true }, "skyRexStatue")).toBe(true);
   });
 
-  it("locked statues get a '?' signpost saying who to beat, like the others", () => {
+  it("locked statues get an outline saying who to beat, like the others", () => {
     const fresh = emptySave("w1-1");
     for (const [id, who] of [["bananaSplitStatue", "Banana Split"], ["plantainStatue", "Captain Plantain"], ["skyRexStatue", "Sky Rex"]] as const) {
       const show = decorShowcase(fresh, false).filter((d) => d.id === id)[0];
-      expect(show.state, id).toBe("someday");
+      expect(show.state, id).toBe("outline");
       expect(show.text, id).toContain(who);
     }
   });
@@ -243,7 +243,7 @@ describe("what each decoration spot shows (so players can tell they're achieveme
 
   it("a locked one is a 'Someday…' sign saying what unlocks it", () => {
     const fountain = decorShowcase(fresh, false).filter((d) => d.id === "fountain")[0];
-    expect(fountain.state).toBe("someday");
+    expect(fountain.state).toBe("outline");
     expect(fountain.text).toBe("Someday…\nRescue 25 babies");
   });
 

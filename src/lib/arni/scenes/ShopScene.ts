@@ -36,7 +36,8 @@ const say = (text: string): string => `Barnaby: "${text}"`;
  * one-run treats and upgrades (a quarter off the day's special). A tab per kind, a
  * card per item (cosmetics show Arni trying it on), and one button for the
  * selected item: Buy, Wear / Take off, or (Power Pack) which power to start
- * with. ← → choose, Tab / Q / E change tab, Enter presses the button, Esc closes.
+ * with. ← → choose, Tab / Q / E change tab, Enter presses the button, B opens
+ * the Wish Book (wishBook.ts), Esc closes.
  */
 export class ShopScene extends Phaser.Scene {
   private save!: SaveData;
@@ -73,6 +74,11 @@ export class ShopScene extends Phaser.Scene {
     const hello = deal && !owns(this.save, deal.id) ? specialLine(deal, priceOf(deal, this.special)) : HELLO_LINE;
     this.line = this.add.text(CX, 660, say(hello), { fontFamily: FONT, fontSize: "20px", fontStyle: "italic", color: "#8a5a2a" }).setOrigin(0.5);
 
+    // The Wish Book: every hub decoration, and how to get the ones still missing.
+    const wish = this.add.rectangle(CX + 400, 612, 196, 46, 0xd8e6fa).setStrokeStyle(3, 0x3f6fb0);
+    wish.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.openWishBook());
+    this.add.text(CX + 400, 612, "★ Wish Book", { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#24497a" }).setOrigin(0.5);
+
     this.draw();
 
     const kb = this.input.keyboard;
@@ -87,6 +93,7 @@ export class ShopScene extends Phaser.Scene {
       kb.on("keydown-E", freshPress(() => this.turnTo(this.tab + 1)));
       kb.on("keydown-Q", freshPress(() => this.turnTo(this.tab - 1)));
       kb.on("keydown-ESC", freshPress(() => this.close()));
+      kb.on("keydown-B", freshPress(() => this.openWishBook()));
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
         kb.removeAllListeners();
         kb.removeCapture("TAB");
@@ -281,6 +288,14 @@ export class ShopScene extends Phaser.Scene {
     const item = this.items()[this.selected];
     if (!item) return;
     this.line.setText(say(item.id === this.special && !owns(this.save, item.id) ? specialLine(item, priceOf(item, this.special)) : itemLine(item)));
+  }
+
+  /** Barnaby's Wish Book, over the same paused hub (its ◀ comes back here). */
+  private openWishBook(): void {
+    if (this.closing) return;
+    this.closing = true;
+    sound(this).play("menuSelect");
+    this.scene.start("wishBook");
   }
 
   /** Back to the World Hub at the stall (so Arni shows off what he bought). */

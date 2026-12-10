@@ -72,6 +72,13 @@ It's a small walkable level built with the normal `LevelScene` and its physics, 
 | **Goat statue** | Hidden until the goat dungeon is found. Once goat mode is unlocked, whipping it toggles **goat mode** on and off (before that it hints "Beat the Goat King to wake me!"). |
 | **Hard mode door** | Shows up after the ending. |
 
+**Three districts (2026-12-10).** The hub got crowded as worlds were added, so it was re-laid out and widened from 86 to 101 tiles:
+- **Home** (the start): the nest with the raptor swing over it, the nest keeper and the missing-trophies board. Nothing else.
+- **Main Street**: the world doors, each with **its own boss's trophy just to its right** (Rex's statue by door 1, his empty throne by door 2, Banana Split on the hill by door 3, Captain Plantain by door 4, Sky Rex by door 5), Barnaby's shop between doors 1 and 2, the Goat Keep corner (branch door, bounce pad, goat statue) past the hill, both furniture spots, and the hard mode door closing the street.
+- **Nest Park** (the far end): the baby rewards together: jukebox, treehouse, bolt conveyor, fountain, and the golden Arni last of all.
+
+`hubDistricts.test.ts` keeps it that way.
+
 **WHIP is the "use" button (decided 2026-12-08).** Doors, the nest, the shop, the jukebox and the goat statue all answer to WHIP only. ↑ was dropped because ↑/W also jumps, so hopping about walked Arni through doors by accident.
 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.
@@ -255,7 +262,9 @@ Decorations are worked out from the save by a pure function, so nothing extra is
 - A **golden Arni statue** at 100%
 - A **night sky** in the hub after you finish hard mode
 
-Every decoration still to earn has a **"?" signpost** where it will stand: walking up to it shows what unlocks it ("Someday… Rescue 25 babies"), and walking past an unlocked decoration shows the achievement it marks. Secret ones (the goat statue) get no signpost until they're found (built 2026-12-08).
+Every decoration still to earn has a **faint outline** of itself where it will stand (a pale silhouette; the "?" signposts were too noisy, replaced 2026-12-10): walking up to it shows what unlocks it ("Someday… Rescue 25 babies"), and walking past an unlocked decoration shows the achievement it marks. Secret ones (the goat statue, the hard mode door) get no outline until they're found.
+
+**Barnaby's Wish Book (2026-12-10):** a sticker book of every decoration, opened from the shop (★ Wish Book button, or B). One page each for boss trophies, baby rewards and secrets: got ones in colour, the rest as silhouettes with how to get them and a counter for the baby milestones; secrets not found yet are "???" cards with a nudge that names nothing. Built from the save (`wishBook.ts`); the Nest Book stays for babies and buddies only.
 
 ## Goats 🐐
 

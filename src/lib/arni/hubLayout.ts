@@ -28,12 +28,12 @@ export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 10.75 * T, width: 1
 /**
  * Reserved for Milestone 7.6's shop depth (E3): hub furniture the player buys
  * stands on these, and nothing else in the hub may overlap them (the spacing
- * test counts them). Left of the Goat Keep hill's foot, and in the stretch of
- * ground between the hill and the goat statue.
+ * test counts them). On Main Street: under the branch left of World 3's hill,
+ * and just past the goat statue.
  */
 export const FURNITURE_SPOTS: readonly HubSpot[] = [
-  { id: "furniture1", x: 35.25 * T, width: 96, height: 128, groundTy: 10 },
-  { id: "furniture2", x: 47.75 * T, width: 96, height: 128, groundTy: 11 },
+  { id: "furniture1", x: 36.5 * T, width: 96, height: 128, groundTy: 11 },
+  { id: "furniture2", x: 58.75 * T, width: 96, height: 128, groundTy: 11 },
 ];
 
 /** The tile Arni stands on to use the board (and comes back to after closing it). */
