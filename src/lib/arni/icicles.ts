@@ -78,8 +78,8 @@ export function icicleTriggered(level: Level, tx: number, ty: number, arni: Rect
   return true;
 }
 
-/** Advance one icicle. Once it starts shaking it falls whether or not Arni stays. */
-export function stepIcicle(ic: Icicle, dtMs: number, triggered: boolean, floorY: number): Icicle {
+/** Advance one icicle. Once it starts shaking it falls whether or not Arni stays. A crash icicle (Banana Split's lake) gives its own, longer warning. */
+export function stepIcicle(ic: Icicle, dtMs: number, triggered: boolean, floorY: number, shakeMs: number = ICICLE.shakeMs): Icicle {
   const s: Icicle = { ...ic, justShattered: false };
   switch (s.phase) {
     case "hanging":
@@ -87,7 +87,7 @@ export function stepIcicle(ic: Icicle, dtMs: number, triggered: boolean, floorY:
       return s;
     case "shaking":
       s.ms += dtMs;
-      if (s.ms >= ICICLE.shakeMs) return { ...s, phase: "falling", ms: 0, vy: 0 };
+      if (s.ms >= shakeMs) return { ...s, phase: "falling", ms: 0, vy: 0 };
       return s;
     case "falling": {
       const dt = dtMs / 1000;
