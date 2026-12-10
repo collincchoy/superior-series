@@ -81,6 +81,25 @@ export function plantainConfig(tuning: TuningInput): PlantainConfig {
   };
 }
 
+/**
+ * Phase 2's crew: banana pirates swing in on ropes (crew.ts) and land on deck while he keeps firing.
+ * `firstMs`: from when he starts reloading in phase 2 to the first swing. `everyMs`: between swings.
+ * `max`: most pirates on deck (swinging or landed) at once; the next swing waits for a free place.
+ * `perSwing`: pirates on one rope-load. New numbers, so none of today's fights change: phases 1 and 3
+ * never call the crew.
+ */
+export interface CrewConfig {
+  firstMs: number;
+  everyMs: number;
+  max: number;
+  perSwing: number;
+}
+
+export function plantainCrew(tuning: TuningInput): CrewConfig {
+  const d = rampOf(tuningOf(tuning), 1, false);
+  return { firstMs: 2500, everyMs: Math.max(4200, Math.round(8200 - 320 * d)), max: d >= 6 ? 3 : 2, perSwing: d >= 10 ? 2 : 1 };
+}
+
 type Mode = "intro" | "reload" | "aim" | "stunned" | "hurt" | "warn" | "flood" | "perched" | "defeated";
 
 export interface PlantainState {
@@ -93,6 +112,10 @@ export interface PlantainState {
   cfg: PlantainConfig;
   /** Phase 3: ms since the last depth banana. */
   drop: number;
+  crew: CrewConfig;
+  /** Phase 2: ms (while he is up and about) since the crew was last called, and when the next swing is due. */
+  crewMs: number;
+  crewDue: number;
 }
 
 const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
@@ -124,7 +147,7 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
   height: PLANTAIN.size.height,
   defeatedTexture: PLANTAIN_ART.defeated,
   cannonballs: true,
-  initial: (tuning) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(tuning), drop: 0 }),
+  initial: (tuning) => ({ mode: "intro", t: 0, facing: -1, phase: 1, hits: 0, cfg: plantainConfig(tuning), drop: 0, crew: plantainCrew(tuning), crewMs: 0, crewDue: 0 }),
   step(s, sense, dtMs) {
     const t = s.t + dtMs;
     const actions: BossAction[] = [];
@@ -139,7 +162,20 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         actions.push({ kind: "depthBanana" });
       }
     }
-    const out = (state: PlantainState) => ({ state: { ...state, facing, drop }, vx: 0, jump: 0, actions, events });
+    // Phase 2: every so often his crew swings in (the scene counts the pirates already on deck).
+    let crewMs = s.crewMs;
+    let crewDue = s.crewDue;
+    if (s.phase === 2 && (s.mode === "reload" || s.mode === "aim" || s.mode === "stunned")) {
+      crewMs += dtMs;
+      const onDeck = sense.minions?.pirate ?? 0;
+      if (crewMs >= crewDue && onDeck < s.crew.max) {
+        crewMs = 0;
+        crewDue = s.crew.everyMs;
+        events.push("crew");
+        actions.push({ kind: "swingIn", count: Math.min(s.crew.perSwing, s.crew.max - onDeck) });
+      }
+    }
+    const out = (state: PlantainState) => ({ state: { ...state, facing, drop, crewMs, crewDue }, vx: 0, jump: 0, actions, events });
     const reload = (): PlantainState => ({ ...s, mode: "reload", t: 0 });
     switch (s.mode) {
       case "intro":
@@ -169,6 +205,14 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         if (t < PLANTAIN.warnMs) return out({ ...s, t });
         events.push("flood");
         actions.push({ kind: "flood", step: "advance" });
+        // A new phase starts its crew clock over (only phase 2 uses it).
+        crewMs = 0;
+        crewDue = s.crew.firstMs;
+        // The deck going under washes the crew overboard: phase 3 is the Captain's alone.
+        if (s.phase === 2) {
+          events.push("wash");
+          actions.push({ kind: "washCrew" });
+        }
         return out({ ...s, mode: "flood", t: 0, phase: (s.phase + 1) as PlantainPhase, hits: 0 });
       case "flood":
         if (t < PLANTAIN.floodMs) return out({ ...s, t });

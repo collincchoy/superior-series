@@ -158,6 +158,9 @@ export const SFX = {
   cannon: { wave: "sine", freq: 150, freqEnd: 45, ms: 380, volume: 0.6, layers: [{ wave: "noise", freq: 0, ms: 260, volume: 0.4 }] },
   reflect: { wave: "square", freq: 700, freqEnd: 1500, ms: 130, volume: 0.3, duty: 0.25, layers: [{ wave: "noise", freq: 0, ms: 60, volume: 0.25 }] },
   floodRumble: { wave: "noise", freq: 0, ms: 1400, volume: 0.3, layers: [{ wave: "sine", freq: 62, freqEnd: 40, ms: 1400, volume: 0.5, vibrato: { hz: 7, depth: 0.12 } }] },
+  // His crew: a rope whooshing through the air as a pirate swings in, and a sabre slash
+  ropeSwing: { wave: "noise", freq: 0, ms: 900, volume: 0.2, layers: [{ wave: "saw", freq: 180, freqEnd: 420, ms: 900, volume: 0.1, vibrato: { hz: 5, depth: 0.06 } }] },
+  pirateSlash: { wave: "noise", freq: 0, ms: 180, volume: 0.25, layers: [{ wave: "saw", freq: 900, freqEnd: 260, ms: 180, volume: 0.14 }] },
   plantainHit: { wave: "square", freq: 300, freqEnd: 90, ms: 300, volume: 0.35, layers: [{ wave: "noise", freq: 0, ms: 140, volume: 0.3 }] },
   // Sky Rex: the whoosh of his dash, and his hit (a higher, huffier cousin of Rex's)
   skyRexDash: { wave: "noise", freq: 0, ms: 380, volume: 0.28, layers: [{ wave: "saw", freq: 220, freqEnd: 520, ms: 380, volume: 0.16 }] },
