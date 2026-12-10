@@ -16,6 +16,8 @@ import { resolvePreview } from "../../lib/arni/preview.js";
 import { GOAT_SKINS } from "../../lib/arni/goatArt.js";
 import { isNonCreature } from "../../lib/arni/goatCoverage.js";
 
+// Recorded from main before this PR: the pure logic is untouched, so this must never change here.
+const GOLDEN_MODES = ["intro", "pause", "jump", "pause", "windup", "charge", "dizzy", "pause", "windup", "dash", "dizzy", "pause", "jump", "pause"];
 const assetDir = join(__dirname, "../../../public/arni/assets");
 const def = LEVELS.find((l) => l.id === "w5-5")!;
 const level = parseLevel(def.rows);
@@ -70,6 +72,20 @@ describe("the deck stage (D4c)", () => {
     expect([rex.maxHits(), rex.width, rex.height]).toEqual([6, 108, 148]);
   });
 
+  it("phases 1-2 play out the same: a fixed-clock run's move sequence is pinned (golden)", () => {
+    const rex = BOSSES.skyRex({ difficulty: 3, hard: false }, {});
+    const moves: string[] = [];
+    let last = "";
+    for (let t = 0; t < 60_000 && moves.length < 14; t += 16) {
+      const arniDx = -200 - ((t / 1000) | 0) % 5 * 20;
+      rex.step({ arniDx, arniDy: 0, wallAhead: t % 3000 > 2500, grounded: true }, 16);
+      const m = rex.mode();
+      if (m !== last) { moves.push(m); last = m; }
+      if (m === "dizzy" && moves.length % 3 === 0) rex.hit("whip");
+    }
+    expect(moves).toEqual(GOLDEN_MODES);
+  });
+
   it("with the preview off the dressing makes nothing (the hook asks the scene for no object)", () => {
     resolvePreview("?preview=off", { getItem: () => null, setItem: () => undefined, removeItem: () => undefined });
     const touched: string[] = [];
@@ -92,7 +108,8 @@ describe("deck dressing layout", () => {
   const right = (arena.rightTx + 1) * T;
 
   it("has hull planks under the deck, a rail on it, masts with rigging, and a balloon above", () => {
-    expect(d.hull.y).toBeGreaterThanOrEqual(deckY + T);
+    expect(d.hull.y).toBeGreaterThanOrEqual(deckY + 16); // just under the brass cap
+    expect(d.hull.height).toBeGreaterThanOrEqual(4 * T);
     expect(d.hull.x).toBe(left);
     expect(d.hull.width).toBe(right - left);
     expect(d.rail.y + T).toBe(deckY); // sits on the deck surface

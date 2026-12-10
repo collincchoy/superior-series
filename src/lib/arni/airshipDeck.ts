@@ -14,7 +14,7 @@ import { TILE_SIZE, VIEW_WIDTH } from "./constants.js";
 export const DECK_HOOK = "deck";
 
 export interface DeckDressing {
-  /** Wooden hull planking under the deck's top row (a sideways-tiled strip). */
+  /** Wooden hull planking from just under the deck's brass cap down the hull (a sideways-tiled strip). */
   hull: { x: number; y: number; width: number; height: number };
   /** A balustrade along the deck's surface (a sideways-tiled strip; its feet are the deck). */
   rail: { x: number; y: number; width: number; height: number };
@@ -37,7 +37,7 @@ export function deckDressing(a: Arena): DeckDressing {
   const width = (a.rightTx + 1 - a.gateTx) * TILE_SIZE;
   const deckY = (a.floorTy + 1) * TILE_SIZE;
   return {
-    hull: { x: left, y: deckY + TILE_SIZE, width, height: 2 * TILE_SIZE },
+    hull: { x: left, y: deckY + 16, width, height: 8 * TILE_SIZE },
     rail: { x: left, y: deckY - TILE_SIZE, width, height: TILE_SIZE },
     masts: MAST_FRACTIONS.map((f, i) => ({ x: left + Math.round(width * f), bottom: deckY, flip: i === MAST_FRACTIONS.length - 1 })),
     balloon: { x: left + Math.round(width / 2), bottom: deckY - BALLOON_ABOVE_DECK },

@@ -1195,7 +1195,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   private createBackground(): void {
     const back = backdropFor(this.theme, this.levelIndex >= 0 ? LEVELS[this.levelIndex].backdrop : undefined);
-    // The backdrop is the bottom layer (depth -10): scenery that sits behind the tiles (the airship deck's clouds, masts and balloon) goes between it and them.
+    // The backdrop is the bottom layer (depth -10): scenery that sits behind the tiles (the airship deck's clouds, masts and balloon) goes between it and them. Nothing else may be created below depth 0 (it would vanish behind the backdrop): use 0 or more.
     this.add.image(0, 0, back.sky).setOrigin(0).setScrollFactor(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT).setDepth(-10);
     this.bgTileY = !!back.tileY;
     this.bg = this.add
