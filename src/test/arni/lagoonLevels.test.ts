@@ -73,9 +73,9 @@ describe("World 4: Lagoon (preview only)", () => {
     expect(def.water!.kind).toBe("fixed");
   });
 
-  it("Sunken Ship is a key level: at least two keys, locked doors, a mouse hole and Baby Arni to fit through it", () => {
+  it("Sunken Ship is a key level: a key for its locked door, a mouse hole and Baby Arni to fit through it (see sunkenShip.test.ts)", () => {
     const l = parseLevel(levelById("w4-3")!.rows);
-    expect(l.spawns.filter((s) => s.kind === "key").length).toBeGreaterThanOrEqual(2);
+    expect(l.spawns.filter((s) => s.kind === "key").length).toBeGreaterThanOrEqual(1);
     expect(tileKinds("w4-3").has("lockedDoor")).toBe(true);
     expect(tileKinds("w4-3").has("mouseHole")).toBe(true);
     expect(Object.values(l.amberContents)).toContain("baby");
