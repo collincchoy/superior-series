@@ -3,7 +3,7 @@ import type { Arena } from "../../arena.js";
 import { overlaps } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { icicleFloorY, icicleRect, newIcicle, shatterIcicle, stepIcicle, type Icicle } from "../../icicles.js";
-import { crashIcicleColumns, iceOpenings, lakeRound } from "../../lakeRound.js";
+import { crashIcicleColumns, iceOpenings, lakeRound, type LakeRound } from "../../lakeRound.js";
 import type { BossTuning } from "../../bossTuning.js";
 import { PEAKS_ART } from "../../peaksArt.js";
 import type { LevelContext } from "../context.js";
@@ -26,6 +26,8 @@ const OPEN_WARN_MS = 900;
  */
 export class BananaLake {
   private round = 0;
+  /** The current round's rules (worked out once per round, not per frame). */
+  private cfg: LakeRound = lakeRound(0, 0);
   private falling: Falling[] = [];
 
   constructor(
@@ -46,8 +48,14 @@ export class BananaLake {
     if (this.falling.length > 0) this.stepIcicles(dtMs);
   }
 
+  /** The fight is over (or restarting): icicles in the air go. */
+  clear(): void {
+    for (const f of this.falling) f.img.destroy();
+    this.falling.length = 0;
+  }
+
   private startRound(round: number): void {
-    const lake = lakeRound(round, this.tuning);
+    const lake = (this.cfg = lakeRound(round, this.tuning));
     if (!lake.openIce) return;
     const a = this.arena;
     const row = this.ctx.level.tiles[a.floorTy + 1];
@@ -60,7 +68,7 @@ export class BananaLake {
   /** He hit the wall at `facing`'s side: icicles come loose over the tiles by it. */
   private crash(facing: -1 | 1): void {
     const a = this.arena;
-    const lake = lakeRound(this.round, this.tuning);
+    const lake = this.cfg;
     const cam = this.ctx.host.cameras.main;
     // They start in view: the top of the screen, but never closer than 5 tiles above the floor.
     const topTy = Math.max(0, Math.min(Math.ceil(cam.worldView.y / TILE_SIZE), a.floorTy - 5));
@@ -73,7 +81,7 @@ export class BananaLake {
   }
 
   private stepIcicles(dtMs: number): void {
-    const warnMs = lakeRound(this.round, this.tuning).warnMs;
+    const warnMs = this.cfg.warnMs;
     const arni = this.ctx.arniRect();
     for (let i = this.falling.length - 1; i >= 0; i--) {
       const f = this.falling[i];

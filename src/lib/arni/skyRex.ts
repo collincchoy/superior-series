@@ -339,6 +339,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const phase = skyRexPhase(hits, s.cfg.hitsPerPhase);
     return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
   },
+  // A new stage opens with him ready and waiting, whatever he was doing: hits, phase and schedule step carry over.
+  carry: (s) => ({ ...s, mode: "pause", t: 0, move: null, thenDash: false, hopPending: false, announce: false }),
   vulnerable: (s) => s.mode === "dizzy",
   harmless: (s) => s.mode === "dizzy" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",
   defeated: (s) => s.mode === "defeated",

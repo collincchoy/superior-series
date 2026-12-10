@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Sky crumble block: loose puffs of cloud that thin out soon after you stand on them. -->
+  <g stroke="#8fa8d6" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M2 10 Q2 4 8 4 H28 L27 30 L5 33 Q2 32 2 28 Z" fill="#ffffff"/>
+    <path d="M31 4 H56 Q62 4 62 10 L61 27 L29 30 Z" fill="#eef4ff"/>
+    <path d="M5 36 L27 33 L29 58 Q28 61 24 61 H9 Q5 61 5 57 Z" fill="#e4edfb"/>
+    <path d="M30 33 L61 30 L59 56 Q58 60 54 60 H33 Q30 60 30 56 Z" fill="#f6f9ff"/>
+  </g>
+  <path d="M6 7 H26 M34 7 H56" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  <g fill="none" stroke="#b9c9ea" stroke-width="2" stroke-linecap="round"><path d="M12 16 q4 3 8 0"/><path d="M42 46 q4 3 8 0"/><path d="M14 46 q3 2 6 0"/></g>
+  <g fill="#dbe6fa"><circle cx="48" cy="16" r="2.5"/><circle cx="18" cy="24" r="1.8"/></g>
+  <path d="M14 63 l2 2 M40 63 l-2 2 M52 63 l2 2" stroke="#dbe6fa" stroke-width="2" stroke-linecap="round"/>
+</svg>

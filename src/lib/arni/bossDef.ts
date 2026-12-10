@@ -126,6 +126,11 @@ export interface BossDef<S> {
   /** Short mode name, for the voice (e.g. why a hit was shrugged off). */
   mode(s: S): string;
   texture(s: S): string;
+  /**
+   * The state a later stage of a staged fight opens with, from the one the previous stage ended in
+   * (health and phase kept; what he was in the middle of is dropped). Default: the state as it is.
+   */
+  carry?(s: S): S;
   /** Draw speed lines behind the boss right now (Sky Rex's split dash). Default: never. */
   speedLines?(s: S): boolean;
   /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
@@ -184,6 +189,10 @@ export interface BossInstance {
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
   hit(how?: HitHow): "hit" | "immune" | "defeated";
   guardsBeaten(): void;
+  /** A stage of a staged fight ended: carry health and phase into the next stage, and remember that as where a restart goes back to. */
+  carry(): void;
+  /** A game over in a staged fight: back to the state the current stage began in (the whole fight's start in the first stage). */
+  restartStage(): void;
   vulnerable(): boolean;
   harmless(): boolean;
   defeated(): boolean;
@@ -203,6 +212,7 @@ export interface BossInstance {
 
 export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { throne?: boolean }): BossInstance {
   let state = def.initial(tuning, opts);
+  let stageStart = state;
   return {
     id: def.id,
     staysInArena: def.staysInArena,
@@ -225,6 +235,13 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     },
     guardsBeaten() {
       state = def.guardsBeaten(state);
+    },
+    carry() {
+      state = def.carry ? def.carry(state) : state;
+      stageStart = state;
+    },
+    restartStage() {
+      state = stageStart;
     },
     vulnerable: () => def.vulnerable(state),
     harmless: () => def.harmless(state),

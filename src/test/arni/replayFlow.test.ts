@@ -95,6 +95,7 @@ describe("hubStartDoor", () => {
     expect(hubStartDoor({ hub: { atNest: true }, last: "3", save: moved })).toBeUndefined();
     expect(hubStartDoor({ hub: { atShop: true }, last: "3", save: moved })).toBeUndefined();
     expect(hubStartDoor({ hub: { atGoatStatue: true }, last: "3", save: moved })).toBeUndefined();
+    expect(hubStartDoor({ hub: { atBoard: true }, last: "3", save: moved })).toBeUndefined();
   });
   it("keeps today's spot right after the ending and on the walkthrough", () => {
     expect(hubStartDoor({ hub: { party: true }, last: "3", save: moved })).toBeUndefined();

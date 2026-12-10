@@ -1,8 +1,9 @@
 import Phaser from "phaser";
-import { arenaTriggerX, bossFloor, bossHeldInArena, findArena, keepInArena, type Arena } from "../../arena.js";
+import { arenaCameraBounds, arenaTriggerX, bossFloor, bossHeldInArena, findArena, findArenas, keepInArena, type Arena } from "../../arena.js";
 import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
+import { PAN_MS, arenaOfStage, panAt, stageCameraTarget, stageEntry, stageProblems, stageToBegin, type StageDef } from "../../bossStages.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -23,6 +24,7 @@ import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 import { BananaLake } from "./BananaLake.js";
 import { thawing } from "../../iceBreath.js";
+import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
 
 /** How high above his feet each speed line trails (px). */
 const STREAK_Y = [28, 62, 96, 130];
@@ -37,7 +39,8 @@ export type BossContact = "stomp" | "bounce" | "none";
  * says and sounds like comes from its voice (bossVoices.ts).
  */
 export class Boss {
-  readonly arena: Arena | null;
+  /** The arena in play: the only one, or (a staged fight) the current stage's. */
+  arena: Arena | null;
   private boss: BossInstance;
   private voice: BossVoice;
   private voiceApi: VoiceApi;
@@ -55,6 +58,8 @@ export class Boss {
   private homeX = 0;
   /** Banana Split's lake from round 2: thinning ice and crash icicles (preview only). */
   private lake: BananaLake | null = null;
+  /** A half was just frozen: syncIce makes its block. */
+  private iceDirty = false;
   /** Solid blocks for Banana Split's frozen halves (by part index), so Arni can stand on them. */
   private ice: ({ body: Phaser.Physics.Arcade.StaticBody; collider: Phaser.Physics.Arcade.Collider } | null)[] = [];
   /** Captain Plantain's cannonballs (only in his fight). */
@@ -65,8 +70,21 @@ export class Boss {
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
   onHits: ((hitsLeft: number) => void) | null = null;
-  /** Called when the fight starts (e.g. to move the respawn point inside the arena). */
+  /** Called when the fight starts, and when each later stage opens (e.g. to move the respawn point inside the arena). */
   onStart: ((arena: Arena) => void) | null = null;
+  /** Is Arni in his death spin (or otherwise not playing)? A stage change waits for him. Set by the scene. */
+  arniDown: () => boolean = () => false;
+  /** Called with true while the camera moves between stages (the scene holds the world still), false once it has arrived. */
+  onHold: ((hold: boolean) => void) | null = null;
+
+  // A staged fight (preview only: bossStages.ts). Without stages everything below stays idle.
+  private stages: readonly StageDef[] | null = null;
+  private arenas: Arena[] = [];
+  private stageIdx = 0;
+  private panning = false;
+  private floored: Arena[] = [];
+  private stageHook: StageHook | undefined;
+  private stageApi: StageApi | null = null;
 
   constructor(
     private ctx: LevelContext,
@@ -79,12 +97,22 @@ export class Boss {
     throne = false,
     /** The level's water, for a boss that floods it (Captain Plantain). */
     private water: Water | null = null,
+    /** A staged fight: an arena per stage. Ignored with the preview off. */
+    stages: readonly StageDef[] | null = null,
   ) {
     this.boss = BOSSES[bossId](tuning, { throne });
     // Preview: Rex only shouts for minions in a fight that summons some.
     this.voice = BOSS_VOICES[bossId](isPreview() ? { difficulty: tuning.difficulty } : undefined);
     this.voiceApi = this.makeVoiceApi();
-    this.arena = findArena(ctx.level);
+    if (stages && isPreview()) {
+      this.stages = stages;
+      this.arenas = findArenas(ctx.level);
+      const problems = stageProblems(stages, this.arenas.length, [this.boss.maxHits()]);
+      if (problems.length > 0) throw new Error(`Bad boss stages: ${problems.join("; ")}`);
+      this.arena = this.arenas[arenaOfStage(stages, 0)];
+    } else {
+      this.arena = findArena(ctx.level);
+    }
     const a = this.arena;
     if (!a) return;
     const { host: scene } = ctx;
@@ -94,9 +122,7 @@ export class Boss {
     this.body = scene.physics.add.body(x - width / 2, y - height, width, height);
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
-    const floor = bossFloor(a);
-    const floorBody = scene.physics.add.staticBody(floor.left, floor.top, floor.right - floor.left, floor.bottom - floor.top);
-    scene.physics.add.collider(this.body, floorBody);
+    this.addFloor(a);
     if (throne) {
       // The boss lounges in front of the golden throne (or its own) until the guards are beaten.
       const own = this.boss.throne;
@@ -112,7 +138,23 @@ export class Boss {
     if (bossId === "plantain") this.depth = new DepthBananas(ctx);
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
-    // The gate: a column of carved blocks, hidden below the floor until the fight starts.
+    this.buildGate(a);
+  }
+
+  /** A floor only the boss stands on, wall to wall in this arena. */
+  private addFloor(a: Arena): void {
+    if (this.floored.indexOf(a) >= 0) return;
+    this.floored.push(a);
+    const { host: scene } = this.ctx;
+    const floor = bossFloor(a);
+    const floorBody = scene.physics.add.staticBody(floor.left, floor.top, floor.right - floor.left, floor.bottom - floor.top);
+    scene.physics.add.collider(this.body!, floorBody);
+  }
+
+  /** The gate: a column of carved blocks, hidden below the floor until the fight starts. */
+  private buildGate(a: Arena): void {
+    const { host: scene } = this.ctx;
+    this.gate = [];
     for (let ty = 0; ty <= a.floorTy; ty++) {
       const c = tileCenter(a.gateTx, ty);
       const img = scene.add.image(c.x, c.y + TILE_SIZE * (a.floorTy + 1), "gate").setDepth(6).setVisible(false);
@@ -126,7 +168,7 @@ export class Boss {
   }
 
   get active(): boolean {
-    return this.started && !this.boss.defeated();
+    return this.started && !this.boss.defeated() && !this.panning;
   }
 
   /** Total hits needed to beat the boss in this level. */
@@ -139,9 +181,10 @@ export class Boss {
   }
 
   /** For the dev hooks (window.__arni): what the boss is up to. */
-  debug(): { mode: string; hitsLeft: number; tx: number } | null {
+  debug(): { mode: string; hitsLeft: number; tx: number; stage?: number } | null {
     if (!this.body) return null;
-    return { mode: this.boss.mode(), hitsLeft: this.boss.hitsLeft(), tx: Math.floor(this.body.center.x / TILE_SIZE) };
+    const out = { mode: this.boss.mode(), hitsLeft: this.boss.hitsLeft(), tx: Math.floor(this.body.center.x / TILE_SIZE) };
+    return this.stages ? { ...out, stage: this.stageIdx } : out;
   }
 
   /** Where the fight starts (Arni's x), until it has; null if there is no arena or it already did. */
@@ -170,10 +213,12 @@ export class Boss {
       else return;
     }
     const boss = this.boss;
+    this.checkStageChange();
     if (boss.defeated()) {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
+      this.lake?.clear();
       return;
     }
 
@@ -249,10 +294,15 @@ export class Boss {
     this.voice.onEvents(out.events, this.voiceApi);
     if (this.lake) {
       this.lake.update(dtMs, out.events, boss.round(), boss.facing());
-      this.syncIce();
+      // The halves are only asked about while one is (or just got) frozen: boss.parts() allocates.
+      if (this.iceDirty || this.ice.some((b) => b !== null)) {
+        this.iceDirty = false;
+        this.syncIce();
+      }
     }
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
+    if (this.stageApi) this.stageHook?.update?.(this.stageApi, dtMs);
   }
 
   syncView(): void {
@@ -292,7 +342,19 @@ export class Boss {
     const a = this.arena!;
     const { host: scene } = this.ctx;
     this.started = true;
-    // Raise the gate and make it solid (in the grid too, for senses & standing checks).
+    this.raiseGate(a);
+    scene.cameras.main.shake(300, 0.006);
+    sound(scene).play("gateClose");
+    sound(scene).playMusic(this.voice.music ?? "boss");
+    this.lockCamera(a);
+    this.onHits?.(this.boss.hitsLeft());
+    this.onStart?.(a);
+    this.openStage();
+  }
+
+  /** Raise the gate and make it solid (in the grid too, for senses & standing checks). */
+  private raiseGate(a: Arena): void {
+    const { host: scene } = this.ctx;
     this.gate.forEach((img, i) => {
       const ty = i;
       const c = tileCenter(a.gateTx, ty);
@@ -303,14 +365,112 @@ export class Boss {
       scene.physics.add.collider(this.ctx.arniBody, body);
       this.ctx.level = withTile(this.ctx.level, a.gateTx, ty, "ground");
     });
+  }
+
+  /** Lock the camera to the arena. */
+  private lockCamera(a: Arena): void {
+    const b = arenaCameraBounds(a, this.ctx.level.height);
+    this.ctx.host.cameras.main.setBounds(b.x, b.y, b.width, b.height);
+  }
+
+  // ── Stages (a staged fight only) ───────────────────────────────
+
+  /** A stage has opened (the first when the fight starts): its title, and its hook. */
+  private openStage(): void {
+    if (!this.stages || !this.arena) return;
+    const stage = this.stages[this.stageIdx];
+    this.stageHook = stage.hook !== undefined ? STAGE_HOOKS[stage.hook] : undefined;
+    this.stageApi = { ctx: this.ctx, stage, index: this.stageIdx, arena: this.arena };
+    if (stage.title) this.say(stage.title, "#fff6e0", 1400);
+    this.stageHook?.enter?.(this.stageApi);
+  }
+
+  /**
+   * Every frame: has the current stage's last hit landed? Then hand the fight over, but never while
+   * Arni is dying (the change waits until he is back; a game over puts the hits back and cancels it).
+   */
+  private checkStageChange(): void {
+    const stages = this.stages;
+    if (!stages) return;
+    const maxHits = this.boss.maxHits();
+    const next = stageToBegin(stages, this.stageIdx, maxHits - this.boss.hitsLeft(), maxHits, { arniDown: this.arniDown(), panning: this.panning });
+    if (next !== null) this.beginPan(next);
+  }
+
+  /**
+   * The camera moves to the next stage's arena while the world holds still: the boss (health and
+   * phase carried over) goes to that arena's spot and Arni is set down just inside its gate.
+   */
+  private beginPan(next: number): void {
+    const stages = this.stages!;
+    const { host: scene } = this.ctx;
+    const b = this.body!;
+    if (this.stageApi) this.stageHook?.exit?.(this.stageApi);
+    this.balls?.clear();
+    this.depth?.clear();
+    this.lake?.clear();
+    this.boss.carry();
+    this.stageIdx = next;
+    const a = this.arenas[arenaOfStage(stages, next)];
+    this.arena = a;
+    this.panning = true;
+    // Arni's respawn point is the new stage's from now on, so a respawn or restart never sends him back to the old arena.
+    this.onStart?.(a);
+    this.onHold?.(true);
+    this.addFloor(a);
+    this.buildGate(a);
+    const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
+    this.homeX = x;
+    b.reset(x - b.width / 2, y - b.height);
+    const e = stageEntry(a);
+    this.ctx.moveArni(e.x, e.bottom);
+    const cam = scene.cameras.main;
+    cam.stopFollow();
+    cam.removeBounds();
+    const from = { x: cam.scrollX, y: cam.scrollY };
+    const to = stageCameraTarget(a, this.ctx.level.height);
+    const pos = { x: 0, y: 0 };
+    scene.tweens.addCounter({
+      from: 0,
+      to: PAN_MS,
+      duration: PAN_MS,
+      onUpdate: (tw) => {
+        const p = panAt(from, to, tw.getValue() ?? PAN_MS, pos);
+        cam.setScroll(p.x, p.y);
+      },
+      onComplete: () => this.endPan(a),
+    });
+  }
+
+  private endPan(a: Arena): void {
+    const { host: scene } = this.ctx;
+    this.panning = false;
+    this.raiseGate(a);
     scene.cameras.main.shake(300, 0.006);
     sound(scene).play("gateClose");
-    sound(scene).playMusic(this.voice.music ?? "boss");
-    // Lock the camera to the arena.
-    const cam = scene.cameras.main;
-    cam.setBounds(a.gateTx * TILE_SIZE, 0, (a.rightTx - a.gateTx + 1) * TILE_SIZE, this.ctx.level.height * TILE_SIZE);
+    this.lockCamera(a);
     this.onHits?.(this.boss.hitsLeft());
-    this.onStart?.(a);
+    this.onHold?.(false);
+    this.openStage();
+  }
+
+  /**
+   * Arni ran out of hearts (a staged fight only): the stage he is in starts over, with the boss's
+   * health and phase back to where the stage began. Arni comes back at the stage's checkpoint.
+   */
+  restartStage(): void {
+    const a = this.arena;
+    const b = this.body;
+    if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;
+    this.boss.restartStage();
+    const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
+    b.reset(x - b.width / 2, y - b.height);
+    this.balls?.clear();
+    this.depth?.clear();
+    this.lake?.clear();
+    this.hitThisSwing = false;
+    this.onHits?.(this.boss.hitsLeft());
+    if (this.stageApi) this.stageHook?.restart?.(this.stageApi);
   }
 
   // ── Contact with Arni ──────────────────────────────────────────
@@ -398,6 +558,7 @@ export class Boss {
       if (this.boss.freezePart(i, this.ctx.freezeMs) === "frozen") {
         const { host: scene } = this.ctx;
         const rect = this.partRect(parts[i]);
+        this.iceDirty = true;
         sound(scene).play("freeze");
         this.ctx.sparks((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2, 8);
         this.say("Brrr! My own trick!", "#bfeaff", 900);

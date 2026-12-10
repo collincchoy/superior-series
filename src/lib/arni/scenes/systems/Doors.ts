@@ -2,6 +2,7 @@ import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { doorState, hubDoors, previousWorld, type DoorState } from "../../hub.js";
+import { hubDoorKey } from "../../hubDoorArt.js";
 import { WORLDS, isSecretWorld, worldLabel, type WorldId } from "../../level/levels/index.js";
 import { KEEP_EXTRA_ART } from "../../keepExtraArt.js";
 import { spawnPoint } from "../../level/parseLevel.js";
@@ -44,7 +45,7 @@ export class Doors {
         this.addSecretDoor(save, d.world, x, y);
         continue;
       }
-      const img = scene.add.image(x, y, "hub-door").setOrigin(a.originX, a.originY).setDepth(3);
+      const img = scene.add.image(x, y, hubDoorKey(d.world, (k) => scene.textures.exists(k))).setOrigin(a.originX, a.originY).setDepth(3);
       const signY = y - a.height + 65;
       scene.add
         .text(x, signY, String(d.world), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" })
@@ -132,14 +133,17 @@ export class Doors {
   }
 
   /** `pressed`: WHIP held this frame. Enters on the press, not the hold. */
-  update(pressed: boolean): void {
+  update(pressed: boolean): boolean {
     const arni = this.ctx.arniRect();
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
+    let used = false;
     for (const d of this.doors) {
       const here = overlaps(arni, d.rect);
+      if (here && fresh) used = true;
       d.prompt.setVisible(here);
       if (here && fresh && d.state === "open") this.onEnter?.(d.world);
     }
+    return used;
   }
 }
