@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Goat mode's Crownie shot: the purple-pink magic orb with a pair of little horns. -->
+  <circle cx="16" cy="18" r="14" fill="#c86bff" opacity="0.35"/>
+  <path d="M7 14 Q3 7 8 4 Q7 9 11 11 Z M25 14 Q29 7 24 4 Q25 9 21 11 Z" fill="#f3e6c8" stroke="#5a4326" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="16" cy="18" r="11" fill="#a044e0" stroke="#5a1a8c" stroke-width="2"/>
+  <circle cx="16" cy="18" r="7" fill="#ff8ad8"/>
+  <circle cx="13" cy="15" r="3" fill="#fff4ff"/>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="36" viewBox="0 0 56 36">
+  <!-- Goat mode's ice breath: a woolly frost cloud with a bleat's sound arcs (facing right; his mouth is at the left edge). Origin: left middle. -->
+  <path d="M2 18 Q8 12 16 13 Q20 5 30 7 Q38 1 46 7 Q55 9 54 18 Q55 27 46 29 Q38 35 30 29 Q20 31 16 23 Q8 24 2 18 Z" fill="#e9f6fc" stroke="#5fb8e8" stroke-width="2.5" stroke-linejoin="round"/>
+  <g fill="none" stroke="#a8c9de" stroke-width="2" stroke-linecap="round">
+    <path d="M12 16 Q15 11 19 15 Q21 18 17 19"/>
+    <path d="M24 24 Q28 20 31 24 Q33 27 29 27"/>
+  </g>
+  <g fill="none" stroke="#3a8cc6" stroke-width="2.5" stroke-linecap="round">
+    <path d="M38 11 Q42 18 38 25"/>
+    <path d="M44 13 Q47 18 44 23"/>
+  </g>
+  <g fill="#ffffff"><circle cx="21" cy="12" r="1.6"/><circle cx="33" cy="14" r="1.8"/></g>
+</svg>

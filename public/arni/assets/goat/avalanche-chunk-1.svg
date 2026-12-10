@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <!-- Goat mode's avalanche chunk: a lumpy clump of wool. Fling and spin it. -->
+  <g fill="#8a7a62"><circle cx="17" cy="22" r="14"/><circle cx="26" cy="15" r="10"/><circle cx="27" cy="27" r="9"/></g>
+  <g fill="#dccdb0"><circle cx="17" cy="22" r="11.5"/><circle cx="26" cy="15" r="7.5"/><circle cx="27" cy="27" r="6.5"/></g>
+  <g fill="#f7efdf"><circle cx="18.5" cy="20.5" r="9.5"/><circle cx="27" cy="14" r="6"/><circle cx="28" cy="26" r="5"/></g>
+  <g fill="none" stroke="#b8a68a" stroke-width="1.8" stroke-linecap="round"><path d="M12 20 Q15 15 19 19 Q21 22 17 23"/><path d="M24 13 Q28 11 29 15"/></g>
+  <circle cx="22" cy="16" r="3" fill="#ffffff"/>
+</svg>
