@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { LEVELS, levelRows, type LevelDef } from "../../lib/arni/level/levels/index.js";
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
-import { liftProblems, plainJumpApexPx } from "../../lib/arni/level/liftLint.js";
+import { HOP_MARGIN_PX, hopMarginPx, liftProblems, plainJumpApexPx } from "../../lib/arni/level/liftLint.js";
 import { levelBudgetProblems, levelScreens, DENSITY_BANDS } from "../../lib/arni/level/budget.js";
 import { eggIds, previewEggMismatch } from "../../lib/arni/level/eggGuard.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
@@ -75,8 +75,8 @@ describe("liftProblems (a lift must not crush or strand Arni)", () => {
     expect(p.map((x) => x.why)).toContain("noExit");
   });
 
-  describe("chains of lockstep lifts (Ram Halls' shaft)", () => {
-    /** Lifts stacked at the given rows, alternating sides, in a walled shaft with a floor and a landing. */
+  describe("chains of lockstep lifts (hopping lift to lift)", () => {
+    /** Lifts stacked at the given rows, alternating sides, in a walled shaft with a floor. */
     const chain = (ys: number[]) =>
       parseLevel(
         Array.from({ length: 30 }, (_, y) => {
@@ -96,18 +96,21 @@ describe("liftProblems (a lift must not crush or strand Arni)", () => {
       expect(plainJumpApexPx()).toBeLessThan(195);
     });
 
-    it("lifts 4 rows apart (256 px) can't be hopped with a plain jump", () => {
+    it("the target keeps moving: a hop 2 rows (128 px) up misses at some launch phase, one row (64 px) clears the margin", () => {
+      expect(hopMarginPx(128)).toBeLessThan(HOP_MARGIN_PX);
+      expect(hopMarginPx(256)).toBeLessThan(0);
+      expect(hopMarginPx(64)).toBeGreaterThanOrEqual(HOP_MARGIN_PX);
+    });
+
+    it("lifts 4 rows or 2 rows apart are no way on or off for each other", () => {
       expect(why([27, 23, 19])).toEqual(expect.arrayContaining(["noBoarding", "noExit"]));
+      expect(why([27, 25, 23])).toContain("noExit");
+      expect(liftProblems(chain([27, 25, 23])).some((p) => p.ty === 25 && p.why === "noBoarding")).toBe(true);
     });
 
-    it("lifts 2 rows apart (128 px) can be hopped, with room for his head between them", () => {
-      const w = why([27, 25, 23]);
-      expect(w).not.toContain("headroom");
-      expect(w).toEqual(["noExit"]); // only the top lift, which has no landing in the stand-in
-    });
-
-    it("lifts 1 row apart leave no head room between them", () => {
-      expect(why([27, 26])).toContain("headroom");
+    it("lifts 1 row apart chain: the middle one boards and exits through its neighbours", () => {
+      const p = liftProblems(chain([27, 26, 25]));
+      expect(p.filter((x) => x.ty === 26)).toEqual([]);
     });
   });
 

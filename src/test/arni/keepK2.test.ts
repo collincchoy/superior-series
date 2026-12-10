@@ -61,7 +61,7 @@ describe("K2: The Ram Halls (w3b-2)", () => {
   it("the Low Hall is the only way on: its drop hole, ram pen and rising slab are where the design puts them", () => {
     expect(at(level, "billyRam")).toEqual([[34, 27], [54, 32], [126, 9]]);
     expect(at(level, "fainter")).toEqual([[48, 32], [63, 15], [108, 27], [111, 27], [114, 27], [117, 27], [118, 9]]);
-    expect(at(level, "platformV")).toEqual([[57, 32], [131, 15], [131, 19], [131, 23], [131, 27], [134, 13], [134, 17], [134, 21], [134, 25]].sort((a, b) => a[0] - b[0]));
+    expect(at(level, "platformV")).toEqual([[57, 32], [135, 12], [135, 15], [135, 18], [135, 21], [135, 24], [135, 27]].sort((a, b) => a[0] - b[0]));
     expect(def.rows[28].slice(40, 42)).toBe("..");
     expect(def.rows[30].slice(47, 50)).toBe("...");
   });
@@ -78,5 +78,29 @@ describe("K2: The Ram Halls (w3b-2)", () => {
     expect(standStep - standL2).toBeLessThanOrEqual(R.rise);
     expect(68 - 66).toBeLessThanOrEqual(R.across); // L1's right end to the step
     expect(70 - 68).toBeLessThanOrEqual(R.across); // the step to L2
+  });
+
+  describe("the lift shaft (x 131-136, rows 12-27)", () => {
+    const tiles = (tx: number, ty: number) => level.tiles[ty][tx];
+    const lifts = level.spawns.filter((sp) => sp.kind === "platformV" && sp.tx > 100);
+
+    it("every column of the shaft has a ledge or a lift to catch a fall, so a slip never drops him to the floor", () => {
+      for (let tx = 131; tx <= 136; tx++) {
+        const ledges = [] as number[];
+        for (let ty = 11; ty <= 26; ty++) if (tiles(tx, ty) === "branch" || tiles(tx, ty) === "ground") ledges.push(ty);
+        const liftRows = lifts.filter((l) => tx >= l.tx && tx < l.tx + 2).map((l) => l.ty);
+        // a fall from the top has to meet something within a lift's range, or a ledge, in every 3-row band
+        for (let top = 11; top <= 24; top += 1) {
+          const band = (ty: number) => ty >= top && ty <= top + 3;
+          expect(ledges.some(band) || liftRows.some((r) => band(r) || band(r - 3)), `column ${tx} rows ${top}-${top + 3}`).toBe(true);
+        }
+      }
+    });
+
+    it("lifts ride one column beside the wall and the ledges fill the rest: no lift-to-lift hops", () => {
+      expect(lifts.every((l) => l.tx === 135)).toBe(true);
+      expect(lifts.map((l) => l.ty).sort((a, b) => b - a)).toEqual([27, 24, 21, 18, 15, 12]);
+      for (const ty of [24, 21, 18, 15, 12]) for (let tx = 131; tx <= 134; tx++) expect(tiles(tx, ty), `${tx},${ty}`).toBe("branch");
+    });
   });
 });
