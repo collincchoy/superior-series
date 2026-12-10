@@ -331,6 +331,21 @@ export function reachableCells(
   return reachableDetail(level, reach, abilities, waterRow).all;
 }
 
+/**
+ * The cells ("tx,ty": the air cell he stands in, with a floor under it) normal Arni can stand in, with the powers he
+ * can find in the level. The model has no height: see headroomLint.ts for the check that adds it.
+ */
+export function standCells(levelIn: Level, reach: JumpReach, waterRow?: number, opts: LintOptions = {}): Set<string> {
+  const level = withDoorsOpen(levelIn);
+  const abilities = abilitiesInReach(level, reach, waterRow, opts);
+  const out = new Set<string>();
+  for (const k of reachableDetail(level, reach, abilities, waterRow).normal) {
+    const { tx, ty } = parseKey(k);
+    if (isStandable(level, tx, ty)) out.add(k);
+  }
+  return out;
+}
+
 /** Where the hole rooms are: the cells only reachable through mouse holes, grouped by room, with the holes beside each. */
 interface HoleRoom {
   cells: Set<string>;
