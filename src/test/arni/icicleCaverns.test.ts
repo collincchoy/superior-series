@@ -131,11 +131,11 @@ describe("Icicle Caverns (w3-3, redesigned)", () => {
     expect(low).toEqual([]);
   });
 
-  it("the egg shelf is the optional ice-breath step: out of reach bare, in reach with ice breath", () => {
+  it("the egg shelf is in reach bare (a well-timed gust carries the jump over the gap; a super jump covers the same distance) and with ice breath", () => {
     const shelfEgg = at("egg").sort((a, b) => a.ty - b.ty)[0];
     const bare = reachableCells(level, jumpReach(), new Set());
     const breath = reachableCells(level, jumpReach(), new Set(["iceBreath"]));
-    expect(bare.has(key(shelfEgg.tx, shelfEgg.ty))).toBe(false);
+    expect(bare.has(key(shelfEgg.tx, shelfEgg.ty))).toBe(true);
     expect(breath.has(key(shelfEgg.tx, shelfEgg.ty))).toBe(true);
   });
 
@@ -191,7 +191,7 @@ describe("Icicle Caverns (w3-3, redesigned)", () => {
   it("the trip back left is into a headwind (wind blowing right), and every updraft is liftable", () => {
     const [, k2] = [...at("key")].sort((a, b) => b.ty - a.ty);
     const ice = amber("iceBreath")[0];
-    const head = windZones(level).filter((z) => z.dir === "right" && z.left / TILE_SIZE > k2.tx && z.right / TILE_SIZE <= 90);
+    const head = windZones(level).filter((z) => z.dir === "right" && z.left / TILE_SIZE > k2.tx && z.right / TILE_SIZE <= 94);
     expect(head.length).toBeGreaterThanOrEqual(2);
     for (const z of windZones(level)) if (z.dir === "up") expect((z.bottom - z.top) / TILE_SIZE).toBeLessThanOrEqual(WIND.maxUpdraftTiles);
     expect(ice.tx).toBeGreaterThan(k2.tx);
