@@ -8,6 +8,8 @@ import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 import { floatHearts, type Cutie } from "./Cutie.js";
 
+/** In front of Arni (depth 10), so he passes through the open arch rather than over it. */
+const OPEN_FRAME_DEPTH = 11;
 const FONT = "system-ui, sans-serif";
 
 /**
@@ -125,7 +127,11 @@ export class KeepDoor {
   /** The door swings open and stops blocking. */
   private open(): void {
     const scene = this.ctx.host;
-    if (scene.textures.exists(KEEP_ART.doorOpen)) this.door.setTexture(KEEP_ART.doorOpen);
+    if (scene.textures.exists(KEEP_ART.doorOpen)) {
+      // A passage behind Arni, the frame in front of him: he walks in under the arch and out the other side.
+      if (scene.textures.exists(KEEP_ART.doorPassage)) scene.add.image(this.door.x, this.door.y, KEEP_ART.doorPassage).setDepth(3);
+      this.door.setTexture(KEEP_ART.doorOpen).setDepth(OPEN_FRAME_DEPTH);
+    }
     this.door.body.enable = false;
     this.ctx.dust(this.door.x, this.guard.bottom, 14);
     scene.cameras.main.shake(140, 0.004);

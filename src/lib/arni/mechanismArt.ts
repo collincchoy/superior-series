@@ -9,6 +9,12 @@ export const MECH_ART = {
   switchOff: "mech-switch-off",
   switchOn: "mech-switch-on",
   lockedDoor: "mech-locked-door",
+  // A taller door is a stack of pieces that read as one gate; only one piece carries the lock.
+  lockedDoorTop: "mech-locked-door-top",
+  lockedDoorMid: "mech-locked-door-mid",
+  lockedDoorBottom: "mech-locked-door-bottom",
+  lockedDoorLockMid: "mech-locked-door-lock-mid",
+  lockedDoorLockBottom: "mech-locked-door-lock-bottom",
   switchGate: "mech-gate",
   switchGateOpen: "mech-gate-open",
   snow: "tile-snow",

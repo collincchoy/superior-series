@@ -1,38 +1,26 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- Goat Keep bramble (the ^ hazard): a leafy, berry-studded tuft the goats graze on, bristling with pale thorns. One tile like thorns; the canes meet both side edges at y 40 and y 50, so a row joins into one hedge. -->
+  <!-- Goat Keep bramble (the ^ hazard): a dense knot of black-purple canes bristling with long bone-white thorns tipped red. One tile; the canes meet both side edges at y 40 and y 50 so a row joins into one hedge. No backdrop strip: the knot ends in a ragged root edge. -->
+  <!-- back canes -->
   <g fill="none" stroke-linecap="round">
-    <path d="M12 58 Q8 34 20 18 M32 58 Q30 30 38 12 M50 58 Q58 38 48 22" stroke="#3d1830" stroke-width="6"/>
-    <path d="M12 58 Q8 34 20 18 M32 58 Q30 30 38 12 M50 58 Q58 38 48 22" stroke="#9c3d62" stroke-width="3"/>
+    <path d="M0 46 Q14 28 28 44 T64 44" stroke="#1f0c1c" stroke-width="9"/>
+    <path d="M0 52 Q18 62 34 52 T64 52" stroke="#1f0c1c" stroke-width="9"/>
   </g>
-  <g stroke="#24461c" stroke-width="2" stroke-linejoin="round">
-    <path d="M20 18 Q12 10 6 14 Q10 22 20 18 Z" fill="#5aa83c"/>
-    <path d="M20 18 Q22 8 30 6 Q30 16 20 18 Z" fill="#76c24e"/>
-    <path d="M38 12 Q34 3 38 -1 Q44 6 38 12 Z" fill="#76c24e" transform="translate(0 3)"/>
-    <path d="M38 14 Q46 8 54 10 Q48 18 38 14 Z" fill="#5aa83c"/>
-    <path d="M48 22 Q51 14 58 13 Q57 23 48 22 Z" fill="#76c24e"/>
-    <path d="M12 34 Q5 31 6 24 Q13 26 12 34 Z" fill="#5aa83c"/>
-    <path d="M53 34 Q59 30 59 23 Q52 26 53 34 Z" fill="#5aa83c"/>
-    <path d="M30 34 Q22 28 22 22 Q30 24 30 34 Z" fill="#76c24e"/>
-  </g>
-  <g fill="none" stroke="#b6e58c" stroke-width="1.4" stroke-linecap="round">
-    <path d="M18 17 Q13 14 9 15 M22 16 Q25 11 28 9 M40 13 Q46 10 51 11 M50 20 Q53 17 56 15 M28 31 Q25 27 24 24"/>
-  </g>
+  <!-- front canes -->
   <g fill="none" stroke-linecap="round">
-    <path d="M0 50 Q16 34 32 46 T64 50" stroke="#3d1830" stroke-width="8"/>
-    <path d="M0 40 Q20 56 36 40 T64 40" stroke="#6e2448" stroke-width="7"/>
-    <path d="M0 40 Q20 56 36 40 T64 40" stroke="#b04a74" stroke-width="3"/>
-    <path d="M0 50 Q16 34 32 46 T64 50" stroke="#9c3d62" stroke-width="4"/>
-    <path d="M6 44 Q14 38 22 40" stroke="#e07aa0" stroke-width="1.6"/>
+    <path d="M0 40 Q20 54 36 40 T64 40" stroke="#3d1230" stroke-width="8"/>
+    <path d="M0 50 Q16 34 32 46 T64 50" stroke="#52183f" stroke-width="7"/>
+    <path d="M0 40 Q20 54 36 40 T64 40" stroke="#7a2b5a" stroke-width="2.5"/>
+    <path d="M0 50 Q16 34 32 46 T64 50" stroke="#8c3466" stroke-width="2.5"/>
+    <path d="M2 57 Q16 52 30 58 T62 57" stroke="#3d1230" stroke-width="7"/>
   </g>
-  <g fill="#fff4d6" stroke="#3d1830" stroke-width="1.5" stroke-linejoin="round">
-    <path d="M7 44 l-4 -9 l8 5 Z"/><path d="M24 40 l1 -10 l5 9 Z"/><path d="M42 47 l7 -8 l0 9 Z"/>
-    <path d="M55 48 l3 -10 l3 10 Z"/><path d="M16 49 l-3 8 l8 -4 Z"/><path d="M48 51 l6 6 l-1 -8 Z"/>
-    <path d="M10 40 l-5 -6 l8 2 Z"/><path d="M34 26 l6 -3 l-4 7 Z"/><path d="M55 40 l6 -3 l-2 7 Z"/>
+  <!-- a few leaves, dark and curled, and berries -->
+  <g stroke="#14260f" stroke-width="1.6" stroke-linejoin="round" fill="#3d6b2a">
+    <path d="M20 44 Q14 36 8 38 Q12 46 20 44 Z"/><path d="M44 44 Q50 34 57 36 Q53 46 44 44 Z"/>
   </g>
-  <g stroke="#3d1830" stroke-width="1.5">
-    <circle cx="24" cy="25" r="3.2" fill="#e0336e"/><circle cx="28" cy="22" r="3.2" fill="#c42a5c"/><circle cx="28.5" cy="27" r="3" fill="#e0336e"/>
-    <circle cx="44" cy="30" r="3.2" fill="#e0336e"/><circle cx="47" cy="34" r="3" fill="#c42a5c"/>
-  </g>
-  <g fill="#ffd0e0"><circle cx="23" cy="24" r="1"/><circle cx="27" cy="21" r="0.9"/><circle cx="43" cy="29" r="1"/></g>
-  <rect y="58" width="64" height="6" fill="#3b3350"/>
+  <g stroke="#2a0a1c" stroke-width="1.4"><circle cx="27" cy="45" r="2.6" fill="#e0336e"/><circle cx="36" cy="43" r="2.4" fill="#c42a5c"/></g>
+  <!-- thorns: long, pale, red-tipped -->
+  <g fill="#f4ecd8" stroke="#2a0a1c" stroke-width="1.3" stroke-linejoin="round"><path d="M3.4 42.4 L4.0 30.0 L8.6 41.6 Z"/><path d="M12.4 37.8 L16.0 24.0 L17.6 38.2 Z"/><path d="M21.4 41.2 L23.0 29.0 L26.6 40.8 Z"/><path d="M30.4 36.7 L35.0 22.0 L35.6 37.3 Z"/><path d="M39.4 40.4 L40.0 27.0 L44.6 39.6 Z"/><path d="M48.4 37.8 L52.0 24.0 L53.6 38.2 Z"/><path d="M56.4 41.6 L61.0 30.0 L61.6 42.4 Z"/><path d="M9.2 48.8 L3.0 39.0 L12.8 45.2 Z"/><path d="M26.9 44.4 L36.0 37.0 L31.1 47.6 Z"/><path d="M44.9 47.6 L40.0 37.0 L49.1 44.4 Z"/><path d="M53.2 45.2 L63.0 39.0 L56.8 48.8 Z"/><path d="M0.7 50.3 L-7.0 43.0 L3.3 45.7 Z"/><path d="M60.7 45.7 L71.0 43.0 L63.3 50.3 Z"/></g>
+  <g fill="#e0224e"><circle cx="4.2" cy="31.0" r="1.1"/><circle cx="15.9" cy="25.1" r="1.1"/><circle cx="23.1" cy="30.0" r="1.1"/><circle cx="34.8" cy="23.2" r="1.1"/><circle cx="40.2" cy="28.0" r="1.1"/><circle cx="51.9" cy="25.1" r="1.1"/><circle cx="60.8" cy="31.0" r="1.1"/></g>
+  <!-- ragged root edge -->
+  <path d="M0 64 V60 L5 63 L10 59 L16 63 L22 60 L28 64 L34 60 L40 63 L46 59 L52 63 L58 60 L64 62 V64 Z" fill="#1f0c1c"/>
 </svg>

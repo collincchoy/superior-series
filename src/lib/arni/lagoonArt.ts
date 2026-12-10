@@ -19,6 +19,8 @@ export const LAGOON_TERRAIN = {
   spikes: "lagoon-t-spikes",
   sand: "lagoon-t-sand",
   jelly: "lagoon-t-jelly",
+  /** The Baby Arni doorway, carved in sand. */
+  mouseHole: "lagoon-t-mousehole",
 } as const;
 
 export const LAGOON_ART = {
@@ -58,7 +60,7 @@ export function lagoonAssetList(): LagoonAsset[] {
   return [
     t(T.groundTop), t(T.groundTopLeft), t(T.groundTopRight), t(T.groundTopSolo), t(T.groundFill),
     t(T.ledgeMid), t(T.ledgeLeft), t(T.ledgeRight), t(T.ledgeSolo),
-    t(T.rock), t(T.spikes), t(T.sand), t(T.jelly),
+    t(T.rock), t(T.spikes), t(T.sand), t(T.jelly), t(T.mouseHole),
     a(A.seaweed, 64, 96),
     a(A.coral, 64, 64),
     a(A.currentStreak, 160, 32),

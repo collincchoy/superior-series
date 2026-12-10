@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS, goatSkinned } from "../../lib/arni/assets.js";
-import { BABY_ART, babyArniAssetList, hazardsInHoleRooms, popBaby, pushOutOfTight } from "../../lib/arni/babyArni.js";
+import { BABY_ART, HOLE_HINT, babyArniAssetList, holeHintDue, hazardsInHoleRooms, popBaby, pushOutOfTight } from "../../lib/arni/babyArni.js";
 import { BLEAT_VOICE, bleatFor } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { renderSfx } from "../../lib/arni/audio/synth.js";
@@ -737,5 +737,24 @@ describe("flag off: the live game has none of it", () => {
       expect(level.tiles.some((r) => r.some((k) => k === "mouseHole")), def.id).toBe(false);
     }
     expect(Object.keys(ASSETS).filter((k) => /baby-arni|arni-baby/.test(k))).toEqual([]);
+  });
+});
+
+describe("the mouse hole hint", () => {
+  const beside = { left: 0, right: 40, top: 100, bottom: 178 };
+  const hole = { left: 40, right: 104, top: 128, bottom: 192 };
+
+  it("says what the hole needs", () => {
+    expect(HOLE_HINT).toMatch(/baby/i);
+  });
+  it("shows when full-size Arni bumps the hole from the side, then waits before saying it again", () => {
+    expect(holeHintDue({ baby: false, arni: beside, hole, nowMs: 5000, lastMs: -Infinity })).toBe(true);
+    expect(holeHintDue({ baby: false, arni: beside, hole, nowMs: 5500, lastMs: 5000 })).toBe(false);
+    expect(holeHintDue({ baby: false, arni: beside, hole, nowMs: 8000, lastMs: 5000 })).toBe(true);
+  });
+  it("stays quiet for Baby Arni, and when Arni only brushes past above or below", () => {
+    expect(holeHintDue({ baby: true, arni: beside, hole, nowMs: 5000, lastMs: -Infinity })).toBe(false);
+    const above = { left: 0, right: 40, top: 20, bottom: 98 };
+    expect(holeHintDue({ baby: false, arni: above, hole, nowMs: 5000, lastMs: -Infinity })).toBe(false);
   });
 });

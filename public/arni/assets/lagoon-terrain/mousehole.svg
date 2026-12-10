@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Lagoon mouse hole: the Baby Arni doorway carved into packed sand, so it sits in a sand wall (same layout as baby-t-mousehole). Runs to every tile edge. -->
+  <defs>
+    <linearGradient id="in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d2a3a"/><stop offset="0.7" stop-color="#17435a"/><stop offset="1" stop-color="#3a6f7a"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="0.45" stop-color="#000" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M0 64 V0 H22 V64 Z" fill="#d9b676"/><path d="M22 64 V0 H43 V64 Z" fill="#e2c183"/><path d="M43 64 V0 H64 V64 Z" fill="#cfa968"/>
+  <path d="M22 0 V64 M43 0 V64" stroke="#a98450" stroke-width="2"/>
+  <!-- shell-and-sand surround and keystone shell -->
+  <path d="M9 64 V34 Q9 8 32 8 Q55 8 55 34 V64 Z" fill="#f0d9a0" stroke="#8a6a38" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M27 6 H37 L36 15 H28 Z" fill="#ff9fb0" stroke="#8a6a38" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M30 7 V14 M32 7 V14 M34 7 V14" stroke="#c9667a" stroke-width="1.2"/>
+  <!-- the reveal (the wall's thickness) -->
+  <path d="M14 64 V36 Q14 15 32 15 Q50 15 50 36 V64 Z" fill="#b89558" stroke="#7a5a2c" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- the dark water beyond -->
+  <path d="M19 64 V37 Q19 21 32 21 Q45 21 45 37 V64 Z" fill="url(#in)"/>
+  <path d="M14 64 V36 Q14 15 32 15 Q50 15 50 36 V64 Z" fill="url(#sh)"/>
+  <ellipse cx="32" cy="62" rx="10" ry="4" fill="#9fe8ff" opacity="0.3"/>
+  <!-- worn doorstep -->
+  <rect x="6" y="59" width="52" height="5" rx="1.5" fill="#f0d9a0" stroke="#8a6a38" stroke-width="2"/>
+  <!-- cheese on the step, and two eyes in the dark -->
+  <path d="M38 59 L38 55 L48 59 Z" fill="#ffd45a" stroke="#b8860b" stroke-width="1.4" stroke-linejoin="round"/>
+  <g fill="#fff6c8"><circle cx="28" cy="40" r="1.6"/><circle cx="35" cy="40" r="1.6"/></g>
+</svg>

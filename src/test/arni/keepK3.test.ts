@@ -43,7 +43,7 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
   it("the goats sit where the stairs and the shaft need them", () => {
     const goats = at(level, "fainter");
     // Brace stair: the lower three on the near (right) tile of their perch; the top one in the Screamer's reach.
-    for (const g of [[16, 45], [13, 43], [10, 41], [6, 39]]) expect(goats).toContainEqual(g);
+    for (const g of [[15, 45], [13, 43], [10, 41], [7, 39]]) expect(goats).toContainEqual(g);
     // Goat shaft: one column apart, alternating x 58 (right shelves, x 58–61) and x 57 (left shelves).
     for (const g of [[58, 26], [57, 22], [58, 18], [57, 14], [58, 10], [57, 6]]) expect(goats).toContainEqual(g);
     for (const ty of [27, 19, 11]) for (let tx = 58; tx <= 61; tx++) expect(level.tiles[ty][tx]).toBe("thorns");

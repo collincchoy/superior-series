@@ -11,6 +11,7 @@ import {
   collectKey,
   doorGroup,
   doorGroups,
+  doorPieceKey,
   enoughKeys,
   flipSwitch,
   initialMechanisms,
@@ -19,6 +20,7 @@ import {
   unlockDoor,
 } from "../../lib/arni/mechanisms.js";
 import { KEYS_TEST_LEVEL } from "../../lib/arni/level/levels/keysTestLevel.js";
+import { MECH_ART } from "../../lib/arni/mechanismArt.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 
 // Two doors: a 2-tall one at column 3, a 1-tall one at column 6.
@@ -172,5 +174,26 @@ describe("the keys sandbox", () => {
     expect(l.tiles.some((row) => row.indexOf("switchGate") >= 0)).toBe(true);
     expect(l.spawns.some((s) => s.kind === "nest")).toBe(true);
     expect(enoughKeys(l)).toBe(true);
+  });
+});
+
+describe("locked door art: one gate, one lock", () => {
+  const column = (n: number) => parseLevel([...Array.from({ length: n }, () => "L."), "P#"]);
+  const pieces = (n: number) => Array.from({ length: n }, (_, ty) => doorPieceKey(column(n), 0, ty));
+
+  it("a one-tile door is a whole little gate with its lock", () => {
+    expect(pieces(1)).toEqual([MECH_ART.lockedDoor]);
+  });
+  it("a taller door gets exactly one lock, capped top and bottom", () => {
+    for (const n of [2, 3, 4, 5]) {
+      const p = pieces(n);
+      expect(p[0]).toBe(n === 2 ? MECH_ART.lockedDoorTop : MECH_ART.lockedDoorTop);
+      expect(p.filter((k) => k === MECH_ART.lockedDoorLockMid || k === MECH_ART.lockedDoorLockBottom)).toHaveLength(1);
+      expect(p[n - 1] === MECH_ART.lockedDoorBottom || p[n - 1] === MECH_ART.lockedDoorLockBottom).toBe(true);
+    }
+  });
+  it("every piece has art on disk", () => {
+    const files = new Set(mechanismAssetList().map((a) => a.key));
+    for (const k of Object.values(MECH_ART)) expect(files.has(k)).toBe(true);
   });
 });

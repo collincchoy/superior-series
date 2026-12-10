@@ -1,19 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192">
-  <!-- Goat Keep main door, swung open onto a warm torch-lit hall. Same frame as keep-door. -->
-  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2440"/><stop offset="0.6" stop-color="#5a3d4a"/><stop offset="1" stop-color="#c9894a"/></linearGradient></defs>
-  <path d="M4 192 V72 Q4 6 64 6 Q124 6 124 72 V192 Z" fill="#9590a8" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M12 72 Q12 16 64 14" fill="none" stroke="#b9b4ca" stroke-width="4" stroke-linecap="round"/>
-  <g stroke="#4a4560" stroke-width="2.5" stroke-linecap="round">
-  <path d="M21 62 L7 56 M30 40 L19 30 M46 27 L40 12 M82 27 L88 12 M98 40 L109 30 M107 62 L121 56"/>
-  <path d="M4 104 H20 M108 104 H124 M4 148 H20 M108 148 H124"/>
+  <!-- Goat Keep main door. 2×3 tiles, bottom edge on the floor. Squared stone gatehouse: fills the whole 128×192, arch opening inside. -->
+  <defs><linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.38"/><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.22"/></linearGradient></defs>
+  <path d="M0 192 V18 Q0 2 16 2 H112 Q128 2 128 18 V192 Z M38 192 V86 Q38 46 64 46 Q90 46 90 86 V192 Z" fill="#9590a8" fill-rule="evenodd" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <g stroke="#4a4560" stroke-width="2.5" stroke-linecap="round" fill="none">
+    <path d="M3 34 H20 M108 34 H125 M3 66 H18 M110 66 H125 M3 100 H16 M112 100 H125 M3 132 H16 M112 132 H125 M3 164 H16 M112 164 H125"/>
+    <path d="M12 2 V34 M116 2 V34 M9 34 V66 M119 34 V66 M12 66 V100 M116 66 V100 M9 100 V132 M119 100 V132 M12 132 V164 M116 132 V164 M9 164 V192 M119 164 V192"/>
+    <path d="M24 30 L16 24 M30 22 L26 10 M44 18 L42 6 M84 18 L86 6 M98 22 L102 10 M104 30 L112 24"/>
   </g>
-  <path d="M20 192 V78 Q20 26 64 26 Q108 26 108 78 V192 Z" fill="url(#g)" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
-  <path d="M44 192 L54 120 H74 L84 192 Z" fill="#ffcf7a" opacity="0.35"/>
-  <circle cx="64" cy="96" r="10" fill="#ffcf7a" opacity="0.25"/>
-  <path d="M22 76 L36 66 V184 L22 192 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M106 76 L92 66 V184 L106 192 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M22 100 L36 94 M22 146 L36 142 M106 100 L92 94 M106 146 L92 142" stroke="#4a4560" stroke-width="5"/>
-  <path d="M52 4 H76 L72 28 H56 Z" fill="#c3bed3" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M58 14 C50 14 50 6 56 7 M70 14 C78 14 78 6 72 7" fill="none" stroke="#d9a62a" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="64" cy="17" r="4" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.8"/>
+  <path d="M6 8 H122" stroke="#b9b4ca" stroke-width="4" stroke-linecap="round"/>
+  <!-- the opening is see-through: the wall's thickness shows as a darker reveal, and the two leaves stand open against it -->
+  <path d="M22 192 V84 Q22 30 64 30 Q106 30 106 84 V192 Z M38 192 V86 Q38 46 64 46 Q90 46 90 86 V192 Z" fill="#6c6784" fill-rule="evenodd" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M22 192 V84 Q22 30 64 30 Q106 30 106 84 V192 Z M38 192 V86 Q38 46 64 46 Q90 46 90 86 V192 Z" fill="url(#sh)" fill-rule="evenodd"/>
+  <path d="M38 192 V86 Q38 46 64 46 Q90 46 90 86 V192" fill="none" stroke="#2e2a40" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M24 188 L34 178 V96 L24 104 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M104 188 L94 178 V96 L104 104 Z" fill="#8a5526" stroke="#5c3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M24 122 L34 118 M24 158 L34 154 M104 122 L94 118 M104 158 L94 154" stroke="#4a4560" stroke-width="5"/>
+  <path d="M0 192 V184 H128 V192 Z" fill="#7d7893" stroke="#2e2a40" stroke-width="3"/>
+  <path d="M50 2 H78 L74 30 H54 Z" fill="#c3bed3" stroke="#2e2a40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M57 15 C49 15 49 7 55 8 M71 15 C79 15 79 7 73 8" fill="none" stroke="#d9a62a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="64" cy="19" r="4" fill="#ffd36a" stroke="#8a5a00" stroke-width="1.8"/>
 </svg>

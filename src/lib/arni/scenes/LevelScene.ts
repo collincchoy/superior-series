@@ -8,7 +8,7 @@ import { TILE_SIZE, VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { damage, heal, initialHealth, isInvulnerable, respawnHealth, tickHealth, type Health } from "../health.js";
 import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, type PlayerInput } from "../input.js";
 import { logicDeltaMs } from "../frameTiming.js";
-import { BABY_ART, popBaby, pushOutOfTight } from "../babyArni.js";
+import { BABY_ART, HOLE_HINT, holeHintDue, popBaby, pushOutOfTight } from "../babyArni.js";
 import { MEGA_ART, babyPickupSpot, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
 import { fitBodyX } from "../level/bodyFit.js";
 import { climbableWall, rectHitsSolid } from "../level/collision.js";
@@ -352,6 +352,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** The guide waits until this key (its tile) is picked up, if her level gives her one. */
   private guideKey: { tx: number; ty: number } | null = null;
   private keepDoor: KeepDoor | null = null;
+  private holeHintAt = -Infinity;
   private melting = false;
   /** The camera is between a staged boss fight's stages. */
   private stageHold = false;
@@ -535,6 +536,17 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Big friendly text that names a pickup and teaches its button. */
+  /** Full-size Arni pressing against a Baby Arni doorway: say what it needs. */
+  private hintAtMouseHole(): void {
+    const bump = this.blocks.holeBumped();
+    if (!bump) return;
+    const now = this.time.now;
+    if (!holeHintDue({ baby: this.isBaby(), arni: bump.arni, hole: bump.hole, nowMs: now, lastMs: this.holeHintAt })) return;
+    this.holeHintAt = now;
+    sound(this).play("locked");
+    this.banner(HOLE_HINT, { x: (bump.hole.left + bump.hole.right) / 2, y: bump.hole.top - 20 });
+  }
+
   private banner(text: string, at: { x: number; y: number }): void {
     const t = this.add
       .text(at.x, at.y - 60, text, {
@@ -939,6 +951,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.checkCheckpoints();
       this.cutie?.update(this.time.now, dt, { x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
       this.keepDoor?.update(this.time.now, this.cutie, this.player.grounded);
+      this.hintAtMouseHole();
       const k = this.guideKey;
       this.cutieScout?.update(dt, { x: this.body.center.x, y: this.body.bottom }, !k || this.mechanisms.keyTaken(k.tx, k.ty));
     }

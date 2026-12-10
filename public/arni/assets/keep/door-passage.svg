@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="192" viewBox="0 0 128 192">
+  <!-- Behind the open Goat Keep door: a dim stone passage, drawn behind Arni (the open frame is drawn in front of him). Fills the arch opening of keep-door-open, with a little overlap under the frame. -->
+  <defs>
+    <linearGradient id="p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14102a"/><stop offset="0.7" stop-color="#2c2644"/><stop offset="1" stop-color="#4a4160"/></linearGradient>
+    <radialGradient id="g" cx="0.5" cy="0.62" r="0.5"><stop offset="0" stop-color="#ffcf7a" stop-opacity="0.28"/><stop offset="1" stop-color="#ffcf7a" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path d="M34 192 V86 Q34 42 64 42 Q94 42 94 86 V192 Z" fill="url(#p)"/>
+  <path d="M34 192 V86 Q34 42 64 42 Q94 42 94 86 V192 Z" fill="url(#g)"/>
+  <!-- far wall courses and a lit doorway far down the passage -->
+  <g stroke="#3a3452" stroke-width="2" stroke-linecap="round"><path d="M36 100 H92 M36 128 H92 M36 156 H92"/></g>
+  <path d="M52 192 V132 Q52 112 64 112 Q76 112 76 132 V192 Z" fill="#6a5a50" opacity="0.5"/>
+  <!-- floor -->
+  <rect x="34" y="180" width="60" height="12" fill="#5a5070"/>
+  <path d="M34 180 H94" stroke="#7a708f" stroke-width="2"/>
+</svg>

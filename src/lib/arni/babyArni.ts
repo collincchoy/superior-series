@@ -12,7 +12,8 @@
 import { TILE_SIZE } from "./constants.js";
 import { BABY } from "./tuning.js";
 import { isInvulnerable, type Health } from "./health.js";
-import { isEnemyKind } from "./combat.js";
+import { isEnemyKind, type Rect } from "./combat.js";
+import { bumpedFromSide } from "./mechanisms.js";
 import { rectHitsSolid } from "./level/collision.js";
 import { TILE_PROPS } from "./level/legend.js";
 import { holeRoomCells } from "./level/reachability.js";
@@ -153,4 +154,13 @@ export function hazardsInHoleRooms(level: Level): { what: string; tx: number; ty
     }),
   );
   return out.sort((a, b) => a.ty - b.ty || a.tx - b.tx);
+}
+
+/** What a mouse hole tells full-size Arni who bumps into it. */
+export const HOLE_HINT = "Only Baby Arni fits!";
+const HOLE_HINT_EVERY_MS = 2500;
+
+/** Should a mouse hole's hint show now? Full-size Arni pressing against its side, and not more often than every couple of seconds. */
+export function holeHintDue(o: { baby: boolean; arni: Rect; hole: Rect; nowMs: number; lastMs: number }): boolean {
+  return !o.baby && bumpedFromSide(o.arni, o.hole) && o.nowMs - o.lastMs >= HOLE_HINT_EVERY_MS;
 }

@@ -1,17 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <!-- A mouse hole in a stone wall: only Baby Arni fits through. A solid wall block to everyone else. -->
-  <rect x="0" y="0" width="64" height="64" fill="#9a8f86"/>
-  <g stroke="#5c524b" stroke-width="2.5" stroke-linecap="round" fill="none">
-    <path d="M0 16 H64 M0 40 H64"/>
-    <path d="M20 0 V16 M46 16 V40 M12 40 V64 M52 40 V64 M34 0 V16"/>
-  </g>
-  <g fill="#b3a89e" stroke="none"><rect x="3" y="3" width="14" height="10" rx="2"/><rect x="37" y="3" width="24" height="10" rx="2"/><rect x="3" y="19" width="40" height="18" rx="2"/></g>
-  <!-- the hole: a dark arch with a worn lip -->
-  <path d="M15 64 L15 38 Q15 17 32 17 Q49 17 49 38 L49 64 Z" fill="#6f655d" stroke="#3f3631" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M20 64 L20 39 Q20 23 32 23 Q44 23 44 39 L44 64 Z" fill="#1c1420"/>
-  <path d="M24 64 L24 42 Q24 31 32 31" fill="none" stroke="#2f2236" stroke-width="3" stroke-linecap="round"/>
-  <!-- a nibbled bit of cheese just inside, and two little eyes in the dark -->
-  <path d="M24 64 L24 57 L40 64 Z" fill="#ffd45a" stroke="#b8860b" stroke-width="1.6" stroke-linejoin="round"/>
-  <circle cx="28" cy="61" r="1.3" fill="#e8aa20"/>
-  <g fill="#fff6c8"><circle cx="28" cy="41" r="1.8"/><circle cx="36" cy="41" r="1.8"/></g>
+  <!-- A mouse hole: a little arched doorway for Baby Arni, set in a stone wall. The frame runs to every edge of the tile so it joins its neighbours; solid to everyone else. -->
+  <defs>
+    <linearGradient id="in" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#150f1c"/><stop offset="0.7" stop-color="#2a1d33"/><stop offset="1" stop-color="#5a3d40"/></linearGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0.4"/><stop offset="0.45" stop-color="#000" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect width="64" height="64" fill="#9a8f86"/>
+  <g stroke="#5c524b" stroke-width="2.5" stroke-linecap="round" fill="none"><path d="M0 14 H64 M0 40 H64"/><path d="M18 0 V14 M44 0 V14 M9 40 V64 M55 40 V64 M30 14 V40"/></g>
+  <!-- stone surround and keystone -->
+  <path d="M9 64 V34 Q9 8 32 8 Q55 8 55 34 V64 Z" fill="#b3a89e" stroke="#4a403a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M27 6 H37 L36 15 H28 Z" fill="#d6ccc2" stroke="#4a403a" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- the reveal (the wall's thickness) -->
+  <path d="M14 64 V36 Q14 15 32 15 Q50 15 50 36 V64 Z" fill="#6f655d" stroke="#3f3631" stroke-width="2.5" stroke-linejoin="round"/>
+  <!-- the room beyond -->
+  <path d="M19 64 V37 Q19 21 32 21 Q45 21 45 37 V64 Z" fill="url(#in)"/>
+  <path d="M14 64 V36 Q14 15 32 15 Q50 15 50 36 V64 Z" fill="url(#sh)"/>
+  <ellipse cx="32" cy="62" rx="10" ry="4" fill="#ffcf7a" opacity="0.35"/>
+  <!-- worn doorstep -->
+  <rect x="6" y="59" width="52" height="5" rx="1.5" fill="#d6ccc2" stroke="#4a403a" stroke-width="2"/>
+  <!-- cheese on the step, and two eyes in the dark -->
+  <path d="M38 59 L38 55 L48 59 Z" fill="#ffd45a" stroke="#b8860b" stroke-width="1.4" stroke-linejoin="round"/>
+  <g fill="#fff6c8"><circle cx="28" cy="40" r="1.6"/><circle cx="35" cy="40" r="1.6"/></g>
 </svg>

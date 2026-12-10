@@ -1,8 +1,7 @@
 import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { isSolidTile } from "../../level/collision.js";
-import { tideWarning, tideWarningStarted, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
+import { tideWarning, waterTintedCell, tideWarningStarted, waterContact, waterSurfaceY, type WaterContact, type WaterDef } from "../../water.js";
 import type { LevelContext } from "../context.js";
 import type { Level } from "../../level/parseLevel.js";
 import { sound } from "../sound.js";
@@ -113,7 +112,7 @@ export class Water {
     for (let tx = tx0; tx <= tx1; tx++) {
       let runTop = -1;
       for (let ty = ty0; ty <= ty1 + 1; ty++) {
-        const open = ty <= ty1 && !isSolidTile(level, tx, ty);
+        const open = ty <= ty1 && waterTintedCell(level, tx, ty);
         if (open && runTop < 0) runTop = Math.max(ty * TILE_SIZE, s);
         if (!open && runTop >= 0) {
           g.fillRect(tx * TILE_SIZE, runTop, TILE_SIZE, ty * TILE_SIZE - runTop);
@@ -135,7 +134,7 @@ export class Water {
     g.lineStyle(4, LINE, warn ? 0.6 + 0.4 * Math.abs(Math.sin(this.t / 120)) : LINE_ALPHA);
     const seg = TILE_SIZE / 4;
     for (let tx = tx0; tx <= tx1; tx++) {
-      if (isSolidTile(level, tx, surfaceRow)) continue;
+      if (!waterTintedCell(level, tx, surfaceRow)) continue;
       g.beginPath();
       for (let i = 0; i <= 4; i++) {
         const x = tx * TILE_SIZE + i * seg;

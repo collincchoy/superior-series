@@ -1,6 +1,7 @@
 import type { Rect } from "./combat.js";
 import { TILE_SIZE } from "./constants.js";
 import { isSolidTile } from "./level/collision.js";
+import { TILE_PROPS } from "./level/legend.js";
 import type { Level } from "./level/parseLevel.js";
 
 /**
@@ -116,6 +117,16 @@ export function isWaterAt(level: Level, surfaceY: number, x: number, y: number):
   const ty = Math.floor(y / TILE_SIZE);
   if (ty < 0 || ty >= level.height) return false;
   return !isSolidTile(level, tx, ty);
+}
+
+/**
+ * Does the water's tint cover this cell? Open cells, and hazard tiles such as thorns, whose art
+ * doesn't fill its square: left untinted they'd sit in a lighter box as the tide moves.
+ */
+export function waterTintedCell(level: Level, tx: number, ty: number): boolean {
+  if (!isSolidTile(level, tx, ty)) return true;
+  const kind = level.tiles[ty]?.[tx];
+  return !!kind && TILE_PROPS[kind].hazard;
 }
 
 /** How far below the surface this point is (px), or 0 if it isn't in water. */

@@ -374,6 +374,7 @@ const LAGOON: Partial<Record<string, LagoonArtKey | OldPieceKey>> = {
   boulder: LAGOON_TERRAIN.rock,
   thorns: LAGOON_TERRAIN.spikes,
   [MECH_ART.sand]: LAGOON_TERRAIN.sand,
+  [BABY_ART.mouseHole]: LAGOON_TERRAIN.mouseHole,
   // Old pieces (oldPiecesArt.ts): driftwood crumble, a sea-anemone bounce pad, a driftwood raft.
   crumble: OLD_TERRAIN.lagoon.crumble,
   bounce: OLD_TERRAIN.lagoon.bounce,

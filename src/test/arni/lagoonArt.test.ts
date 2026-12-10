@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS, themed, tileTextureKey } from "../../lib/arni/assets.js";
+import { BABY_ART } from "../../lib/arni/babyArni.js";
 import { MECH_ART } from "../../lib/arni/mechanismArt.js";
 import { LAGOON_ART, LAGOON_TERRAIN, lagoonAssetList } from "../../lib/arni/lagoonArt.js";
 import { backdropFor } from "../../lib/arni/backdrop.js";
@@ -55,6 +56,7 @@ describe("Lagoon art", () => {
     expect(themed("boulder", "lagoon")).toBe(T.rock);
     expect(themed("thorns", "lagoon")).toBe(T.spikes);
     expect(themed(MECH_ART.sand, "lagoon")).toBe(T.sand);
+    expect(themed(BABY_ART.mouseHole, "lagoon")).toBe(T.mouseHole);
     for (const k of ["ground-top", "boulder", "thorns"] as const) {
       expect(themed(k, "volcano")).toBe(k);
       expect(themed(k, "peaks")).not.toBe(T.groundTop);

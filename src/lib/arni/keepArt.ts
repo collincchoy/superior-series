@@ -19,6 +19,8 @@ export const KEEP_ART = {
   // The guard's main door (2×3 tiles, bottom edge on the floor)
   door: "keep-door",
   doorOpen: "keep-door-open",
+  /** The dim passage behind the open door (drawn behind Arni; the open frame goes in front). */
+  doorPassage: "keep-door-passage",
   // Decorations
   banner: "keep-banner",
   torch: "keep-torch",
@@ -88,6 +90,7 @@ export function keepAssetList(): KeepAsset[] {
     a(K.ledgeSolo),
     a(K.door, 128, 192),
     a(K.doorOpen, 128, 192),
+    a(K.doorPassage, 128, 192),
     a(K.banner, 48, 112),
     a(K.torch, 32, 64),
     a(K.torch2, 32, 64),

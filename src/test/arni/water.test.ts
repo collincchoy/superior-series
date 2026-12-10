@@ -8,6 +8,7 @@ import { DEV_SANDBOXES, PREVIEW_SANDBOXES } from "../../lib/arni/devTools.js";
 import {
   NO_WATER,
   isWaterAt,
+  waterTintedCell,
   levelWater,
   tideCycleMs,
   tideWarning,
@@ -286,5 +287,18 @@ describe("with the preview off (the live game)", () => {
 
   it("no water means no contact", () => {
     expect(NO_WATER).toEqual({ inWater: false, depth: 0, submerged: 0 });
+  });
+});
+
+describe("the water's tint", () => {
+  const level = parseLevel(["#####", "#P.^#", "#####"]);
+  it("covers open cells and thorns (their art has gaps), but not solid blocks", () => {
+    expect(waterTintedCell(level, 2, 1)).toBe(true);
+    expect(waterTintedCell(level, 3, 1)).toBe(true);
+    expect(waterTintedCell(level, 0, 1)).toBe(false);
+    expect(waterTintedCell(level, 2, 2)).toBe(false);
+  });
+  it("leaves the swim rules alone: thorns are still not water to swim in", () => {
+    expect(isWaterAt(level, 0, 3 * TILE_SIZE + 10, 1 * TILE_SIZE + 10)).toBe(false);
   });
 });

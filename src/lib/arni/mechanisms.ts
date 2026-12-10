@@ -33,6 +33,23 @@ export function flipSwitch(m: Mechanisms): Mechanisms {
 
 const isDoor = (level: Level, tx: number, ty: number) => level.tiles[ty]?.[tx] === "lockedDoor";
 
+/**
+ * Which piece of art a locked-door tile wears. A stack of door tiles is drawn as one tall gate:
+ * capped at the top, a sill at the bottom, and a single lock plate about halfway down.
+ */
+export function doorPieceKey(level: Level, tx: number, ty: number): (typeof MECH_ART)[keyof typeof MECH_ART] {
+  let top = ty;
+  while (isDoor(level, tx, top - 1)) top--;
+  let bottom = ty;
+  while (isDoor(level, tx, bottom + 1)) bottom++;
+  const height = bottom - top + 1;
+  if (height === 1) return MECH_ART.lockedDoor;
+  const lockAt = top + Math.floor(height / 2);
+  if (ty === top) return MECH_ART.lockedDoorTop;
+  if (ty === bottom) return ty === lockAt ? MECH_ART.lockedDoorLockBottom : MECH_ART.lockedDoorBottom;
+  return ty === lockAt ? MECH_ART.lockedDoorLockMid : MECH_ART.lockedDoorMid;
+}
+
 /** Every locked-door tile joined to this one (side by side or stacked); empty if it isn't a door. */
 export function doorGroup(level: Level, tx: number, ty: number): TilePos[] {
   if (!isDoor(level, tx, ty)) return [];
@@ -151,6 +168,11 @@ export function mechanismAssetList(): MechanismAsset[] {
     a(MECH_ART.switchOff, "switch-off"),
     a(MECH_ART.switchOn, "switch-on"),
     a(MECH_ART.lockedDoor, "locked-door"),
+    a(MECH_ART.lockedDoorTop, "locked-door-top"),
+    a(MECH_ART.lockedDoorMid, "locked-door-mid"),
+    a(MECH_ART.lockedDoorBottom, "locked-door-bottom"),
+    a(MECH_ART.lockedDoorLockMid, "locked-door-lock-mid"),
+    a(MECH_ART.lockedDoorLockBottom, "locked-door-lock-bottom"),
     a(MECH_ART.switchGate, "gate"),
     a(MECH_ART.switchGateOpen, "gate-open"),
     a(MECH_ART.snow, "snow"),

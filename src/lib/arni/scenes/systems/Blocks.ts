@@ -10,12 +10,15 @@ import { THIN_ICE, slamIceSchedule } from "../../ice.js";
 import { POUND_ART } from "../../poundArt.js";
 import { BALLOON, CLOUD, balloonCellBlocked, balloonWobbleAngle, landOnBalloon, stepBalloon, type BalloonState } from "../../sky.js";
 import { megaSmashTargets } from "../../megaArni.js";
-import { bumpedFromSide } from "../../mechanisms.js";
+import { bumpedFromSide, doorPieceKey } from "../../mechanisms.js";
 import { isPreview } from "../../preview.js";
 import { luckyReward } from "../../shop.js";
 import { bodyRect, landsOnTop, type LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
+/** Thorn hitbox: shorter than the tile, and pulled in from any open side. */
+const THORN_HEIGHT = 28;
+const THORN_SIDE_INSET = 8;
 const CRUMBLE_DELAY_MS = 450;
 const CRUMBLE_REGROW_MS = 3000;
 
@@ -99,13 +102,19 @@ export class Blocks {
   private createTile(kind: TileKind, tx: number, ty: number): void {
     if (TILE_PROPS[kind].wind || TILE_PROPS[kind].current) return; // just air (the Wind and Currents systems draw it)
     const { x, y } = tileCenter(tx, ty);
-    const tex = themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), kind === "ground" ? groundTheme(this.ctx.theme, this.ctx.deckFromCol, tx) : this.ctx.theme);
+    const tex = kind === "lockedDoor" ? doorPieceKey(this.ctx.level, tx, ty) : themed(tileTextureKey(kind, tileVariant(this.ctx.level, tx, ty)), kind === "ground" ? groundTheme(this.ctx.theme, this.ctx.deckFromCol, tx) : this.ctx.theme);
     const props = TILE_PROPS[kind];
     const group = props.oneWay ? this.oneWays : props.hazard ? this.hazards : props.babyPass ? this.holes : this.solids;
     const s = group.create(x, y, tex) as TileSprite;
     s.setData("tile", { tx, ty, kind });
     if (props.oneWay) s.body.setSize(TILE_SIZE, 20).setOffset(0, 2);
-    if (kind === "thorns") s.body.setSize(TILE_SIZE, 34).setOffset(0, 30);
+    if (kind === "thorns") {
+      // A low gate on each open side, so a jump past the edge isn't clipped by the spines' empty corners.
+      const row = this.ctx.level.tiles[ty];
+      const l = row?.[tx - 1] === "thorns" ? 0 : THORN_SIDE_INSET;
+      const r = row?.[tx + 1] === "thorns" ? 0 : THORN_SIDE_INSET;
+      s.body.setSize(TILE_SIZE - l - r, THORN_HEIGHT).setOffset(l, TILE_SIZE - THORN_HEIGHT);
+    }
     if (kind === "lava") {
       s.body.setSize(TILE_SIZE, 48).setOffset(0, 16);
       this.ctx.host.tweens.add({ targets: s, alpha: 0.82, duration: 700 + ((tx * 37) % 300), yoyo: true, repeat: -1 });
@@ -148,9 +157,26 @@ export class Blocks {
       (_a, b) => this.onOneWayContact(b as TileSprite),
       (_a, b) => landsOnTop(arniBody, (b as TileSprite).body.top),
     );
-    scene.physics.add.collider(arniBody, this.hazards, (_a, b) => onHazard(b as TileSprite));
+    // Thorns hurt from the top and sides only: bumping the underside of a floating bramble is a plain head-bonk.
+    scene.physics.add.collider(arniBody, this.hazards, (_a, b) => {
+      const t = b as TileSprite;
+      if (arniBody.top >= t.body.bottom - 4 && arniBody.velocity.y <= 0) return;
+      onHazard(t);
+    });
     // Baby Arni walks through mouse holes: the collider just doesn't count while he's a baby.
     scene.physics.add.collider(arniBody, this.holes, undefined, () => !this.ctx.isBaby());
+  }
+
+  /** The mouse hole full-size Arni is pressed against right now (his rect and the hole's), or null. Checked each frame: the collider's own callback never fires for these. */
+  holeBumped(): { hole: Rect; arni: Rect } | null {
+    const body = this.ctx.arniBody;
+    if (this.ctx.isBaby() || !(body.touching.left || body.touching.right)) return null;
+    const arni = bodyRect(body);
+    for (const h of this.holes.getChildren() as TileSprite[]) {
+      const hole = bodyRect(h.body);
+      if (bumpedFromSide(arni, hole)) return { hole, arni };
+    }
+    return null;
   }
 
   /** Enemies walk on all terrain but don't trigger gadgets. */

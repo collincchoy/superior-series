@@ -110,10 +110,10 @@ const NON_CREATURE_FAMILIES: readonly RegExp[] = [
 const NON_CREATURE_KEYS: readonly string[] = [
   "boulder", "crate", "amber", "spent", "thorns", "lava", "bounce", "crumble", "coin", "egg", "checkpoint", "checkpoint-on",
   "goal-nest", "hub-door", "hub-nest", "hub-shop", "sword", "gate", "throne", "pause-button", "platform",
-  "keep-door", "keep-door-open", "keep-banner", "keep-torch", "keep-torch-2", "keep-heart", "keep-goat-throne", "keep-goat-statue",
+  "keep-door", "keep-door-open", "keep-door-passage", "keep-banner", "keep-torch", "keep-torch-2", "keep-heart", "keep-goat-throne", "keep-goat-statue",
   "keep-golden-goat", "keep-hat-goat-horns", "keep-cutie", "keep-cutie-walk", "keep-guard", "keep-guard-melted",
   "keep-bramble", "keep-cave-mouth", "keep-hub-door", "keeper-idle", "keeper-talk",
-  "lagoon-seaweed", "lagoon-coral", "lagoon-current-streak", "lagoon-bubble",
+  "lagoon-t-mousehole", "lagoon-seaweed", "lagoon-coral", "lagoon-current-streak", "lagoon-bubble",
   "sky-island", "peaks-powerup-ice-breath", "peaks-x-arni-icebreath", "peaks-x-hud-icebreath",
   "baby-t-mousehole", "rocco-beam",
 ];
