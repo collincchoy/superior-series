@@ -4,7 +4,8 @@ import {
   chaseCameraLeft,
   chaseProblems,
   chaseUpdraftProblems,
-  updraftEscapeMs,
+  APPROACH_LOSS_MS,
+  ESCAPE_MARGIN_PX,
   caughtByChase,
   chaseWarning,
   restartChase,
@@ -13,6 +14,8 @@ import {
   type ChaseDef,
   type ChaseState,
 } from "../../lib/arni/chase.js";
+import { worstUpdraftEscapeMs } from "../../lib/arni/level/updraftLint.js";
+import { windZones, WIND } from "../../lib/arni/wind.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { TUNING } from "../../lib/arni/tuning.js";
@@ -215,36 +218,53 @@ describe("a chase down a slope (Avalanche Pass runs downhill)", () => {
 });
 
 describe("an escape chimney in a chase", () => {
-  const T64 = T;
-  // a chimney of `tiles` rows in column 10, in a level where the chase has `gap` px of lead
+  // a chimney of `tiles` rows in column `col`, with a ledge to its right at the top
   const lvl = (tiles: number, col = 10) => {
-    const rows: string[] = [];
-    for (let y = 0; y < 14; y++) rows.push(".".repeat(40));
-    const mid = rows.map((r) => r.split(""));
-    for (let y = 14 - 1 - tiles; y < 13; y++) mid[y][col] = "'";
-    mid[12][2] = "P";
-    mid[12][38] = "N";
-    return parseLevel(mid.map((r) => r.join("")).concat(["#".repeat(40)]));
+    const rows: string[][] = [];
+    const H = 20;
+    for (let y = 0; y < H; y++) rows.push(".".repeat(40).split(""));
+    const floor = H - 1;
+    const top = floor - tiles;
+    for (let y = top; y < floor; y++) rows[y][col] = "'";
+    for (let y = top; y <= floor; y++) for (let x = col + 1; x < 40; x++) rows[y][x] = "#";
+    rows[floor - 1][2] = "P";
+    rows[top - 1][38] = "N";
+    const base = rows.map((r) => r.join(""));
+    base[floor] = "#".repeat(40);
+    return parseLevel(base);
   };
+  const zoneOf = (l: ReturnType<typeof lvl>) => windZones(l).filter((z) => z.dir === "up")[0];
+  const d: ChaseDef = { ...def, stopCol: 36, speed: 190, maxGapPx: 760 };
 
-  it("takes the gust wait plus the rise: longer for a taller chimney", () => {
-    expect(updraftEscapeMs(4)).toBeLessThan(updraftEscapeMs(8));
-    expect(updraftEscapeMs(8) - updraftEscapeMs(4)).toBeCloseTo((4 * T64 * 1000) / TUNING.windMaxRise, -1);
-    expect(updraftEscapeMs(0)).toBeGreaterThanOrEqual(1500);
+  it("simulates the climb: in gusts it can take most of a cycle (arriving late in a gust), a steady wind only the rise", () => {
+    const l = lvl(8);
+    const gust = worstUpdraftEscapeMs(l, zoneOf(l), false);
+    const steady = worstUpdraftEscapeMs(l, zoneOf(l), true);
+    expect(gust).toBeGreaterThan(WIND.offMs + 1000);
+    expect(steady).toBeLessThan(1600);
+    expect(steady).toBeGreaterThan(900);
+    expect(worstUpdraftEscapeMs(lvl(4), zoneOf(lvl(4)), true)).toBeLessThan(steady);
   });
 
-  it("is fair when the lead covers the wait and the climb, with a margin", () => {
-    expect(chaseUpdraftProblems(lvl(8), { ...def, stopCol: 36, speed: 190, maxGapPx: 760 })).toEqual([]);
+  it("the rule: lead needed = speed x (worst escape + the time lost on the approach) + a margin, within the chase's max gap", () => {
+    expect(APPROACH_LOSS_MS).toBe(1500);
+    expect(ESCAPE_MARGIN_PX).toBe(128);
+    const l = lvl(8);
+    const worst = worstUpdraftEscapeMs(l, zoneOf(l), true);
+    const needed = (190 * (worst + APPROACH_LOSS_MS)) / 1000 + ESCAPE_MARGIN_PX;
+    expect(chaseUpdraftProblems(l, { ...d, maxGapPx: Math.ceil(needed) }, true)).toEqual([]);
+    expect(chaseUpdraftProblems(l, { ...d, maxGapPx: Math.floor(needed) - 2 }, true).join()).toMatch(/updraft/);
   });
 
-  it("is not fair when the front would arrive while Arni waits or climbs", () => {
-    const slim = { ...def, stopCol: 36, speed: 190, maxGapPx: 400 };
-    expect(chaseUpdraftProblems(lvl(8), slim).join()).toMatch(/updraft/);
-    expect(chaseUpdraftProblems(lvl(8), { ...def, stopCol: 36, speed: 190, maxGapPx: 760 }).length).toBe(0);
+  it("gusting chimney is not fair for a kid; a steady one is", () => {
+    const l = lvl(8);
+    expect(chaseUpdraftProblems(l, d, false).join()).toMatch(/updraft/);
+    expect(chaseUpdraftProblems(l, d, true)).toEqual([]);
+    expect(chaseUpdraftProblems(l, { ...d, steadyUpdrafts: true })).toEqual([]);
   });
 
   it("ignores a chimney past where the front stops, and a level without one", () => {
-    expect(chaseUpdraftProblems(lvl(8, 30), { ...def, stopCol: 20, speed: 190, maxGapPx: 100 })).toEqual([]);
-    expect(chaseUpdraftProblems(parseLevel(["P.......N.", "##########"]), def)).toEqual([]);
+    expect(chaseUpdraftProblems(lvl(8, 30), { ...d, stopCol: 20, maxGapPx: 100 })).toEqual([]);
+    expect(chaseUpdraftProblems(parseLevel(["P.......N.", "##########"]), d)).toEqual([]);
   });
 });

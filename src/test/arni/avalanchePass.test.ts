@@ -3,10 +3,10 @@ import { levelById, levelRows } from "../../lib/arni/level/levels/index.js";
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
-import { updraftProblems } from "../../lib/arni/level/updraftLint.js";
+import { updraftProblems, worstUpdraftEscapeMs } from "../../lib/arni/level/updraftLint.js";
 import { levelBudgetProblems, levelScreens } from "../../lib/arni/level/budget.js";
 import { placedMinions } from "../../lib/arni/accolades.js";
-import { chaseProblems, chaseUpdraftProblems, updraftEscapeMs } from "../../lib/arni/chase.js";
+import { chaseProblems, chaseUpdraftProblems, APPROACH_LOSS_MS } from "../../lib/arni/chase.js";
 import { windZones, WIND } from "../../lib/arni/wind.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { findSecretExit } from "../../lib/arni/goal.js";
@@ -61,9 +61,20 @@ describe("Avalanche Pass (w3-4): a stepped downhill run, then an escape chimney"
     expect(updraftProblems(level)).toEqual([]);
   });
 
-  it("the avalanche is outrun through the chimney: the gust wait and the climb fit in the lead", () => {
+  it("the chimney is a steady updraft (no lull), and a kid who lost 1.5 s on the approach still gets up ahead of the avalanche", () => {
+    expect(chase.steadyUpdrafts).toBe(true);
     expect(chaseUpdraftProblems(level, chase)).toEqual([]);
-    expect(updraftEscapeMs((chimney.bottom - chimney.top) / T)).toBeGreaterThan(WIND.offMs);
+    // the same chimney in gusts would not be fair: that is why it is steady
+    expect(chaseUpdraftProblems(level, { ...chase, steadyUpdrafts: false }).length).toBeGreaterThan(0);
+    const worst = worstUpdraftEscapeMs(level, chimney, true);
+    expect((chase.speed * (worst + APPROACH_LOSS_MS)) / 1000).toBeLessThan(chase.maxGapPx - 128);
+  });
+
+  it("keeps the last stretch before the chimney's foot clear of foes, and no foe waits just behind a checkpoint", () => {
+    const foes = level.spawns.filter((s) => placedMinions({ ...level, spawns: [s] }) > 0);
+    expect(foes.filter((s) => s.tx >= chimneyCol - 10 && s.tx < chimneyCol)).toEqual([]);
+    const cps = level.spawns.filter((s) => s.kind === "checkpoint");
+    for (const c of cps) expect(foes.filter((s) => s.tx < c.tx && c.tx - s.tx < 6), `behind the checkpoint at ${c.tx}`).toEqual([]);
   });
 
   it("holds a long level's minions (16 to 26), on the way, and has foes in every stretch of the run", () => {
