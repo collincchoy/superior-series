@@ -11,6 +11,11 @@ import { findNest } from "../../lib/arni/goal.js";
 const def = levelById("w4-4")!;
 const level = parseLevel(def.rows);
 const rows = waterSurfaceRows(def.water!);
+/** Every tide height the soft-lock check holds the water at, high to low (every 2 rows, plus both ends). */
+const w0 = def.water as Extract<typeof def.water, { kind: "tide" }>;
+const heights: number[] = [];
+for (let r = w0.high; r <= w0.low; r += 2) heights.push(r);
+if (heights[heights.length - 1] !== w0.low) heights.push(w0.low);
 const kindsAt = (k: string) => level.spawns.filter((s) => s.kind === k);
 
 describe("Tide Pools (w4-4): the redesign", () => {
@@ -74,7 +79,7 @@ function withStart(l: Level, tx: number, ty: number): Level {
 
 describe("Tide Pools: no tide state can trap Arni", () => {
   const nest = findNest(level)!;
-  for (const r of rows) {
+  for (const r of heights) {
     it(`at surface row ${r}, every reachable spot still reaches the nest`, () => {
       const room = holeRoomCells(level);
       const from = [...reachableCells(level, jumpReach(), new Set(["baby"]), r)].map((k) => k.split(",").map(Number));

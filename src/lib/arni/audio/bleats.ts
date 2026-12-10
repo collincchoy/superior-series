@@ -66,6 +66,8 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   reflect: "hop",
   floodRumble: "bellow",
   plantainHit: "ouch",
+  ropeSwing: "meh",
+  pirateSlash: "grunt",
   skyRexDash: "grunt",
   skyRexHit: "ouch",
   icicleCrack: "tiny",

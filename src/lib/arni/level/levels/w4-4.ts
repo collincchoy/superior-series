@@ -17,7 +17,7 @@ import type { WaterDef } from "../../water.js";
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * end, at least one checkpoint, everything reachable at low and high tide, and
- * no tide state can trap Arni (tideTraps.test.ts).
+ * no tide state can trap Arni (tidePools.test.ts).
  */
 export const LEVEL_W4_4: readonly string[] = [
   "...........................................................................................................................#",
