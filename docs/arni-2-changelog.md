@@ -54,7 +54,7 @@ Status: `planned` → `building` → `done`
 - `done` Livelier boss fights: use ice breath against Banana Split, a new second phase for Captain Plantain, and bosses who react when you dodge or land a hit.
 
 ## Milestone 7.6: content rework (preview only)
-Built 2026-12-10 (#128–#157). Everything below is behind the preview flag. The live game, its save and Worlds 1–2 `rows` are unchanged (the new Worlds 1–2 maps are `previewRows`, and a hash test pins `rows`). Nothing here has been played on the real iPad yet.
+Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The live game, its save and Worlds 1–2 `rows` are unchanged (the new Worlds 1–2 maps are `previewRows`, and a hash test pins `rows`). Nothing here has been played on the real iPad yet.
 
 ### Levels, world by world
 - `done` Worlds 1–2 (preview maps): Sunny Start gets two more bunchlings and its checkpoints spaced; Branch Hop gets a 24-tile branch tower; Lava Lake gets a cave under the lake (the old death pit is now a soft drop into it); Peel Plant gets a lift shaft with five lifts; Rotten Row gets a sewer under the street with an egg in it (no baddies trimmed); Rex's Throne gets its checkpoint moved.
@@ -80,6 +80,10 @@ Built 2026-12-10 (#128–#157). Everything below is behind the preview flag. The
 - `done` Goat mode covers snowballs, icicles, cannonballs and the ice breath puff.
 - `done` Small fixes: the "Move into the World Hub" button no longer covers the map subtitle; Sky Rex's dash lines show against the pale sky; a one-time hint teaches the ground pound; a level-long power replacing a held fire no longer fizzles; tall levels sit Arni lower on screen.
 
+### Calm respawns and the wrap
+- `done` Calm starts: no foe can hurt an idle Arni in the first 3 seconds after the level starts or after any checkpoint (walkers, chargers, thrown peels and snowballs, flyers, Peel Sharks, anything within 2 tiles). Foes were moved in the preview maps to fit. Sky Rex's rigging waits 3 seconds after a respawn before its first shot. Live Worlds 1–2 are unchanged.
+- `done` Respawns reset the neighbourhood: when you respawn, every baddie still alive within 27 tiles goes back to its starting spot, asleep. Beaten baddies stay beaten, so All baddies and "left!" counts don't change. It skips bosses, boss summons, arena baddies during a fight and the avalanche or storm front. Preview only.
+
 ### Decided during 7.6
 - Minions are budgeted per screen of level length, a band per world (W1 0.7–1.4, W2 1.5–3.5, W3 and W4 1.5–2.5, W5 2.0–3.5, Keep 1.5–3.0), with no per-screen cap. World 2 is not trimmed, and later levels may be made longer to fit.
 - Two checkpoints must be at least 35 tiles apart on either axis (so a square level like the Screaming Tower can keep one before a pit).
@@ -91,6 +95,7 @@ Built 2026-12-10 (#128–#157). Everything below is behind the preview flag. The
 - A finale game over restarts the current stage, with the boss's health back to that stage's start.
 - The blow that defeats Sky Rex pops the balloon; a whipped-back ball only stuns him.
 - Prize hats: raptors give the leaf crown, woollies the earmuffs, plesiosaurs the snorkel.
+- Respawns send nearby living baddies back to their spots, asleep (27 tiles); beaten ones stay beaten (decided by the user, preview only).
 - Boss reaction taunts are preview only (they are new text a kid would notice).
 
 ## Power-ups
