@@ -15,13 +15,12 @@ describe("calm spots: the lint's model", () => {
     expect(CALM_MS).toBe(3000);
   });
 
-  it("walkers: a bunchling reaches the spot in 3 s from 5 tiles, and counts as 3 tiles nearer for having wandered, so 8 tiles is calm and 7 is not", () => {
+  it("walkers: judged where they are placed (a calm respawn puts them back there): a bunchling 4 tiles off reaches the spot in 3 s, 5 tiles off does not", () => {
     expect(calm(["P...g.....", floor(10)]).map((p) => p.kind)).toEqual(["bunchling"]);
-    expect(flat("P......g....").length).toBe(1);
-    expect(flat("P.......g...").length).toBe(0);
-    // a bruiser (50 px/s) is slower: 6 tiles flagged, 7 not
-    expect(flat("P.....b.....").length).toBe(1);
-    expect(flat("P......b....").length).toBe(0);
+    expect(flat("P....g....").length).toBe(0);
+    // a bruiser (50 px/s) is slower: 3 tiles flagged, 4 not
+    expect(flat("P..b......").length).toBe(1);
+    expect(flat("P...b.....").length).toBe(0);
   });
 
   it("walkers: a wall or a pit between stops them, but a ledge-blind bunchling drops off a ledge and walks on", () => {
@@ -40,13 +39,12 @@ describe("calm spots: the lint's model", () => {
     expect(calm(["P.........C......m..", floor(20)]).length).toBe(0); // a mush (45 px/s) 7 tiles off
   });
 
-  it("chargers: a Peelback is judged 6 tiles nearer than placed (it is lured), so 15 tiles of clear floor is calm and 14 is not", () => {
+  it("chargers: a Peelback is judged where it is placed, so 8 tiles of clear floor is flagged and 9 is calm", () => {
     expect(flat("P.......y.....").length).toBe(1);
-    expect(flat("P.............y.").length).toBe(1);
-    expect(flat("P..............y").length).toBe(0);
+    expect(flat("P........y....").length).toBe(0);
     expect(flat("P..#....y.....").length).toBe(0); // a wall between
     expect(flat("P.......B.....").length).toBe(1); // a Billy Ram
-    expect(flat("P...............B").length).toBe(0);
+    expect(flat("P.........B....").length).toBe(0);
   });
 
   it("throwers: a Spotter wakes within 8 x 6 tiles and lobs; 9 tiles away, 7 rows apart or solid on its arc is calm", () => {
@@ -113,19 +111,17 @@ const KNOWN_LIVE: Record<string, { hash: string; problems: string[] }> = {
   "w1-1": { hash: "823f78f", problems: ["peelback@81,11->checkpoint 85,11"] },
   "w1-2": { hash: "f21df4bd", problems: ["bunchling@61,9->checkpoint 57,11","peelback@53,11->checkpoint 57,11","peelback@94,11->checkpoint 99,11"] },
   "w1-3": { hash: "8ead1369", problems: ["bunchling@53,11->checkpoint 57,11","bunchling@123,11->checkpoint 127,11"] },
-  "w1-4": { hash: "ae2cfded", problems: ["peelback@45,11->checkpoint 49,11","bruiser@122,11->checkpoint 126,11"] },
-  "w1-5": { hash: "56715743", problems: ["bunchling@8,11->start 2,11","mush@58,11->checkpoint 62,11","bunchling@130,11->checkpoint 134,11"] },
-  "w2-1": { hash: "f738199e", problems: ["bunchling@9,11->start 2,11","spotter@55,7->checkpoint 50,11","peelback@46,11->checkpoint 50,11","bunchling@111,11->checkpoint 115,11"] },
-  "w2-2": { hash: "c29837a1", problems: ["bunchling@9,11->start 2,11","spotter@61,7->checkpoint 56,11","bruiser@52,11->checkpoint 56,11","bunchling@63,11->checkpoint 56,11","peelback@138,11->checkpoint 149,11","bunchling@145,11->checkpoint 149,11"] },
-  "w2-3": { hash: "30b3f882", problems: ["bunchling@9,11->start 2,11","crownie@62,8->checkpoint 58,11","bunchling@54,11->checkpoint 58,11","mush@161,11->checkpoint 165,11"] },
-  "w2-4": { hash: "10921dff", problems: ["spotter@43,7->checkpoint 49,11","mush@45,11->checkpoint 49,11","bruiser@132,11->checkpoint 136,11","mush@176,11->checkpoint 180,11"] },
-  "w2-5": { hash: "4b24c5a6", problems: ["bunchling@9,11->start 2,11","crownie@51,8->checkpoint 60,11","mush@55,11->checkpoint 60,11","crownie@115,8->checkpoint 122,11","peelback@115,11->checkpoint 122,11","peelback@187,11->checkpoint 191,11","bunchling@196,11->checkpoint 191,11","peelback@187,11->checkpoint 200,11","bunchling@196,11->checkpoint 200,11","peelback@210,11->checkpoint 200,11"] },
+  "w1-4": { hash: "ae2cfded", problems: ["peelback@45,11->checkpoint 49,11"] },
+  "w1-5": { hash: "56715743", problems: ["bunchling@130,11->checkpoint 134,11"] },
+  "w2-1": { hash: "f738199e", problems: ["spotter@55,7->checkpoint 50,11","peelback@46,11->checkpoint 50,11","bunchling@111,11->checkpoint 115,11"] },
+  "w2-2": { hash: "c29837a1", problems: ["spotter@61,7->checkpoint 56,11","bunchling@145,11->checkpoint 149,11"] },
+  "w2-3": { hash: "30b3f882", problems: ["crownie@62,8->checkpoint 58,11","bunchling@54,11->checkpoint 58,11"] },
+  "w2-4": { hash: "10921dff", problems: ["spotter@43,7->checkpoint 49,11"] },
+  "w2-5": { hash: "4b24c5a6", problems: ["crownie@51,8->checkpoint 60,11","crownie@115,8->checkpoint 122,11","peelback@115,11->checkpoint 122,11","peelback@187,11->checkpoint 191,11","bunchling@196,11->checkpoint 200,11"] },
 };
 /** Preview maps that keep a problem on purpose, pinned per spot. */
 const KNOWN_PREVIEW: Record<string, { why: string; problems: string[] }> = {
   "w3b-2": { why: "the ram pen is the design: the Billy Ram paws 0.7 s first, 3 tiles from the checkpoint (keepK2.test.ts pins it)", problems: ["billyRam@34,27->checkpoint 37,27"] },
-  "w3b-1": { why: "the checkpoint's floor is a 10-tile island between thorn beds: no spot on it is 8 tiles from the checkpoint for a kid", problems: ["kid@56,33->checkpoint 51,33", "kid@57,33->checkpoint 51,33"] },
-  "w5-4": { why: "the checkpoint is on a 6-tile cloud: a Bruiser (50 px/s) 4 tiles away is the farthest it can stand", problems: ["bruiser@41,24->checkpoint 37,24"] },
 };
 
 const played = () =>

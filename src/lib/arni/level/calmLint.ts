@@ -33,14 +33,12 @@ const PEEL_GRAVITY = 1500;
 const PEEL_FLIGHT_MS = 950;
 
 /**
- * Foes that are awake have wandered: a walker patrols its whole floor run and a charger is lured toward where
- * Arni stood (he parks a few tiles past the checkpoint, they come at him, and he respawns behind them). So a
- * charger on the spot's floor run is measured from this many tiles nearer than where it was placed (`WALKER_WANDER_TILES` for a plain walker).
+ * Wander allowances: 0, so foes are judged where the level map placed them. A preview respawn puts every living
+ * foe within RESET_TILES of the spot back on its placed spot, asleep (respawnReset.ts), so nothing has wandered.
+ * `WANDER_TILES` is for chargers, `WALKER_WANDER_TILES` for plain walkers.
  */
-export const WANDER_TILES = 6;
-
-/** A plain walker only drifts along its patrol (it does not chase), so it is judged this many tiles nearer than placed. */
-export const WALKER_WANDER_TILES = 3;
+export const WANDER_TILES = 0;
+export const WALKER_WANDER_TILES = 0;
 
 /** How far a crownie flies from where it was placed (70 px/s for one 2.2 s leg), in tiles. */
 const CROWNIE_LEG_TILES = 2;
