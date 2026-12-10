@@ -360,7 +360,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
    - The block at x 102–103 is a resting spot at the near end.
    - **Egg 3** is on the post (119–120, s22) just past the last goat (117). It starts a column clear of the goat's back. From the back it's a 5-row step (264 px); from the stone floor it's 320, too much. Hop back down before the goats get up.
    - The fire roar amber (121, 24) lets the older kid faint the far goats from a distance.
-10. **The lift.** **Key 2** is at (126, 27). Whip the **switch** (128, 27) and the gate (x 130) opens into the lift shaft. Eight rising slabs, alternating sides and 2 rows apart (rows 27, 25 … 13), take you up to the landing. They all move in step (slabs have no phase), so the gap never changes; 2 rows (128 px) is inside a plain jump's 177 px, which 4 rows (256 px) was not. `liftHop.test.ts` pins it. **Checkpoint (138, 9).** The **locked door** (x 140) opens, and the nest is on the dais (145, 7).
+10. **The lift.** **Key 2** is at (126, 27). Whip the **switch** (128, 27) and the gate (x 130) opens into the lift shaft. Eight rising slabs, alternating sides and 2 rows apart (rows 27, 25 … 13), take you up to the landing. They all move in step (slabs have no phase), so the gap never changes; 2 rows (128 px) is inside a plain jump's 177 px, which 4 rows (256 px) was not. `peelPlantShaft.test.ts` (the lift lint) pins it. **Checkpoint (138, 9).** The **locked door** (x 140) opens, and the nest is on the dais (145, 7).
 
 **Why it can't soft-lock:**
 
