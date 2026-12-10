@@ -1,4 +1,4 @@
-import { MAP_ROW_Y, WORLD_ROW_Y, mapTitleY } from "../mapLabels.js";
+import { MAP_ROW_Y, MOVE_IN_HEIGHT, MOVE_IN_PULSE, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY, moveInButtonY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
@@ -263,10 +263,10 @@ export class LevelSelectScene extends Phaser.Scene {
    */
   private addMoveInButton(): void {
     const x = VIEW_WIDTH / 2;
-    const y = 150;
-    const bg = this.add.rectangle(x, y, 400, 64, 0xffd36a).setStrokeStyle(5, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
+    const y = moveInButtonY();
+    const bg = this.add.rectangle(x, y, 400, MOVE_IN_HEIGHT, 0xffd36a).setStrokeStyle(5, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
     const label = this.add.text(x, y, "Move into the World Hub ▶", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
-    this.tweens.add({ targets: [bg, label], scale: 1.06, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.tweens.add({ targets: [bg, label], scale: MOVE_IN_PULSE, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     let going = false;
     const go = () => {
       if (going) return;
@@ -406,7 +406,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
     if (!this.summary) {
       this.summary = this.add
-        .text(VIEW_WIDTH / 2, 118, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
+        .text(VIEW_WIDTH / 2, SUMMARY_LINE_Y, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
         .setOrigin(0.5);
     }
     this.summary.setText(text);
