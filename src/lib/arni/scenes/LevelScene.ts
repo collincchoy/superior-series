@@ -83,6 +83,7 @@ import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
+import { markSlamHintSeen, slamHintDue, slamHintText } from "../slamHint.js";
 import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
@@ -782,6 +783,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
     else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
+    // The base slam, taught once in the first level where it matters (preview only).
+    if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), def.id, isPreview())) {
+      this.time.delayedCall(3200, () => {
+        this.banner(slamHintText(isTouchMode(this.registry)), { x: this.body.center.x, y: this.body.top - 20 });
+        updatePreviewSave(gameStorage(), markSlamHintSeen);
+      });
+    }
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
     if (data.hub?.atGoatStatue) this.decorations?.taunt();
     sound(this).playMusic(this.hub ? (data.hub?.party ? ENDING_SONG : hubSong(songForLevel(this.theme))) : songForLevel(this.theme));
