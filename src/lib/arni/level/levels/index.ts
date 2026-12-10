@@ -8,7 +8,7 @@
 import { LEVEL_01 } from "./level01.js";
 import { LEVEL_02 } from "./level02.js";
 import { LEVEL_03 } from "./level03.js";
-import { LEVEL_04 } from "./level04.js";
+import { LEVEL_04, LEVEL_04_PREVIEW } from "./level04.js";
 import { LEVEL_05 } from "./level05.js";
 import { LEVEL_06 } from "./level06.js";
 import { LEVEL_07 } from "./level07.js";
@@ -181,7 +181,7 @@ export const LEVELS: readonly LevelDef[] = [
   def(1, "Sunny Start", "volcano", LEVEL_01),
   def(2, "Branch Hop", "volcano", LEVEL_02),
   def(3, "Thorny Trail", "volcano", LEVEL_03),
-  def(4, "Lava Lake", "volcano", LEVEL_04),
+  { ...def(4, "Lava Lake", "volcano", LEVEL_04), previewRows: LEVEL_04_PREVIEW },
   def(5, "Volcano Peak", "volcano", LEVEL_05),
   def(6, "Factory Gates", "factory", LEVEL_06),
   def(7, "Crate Canyon", "factory", LEVEL_07),
