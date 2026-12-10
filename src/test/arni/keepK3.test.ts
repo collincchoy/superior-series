@@ -22,7 +22,7 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
 
   it("has its eggs, checkpoints, wings and nest where the design puts them", () => {
     expect(byColumn(at(level, "egg"))).toEqual([[2, 31], [28, 26], [44, 22]]);
-    expect(byColumn(at(level, "checkpoint"))).toEqual([[15, 30], [51, 29]]);
+    expect(byColumn(at(level, "checkpoint"))).toEqual([[16, 30], [51, 29]]);
     expect(level.amberContents[key(25, 27)]).toBe("wings");
     expect(findNest(level)).toEqual({ tx: 46, ty: 6 });
   });
@@ -71,6 +71,6 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
       expect(without.has(c), c).toBe(false);
       expect(winged.has(c), c).toBe(true);
     }
-    expect(without.has(key(30, 30))).toBe(true); // the glide's checkpoint
+    expect(without.has(key(30, 30))).toBe(true); // the battlements' far end, where the glide starts (no checkpoint: the 35-tile rule leaves room for only (16, 30) and (51, 29))
   });
 });

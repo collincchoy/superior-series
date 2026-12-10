@@ -54,19 +54,30 @@ describe("Goat Keep and the level budget (C5)", () => {
     expect(placedMinions(level)).toBe(others);
   });
 
-  it("each level's checkpoints are at least 35 apart, and each still has one", () => {
+  it("every pair of checkpoints is 35 or more apart on columns or rows, and each level keeps at least two", () => {
     for (const id of IDS) {
-      const { level } = load(id);
-      const cols = level.spawns.filter((s) => s.kind === "checkpoint").map((s) => s.tx).sort((a, b) => a - b);
-      expect(cols.length, id).toBeGreaterThanOrEqual(2);
-      for (let i = 1; i < cols.length; i++) expect(cols[i] - cols[i - 1], `${id} ${cols.join(",")}`).toBeGreaterThanOrEqual(MIN_CHECKPOINT_GAP);
+      const cps = load(id).level.spawns.filter((s) => s.kind === "checkpoint");
+      expect(cps.length, id).toBeGreaterThanOrEqual(2);
+      for (let i = 0; i < cps.length; i++)
+        for (let j = i + 1; j < cps.length; j++) {
+          const far = Math.abs(cps[i].tx - cps[j].tx) >= MIN_CHECKPOINT_GAP || Math.abs(cps[i].ty - cps[j].ty) >= MIN_CHECKPOINT_GAP;
+          expect(far, `${id} (${cps[i].tx}, ${cps[i].ty}) and (${cps[j].tx}, ${cps[j].ty})`).toBe(true);
+        }
     }
   });
 
-  it("K1's bridge pit keeps its checkpoint right before it, and K2's thorn pen keeps the one at x 99", () => {
-    const k1 = load("w3b-1").level.spawns.filter((s) => s.kind === "checkpoint").map((s) => `${s.tx},${s.ty}`);
-    expect(k1).toContain("99,10");
-    const k2 = load("w3b-2").level.spawns.filter((s) => s.kind === "checkpoint").map((s) => `${s.tx},${s.ty}`);
-    expect(k2).toContain("99,27");
+  it("the final lists: K1 51 and 99 (before the bridge pit); K2 37 (past the first ram), 77 and 138; K3 16 and 51; K4 28 and 63", () => {
+    const list = (id: string) => load(id).level.spawns.filter((s) => s.kind === "checkpoint").map((s) => `${s.tx},${s.ty}`).sort();
+    expect(list("w3b-1")).toEqual(["51,33", "99,10"]);
+    expect(list("w3b-2")).toEqual(["138,9", "37,27", "77,9"]);
+    expect(list("w3b-3")).toEqual(["16,30", "51,29"]);
+    expect(list("w3b-4")).toEqual(["28,13", "63,13"]);
+  });
+
+  it("K2's first checkpoint is past the first ram (34, 27), not in front of him", () => {
+    const { level } = load("w3b-2");
+    const ram = level.spawns.filter((s) => s.kind === "billyRam").sort((a, b) => a.tx - b.tx)[0];
+    const first = level.spawns.filter((s) => s.kind === "checkpoint").sort((a, b) => a.tx - b.tx)[0];
+    expect(first.tx).toBeGreaterThan(ram.tx);
   });
 });

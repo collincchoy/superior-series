@@ -29,13 +29,13 @@ Every level **weaves vertical and sideways**:
 - K2 goes sideways, up, sideways, down, sideways, up.
 - K3 goes up, sideways, up.
 
-Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoints (World 3 has 1–3). There is one **right before each bottomless pit**.
+Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoints (World 3 has 1–3). The budget keeps any two at least 35 tiles apart on either axis (columns or rows), so each level carries the few that fit (see each level's list). A **bottomless pit gets its own checkpoint right before it** where the spacing allows; K1's bridge does. K3's glide cannot (see K3).
 
 | Level (id) | Size (cols × rows) | Shape | Checkpoints | Eggs | Powers (amber) | Goats | Est. play (first clear) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| K1 The Goat Trail (`w3b-1`) | 132 × 36 | sideways → up → sideways | 4 | 3 | claws `k` | all four, one at a time; Cutie + guard | 4–5 min |
-| K2 The Ram Halls (`w3b-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 5 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
-| K3 The Screaming Tower (`w3b-3`) | 64 × 60 | up → sideways → up | 5 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
+| K1 The Goat Trail (`w3b-1`) | 132 × 36 | sideways → up → sideways | 2 | 3 | claws `k` | all four, one at a time; Cutie + guard | 4–5 min |
+| K2 The Ram Halls (`w3b-2`) | 150 × 35 | sideways → up → sideways → down → sideways → up | 3 | 3 | ground pound `p`, fire `f`, heart `h` | rams + fainters together; keys, switch, gate, lift | 6–8 min |
+| K3 The Screaming Tower (`w3b-3`) | 64 × 60 | up → sideways → up | 2 | 3 | wings `v` | stomp stair, brace stair, the goat shaft | 6–8 min |
 | K4 The Goat King's Throne (`w3b-4`) | 100 × 16 | sideways + arena | 2 | **0** | heart `h` | kid stampede; the King | 2 min + fight |
 | *for comparison: World 3* | 22×64 to 210×20 | | 1–3 | 3 | | | 1.5–3 min |
 
@@ -237,7 +237,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 6. **The ram's patch (x 72–80).** The first Billy Ram paws, then charges you.
    - There's a stone **post at the pen's edge (71, 33)** on his left and the 2-tile step into the shaft on his right. Whichever way he charges, he hits stone and is stunned: jump him, then stomp him.
 7. **The shaft** is a charged-jump zig-zag. The claws amber is on the path (85, 28).
-   - The ledges step up 4 rows at a time (256 px, inside a charged jump's 265): scaffold a (top row 29, 3 rows off the floor), right jut b (25), scaffold c (21, **checkpoint (91, 20)**), left jut d (17), e (13), and f (11, **checkpoint (99, 10)**), which is level with the wall top.
+   - The ledges step up 4 rows at a time (256 px, inside a charged jump's 265): scaffold a (top row 29, 3 rows off the floor), right jut b (25), scaffold c (21), left jut d (17), e (13), and f (11, **checkpoint (99, 10)**), which is level with the wall top.
    - Each ledge starts the column after the last one ends, so every hop is straight up with one column of drift.
    - The juts stand **one column off the walls**, so claws can climb either wall past them, the easy way up for a kid who has trouble with charged jumps.
    - There are no goats in the shaft any more.
@@ -247,7 +247,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
    - So: stand on the wall top, let him see you, and let him go. If you're on the planks when he comes, hop him (the planks are a long one-way ledge).
    - A hit can knock you off, which is why **checkpoint (99, 10)** is right before.
    - From the planks it's a charged jump (3 rows) up into the courtyard.
-9. **The courtyard.** **Checkpoint (115, 7).**
+9. **The courtyard.** (No checkpoint here: the budget allows only one of the shaft and courtyard spots, and (99, 10) is the one right before the bridge pit.)
    - A Screamer (118, 7) teaches the brace: when it winds up, crouch, and the shove is small. Then stomp it.
    - The **guard** stands in front of the main door `M` (122–123, rows 5–7). Walk up and he stamps and bleats "No dinos!" (one line), and you bounce off.
 10. **Cutie** is stuck on the top scaffold above the courtyard (115, 1). It's three easy scaffold hops (s5, s3, s1). Reach her and she hops onto your trail.
@@ -266,7 +266,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 2. (83, 7), on the left wall's top beside the shaft. Only claws reach it: it's 5 rows above e and 9 above d, so climb the left wall from d. Reachability agrees that without claws it can't be reached.
 3. (128, 3), on the gatehouse roof. It's a **bonus for climbing up to Cutie**: from her top scaffold, drop right onto the roof (5 columns, 2 rows down). Easy once you're up there; the climb to Cutie is the work.
 
-**Checkpoints:** 4, at (51, 33), (91, 20), (99, 10) (right before the bridge) and (115, 7).
+**Checkpoints:** 2, at (51, 33) and (99, 10) (right before the bridge). The old (91, 20) and (115, 7) are gone: they sit within 35 tiles of (99, 10) on both axes.
 
 **Powers:** claws (amber `k` at the shaft's foot, on the path; they last the level).
 
@@ -339,7 +339,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
    - Every timing fits inside the goat's 4.35 s with about a second to spare.
    - If you're late, the ram's charge goes through the standing goat and costs a heart, and you try again (he walks back to his pen).
    - A fall into the well from the tower floor (x 56–58) drops you back into the Low Hall. That's harmless: the slab brings you up again.
-4. **The tower.** **Checkpoint (60, 27).**
+4. **The tower.** (No checkpoint here: (60, 27) would be 23 columns from (37, 27).)
    - L1, then a small one-way **step** (67–68, s21), then L2, where a **Screamer** (72, 19) shoves you back down if you don't crouch as it winds up. Then stomp it. The step is there because L1 to L2 is 4 rows up and 3 columns across: a full charged jump with almost no margin, which was too hard. Now each hop is a normal jump.
    - Then L3 and L4 to the top.
    - **Egg 1**: a goat grazes on the tuft at L3's left end (63, 15). From its back (264 px), a 5-row step reaches the perch at (59–61, 10), which ends a column clear of the goat.
@@ -351,7 +351,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
    - **Key 1** only matters for the egg vault, so the 5-row goat step stays an egg-only step.
 7. **A dead end.** The wall at x 130 blocks the upper hall, but you can see the lift landing and the locked nest door beyond. The landing's ledge `==` and the wall's open top let you come *back* this way later, but not go in. So you go back to the chute and **drop**.
    - **Cutie the guide** (`cutieGuide` on the level, cutieGuide.ts) sits in the dead end's corner (129, 9). Playtesting, the view past the wall read as a way on and Arni got stuck. Once Arni has key 1, if he spends 6 s in the dead end (x 119–129, rows 2–9, the key shelf included; leaving resets it), she bleats "this way!", leaves the corner, and hops west (122, 114, 106, 100), waiting at each stop until Arni is within 4 tiles. Before he has the key she leaves him be: she's a guide, and shouldn't hurry him off. But walking right up to her (within 1.5 tiles, on her floor) wakes her at once, key or no key. Key 1 is optional (one key opens the nest door), so a player who can't reach the shelf can still ask her. On the last ledge (100) she shouts **"COWABUNGAAAH!"**, growing and wiggling, then dives down the chute all the way to the lower hall's floor (96, 27), lands in a puff and is gone. If Arni drops down the chute ahead of her, she slips away quietly.
-8. **The lower east hall.** **Checkpoint (99, 27).**
+8. **The lower east hall.** (The old checkpoint (99, 27) is gone: it's 22 columns and 18 rows from (77, 9).)
    - The **egg vault** is at the hall's west end (x 76–83). It's closed on every side: the tower wall on the west, a roof at row 21, and its own **locked door `L` in its east wall** (x 84, rows 25–27).
    - **Egg 2 needs a key.**
    - There's a heart amber at (90, 24).
@@ -375,7 +375,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 2. (79, 27) in the vault: needs a key.
 3. (119, 22) on the pen post: timing.
 
-**Checkpoints:** 5, at (37, 27), (60, 27), (77, 9), (99, 27) and (138, 9).
+**Checkpoints:** 3, at (37, 27) (past the first ram, not in front of him), (77, 9) and (138, 9).
 
 **Powers:** ground pound `p` (9, 24), heart `h` (90, 24) and fire roar `f` (121, 24). All are timed helpers; none is needed.
 
@@ -453,7 +453,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 **Step by step**
 
 1. **Stair 1, the stomp stair (tower A, x 8–17).** Five fainters graze on bramble perches, each 2 across and 2 up.
-   - Stomp the first; it faints under you. Hop up and stomp the next, five times, to safe ledge 1 and **checkpoint (20, 46)**.
+   - Stomp the first; it faints under you. Hop up and stomp the next, five times, to safe ledge 1.
    - A fall lands you on the tower floor; nothing in tower A is deadly.
 2. **Stair 2, the brace stair (x 6–16).** Four perches, 3 across and 2 up (stomp-hops of 127 px, a normal jump).
    - The lower three goats (16, 45), (13, 43) and (10, 41) stand on the **right** tile of their 2-wide perch, the side you come from. A hop that comes up a little short still lands on the goat, not on bare brambles. The top goat stays on the left tile (6, 39), inside the Screamer's reach.
@@ -462,16 +462,16 @@ There are no bottomless pits in K2: every fall lands on a floor.
    - The same rings shove you there. On the top perch, **crouch on the back** as it winds up (0.65 s), then hop up onto ledge 2 (136 px) and stomp it.
    - The lower perches are plain stomp-hops.
 3. **Egg 1.** A fainter grazes on a tuft on safe ledge 2 (4, 36). The one-column egg perch (2, s31) is a column clear of its back, 5 rows up (264 px from the back).
-4. Next come the scaffold at s33 and the exit scaffold, with **checkpoint (18, 30)**.
+4. Next come the scaffold at s33 and the exit scaffold, with **checkpoint (16, 30)**.
 5. **The battlements.**
    - **Wings** are in the amber at (25, 27).
    - The hanging beam (28–29, s26) holds **egg 2** (a charged jump).
    - Two kids are on the walk, and a **ram** (27, 30) charges whenever he sees you.
    - A **sill** in the doorway (22, 30) stuns him if he charges west, so he can't run you back into tower A.
    - Jump him going east, and when he turns and charges you at the edge, **hop**: he flies off into the gap.
-   - **Checkpoint (30, 30)**, right before the glide.
+   - No checkpoint right before the glide: the 35-tile rule leaves no room for one at (30, 30) next to any other (see the list below). (16, 30) is 14 columns back.
 6. **The glide.** The gap is **8 columns** (x 32–41). Tower B's door is a **5-row** slot (rows 30–34). Landing in it means 11 columns and 4 rows down from the edge: impossible by jumping (the most is 8), easy with wings. The gap is bottomless.
-7. **Tower B, the belfry.** **Checkpoint (45, 34).** There are kids on the floor.
+7. **Tower B, the belfry.** There are kids on the floor.
    1. **The key.** Hop up the step (46–48, s31) to the entry ledge (50–53, s29), with **checkpoint (51, 29)**. From there it's a short hop to the key ledge (44–46, s27) and the **key** (44, 27).
    2. **The door.** The **switch room** is at the bottom right, behind a **locked door** (x 55, rows 31–34). Open it and whip the **switch** (60, 34).
    3. **The gate.** The switch opens the **gate** (x 54, rows 26–29) between the entry ledge and the **goat shaft** (x 55–61). You could see the goats inside bleating all along.
@@ -494,7 +494,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 2. (28, 26) on the battlements beam.
 3. (44, 22) in the belfry: the goat by the key ledge.
 
-**Checkpoints:** 5, at (20, 46), (18, 30), (30, 30) (right before the glide), (45, 34) and (51, 29).
+**Checkpoints:** 2, at (16, 30) (the exit scaffold, 14 columns before the glide) and (51, 29) (the foot of the goat shaft). The level is 64 × 60, so a checkpoint at (30, 30) would leave no spot 35 tiles from it on either axis: it could only be the level's one checkpoint, with the goat shaft unprotected. The old (20, 46), (30, 30) and (45, 34) are gone. Wings survive a fall, so a glide miss only costs the walk back.
 
 **Powers:** wings `v`. They're needed for the glide; the amber is on the path, and it drifts to Arni like every power-up.
 
@@ -526,7 +526,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 **The approach (x 0–65, s13):**
 
 1. **The stampede corridor (x 12–34)** has a low roof (rows 5–6). Six kids ripple toward you. Hop onto the crates (`==` at x 18 and x 26) and over each wave. There are coins on the high crate (22–23, 8).
-2. **Checkpoint (36, 13).**
+2. **Checkpoint (28, 13).**
 3. **The last pen (x 40–50)** has three fainters to stomp-hop. A free Screamer just beyond it (53, 13) shoves you on the last goat, so brace. It's the K2 pen in miniature.
 4. A heart amber (56, 10).
 5. **Checkpoint (63, 13)**, then the gate `|` (66, 13).
@@ -611,7 +611,7 @@ The Keep is **its own secret world**, not a row on World 3's list.
 1. Cutie is the scout in Avalanche Pass.
 2. The throne level has **no eggs**, so the Keep has **9**. The level tests need a boss-level egg exemption.
 3. The goat rules are as built in #55, plus grazing (section 2).
-4. Bottomless pits (K1's bridge, K3's glide) are OK, with a **checkpoint right before each one**: (99, 10) and (30, 30).
+4. Bottomless pits (K1's bridge, K3's glide) are OK, with a **checkpoint right before each one** where the 35-tile spacing allows: (99, 10) for K1's bridge. K3's glide has none (see K3).
 5. The Keep is its **own secret world** with its own hub door.
 6. K3 has **no claws**, and there is no brick-grip rule.
 
@@ -664,9 +664,9 @@ The run also checked `enoughKeys`, `findArena`, the nest-position rule, the updr
 | Draft | Parses, rows equal | Eggs | Checkpoints | Goal rule | Keys ≥ doors | All reachable | Without fainters | Without movement powers |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | w3-4 + trail (first version; the 2026-12-08 climb, 210×20, passes the same checks in the level tests) | ✅ 184×14 | 3 ✅ | 2 | nest (178, 11) ✅; `chaseProblems` = [] ✅ | ✅ | ✅ | ✅ | ✅ |
-| K1 | ✅ 132×36 (tall) | 3 ✅ | 4 | nest (127, 7), row < 8 ✅ | ✅ | ✅ (claws found) | everything after pen 1 unreachable ✅ | only egg (83, 7), the claws egg ✅ |
-| K2 | ✅ 150×35 (tall) | 3 ✅ | 5 | nest (145, 7) ✅ | ✅ (2 and 2) | ✅ | key 1 and egg 1 need goats ✅ | ✅ (no movement power used) |
-| K3 | ✅ 64×60 (tall) | 3 ✅ | 5 | nest (46, 6) ✅ | ✅ (1 and 1) | ✅ (wings found) | everything above stair 1 unreachable ✅ | tower B unreachable without wings (the glide) ✅ |
+| K1 | ✅ 132×36 (tall) | 3 ✅ | 2 | nest (127, 7), row < 8 ✅ | ✅ | ✅ (claws found) | everything after pen 1 unreachable ✅ | only egg (83, 7), the claws egg ✅ |
+| K2 | ✅ 150×35 (tall) | 3 ✅ | 3 | nest (145, 7) ✅ | ✅ (2 and 2) | ✅ | key 1 and egg 1 need goats ✅ | ✅ (no movement power used) |
+| K3 | ✅ 64×60 (tall) | 3 ✅ | 2 | nest (46, 6) ✅ | ✅ (1 and 1) | ✅ (wings found) | everything above stair 1 unreachable ✅ | tower B unreachable without wings (the glide) ✅ |
 | K4 | ✅ 100×16 | **0** (needs the boss exemption) | 2 | arena 67–96, width 29 ≥ 14 ✅ | ✅ | ✅ | the pen gates the arena ✅ | ✅ |
 
 **What the model doesn't check** (it isn't in the model):

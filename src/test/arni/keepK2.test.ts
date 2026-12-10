@@ -26,7 +26,7 @@ describe("K2: The Ram Halls (w3b-2)", () => {
 
   it("has its eggs, checkpoints, ambers and nest where the design puts them", () => {
     expect(at(level, "egg")).toEqual([[59, 10], [79, 27], [119, 22]]);
-    expect(at(level, "checkpoint")).toEqual([[28, 27], [64, 27], [99, 27], [138, 9]]);
+    expect(at(level, "checkpoint")).toEqual([[37, 27], [77, 9], [138, 9]]);
     expect(level.amberContents[key(9, 24)]).toBe("pound");
     expect(level.amberContents[key(90, 24)]).toBe("heart");
     expect(level.amberContents[key(121, 24)]).toBe("fire");
