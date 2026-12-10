@@ -63,13 +63,13 @@ export function copterClearance(level: Level): { tx: number; ty: number }[] {
   return out;
 }
 
-/** Minions that walk (or charge) along the ground, and how many tiles away on the start's floor they could reach Arni within ~5 s of his standing still. */
+/** Minions that walk (or charge) along the ground, and how many tiles away on the start's floor they could reach Arni within ~5-10 s of his standing still. */
 const WALKER_TILES: Partial<Record<string, number>> = {
   bunchling: 10, // 90 px/s for 5 s, plus its panic dashes
   kid: 10,
   peelback: 8, // sees 7 tiles and charges
   billyRam: 8,
-  bruiser: 4,
+  bruiser: 8, // 50 px/s: about 8 tiles in 10 s of idling
   mush: 4,
   frostling: 5,
   fainter: 3,
