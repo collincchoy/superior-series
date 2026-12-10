@@ -1646,6 +1646,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     sound(this).play("respawn");
     this.boss.crewOverboard();
+    this.boss.respawned();
     this.placeArniAt(respawnTile(this.level, this.progress));
     this.chase?.restart(this.body.center.x, this.body.bottom);
     this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });

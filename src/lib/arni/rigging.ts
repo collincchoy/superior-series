@@ -11,6 +11,7 @@
  */
 import { TILE_SIZE } from "./constants.js";
 import { plantainConfig } from "./plantain.js";
+import { CALM_MS } from "./level/calmLint.js";
 import { rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 
 export interface RigConfig {
@@ -72,6 +73,16 @@ export interface RigState {
 
 export function rigStart(cfg: RigConfig): RigState {
   return { taunt: cfg.firstTauntMs, fire: cfg.firstFireMs, aimed: false };
+}
+
+/**
+ * Arni has just respawned (or restarted the stage): Rex's next ball is not fired until `CALM_MS` after it,
+ * so a kid who pauses at the checkpoint is not shot. The warning comes `aimMs` ahead, so the clock is set to
+ * `CALM_MS - aimMs`; a ball due later than that stays where it was. Changes `s` in place.
+ */
+export function rigRespawn(s: RigState, cfg: RigConfig): void {
+  s.aimed = false;
+  s.fire = Math.max(s.fire, CALM_MS - cfg.aimMs);
 }
 
 export type RigEvent = "taunt" | "aim" | "fire";
