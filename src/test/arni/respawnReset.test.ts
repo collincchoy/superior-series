@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { RESET_TILES, minionsToReset, type ResetCandidate } from "../../lib/arni/respawnReset.js";
+import { RESET_TILES, TOP_SPEED, minionsToReset, reachTiles, type ResetCandidate } from "../../lib/arni/respawnReset.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
+import type { MinionKind } from "../../lib/arni/enemyAi.js";
 
 const T = TILE_SIZE;
 const spot = { x: 100 * T + T / 2, y: 20 * T };
@@ -15,10 +16,21 @@ function foe(dx: number, over: Partial<ResetCandidate> = {}): ResetCandidate {
 const run = (c: ResetCandidate[], o: Partial<Parameters<typeof minionsToReset>[2]> = {}) =>
   minionsToReset(spot, c, { preview: true, arni, arena: null, ...o });
 
+describe("respawn reset: the ring covers every minion's 3 s reach", () => {
+  it("RESET_TILES is at least the reach of every kind in CALM_MS, with a margin", () => {
+    for (const k of Object.keys(TOP_SPEED) as MinionKind[]) expect(RESET_TILES, k).toBeGreaterThanOrEqual(Math.ceil(reachTiles(k)) + 1);
+  });
+  it("is not the old hand-picked 10: a Peelback mid-charge (430 px/s) covers 20 tiles in 3 s, a Billy Ram 24", () => {
+    expect(RESET_TILES).toBeGreaterThan(10);
+    expect(reachTiles("peelback")).toBeGreaterThan(20);
+    // the reviewer's repro: a Peelback mid-charge 11.4 tiles from the spot resets
+    expect(run([foe(11.4)])).toEqual([0]);
+  });
+});
+
 describe("respawn reset: which foes go back to their placed spot", () => {
   it("resets living placed foes within RESET_TILES of the spot, either side", () => {
-    expect(RESET_TILES).toBe(10);
-    expect(run([foe(4), foe(-7), foe(10), foe(11), foe(-12)])).toEqual([0, 1, 2]);
+    expect(run([foe(4), foe(-7), foe(RESET_TILES), foe(RESET_TILES + 1), foe(-RESET_TILES - 2)])).toEqual([0, 1, 2]);
   });
   it("counts a foe that wandered close, or one placed close that wandered off", () => {
     const wandered = foe(30, { placedAt: { x: spot.x + 8 * T, y: spot.y }, placedRect: { left: spot.x + 8 * T - 20, right: spot.x + 8 * T + 20, top: 0, bottom: 5 } });

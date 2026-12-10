@@ -744,6 +744,8 @@ export class Enemies {
           const dir: Facing = i % 2 === 0 ? -1 : 1;
           const kid = this.spawn(k, x + dir * 12, y - 4, dir, true, 0, -1, m.placed);
           kid.body.setVelocity(dir * 160, -420);
+          // A split from a placed Mush has the tile it split at as its home, so a calm respawn resets it too.
+          if (m.placed) kid.home = { tx: Math.floor(x / TILE_SIZE), ty: Math.floor((y - 5) / TILE_SIZE), phaseMs: 0 };
           this.ctx.sparks(x, y - 20, 6);
         });
       });
@@ -771,6 +773,8 @@ export class Enemies {
     const next = droppedBunchling(m);
     const kid = this.spawn(next.kind, m.body.center.x, m.body.bottom, m.ai.facing, true, 0, -1, next.placed);
     kid.immuneMs = DROP_IMMUNITY_MS;
+    // The Bunchling it frees is the Balloon Bunch's placed foe: it goes back where the balloons hung.
+    kid.home = m.home;
     kid.body.setVelocityY(-120);
     this.remove(m);
   }
@@ -867,6 +871,7 @@ export class Enemies {
    * vanish. Defeated foes stay down; summons, splits and the boss are not touched.
    */
   resetNear(spot: { x: number; y: number }, arni: Rect, arena: { left: number; right: number } | null, preview: boolean): number {
+    if (!preview) return 0;
     const cands: ResetCandidate[] = this.minions.map((m) => {
       const px = m.home ? spawnPoint(m.home.tx, m.home.ty) : null;
       const w = m.body.width;
