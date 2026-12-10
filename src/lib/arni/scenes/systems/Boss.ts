@@ -16,6 +16,8 @@ import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
+import { Swings } from "./Swings.js";
+import { crewLandings } from "../../crew.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -55,6 +57,8 @@ export class Boss {
   private balls: Cannonballs | null = null;
   /** Phase 3's sinking bananas. */
   private depth: DepthBananas | null = null;
+  /** Phase 2's crew swinging in on ropes. */
+  private swings: Swings | null = null;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -99,7 +103,10 @@ export class Boss {
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
-    if (bossId === "plantain") this.depth = new DepthBananas(ctx);
+    if (bossId === "plantain") {
+      this.depth = new DepthBananas(ctx);
+      this.swings = new Swings(ctx, enemies);
+    }
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     // The gate: a column of carved blocks, hidden below the floor until the fight starts.
@@ -164,6 +171,7 @@ export class Boss {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
+      this.swings?.clear();
       return;
     }
 
@@ -177,6 +185,9 @@ export class Boss {
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
+    // Pirates still on their ropes count with those on deck (the crew's cap).
+    const standing = this.enemies.countsBetween(edgeLeft, edgeRight);
+    if (this.swings && this.swings.pending > 0) standing.pirate = (standing.pirate ?? 0) + this.swings.pending;
     const out = boss.step(
       {
         arniDx: centerX(arni) - b.center.x,
@@ -185,7 +196,7 @@ export class Boss {
         grounded: b.blocked.down,
         // What's in front (a fainted goat stops a charge), what's about, where the throne is.
         obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
-        minions: this.enemies.countsBetween(edgeLeft, edgeRight),
+        minions: standing,
         homeDx: this.homeX - b.center.x,
         ledgeAt: (dx) => this.ledgeRise(b.center.x + dx),
       },
@@ -224,6 +235,9 @@ export class Boss {
       } else if (act.kind === "depthBanana") {
         const cfg = plantainConfig(this.tuning);
         if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
+      } else if (act.kind === "swingIn") {
+        // His crew: ropes drop in from the rigging, each pirate lands somewhere clear of Arni and the Captain.
+        this.swings?.call(crewLandings(this.ctx.level, a, centerX(arni), b.center.x, act.count, Math.random), a);
       } else if (act.kind === "perch") {
         b.x += act.dx;
         b.y -= act.rise;
@@ -239,6 +253,7 @@ export class Boss {
     this.voice.onEvents(out.events, this.voiceApi);
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
+    this.swings?.update(dtMs);
   }
 
   syncView(): void {

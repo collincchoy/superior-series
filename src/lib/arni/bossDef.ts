@@ -63,7 +63,9 @@ export type BossAction =
   /** Move to a perch `dx` px sideways and `rise` px up from where he stands now (the crow's nest). */
   | { kind: "perch"; dx: number; rise: number }
   /** Drop a slow, sinking banana into the water (Captain Plantain, phase 3). */
-  | { kind: "depthBanana" };
+  | { kind: "depthBanana" }
+  /** His crew swings in on ropes: `count` banana pirates land on the deck (Captain Plantain, phase 2). */
+  | { kind: "swingIn"; count: number };
 
 /** A piece of a boss that fights on its own (Banana Split's halves), placed relative to the boss's feet. */
 export interface BossPart {

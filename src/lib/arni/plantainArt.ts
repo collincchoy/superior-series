@@ -29,6 +29,12 @@ export const PLANTAIN_ART = {
   cannonball: "plantain-cannonball",
   /** Phase 3's slow, sinking banana. */
   depthBanana: "plantain-depth-banana",
+  /** A banana pirate of his crew (64×80, faces left, feet at the bottom edge): walking, slashing, and hanging from a rope. */
+  pirate: "plantain-pirate",
+  pirateSlash: "plantain-pirate-slash",
+  pirateSwing: "plantain-pirate-swing",
+  /** A rope for the crew to swing in on (12×64: hangs from its top end, stretched to the rope's length). */
+  rope: "plantain-rope",
   bgSky: "plantain-bg-sky",
   bgShips: "plantain-bg-ships",
 } as const;
@@ -55,6 +61,7 @@ export function plantainAssetList(): PlantainAsset[] {
     a(A.idle, 128, 160), a(A.fire, 128, 160), a(A.stunned, 128, 160), a(A.hurt, 128, 160), a(A.nest, 128, 160), a(A.defeated, 128, 160),
     a(A.cannonball, 32, 32),
     a(A.depthBanana, 32, 32),
+    a(A.pirate, 64, 80), a(A.pirateSlash, 64, 80), a(A.pirateSwing, 64, 80), a(A.rope, 12, 64),
     a(A.bgSky, 1280, 720),
     a(A.bgShips, 1280, 420),
   ];

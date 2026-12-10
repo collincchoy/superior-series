@@ -26,7 +26,9 @@ export type MinionKind =
   | "puffnana" // puffs up into spikes when Arni gets close
   // World 5, the Sky (Arni 2 preview only)
   | "bananacopter" // flies a sine-wave patrol on a propeller
-  | "balloonBunch"; // a bunchling floating under balloons; pop them and it drops (as a bunchling)
+  | "balloonBunch" // a bunchling floating under balloons; pop them and it drops (as a bunchling)
+  // Captain Plantain's crew (Arni 2 preview only; a boss summon, never placed in a level)
+  | "pirate"; // swings in on a rope, walks at Arni and slashes
 export type Facing = 1 | -1;
 export type AiMode =
   | "walk"
@@ -108,6 +110,12 @@ export const AI = {
   /** Puffs when Arni is within `triggerTiles` across and `triggerDyTiles` up or down; spiky only while `puffed`. */
   puffnana: { walkSpeed: 40, triggerTiles: 3, triggerDyTiles: 2, windupMs: 500, puffedMs: 2200, deflateMs: 500, restMs: 1500 },
   miniMush: { speed: 85 },
+  /**
+   * Captain Plantain's crew: walks straight at Arni (stopping at a deck's edge), and within `slashTiles` across
+   * and `slashDyPx` up or down raises its sabre (`windupMs`, the telegraph), lunges (`slashSpeed` for `slashMs`)
+   * and is winded (`recoverMs`) before it walks on.
+   */
+  pirate: { speed: 95, slashTiles: 2.2, slashDyPx: 72, windupMs: 420, slashSpeed: 360, slashMs: 280, recoverMs: 900 },
   /**
    * Flies a wave: `bobPx` up and down every `wavePeriodMs`, and back and forth `rangeTiles` either side of
    * where it was placed. `pull` (1/s) eases it back onto the wave if something shoves it off. It whirrs
@@ -384,6 +392,40 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
     case "miniMush":
       patrol(AI.miniMush.speed, true);
       break;
+
+    case "pirate": {
+      const A = AI.pirate;
+      if (s.mode === "walk") {
+        if (Math.abs(sense.arniDx) > 12) s.facing = Math.sign(sense.arniDx) as Facing;
+        if (Math.abs(sense.arniDx) <= A.slashTiles * T && Math.abs(sense.arniDy) <= A.slashDyPx) {
+          s.mode = "windup";
+          s.timerMs = A.windupMs;
+          out.events.push("spotted");
+          break;
+        }
+        // Never walks off the deck into the hold, or into a wall.
+        if (sense.grounded && (sense.wallAhead || !sense.groundAhead)) break;
+        out.vx = s.facing * A.speed;
+      } else if (s.mode === "windup") {
+        if (s.timerMs <= EPS) {
+          s.mode = "charge";
+          s.timerMs = A.slashMs;
+          out.events.push("charge");
+          out.vx = s.facing * A.slashSpeed;
+        }
+      } else if (s.mode === "charge") {
+        if (s.timerMs <= EPS || sense.wallAhead || (sense.grounded && !sense.groundAhead)) {
+          s.mode = "dizzy";
+          s.timerMs = A.recoverMs;
+          out.events.push("dizzy");
+        } else {
+          out.vx = s.facing * A.slashSpeed;
+        }
+      } else if (s.mode === "dizzy" && s.timerMs <= EPS) {
+        s.mode = "walk";
+      }
+      break;
+    }
 
     case "peelShark": {
       const A = AI.peelShark;

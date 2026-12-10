@@ -32,6 +32,8 @@ import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js"
 import { POWER } from "../../powerups.js";
 import { BREATH, frozenBlockRect, thawing } from "../../iceBreath.js";
 import { lagoonAssetList } from "../../lagoonArt.js";
+import { pirateTexture } from "../../crew.js";
+import { PLANTAIN_ART, plantainAssetList } from "../../plantainArt.js";
 import { isLagoonMinion, lagoonMinionTexture, sharkBodyControl } from "../../lagoonMinions.js";
 import { skyMinionAssetList } from "../../skyMinionArt.js";
 import { balloonsLeft, DROP_IMMUNITY_MS, droppedBunchling, hitImmune, isSkyMinion, popBalloon, shatterPop, skyMinionTexture, whirrAudible } from "../../skyMinions.js";
@@ -190,6 +192,11 @@ function artFor(kind: MinionKind): { key: string; width: number; height: number 
     const key = spawnTextureKey(kind);
     const a = lagoonAssetList().filter((l) => l.key === key)[0];
     return { key, width: a.width, height: a.height };
+  }
+  if (kind === "pirate") {
+    // Captain Plantain's crew: a boss summon, so it has no legend letter (plantainArt.ts).
+    const a = plantainAssetList().filter((p) => p.key === PLANTAIN_ART.pirate)[0];
+    return { key: a.key, width: a.width, height: a.height };
   }
   if (isSkyMinion(kind)) {
     const key = spawnTextureKey(kind);
@@ -502,6 +509,8 @@ export class Enemies {
       if (goat && m.view.texture.key !== goat) m.view.setTexture(goat);
       const lagoon = m.frozen ? null : lagoonMinionTexture(m.kind, m.ai.mode);
       if (lagoon && m.view.texture.key !== lagoon) m.view.setTexture(lagoon);
+      const pirate = m.frozen ? null : pirateTexture(m.kind, m.ai.mode);
+      if (pirate && m.view.texture.key !== pirate) m.view.setTexture(pirate);
       const sky = m.frozen ? null : skyMinionTexture(m.kind, balloonsLeft(m.enemy), now);
       if (sky && m.view.texture.key !== sky) m.view.setTexture(sky);
     }
@@ -928,9 +937,9 @@ export class Enemies {
   }
 
   /** Bring a minion into play (Rex's Minion Call, the Goat King's goats). `phaseMs`: a kid's wait before its first hop, so a herd ripples. */
-  summon(kind: MinionKind, x: number, feetY: number, facing: Facing, phaseMs = 0): void {
+  summon(kind: MinionKind, x: number, feetY: number, facing: Facing, phaseMs = 0, kick = -300): void {
     const m = this.spawn(kind, x, feetY, facing, true, phaseMs);
-    m.body.setVelocityY(-300);
+    m.body.setVelocityY(kick);
     this.ctx.sparks(x, feetY - 30, 16);
   }
 
@@ -1210,6 +1219,9 @@ export class Enemies {
           if (m.kind === "peelShark") {
             sound(scene).play("sharkLunge");
             this.ctx.sparks(m.body.center.x - m.ai.facing * 30, m.body.center.y, 5);
+          } else if (m.kind === "pirate") {
+            sound(scene).play("pirateSlash");
+            this.ctx.sparks(m.body.center.x + m.ai.facing * 30, m.body.center.y, 5);
           } else this.ctx.dust(m.body.center.x, m.body.bottom, 6);
           break;
         case "aim":
