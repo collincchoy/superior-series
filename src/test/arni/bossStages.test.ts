@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { arenaCameraBounds, findArena, findArenas } from "../../lib/arni/arena.js";
 import { BOSSES } from "../../lib/arni/bossDef.js";
 import {
+  DECK_ONLY_STAGES,
   FINALE_STAGES,
   PAN_MS,
   arenaOfStage,
@@ -132,7 +133,7 @@ describe("stage data", () => {
   });
 
   it("every stage hook a stage names is registered", () => {
-    const all: StageDef[] = [...FINALE_STAGES, ...STAGES_TEST_STAGES, ...LEVELS.flatMap((l) => l.stages ?? [])];
+    const all: StageDef[] = [...FINALE_STAGES, ...DECK_ONLY_STAGES, ...STAGES_TEST_STAGES, ...LEVELS.flatMap((l) => l.stages ?? [])];
     for (const s of all) if (s.hook !== undefined) expect(Object.keys(STAGE_HOOKS), s.id).toContain(s.hook);
   });
 });
@@ -255,10 +256,10 @@ describe("a boss carried over between stages and restarted", () => {
 });
 
 describe("Sky Rex on the framework", () => {
-  it("is one stage that ends only with his defeat", () => {
-    expect(FINALE_STAGES).toHaveLength(1);
-    expect(FINALE_STAGES[0].endsAt).toBeUndefined();
-    expect(stageProblems(FINALE_STAGES, 1, [6, 9])).toEqual([]);
+  it("is one stage that ends only with his defeat (the deck fight, as the sandbox plays it)", () => {
+    expect(DECK_ONLY_STAGES).toHaveLength(1);
+    expect(DECK_ONLY_STAGES[0].endsAt).toBeUndefined();
+    expect(stageProblems(DECK_ONLY_STAGES, 1, [6, 9])).toEqual([]);
   });
 
   it("is what Rex's Airship (w5-5) and the Sky Rex sandbox use; other levels have no stages", () => {
@@ -288,5 +289,137 @@ describe("the two-stage sandbox (?level=stages)", () => {
     expect(arenas[1].gateTx).toBeGreaterThan(arenas[0].rightTx);
     expect(stageProblems(STAGES_TEST_STAGES, arenas.length, [6, 9])).toEqual([]);
     for (const a of arenas) expect(a.rightTx - a.leftTx).toBeGreaterThanOrEqual(18);
+  });
+});
+
+// ── Stage 1 of the finale: a stage that ends on reaching the next arena, not on hits ──
+
+/** The finale's shape: a climb (ends when Arni reaches the deck), the deck (ends on hits), then a last stage. */
+const RIGGED: readonly StageDef[] = [{ id: "rigging", endsOnReach: true }, { id: "deck", endsAt: 2 / 3 }, { id: "roof" }];
+const NOW = { arniDown: false, panning: false, reached: false };
+
+describe("a stage that ends on reaching the next arena", () => {
+  it("has no hit count to end on", () => {
+    expect(stageEndHits(RIGGED[0], 9)).toBeNull();
+    // hits can never end it, however many land
+    expect(stageAfterHit(RIGGED, 0, 8, 9)).toBe(0);
+  });
+
+  it("ends when Arni reaches the deck, and only then", () => {
+    expect(stageToBegin(RIGGED, 0, 0, 9, NOW)).toBeNull();
+    expect(stageToBegin(RIGGED, 0, 0, 9, { ...NOW, reached: true })).toBe(1);
+  });
+
+  it("waits while Arni is dying or a pan is on, like any other stage change", () => {
+    expect(stageToBegin(RIGGED, 0, 0, 9, { arniDown: true, panning: false, reached: true })).toBeNull();
+    expect(stageToBegin(RIGGED, 0, 0, 9, { arniDown: false, panning: true, reached: true })).toBeNull();
+  });
+
+  it("'reached' means nothing to a stage that ends on hits", () => {
+    expect(stageToBegin(RIGGED, 1, 2, 9, { ...NOW, reached: true })).toBeNull();
+    expect(stageToBegin(RIGGED, 1, 6, 9, { ...NOW, reached: true })).toBe(2);
+  });
+
+  it("shares its arena with the stage it leads into, and numbers the rest after it", () => {
+    expect(RIGGED.map((_, i) => arenaOfStage(RIGGED, i))).toEqual([0, 0, 1]);
+    expect(arenaOfStage([{ id: "x", endsOnReach: true }, { id: "y", arena: 3 }], 0)).toBe(3);
+  });
+
+  it("is a valid list: one end rule per stage, a reach stage leads into the same arena without a pan", () => {
+    expect(stageProblems(RIGGED, 2, [6, 9])).toEqual([]);
+    expect(stageProblems([{ id: "a", endsOnReach: true }, { id: "b" }], 1, [6])).toEqual([]);
+    expect(stageProblems([{ id: "a", endsOnReach: true, endsAt: 0.5 }, { id: "b" }], 1, [6]).join(" ")).toMatch(/both/);
+    expect(stageProblems([{ id: "a" }, { id: "b" }], 1, [6]).join(" ")).toMatch(/needs an endsAt/);
+    expect(stageProblems([{ id: "a", endsOnReach: true }], 1, [6]).join(" ")).toMatch(/last stage/);
+    expect(stageProblems([{ id: "a", endsOnReach: true, arena: 0 }, { id: "b", arena: 1 }], 2, [6]).join(" ")).toMatch(/same arena/);
+    // a reach stage's hit-ended neighbours still keep their order and room
+    expect(stageProblems([{ id: "a", endsOnReach: true }, { id: "b", endsAt: 0.6 }, { id: "c", endsAt: 0.4 }, { id: "d" }], 3, [9]).join(" ")).toMatch(/after/);
+  });
+});
+
+describe("hits that land while a stage change waits never skip a stage", () => {
+  /** Play a fight's stage changes the way Boss.checkStageChange does, one frame at a time. */
+  function begins(stages: readonly StageDef[], maxHits: number, script: { hits: number; arniDown: boolean; panning?: boolean; reached?: boolean }[]): number[] {
+    let index = 0;
+    const out: number[] = [];
+    for (const f of script) {
+      const next = stageToBegin(stages, index, f.hits, maxHits, { arniDown: f.arniDown, panning: f.panning ?? false, reached: f.reached ?? false });
+      if (next !== null) {
+        out.push(next);
+        index = next;
+      }
+    }
+    return out;
+  }
+  const FOUR: readonly StageDef[] = [{ id: "a", endsAt: 0.25 }, { id: "b", endsAt: 0.5 }, { id: "c", endsAt: 0.75 }, { id: "d" }];
+
+  it("hits that pass a later stage's end while Arni is dying still begin each stage in order", () => {
+    // 8 hits in all: a ends at 2, b at 4, c at 6. Three more hits land during one death.
+    const script = [
+      { hits: 1, arniDown: false },
+      { hits: 2, arniDown: true },
+      { hits: 4, arniDown: true },
+      { hits: 6, arniDown: true },
+      { hits: 7, arniDown: true },
+      { hits: 7, arniDown: false },
+      { hits: 7, arniDown: false },
+      { hits: 7, arniDown: false },
+    ];
+    expect(begins(FOUR, 8, script)).toEqual([1, 2, 3]);
+  });
+
+  it("hits that land during a pan are held back too: the next stage is the very next one", () => {
+    const script = [
+      { hits: 2, arniDown: false },
+      { hits: 4, arniDown: false, panning: true },
+      { hits: 6, arniDown: false, panning: true },
+      { hits: 6, arniDown: false },
+      { hits: 6, arniDown: false },
+      { hits: 6, arniDown: false },
+    ];
+    expect(begins(FOUR, 8, script)).toEqual([1, 2, 3]);
+  });
+
+  it("works through a climb stage in front, whatever the hits say", () => {
+    const script = [
+      { hits: 0, arniDown: false },
+      { hits: 0, arniDown: false, reached: true },
+      { hits: 6, arniDown: true },
+      { hits: 6, arniDown: false },
+      { hits: 6, arniDown: false },
+    ];
+    expect(begins(RIGGED, 9, script)).toEqual([1, 2]);
+  });
+
+  it("a stage that just began never hands over in the same call (one begin per call)", () => {
+    expect(stageToBegin(FOUR, 0, 7, 8, { arniDown: false, panning: false })).toBe(1);
+    expect(stageToBegin(FOUR, 1, 7, 8, { arniDown: false, panning: false })).toBe(2);
+    expect(stageToBegin(FOUR, 2, 7, 8, { arniDown: false, panning: false })).toBe(3);
+  });
+});
+
+describe("the finale's stages", () => {
+  it("are the rigging (ends on reaching the deck), then the deck (ends only with Rex)", () => {
+    expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck"]);
+    expect(FINALE_STAGES[0].endsOnReach).toBe(true);
+    expect(FINALE_STAGES[0].endsAt).toBeUndefined();
+    expect(FINALE_STAGES[1].endsAt).toBeUndefined();
+    expect(stageProblems(FINALE_STAGES, 1, [6, 9])).toEqual([]);
+  });
+
+  it("the Sky Rex sandbox stays a deck fight alone", () => {
+    expect(DECK_ONLY_STAGES.map((s) => s.id)).toEqual(["arena"]);
+    expect(stageProblems(DECK_ONLY_STAGES, 1, [6, 9])).toEqual([]);
+  });
+
+  it("with only hit-ended stages every answer is what it was before the reach rule", () => {
+    // golden values from the framework as merged in D4a (preview off never runs any of this)
+    const list: readonly StageDef[] = [{ id: "a", endsAt: 0.5 }, { id: "b" }];
+    for (const reached of [false, true]) {
+      expect(stageToBegin(list, 0, 2, 6, { arniDown: false, panning: false, reached })).toBeNull();
+      expect(stageToBegin(list, 0, 3, 6, { arniDown: false, panning: false, reached })).toBe(1);
+      expect(stageToBegin(list, 1, 5, 6, { arniDown: false, panning: false, reached })).toBeNull();
+    }
+    expect(stageToBegin(list, 0, 3, 6, { arniDown: false, panning: false })).toBe(1);
   });
 });
