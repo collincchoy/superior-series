@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="12" height="64" viewBox="0 0 12 64">
+  <!-- A twisted rope, hanging from its top end; stretched to length in the scene. -->
+  <rect x="2" y="0" width="8" height="64" fill="#b98a4a" stroke="#6b4a22" stroke-width="1.6"/>
+  <path d="M2 4 L10 10 M2 14 L10 20 M2 24 L10 30 M2 34 L10 40 M2 44 L10 50 M2 54 L10 60" stroke="#6b4a22" stroke-width="2"/>
+  <path d="M4 0 V64" stroke="#dcb978" stroke-width="1.2"/>
+</svg>

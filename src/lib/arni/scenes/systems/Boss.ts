@@ -4,6 +4,7 @@ import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
 import { PAN_MS, arenaOfStage, panAt, stageCameraTarget, stageEntry, stageProblems, stageToBegin, type StageDef } from "../../bossStages.js";
+import { canAimFrom, rigConfig, rigPerch, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -17,6 +18,8 @@ import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
+import { Swings } from "./Swings.js";
+import { crewLandings, crewOnDeck } from "../../crew.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -66,6 +69,8 @@ export class Boss {
   private balls: Cannonballs | null = null;
   /** Phase 3's sinking bananas. */
   private depth: DepthBananas | null = null;
+  /** Phase 2's crew swinging in on ropes. */
+  private swings: Swings | null = null;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -85,6 +90,20 @@ export class Boss {
   private floored: Arena[] = [];
   private stageHook: StageHook | undefined;
   private stageApi: StageApi | null = null;
+  // Stage 1 of a staged fight that starts with a climb (rigging.ts): Rex hangs above Arni, out of reach, until Arni reaches the arena.
+  private climbing = false;
+  private rig: RigState | null = null;
+  private rigCfg: RigConfig | null = null;
+  private perch = { x: 0, bottom: 0 };
+  private perchSet = false;
+  private perchArni = { x: 0, top: 0 };
+  private perchFeet = { x: 0, bottom: 0 };
+  private climbFacing: 1 | -1 = -1;
+  /** After the climb Rex glides from his perch to his spot in the arena (ms into it; -1 when not). */
+  private glideMs = -1;
+  private glideFrom = { x: 0, y: 0 };
+  private glideTo = { x: 0, y: 0 };
+  private glidePos = { x: 0, y: 0 };
 
   constructor(
     private ctx: LevelContext,
@@ -110,6 +129,7 @@ export class Boss {
       const problems = stageProblems(stages, this.arenas.length, [this.boss.maxHits()]);
       if (problems.length > 0) throw new Error(`Bad boss stages: ${problems.join("; ")}`);
       this.arena = this.arenas[arenaOfStage(stages, 0)];
+      this.climbing = stages[0].endsOnReach === true;
     } else {
       this.arena = findArena(ctx.level);
     }
@@ -123,6 +143,13 @@ export class Boss {
     this.body.setGravityY(GRAVITY).setMaxVelocityY(1200);
     blocks.addWalkerColliders(this.body);
     this.addFloor(a);
+    if (this.climbing) {
+      // He hangs in the air, out of everything's way, until Arni is on the deck.
+      this.rigCfg = rigConfig(tuning);
+      this.rig = rigStart(this.rigCfg);
+      this.body.setAllowGravity(false);
+      this.body.checkCollision.none = true;
+    }
     if (throne) {
       // The boss lounges in front of the golden throne (or its own) until the guards are beaten.
       const own = this.boss.throne;
@@ -135,7 +162,10 @@ export class Boss {
       this.lake = new BananaLake(ctx, blocks, a, tuning, (text) => this.say(text, "#bfeaff", 1400));
       enemies.extraBreathTarget = (r) => this.breathHit(r);
     }
-    if (bossId === "plantain") this.depth = new DepthBananas(ctx);
+    if (bossId === "plantain") {
+      this.depth = new DepthBananas(ctx);
+      this.swings = new Swings(ctx, enemies);
+    }
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     this.buildGate(a);
@@ -160,6 +190,12 @@ export class Boss {
       const img = scene.add.image(c.x, c.y + TILE_SIZE * (a.floorTy + 1), "gate").setDepth(6).setVisible(false);
       this.gate.push(img);
     }
+  }
+
+  /** Captain Plantain's crew: ropes in the air and pirates on deck all go (the flood, his defeat, Arni's respawn). */
+  crewOverboard(): void {
+    this.swings?.clear();
+    this.enemies.washAway("pirate");
   }
 
   /** The boss has been beaten (its level's enemies accolade counts it). */
@@ -209,7 +245,10 @@ export class Boss {
     if (!a || !this.body || !this.view) return;
     const arni = this.ctx.arniRect();
     if (!this.started) {
-      if (centerX(arni) > arenaTriggerX(a)) this.start();
+      if (this.climbing) {
+        this.climbUpdate(dtMs, arni, a);
+        if (!this.started) return;
+      } else if (centerX(arni) > arenaTriggerX(a)) this.start();
       else return;
     }
     const boss = this.boss;
@@ -218,7 +257,18 @@ export class Boss {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
+      this.crewOverboard();
       this.lake?.clear();
+      return;
+    }
+
+    if (this.glideMs >= 0) {
+      this.glideMs += dtMs;
+      if (this.glideMs >= PAN_MS) this.endGlide();
+      else {
+        const g = panAt(this.glideFrom, this.glideTo, this.glideMs, this.glidePos);
+        this.body.reset(g.x, g.y);
+      }
       return;
     }
 
@@ -232,6 +282,10 @@ export class Boss {
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
+    // Pirates still on their ropes count with those on deck (the crew's cap).
+    const standing = this.enemies.countsBetween(edgeLeft, edgeRight);
+    // Pirates on Arni's deck (and ropes still in the air) count toward the crew's cap (crew.ts).
+    if (this.swings) standing.pirate = crewOnDeck(this.ctx.level, a, centerX(arni), this.enemies.standingX("pirate"), this.swings.pending);
     const out = boss.step(
       {
         arniDx: centerX(arni) - b.center.x,
@@ -240,7 +294,7 @@ export class Boss {
         grounded: b.blocked.down,
         // What's in front (a fainted goat stops a charge), what's about, where the throne is.
         obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
-        minions: this.enemies.countsBetween(edgeLeft, edgeRight),
+        minions: standing,
         homeDx: this.homeX - b.center.x,
         ledgeAt: (dx) => this.ledgeRise(b.center.x + dx),
       },
@@ -279,6 +333,11 @@ export class Boss {
       } else if (act.kind === "depthBanana") {
         const cfg = plantainConfig(this.tuning);
         if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
+      } else if (act.kind === "swingIn") {
+        // His crew: ropes drop in from the rigging, each pirate lands somewhere clear of Arni and the Captain.
+        this.swings?.call(crewLandings(this.ctx.level, a, centerX(arni), b.center.x, act.count, Math.random), a);
+      } else if (act.kind === "washCrew") {
+        this.crewOverboard();
       } else if (act.kind === "perch") {
         b.x += act.dx;
         b.y -= act.rise;
@@ -302,6 +361,7 @@ export class Boss {
     }
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
+    this.swings?.update(dtMs);
     if (this.stageApi) this.stageHook?.update?.(this.stageApi, dtMs);
   }
 
@@ -311,7 +371,7 @@ export class Boss {
     this.view.setVisible(parts.length === 0);
     this.syncParts(parts);
     this.view.setPosition(this.body.center.x, this.body.bottom);
-    this.view.setFlipX(this.boss.facing() > 0);
+    this.view.setFlipX((this.climbing ? this.climbFacing : this.boss.facing()) > 0);
     this.view.setTexture(this.boss.texture());
     this.syncStreaks();
   }
@@ -371,6 +431,73 @@ export class Boss {
   private lockCamera(a: Arena): void {
     const b = arenaCameraBounds(a, this.ctx.level.height);
     this.ctx.host.cameras.main.setBounds(b.x, b.y, b.width, b.height);
+  }
+
+  // ── The rigging: stage 1 of the finale (a staged fight that starts with a climb) ──
+
+  /**
+   * Every frame of the climb: Rex hangs above Arni, taunts and fires down at him (rigging.ts), and
+   * the stage ends the moment Arni reaches the deck: the fight starts as it always has, the boss
+   * back on his spot in the arena with his health full.
+   */
+  private climbUpdate(dtMs: number, arni: Rect, a: Arena): void {
+    const stages = this.stages!;
+    const cfg = this.rigCfg!;
+    const b = this.body!;
+    const next = stageToBegin(stages, this.stageIdx, 0, this.boss.maxHits(), { arniDown: this.arniDown(), panning: false, reached: centerX(arni) > arenaTriggerX(a) });
+    if (next !== null) {
+      this.climbing = false;
+      this.stageIdx = next;
+      this.rig = null;
+      this.balls?.clear();
+      // He stays afloat and glides to his spot while the gate rises (the intro starts when he lands).
+      const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
+      this.glideFrom.x = b.x;
+      this.glideFrom.y = b.y;
+      this.glideTo.x = x - b.width / 2;
+      this.glideTo.y = y - b.height;
+      this.glideMs = 0;
+      this.start();
+      return;
+    }
+    const p = this.perch;
+    if (!this.perchSet) {
+      // First frame: he is already above Arni, not flying in from the arena.
+      this.perchSet = true;
+      p.x = centerX(arni);
+      p.bottom = arni.top - cfg.aboveGap;
+    }
+    const at = this.perchArni;
+    at.x = centerX(arni);
+    at.top = arni.top;
+    // never above the top of what the camera shows, so he is always on screen to be seen taunting
+    rigPerch(p, at, cfg, dtMs, this.ctx.level.width * TILE_SIZE, p, this.ctx.host.cameras.main.worldView.y + b.height + 40);
+    // a gentle bob, so he reads as floating
+    const bob = Math.sin(this.ctx.host.time.now / 420) * 6;
+    b.reset(p.x - b.width / 2, p.bottom + bob - b.height);
+    this.climbFacing = centerX(arni) < p.x ? -1 : 1;
+    const feet = this.perchFeet;
+    feet.x = at.x;
+    feet.bottom = arni.bottom;
+    const aimable = canAimFrom(p, feet, cfg);
+    for (const e of rigStep(this.rig!, cfg, dtMs, { arniDown: this.arniDown(), aimable })) {
+      if (e === "taunt") this.voice.onEvents(["taunt"], this.voiceApi);
+      else if (e === "aim") this.voice.onEvents(["aim"], this.voiceApi);
+      else {
+        sound(this.ctx.host).play("cannon");
+        this.balls?.fire({ x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 }, { x: centerX(arni), y: arni.top + 24 }, cfg.ballSpeed);
+      }
+    }
+    this.balls?.update(dtMs);
+  }
+
+  /** Rex has landed on his spot: back to normal physics. */
+  private endGlide(): void {
+    const b = this.body!;
+    this.glideMs = -1;
+    b.checkCollision.none = false;
+    b.setAllowGravity(true);
+    b.reset(this.glideTo.x, this.glideTo.y);
   }
 
   // ── Stages (a staged fight only) ───────────────────────────────
@@ -459,8 +586,15 @@ export class Boss {
    * health and phase back to where the stage began. Arni comes back at the stage's checkpoint.
    */
   restartStage(): void {
+    if (this.climbing && this.rigCfg) {
+      // The rigging starts over: his clock too (no hits were taken here, so his health is full).
+      this.rig = rigStart(this.rigCfg);
+      this.balls?.clear();
+      return;
+    }
     const a = this.arena;
     const b = this.body;
+    if (this.glideMs >= 0) this.endGlide();
     if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;
     this.boss.restartStage();
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);

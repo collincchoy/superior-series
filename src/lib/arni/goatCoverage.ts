@@ -45,6 +45,7 @@ export const MINION_SPRITES: Record<MinionKind, readonly string[]> = {
   puffnana: [L.puffnana, L.puffnanaPuffed],
   bananacopter: [SKY_MINION_ART.bananacopter, SKY_MINION_ART.bananacopterSpin],
   balloonBunch: [SKY_MINION_ART.balloonBunch, SKY_MINION_ART.balloonBunchOne],
+  pirate: [PLANTAIN_ART.pirate, PLANTAIN_ART.pirateSlash, PLANTAIN_ART.pirateSwing],
 };
 
 /** Every texture a boss is drawn with (its poses and halves; not its arena scenery). */
@@ -97,7 +98,7 @@ const NON_CREATURE_FAMILIES: readonly RegExp[] = [
   /^(ground|branch|f)-/, // live terrain and the factory tiles
   /(^|-)bg-/, // backdrops
   /^(heart|hud)-/, // HUD
-  /^(powerup|decor|hat|trail|exit|mech|pound|tile|silhouette|shell-egg)-/, // pickups, decor, cosmetics, mechanisms, portals
+  /^(powerup|decor|hat|trail|exit|mech|pound|tile|silhouette|shell-egg|shop|buddyacc)-/, // pickups, decor (incl. shop furniture), cosmetics, shop treat icons, buddy accessories, mechanisms, portals
   /^keep-(brick|ledge)/, // Keep terrain
   /^peaks-(ice(-|$)|thin-ice|frozen-block|wind-|avalanche-(front|body))/, // ice terrain and wind
   /^arni-(wings|claws|jetpack|fins)$/, // Arni's gear

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="14" viewBox="0 0 20 14">
+  <!-- A red bow tie, centred on the buddy's neck -->
+  <g stroke="#7a1a28" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M10 7 L1 1.5 Q-0.5 7 1 12.5 Z" fill="#ff4a5f"/>
+    <path d="M10 7 L19 1.5 Q20.5 7 19 12.5 Z" fill="#ff4a5f"/>
+    <rect x="7.5" y="4" width="5" height="6" rx="1.5" fill="#d62d44"/>
+  </g>
+  <circle cx="4.5" cy="5" r="1" fill="#fff" opacity="0.8"/>
+  <circle cx="15.5" cy="9" r="1" fill="#fff" opacity="0.8"/>
+</svg>

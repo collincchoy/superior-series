@@ -56,6 +56,11 @@ export function streakCount(zone: Rect): number {
   return Math.max(4, Math.min(16, Math.round(tiles / 1.5)));
 }
 
+/** How hard a wind of direction `dir` blows when the gust is at `gust` (0..1): an updraft in a chase with steady updrafts never lets up. */
+export function pushStrength(dir: WindDir, gust: number, steadyUp: boolean): number {
+  return steadyUp && dir === "up" ? 1 : gust;
+}
+
 const VECTORS: Record<WindDir, { x: number; y: number }> = {
   right: { x: 1, y: 0 },
   left: { x: -1, y: 0 },

@@ -4,6 +4,9 @@ import { GOAT_SKINS, plainArniAssetList } from "../goatArt.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { WORLDS, levelsInPlay } from "../level/levels/index.js";
 import { babyAssetList } from "../babyAssets.js";
+import { accessoryAssetList } from "../buddyAccessories.js";
+import { furnitureAssetList } from "../hubFurniture.js";
+import { treatAssetList } from "../treats.js";
 import { cosmeticAssetList } from "../cosmetics.js";
 import { decorAssetList } from "../decorations.js";
 import { powerAssetList } from "../powerups.js";
@@ -96,6 +99,9 @@ export class BootScene extends Phaser.Scene {
       for (const a of keepExtraAssetList()) svg(a);
       for (const a of nestKeeperAssetList()) svg(a);
       for (const a of hubDoorAssetList()) svg(a);
+      for (const a of accessoryAssetList()) svg(a);
+      for (const a of furnitureAssetList()) svg(a);
+      for (const a of treatAssetList()) svg(a);
       for (const a of roccoAssetList()) svg(a);
       for (const a of scatterAssetList()) if (!this.textures.exists(a.key)) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.

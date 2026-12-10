@@ -2,6 +2,8 @@ import type { Rect } from "./combat.js";
 import { TILE_SIZE } from "./constants.js";
 import type { Level } from "./level/parseLevel.js";
 import { TUNING } from "./tuning.js";
+import { worstUpdraftEscapeMs } from "./level/updraftLint.js";
+import { windZones } from "./wind.js";
 
 /**
  * A scrolling chase (Arni 2 preview only): something comes from the left
@@ -21,6 +23,8 @@ export interface ChaseDef {
   maxGapPx: number;
   /** The column where it stops: the safe ground before the goal. */
   stopCol: number;
+  /** Updrafts blow without a lull in this chase, so an escape up one never waits for a gust. */
+  steadyUpdrafts?: boolean;
 }
 
 export const CHASE = {
@@ -96,6 +100,30 @@ export function caughtByChase(s: ChaseState, arni: Rect): boolean {
 /** The leftmost the camera may scroll (px): no looking back into the snow. */
 export function chaseCameraLeft(front: number): number {
   return Math.max(0, front - CHASE.cameraBehindPx);
+}
+
+/** Room to spare (px) between the chase and Arni when he steps off the top of a chimney. */
+export const ESCAPE_MARGIN_PX = 128;
+/** Time a kid may lose on the way to a chimney's foot (foes, a missed jump) and still get up it (ms). */
+export const APPROACH_LOSS_MS = 1500;
+
+/**
+ * Updrafts the front would reach before Arni is up them. The chase never lets
+ * the gap grow past `maxGapPx`, so that is the most lead he can have; the rule:
+ * `speed x (worst escape + APPROACH_LOSS_MS) + ESCAPE_MARGIN_PX` must fit in it.
+ * The worst escape is simulated (updraftLint.ts) over every gust phase, with
+ * and without a jump; a chase with `steadyUpdrafts` blows its updrafts without a lull.
+ */
+export function chaseUpdraftProblems(level: Level, def: ChaseDef, steady: boolean = def.steadyUpdrafts === true): string[] {
+  const out: string[] = [];
+  for (const z of windZones(level)) {
+    if (z.dir !== "up" || z.left / TILE_SIZE >= def.stopCol) continue;
+    const tiles = (z.bottom - z.top) / TILE_SIZE;
+    const worst = worstUpdraftEscapeMs(level, z, steady);
+    const needed = (def.speed * (worst + APPROACH_LOSS_MS)) / 1000 + ESCAPE_MARGIN_PX;
+    if (needed > def.maxGapPx) out.push(`the updraft at column ${z.left / TILE_SIZE} (${tiles} rows) takes up to ${Math.round(worst)} ms; with ${APPROACH_LOSS_MS} ms lost on the way it needs ${Math.round(needed)} px of lead, the chase leaves at most ${def.maxGapPx}`);
+  }
+  return out;
 }
 
 /** Why a chase level isn't fair (empty = fine). */
