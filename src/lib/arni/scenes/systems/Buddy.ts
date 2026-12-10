@@ -1,9 +1,9 @@
 import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
-import { BUDDY_REST_GAP, BUDDY_SIZE, radarTarget } from "../../buddy.js";
+import { BUDDY_REST_GAP, BUDDY_SIZE, radarGoal, type RadarKind } from "../../buddy.js";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
-import { lastMinionPointer, type Spot } from "../../foesLeft.js";
+import type { Spot } from "../../foesLeft.js";
 import { followStep, followTarget, Trail } from "../../follow.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
@@ -16,11 +16,14 @@ const BEHIND = BUDDY_REST_GAP;
 /** Arni standing still this long: the buddy plays its quirk. */
 const IDLE_QUIRK_MS = 2200;
 
+/** The radar arrow's colour for what it points at. */
+const RADAR_COLOR: Record<RadarKind, number> = { egg: 0x7df9ff, minion: 0xff9a3c, exit: 0x8cff8c };
+
 /**
  * The buddy baby that follows Arni (Arni 2 preview). It can't be hurt and
  * doesn't collide with anything: it trails Arni's path, hops, chirps when its
  * perk fires, and plays its quirk when Arni stands still. With the egg radar
- * (bolt-babies) it points at eggs on screen.
+ * (bolt-babies) it points at the trophy still missing (eggs, the last minion, the exit).
  */
 export class Buddy {
   private img: Phaser.GameObjects.Image;
@@ -49,7 +52,7 @@ export class Buddy {
   }
 
   /** Arni's feet position and facing, every frame. `eggs`: uncollected eggs (radar). */
-  update(now: number, dtMs: number, arni: { x: number; y: number; facing: 1 | -1 }, eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null = null): void {
+  update(now: number, dtMs: number, arni: { x: number; y: number; facing: 1 | -1 }, eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null = null, exit: Spot | null = null): void {
     this.trail.push({ t: now, x: arni.x, y: arni.y, facing: arni.facing });
     const img = this.img;
     const target = followTarget(this.trail.head()!, BEHIND);
@@ -66,7 +69,7 @@ export class Buddy {
       this.stillMs = -4000; // then wait a while before the next one
       this.quirk();
     }
-    if (this.radar) this.updateRadar(eggs, lastMinion);
+    if (this.radar) this.updateRadar(eggs, lastMinion, exit);
   }
 
   /** A little double hop and a chirp: its quirk, or "my perk just helped!". */
@@ -75,6 +78,17 @@ export class Buddy {
     sound(scene).play(CHIRPS[this.baby.species], this.baby.voice);
     scene.tweens.add({ targets: this.img, scaleY: SCALE * 1.15, scaleX: SCALE * 0.9, duration: 120, yoyo: true, repeat: 1 });
     scene.tweens.add({ targets: this.img, angle: { from: -10, to: 10 }, duration: 140, yoyo: true, repeat: 1, onComplete: () => this.img.setAngle(0) });
+  }
+
+  /** Arni whipped it in the hub: a happy wiggle, a chirp and a heart floating up (no damage, no perk). */
+  pet(): void {
+    this.quirk();
+    const scene = this.ctx.host;
+    const heart = scene.add
+      .text(this.img.x, this.img.y - BUDDY_SIZE - 6, "♥", { fontFamily: "system-ui, sans-serif", fontSize: "34px", fontStyle: "bold", color: "#ff5a7a", stroke: "#ffffff", strokeThickness: 5 })
+      .setOrigin(0.5, 1)
+      .setDepth(31);
+    scene.tweens.add({ targets: heart, y: heart.y - 46, alpha: 0, duration: 900, ease: "Quad.out", onComplete: () => heart.destroy() });
   }
 
   /** Perk fired (coin pulled in, hit blocked, fall caught): chirp and sparkle. */
@@ -107,23 +121,19 @@ export class Buddy {
     return { x: this.img.x, y: this.img.y };
   }
 
-  /** Bolt-baby egg radar: an arrow over the buddy toward the nearest egg on screen. */
-  private updateRadar(eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null): void {
+  /** Bolt-baby radar: an arrow over the buddy toward the trophy still missing (eggs, then the last minion, then the exit). */
+  private updateRadar(eggs: readonly { x: number; y: number; id: string }[], lastMinion: Spot | null, exit: Spot | null): void {
     const g = this.radar;
     if (!g) return;
     g.clear();
-    const found = radarTarget(this.baby.rarity, eggs, this.ctx.host.cameras.main.worldView, this.img);
-    // A super-rare also points at the last minion standing (orange, a little higher).
-    const foe = lastMinionPointer(this.baby.rarity, lastMinion);
-    if (foe) this.arrow(g, foe, this.img.y - 112, 0xff9a3c);
-    if (!found) return;
-    const best = found.egg;
-    // Only an egg that's actually on screen gets a chirp; the off-screen pointer is silent.
-    if (found.onScreen && this.announced.indexOf(best.id) < 0) {
-      this.announced.push(best.id);
+    const goal = radarGoal(this.baby.rarity, eggs, lastMinion, exit, this.ctx.host.cameras.main.worldView, this.img);
+    if (!goal) return;
+    // Only an egg that's actually on screen gets a chirp; the rest is silent.
+    if (goal.kind === "egg" && goal.onScreen && goal.id !== undefined && this.announced.indexOf(goal.id) < 0) {
+      this.announced.push(goal.id);
       this.cheer(); // an egg seen for the first time
     }
-    this.arrow(g, { x: best.x, y: best.y - 30 }, this.img.y - 84, 0x7df9ff);
+    this.arrow(g, { x: goal.at.x, y: goal.at.y - (goal.kind === "egg" ? 30 : 0) }, this.img.y - 84, RADAR_COLOR[goal.kind]);
   }
 
   /** A small arrow over the buddy at height `cy`, pointing at `to`. */

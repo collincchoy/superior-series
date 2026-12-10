@@ -17,6 +17,7 @@ import { BABIES, GOLDEN_BABY, ROCCO_BEAM, type Baby } from "./babies.js";
 import { BABY_ART } from "./babyArni.js";
 import { MEGA_ART } from "./megaArni.js";
 import { LAGOON_ART } from "./lagoonArt.js";
+import { OLD_PIECE_THEMES, oldPieceArt } from "./oldPiecesArt.js";
 import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
@@ -273,6 +274,14 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     peel: G.peel,
     goo: G.goo,
   };
+  // Old pieces in new worlds: each theme's skin of the Spotter, Bruiser, Mush and Crownie is the same goat as the live one.
+  for (const theme of OLD_PIECE_THEMES) {
+    m[oldPieceArt(theme, "spotter")] = G.spotter;
+    m[oldPieceArt(theme, "bruiser")] = G.bruiser;
+    m[oldPieceArt(theme, "mush")] = G.mush;
+    m[oldPieceArt(theme, "miniMush")] = G.miniMush;
+    m[oldPieceArt(theme, "crownie")] = G.crownie;
+  }
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {
     m[`arni-${c.id}-idle`] = G.arniIdle;

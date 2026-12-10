@@ -11,7 +11,7 @@ import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 import { AI, initialAi, stepAi, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
 import { SPAWNABLE_ENEMIES, enemyMaxHp } from "../../lib/arni/combat.js";
 import { foeWeight } from "../../lib/arni/accolades.js";
-import { CREW, crewLandings, deckSegment, pirateTexture, swingPose, swingSide, swingSpec } from "../../lib/arni/crew.js";
+import { CREW, crewLandings, crewOnDeck, crowdAhead, deckSegment, pirateTexture, swingPose, swingSide, swingSpec } from "../../lib/arni/crew.js";
 import { LEVEL_W4_5 } from "../../lib/arni/level/levels/w4-5.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -471,5 +471,65 @@ describe("w4-5 spacing", () => {
     const cps = level.spawns.filter((s) => s.kind === "checkpoint").map((s) => s.tx).sort((a, b) => a - b);
     expect(cps[1] - cps[0]).toBeGreaterThanOrEqual(35);
     expect(cps[0] - level.playerStart.tx).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe("pirates keep apart wherever they stop", () => {
+  it("crowdAhead is the gap to the nearest pirate in front, none behind or far off", () => {
+    expect(crowdAhead(100, 1, [100, 130, 90, 400])).toBe(30);
+    expect(crowdAhead(100, -1, [100, 130, 90, 400])).toBe(10);
+    expect(crowdAhead(100, 1, [90, 100])).toBeUndefined();
+    expect(crowdAhead(100, 1, [100 + CREW.crowdLookPx + 1])).toBeUndefined();
+  });
+
+  it("a pirate close behind another waits instead of walking into it", () => {
+    const sn: AiSense = { grounded: true, wallAhead: false, wallBehind: false, groundAhead: true, arniDx: 900, arniDy: 0, crowdAhead: CREW.crowdGapPx - 4 };
+    expect(stepAi(initialAi("pirate", 1, 500), sn, 16).vx).toBe(0);
+    expect(stepAi(initialAi("pirate", 1, 500), { ...sn, crowdAhead: CREW.crowdGapPx + 10 }, 16).vx).toBeGreaterThan(0);
+    expect(stepAi(initialAi("pirate", 1, 500), { ...sn, crowdAhead: undefined }, 16).vx).toBeGreaterThan(0);
+  });
+
+  it("several pirates converging on one edge queue up at least the gap apart", () => {
+    // 1-D: pirates at different spots walk right toward Arni; the deck ends at x = 1000 (no ground ahead past it).
+    const xs = [100, 220, 340, 460];
+    const ai = xs.map((_, i) => initialAi("pirate", 1, [0, 330, 660, 999][i]));
+    let st = ai;
+    const DT = 16;
+    for (let t = 0; t < 40000; t += DT) {
+      const next: AiState[] = [];
+      for (let i = 0; i < xs.length; i++) {
+        const others = xs.filter((_, j) => j !== i);
+        const sn: AiSense = { grounded: true, wallAhead: false, wallBehind: false, groundAhead: xs[i] + 30 < 1000, arniDx: 2000, arniDy: 0, crowdAhead: crowdAhead(xs[i], 1, others) };
+        const out = stepAi(st[i], sn, DT);
+        xs[i] += (out.vx * DT) / 1000;
+        next.push(out.state);
+      }
+      st = next;
+    }
+    const sorted = [...xs].sort((a, b) => a - b);
+    for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(CREW.crowdGapPx - 6);
+  });
+});
+
+describe("which pirates count toward the cap", () => {
+  const level = parseLevel(LEVEL_W4_5);
+  const arena = findArena(level)!;
+  const left = deckSegment(level, arena, (arena.leftTx + 1.5) * T)!;
+  const right = deckSegment(level, arena, (arena.rightTx - 1.5) * T)!;
+  const holdX = left.right + T;
+
+  it("counts those on Arni's deck, plus the ones still on ropes", () => {
+    const xs = [left.left + 40, left.left + 120, right.left + 80];
+    expect(crewOnDeck(level, arena, left.left + 10, xs, 0)).toBe(2);
+    expect(crewOnDeck(level, arena, right.left + 10, xs, 0)).toBe(1);
+    expect(crewOnDeck(level, arena, right.left + 10, xs, 2)).toBe(3);
+  });
+
+  it("with Arni over the hold uses the nearer deck, as the landings do", () => {
+    const xs = [left.left + 40, right.left + 80, right.left + 200];
+    const nearLeft = holdX - T * 0.4;
+    const nearRight = right.left - T * 0.4;
+    expect(crewOnDeck(level, arena, nearLeft, xs, 0)).toBe(1);
+    expect(crewOnDeck(level, arena, nearRight, xs, 0)).toBe(2);
   });
 });

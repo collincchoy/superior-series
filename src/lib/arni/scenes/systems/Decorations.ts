@@ -147,21 +147,29 @@ export class Decorations {
   }
 
   /** `pressed`: WHIP held this frame. The jukebox plays on the press, not the hold. */
-  update(pressed: boolean): void {
+  update(pressed: boolean): boolean {
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const arni = this.ctx.arniRect();
+    let used = false;
     for (const c of this.captions) c.label.setVisible(overlaps(arni, c.rect));
     if (this.jukebox) {
       const here = overlaps(arni, this.jukebox);
       this.prompt?.setVisible(here);
-      if (here && fresh) this.playNext();
+      if (here && fresh) {
+        used = true;
+        this.playNext();
+      }
     }
     if (this.statue) {
       const here = !this.switching && overlaps(arni, this.statue);
       this.statuePrompt?.setVisible(here);
-      if (here && fresh) this.pressStatue();
+      if (here && fresh) {
+        used = true;
+        this.pressStatue();
+      }
     }
+    return used;
   }
 
   /**

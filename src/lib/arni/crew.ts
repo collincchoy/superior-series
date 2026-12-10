@@ -8,7 +8,7 @@
  */
 import type { Arena } from "./arena.js";
 import { TILE_SIZE as T } from "./constants.js";
-import type { AiMode, MinionKind } from "./enemyAi.js";
+import { AI, type AiMode, type MinionKind } from "./enemyAi.js";
 import { isSolidTile } from "./level/collision.js";
 import type { Level } from "./level/parseLevel.js";
 import { PLANTAIN_ART, type PlantainArtKey } from "./plantainArt.js";
@@ -28,6 +28,9 @@ export const CREW = {
   arniGapTiles: 2,
   bossGapTiles: 1.5,
   spacingTiles: 2,
+  /** A pirate waits this far (px) behind one in front of it, and looks this far ahead for one. */
+  crowdGapPx: AI.pirate.crowdGapPx,
+  crowdLookPx: AI.pirate.crowdLookPx,
 } as const;
 
 export interface SwingSpec {
@@ -89,7 +92,7 @@ export function deckSegment(level: Level, arena: Arena, x: number): { left: numb
 }
 
 /** The deck segment Arni is on; over the hold (or a gap), the nearest one. */
-function arniDeck(level: Level, arena: Arena, arniX: number): { left: number; right: number } | null {
+export function arniDeck(level: Level, arena: Arena, arniX: number): { left: number; right: number } | null {
   const here = deckSegment(level, arena, arniX);
   if (here) return here;
   let best: { left: number; right: number } | null = null;
@@ -132,6 +135,32 @@ export function crewLandings(level: Level, arena: Arena, arniX: number, bossX: n
     out.push({ x, landY });
   }
   return out;
+}
+
+/**
+ * How many pirates count toward the crew's cap: the ones on Arni's deck (the
+ * nearer deck when he is over the hold, as landings pick it: one across the
+ * hold can't reach him) plus `pending` still on their ropes.
+ */
+export function crewOnDeck(level: Level, arena: Arena, arniX: number, pirateXs: readonly number[], pending: number): number {
+  const deck = arniDeck(level, arena, arniX);
+  let n = pending;
+  if (deck) for (const x of pirateXs) if (x >= deck.left && x < deck.right) n++;
+  return n;
+}
+
+/**
+ * The gap (px) to the nearest pirate in front of one at `x` walking `facing`
+ * (within `crowdLookPx`), or undefined: it waits `crowdGapPx` behind that one,
+ * so pirates stopped at the same edge or wall queue up instead of stacking.
+ */
+export function crowdAhead(x: number, facing: 1 | -1, others: readonly number[]): number | undefined {
+  let best: number | undefined;
+  for (const o of others) {
+    const d = (o - x) * facing;
+    if (d > 0.5 && d <= CREW.crowdLookPx && (best === undefined || d < best)) best = d;
+  }
+  return best;
 }
 
 /** The frame a banana pirate wears in this pose (null: not a pirate). */

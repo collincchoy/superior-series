@@ -7,9 +7,15 @@
  * The lake is mostly solid ice, with two thin-ice patches that break under
  * Arni (not under the boss) and freeze over again. Two ledges above it clear
  * the banana's head: somewhere to dodge a slide from above.
+ *
+ * Ice breath (Milestone 7.6): a puff on a half that has landed freezes it into
+ * a block. It stays where it is, harmless, a step Arni can stand on, until it
+ * thaws; a hit (the whip, a ground pound, fire) takes it down like a stomp.
+ * From round 2 the lake itself changes (lakeRound.ts).
  */
 import type { BossAction, BossDef, BossPart, BossSense } from "./bossDef.js";
 import { clampDifficulty, pushOf, tuningOf, type BossTuning, type TuningInput } from "./bossTuning.js";
+import { FREEZE } from "./iceBreath.js";
 import { PEAKS_ART } from "./peaksArt.js";
 
 export const SPLIT = {
@@ -68,9 +74,11 @@ interface Half {
   rise: number;
   fromRise: number;
   toRise: number;
-  phase: "hop" | "wobble";
+  phase: "hop" | "wobble" | "frozen";
   t: number;
   down: boolean;
+  /** How long this half stays frozen (ms), once it is. */
+  freezeMs?: number;
 }
 
 export interface SplitState {
@@ -114,6 +122,13 @@ function stepHalves(s: SplitState, sense: BossSense, dtMs: number, actions: Boss
   const wobbleMs = s.win.wobbleMs / s.pace;
   return s.halves.map((h, i) => {
     if (h.down) return h;
+    if (h.phase === "frozen") {
+      // A block of ice: it stays put until it thaws, then wobbles again.
+      const left = h.t + dtMs;
+      if (left < (h.freezeMs ?? FREEZE.ms)) return { ...h, t: left };
+      events.push("thaw");
+      return { ...h, phase: "wobble", t: 0, freezeMs: undefined };
+    }
     // A hop that hasn't left the ground yet takes aim at Arni as he is now.
     if (h.phase === "hop" && h.t === 0) h = newHop(h, i === 0 ? -1 : 1, sense);
     const t = h.t + dtMs;
@@ -135,9 +150,10 @@ function hopY(h: Half, pace: number, hopMs: number): number {
   return 0 - h.rise - Math.sin(Math.PI * Math.min(1, h.t / (hopMs / pace))) * (SPLIT.hopHeight + Math.abs(h.toRise - h.fromRise) / 3);
 }
 
-export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitState>, "parts" | "hitPart">> = {
+export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitState>, "parts" | "hitPart" | "freezePart" | "round">> = {
   id: "bananaSplit",
   staysInArena: true,
+  icyLake: true,
   width: 150,
   height: 184,
   defeatedTexture: PEAKS_ART.bananaSplit,
@@ -208,19 +224,27 @@ export const BANANA_SPLIT: BossDef<SplitState> & Required<Pick<BossDef<SplitStat
         height: SPLIT.half.height,
         texture: i === 0 ? PEAKS_ART.bananaSplitLeft : PEAKS_ART.bananaSplitRight,
         down: h.down,
-        vulnerable: s.mode === "split" && !h.down && h.phase === "wobble",
-        harmless: s.mode === "rejoin" || h.down || h.phase === "wobble",
+        vulnerable: s.mode === "split" && !h.down && h.phase !== "hop",
+        harmless: s.mode === "rejoin" || h.down || h.phase !== "hop",
+        ...(h.phase === "frozen" && !h.down ? { frozen: true, frozenLeftMs: (h.freezeMs ?? FREEZE.ms) - h.t } : {}),
       }),
     );
   },
   hitPart(s, i) {
     const h = s.halves[i];
-    if (s.mode !== "split" || !h || h.down || h.phase !== "wobble") return { state: s, result: "immune" };
-    const halves = s.halves.map((x, j) => (j === i ? { ...x, down: true } : x));
+    if (s.mode !== "split" || !h || h.down || h.phase === "hop") return { state: s, result: "immune" };
+    const halves = s.halves.map((x, j) => (j === i ? { ...x, down: true, phase: "wobble" as const, freezeMs: undefined } : x));
     if (halves.some((x) => !x.down)) return { state: { ...s, halves }, result: "hit" };
     if (s.round + 1 >= s.rounds) return { state: { ...s, halves, mode: "defeated", t: 0 }, result: "defeated" };
     return { state: { ...s, halves, mode: "rejoin", t: 0 }, result: "hit" };
   },
+  freezePart(s, i, ms = FREEZE.ms) {
+    const h = s.halves[i];
+    if (s.mode !== "split" || !h || h.down || h.phase !== "wobble") return { state: s, result: "immune" };
+    const halves = s.halves.map((x, j) => (j === i ? { ...x, phase: "frozen" as const, t: 0, freezeMs: ms } : x));
+    return { state: { ...s, halves }, result: "frozen" };
+  },
+  round: (s) => s.round,
   vulnerable: (s) => s.mode === "dizzy",
   harmless: (s) => s.mode !== "slide",
   defeated: (s) => s.mode === "defeated",

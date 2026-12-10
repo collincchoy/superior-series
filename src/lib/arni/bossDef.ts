@@ -81,6 +81,10 @@ export interface BossPart {
   down: boolean;
   vulnerable: boolean;
   harmless: boolean;
+  /** Frozen solid by ice breath (a step Arni can stand on; a hit takes it down). */
+  frozen?: boolean;
+  /** While frozen: how long until it thaws (ms). */
+  frozenLeftMs?: number;
 }
 
 export interface BossStep<S> {
@@ -105,6 +109,8 @@ export interface BossDef<S> {
   artScale?: number;
   /** Its own throne art (else Rex's golden throne), `dx` px from its feet. */
   throne?: { texture: string; dx: number };
+  /** Fights on a frozen lake: ice breath freezes its parts, and later rounds thin the ice and drop icicles (preview). Default false. */
+  icyLake?: boolean;
   /** Fires cannonballs Arni can whip back (the runtime gives it a Cannonballs system). Default false. */
   cannonballs?: boolean;
   /** tuning: the level's difficulty (1–15) and hard mode; a bare number is a difficulty, not hard. throne: starts seated behind arena guards. */
@@ -134,6 +140,10 @@ export interface BossDef<S> {
   /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
   parts?(s: S): BossPart[];
   hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
+  /** Ice breath on a part (Banana Split's halves): frozen for `ms`, or immune. */
+  freezePart?(s: S, i: number, ms?: number): { state: S; result: "frozen" | "immune" };
+  /** Which round of the fight this is, from 0 (a boss that fights in rounds; default 0). */
+  round?(s: S): number;
 }
 
 const REX_SIZE = bossConfig(3);
@@ -178,6 +188,7 @@ export interface BossInstance {
   readonly artScale: number;
   readonly throne?: { texture: string; dx: number };
   readonly cannonballs: boolean;
+  readonly icyLake: boolean;
   /** Advance one frame; returns what the boss wants to do. */
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
   hit(how?: HitHow): "hit" | "immune" | "defeated";
@@ -198,6 +209,9 @@ export interface BossInstance {
   speedLines(): boolean;
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
+  freezePart(i: number, ms?: number): "frozen" | "immune";
+  /** Which round of the fight this is, from 0. */
+  round(): number;
 }
 
 export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { throne?: boolean }): BossInstance {
@@ -212,6 +226,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     artScale: def.artScale ?? 1,
     throne: def.throne,
     cannonballs: def.cannonballs ?? false,
+    icyLake: def.icyLake ?? false,
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
       state = out.state;
@@ -249,6 +264,13 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
       state = out.state;
       return out.result;
     },
+    freezePart(i, ms) {
+      if (!def.freezePart) return "immune";
+      const out = def.freezePart(state, i, ms);
+      state = out.state;
+      return out.result;
+    },
+    round: () => (def.round ? def.round(state) : 0),
   };
 }
 

@@ -18,12 +18,14 @@ import { plantainConfig } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
 import { Swings } from "./Swings.js";
-import { crewLandings, deckSegment } from "../../crew.js";
+import { crewLandings, crewOnDeck } from "../../crew.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
+import { BananaLake } from "./BananaLake.js";
+import { thawing } from "../../iceBreath.js";
 import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
 
 /** How high above his feet each speed line trails (px). */
@@ -56,6 +58,12 @@ export class Boss {
   private streaks: Phaser.GameObjects.Rectangle[] = [];
   /** Where the boss started (its throne): x of its middle. */
   private homeX = 0;
+  /** Banana Split's lake from round 2: thinning ice and crash icicles (preview only). */
+  private lake: BananaLake | null = null;
+  /** A half was just frozen: syncIce makes its block. */
+  private iceDirty = false;
+  /** Solid blocks for Banana Split's frozen halves (by part index), so Arni can stand on them. */
+  private ice: ({ body: Phaser.Physics.Arcade.StaticBody; collider: Phaser.Physics.Arcade.Collider } | null)[] = [];
   /** Captain Plantain's cannonballs (only in his fight). */
   private balls: Cannonballs | null = null;
   /** Phase 3's sinking bananas. */
@@ -127,6 +135,10 @@ export class Boss {
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     enemies.extraFireTarget = (r) => this.fireHit(r);
+    if (this.boss.icyLake && isPreview()) {
+      this.lake = new BananaLake(ctx, blocks, a, tuning, (text) => this.say(text, "#bfeaff", 1400));
+      enemies.extraBreathTarget = (r) => this.breathHit(r);
+    }
     if (bossId === "plantain") {
       this.depth = new DepthBananas(ctx);
       this.swings = new Swings(ctx, enemies);
@@ -220,6 +232,7 @@ export class Boss {
       this.balls?.clear();
       this.depth?.clear();
       this.crewOverboard();
+      this.lake?.clear();
       return;
     }
 
@@ -235,11 +248,8 @@ export class Boss {
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
     // Pirates still on their ropes count with those on deck (the crew's cap).
     const standing = this.enemies.countsBetween(edgeLeft, edgeRight);
-    if (this.swings) {
-      // Only pirates on Arni's deck count toward the crew's cap: one stuck across the hold can't reach him.
-      const deck = deckSegment(this.ctx.level, a, centerX(arni));
-      standing.pirate = (deck ? (this.enemies.countsBetween(deck.left, deck.right).pirate ?? 0) : standing.pirate ?? 0) + this.swings.pending;
-    }
+    // Pirates on Arni's deck (and ropes still in the air) count toward the crew's cap (crew.ts).
+    if (this.swings) standing.pirate = crewOnDeck(this.ctx.level, a, centerX(arni), this.enemies.standingX("pirate"), this.swings.pending);
     const out = boss.step(
       {
         arniDx: centerX(arni) - b.center.x,
@@ -305,6 +315,14 @@ export class Boss {
       }
     }
     this.voice.onEvents(out.events, this.voiceApi);
+    if (this.lake) {
+      this.lake.update(dtMs, out.events, boss.round(), boss.facing());
+      // The halves are only asked about while one is (or just got) frozen: boss.parts() allocates.
+      if (this.iceDirty || this.ice.some((b) => b !== null)) {
+        this.iceDirty = false;
+        this.syncIce();
+      }
+    }
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
     this.swings?.update(dtMs);
@@ -414,6 +432,7 @@ export class Boss {
     if (this.stageApi) this.stageHook?.exit?.(this.stageApi);
     this.balls?.clear();
     this.depth?.clear();
+    this.lake?.clear();
     this.boss.carry();
     this.stageIdx = next;
     const a = this.arenas[arenaOfStage(stages, next)];
@@ -472,6 +491,7 @@ export class Boss {
     b.reset(x - b.width / 2, y - b.height);
     this.balls?.clear();
     this.depth?.clear();
+    this.lake?.clear();
     this.hitThisSwing = false;
     this.onHits?.(this.boss.hitsLeft());
     if (this.stageApi) this.stageHook?.restart?.(this.stageApi);
@@ -527,7 +547,9 @@ export class Boss {
     if (parts.length) {
       parts.forEach((p, i) => {
         const r = this.partRect(p);
-        if (!p.down && Math.abs(centerX(r) - x) <= radius + p.width / 2 && Math.abs(r.bottom - feetY) <= TILE_SIZE) this.tryHit(i);
+        // A frozen half is stood on: a pound from its top counts too.
+        const near = Math.abs(r.bottom - feetY) <= TILE_SIZE || (!!p.frozen && Math.abs(r.top - feetY) <= TILE_SIZE);
+        if (!p.down && Math.abs(centerX(r) - x) <= radius + p.width / 2 && near) this.tryHit(i);
       });
       return;
     }
@@ -548,6 +570,49 @@ export class Boss {
     if (!overlaps(r, this.bossRect())) return false;
     this.tryHit(undefined, "fire");
     return true;
+  }
+
+  /** A puff of ice breath: it freezes a half that has landed, and stops on the banana either way. */
+  private breathHit(r: Rect): boolean {
+    if (!this.active || !this.body) return false;
+    const parts = this.boss.parts();
+    if (parts.length) {
+      const i = parts.findIndex((p) => !p.down && overlaps(r, this.partRect(p)));
+      if (i < 0) return false;
+      if (this.boss.freezePart(i, this.ctx.freezeMs) === "frozen") {
+        const { host: scene } = this.ctx;
+        const rect = this.partRect(parts[i]);
+        this.iceDirty = true;
+        sound(scene).play("freeze");
+        this.ctx.sparks((rect.left + rect.right) / 2, (rect.top + rect.bottom) / 2, 8);
+        this.say("Brrr! My own trick!", "#bfeaff", 900);
+      }
+      return true;
+    }
+    return overlaps(r, this.bossRect());
+  }
+
+  /** Every frame: a frozen half is a solid block Arni can stand on (made when it freezes, gone when it thaws or is hit). */
+  private syncIce(): void {
+    const parts = this.boss.parts();
+    const n = Math.max(parts.length, this.ice.length);
+    for (let i = 0; i < n; i++) {
+      const p: BossPart | undefined = parts[i];
+      const block = this.ice[i] ?? null;
+      if (p && p.frozen) {
+        if (!block) {
+          const r = this.partRect(p);
+          const body = this.ctx.host.physics.add.staticBody(r.left, r.top, r.right - r.left, r.bottom - r.top);
+          this.ice[i] = { body, collider: this.ctx.host.physics.add.collider(this.ctx.arniBody, body) };
+        }
+      } else if (block) {
+        block.collider.destroy();
+        block.body.destroy();
+        this.ice[i] = null;
+        // A hit's white flash clears itself; a thaw clears the ice tint.
+        if (p && !p.down) this.partViews[i]?.clearTint();
+      }
+    }
   }
 
   /** A slightly slimmer box than the art, so hits feel fair. */
@@ -591,7 +656,12 @@ export class Boss {
       if (!this.partViews[i]) this.partViews[i] = scene.add.image(0, 0, p.texture).setOrigin(0.5, 1).setDepth(8);
       const v = this.partViews[i];
       v.setVisible(true).setTexture(p.texture).setPosition(this.partX(b.center.x + p.dx), b.bottom + p.dy).setAlpha(p.down ? 0.45 : 1);
-      v.setAngle(p.vulnerable ? Math.sin(scene.time.now / 60) * 6 : 0);
+      if (p.frozen) {
+        // Ice-blue, and about to thaw it flickers like a frozen minion.
+        const left = p.frozenLeftMs ?? Infinity;
+        v.setTint(0x9fdcff).setAlpha(thawing(left) ? 0.55 + 0.4 * Math.sin(left / 60) : 1);
+      }
+      v.setAngle(p.vulnerable && !p.frozen ? Math.sin(scene.time.now / 60) * 6 : 0);
     });
     for (let i = parts.length; i < this.partViews.length; i++) this.partViews[i].setVisible(false);
   }
@@ -602,6 +672,15 @@ export class Boss {
       const p = parts[i];
       if (p.down) continue;
       const foe = this.partRect(p);
+      if (p.frozen) {
+        // A block of ice: Arni stands on it. The tail whip (or Mega Arni's touch) takes it down like a stomp.
+        if ((whip && !this.hitThisSwing && overlaps(whip, foe)) || (this.ctx.isMega() && overlaps(arni, foe))) {
+          this.hitThisSwing = true;
+          sound(this.ctx.host).play("icicleShatter");
+          this.tryHit(i);
+        }
+        continue;
+      }
       const result = this.forArni(
         resolveEnemyContact({
           arni,
@@ -661,6 +740,12 @@ export class Boss {
     const b = this.body!;
     b.enable = false;
     for (const p of this.partViews) p.setVisible(false);
+    this.ice.forEach((blk, i) => {
+      if (!blk) return;
+      blk.collider.destroy();
+      blk.body.destroy();
+      this.ice[i] = null;
+    });
     for (const r of this.streaks) r.setVisible(false);
     v.setVisible(true).setPosition(b.center.x, b.bottom);
     scene.tweens.killTweensOf(v);

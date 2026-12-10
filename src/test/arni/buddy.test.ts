@@ -16,14 +16,13 @@ import {
   MAGNET,
   powerDuration,
   setBuddy,
-  startHealth,
   startPerks,
   tryCatch,
 } from "../../lib/arni/buddy.js";
 import { babiesIn, babyById } from "../../lib/arni/babies.js";
 import { hatchNext, nestCrowd } from "../../lib/arni/nest.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
-import { initialHealth, hasBonusHeart, isInvulnerable } from "../../lib/arni/health.js";
+import { initialHealth, isInvulnerable } from "../../lib/arni/health.js";
 import { POWER } from "../../lib/arni/powerups.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
@@ -83,7 +82,7 @@ describe("picking a buddy", () => {
     expect(buddyPerk(babiesIn("peaks")[0])).toBe("fluff");
     expect(buddyPerk(babiesIn("lagoon")[0])).toBe("tough");
     expect(buddyPerk(babiesIn("sky")[0])).toBe("catch");
-    expect(buddyPerk(babiesIn("goat")[0])).toBe("bonusHeart");
+    expect(buddyPerk(babiesIn("goat")[0])).toBe("sureFooted");
   });
 });
 
@@ -118,10 +117,6 @@ describe("buddy perks", () => {
     expect(powerDuration("tough")).toBe(POWER.durationMs * 1.25);
   });
 
-  it("goat kid starts each level with a golden bonus heart", () => {
-    expect(hasBonusHeart(startHealth("bonusHeart"))).toBe(true);
-    expect(hasBonusHeart(startHealth("magnet"))).toBe(false);
-  });
 
   it("raptor coin magnet pulls nearby coins toward Arni, and leaves far ones alone", () => {
     const arni = { x: 0, y: 0 };

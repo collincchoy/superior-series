@@ -116,7 +116,7 @@ export const AI = {
    * and is winded (`recoverMs`) before it walks on. Its `phaseMs` (0–999) is its own pace: 85% to 115% of `speed`,
    * so two pirates never walk as one.
    */
-  pirate: { speed: 95, paceSpread: 0.3, slashTiles: 2.2, slashDyPx: 72, windupMs: 420, slashSpeed: 360, slashMs: 280, recoverMs: 900 },
+  pirate: { speed: 95, paceSpread: 0.3, crowdGapPx: 48, crowdLookPx: 96, slashTiles: 2.2, slashDyPx: 72, windupMs: 420, slashSpeed: 360, slashMs: 280, recoverMs: 900 },
   /**
    * Flies a wave: `bobPx` up and down every `wavePeriodMs`, and back and forth `rangeTiles` either side of
    * where it was placed. `pull` (1/s) eases it back onto the wave if something shoves it off. It whirrs
@@ -175,6 +175,8 @@ export interface AiSense {
   waterAhead?: boolean;
   /** Swimmers: is Arni in the water? */
   arniInWater?: boolean;
+  /** Pirates: the gap (px) to the nearest other pirate in front of it, if one is near (crew.ts crowdAhead). */
+  crowdAhead?: number;
   /** Sky minions: how far (px) it is from the spot it was placed at (x right, y down). Missing means home. */
   homeDx?: number;
   homeDy?: number;
@@ -406,6 +408,8 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
         }
         // Never walks off the deck into the hold, or into a wall.
         if (sense.grounded && (sense.wallAhead || !sense.groundAhead)) break;
+        // Queues behind a pirate in front instead of walking into it, so two never draw as one.
+        if (sense.crowdAhead !== undefined && sense.crowdAhead < A.crowdGapPx) break;
         out.vx = s.facing * A.speed * (1 - A.paceSpread / 2 + (A.paceSpread * Math.min(999, Math.max(0, s.phaseMs))) / 999);
       } else if (s.mode === "windup") {
         if (s.timerMs <= EPS) {
