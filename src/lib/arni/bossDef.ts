@@ -65,7 +65,9 @@ export type BossAction =
   /** Drop a slow, sinking banana into the water (Captain Plantain, phase 3). */
   | { kind: "depthBanana" }
   /** His crew swings in on ropes: `count` banana pirates land on the deck (Captain Plantain, phase 2). */
-  | { kind: "swingIn"; count: number };
+  | { kind: "swingIn"; count: number }
+  /** The flood washes every pirate on deck overboard (Captain Plantain, into phase 3). */
+  | { kind: "washCrew" };
 
 /** A piece of a boss that fights on its own (Banana Split's halves), placed relative to the boss's feet. */
 export interface BossPart {

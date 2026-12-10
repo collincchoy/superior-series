@@ -943,6 +943,18 @@ export class Enemies {
     this.ctx.sparks(x, feetY - 30, 16);
   }
 
+  /** Every standing minion of this kind goes overboard in a splash (the flood washes Captain Plantain's crew away). */
+  washAway(kind: MinionKind): void {
+    let any = false;
+    for (const m of this.minions) {
+      if (m.kind !== kind || m.gone) continue;
+      any = true;
+      this.ctx.splash(m.body.center.x, m.body.bottom, 14);
+      this.remove(m);
+    }
+    if (any) sound(this.ctx.host).play("splash");
+  }
+
   // ── The Goat King's goats ──────────────────────────────────────
 
   /** Stiff or fainted fainting goats: they stop a charge like a wall. */

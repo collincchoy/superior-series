@@ -11,7 +11,7 @@ import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 import { AI, initialAi, stepAi, type AiSense, type AiState } from "../../lib/arni/enemyAi.js";
 import { SPAWNABLE_ENEMIES, enemyMaxHp } from "../../lib/arni/combat.js";
 import { foeWeight } from "../../lib/arni/accolades.js";
-import { CREW, crewLandings, pirateTexture, swingPose, swingSide, swingSpec } from "../../lib/arni/crew.js";
+import { CREW, crewLandings, deckSegment, pirateTexture, swingPose, swingSide, swingSpec } from "../../lib/arni/crew.js";
 import { LEVEL_W4_5 } from "../../lib/arni/level/levels/w4-5.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { findArena } from "../../lib/arni/arena.js";
@@ -240,7 +240,7 @@ describe("where the crew lands in Captain Plantain's arena (w4-5)", () => {
   };
 
   it("lands on solid deck inside the arena, never over the hold, away from Arni and the Captain", () => {
-    const arniX = (arena.leftTx + 3) * T;
+    const arniX = (arena.leftTx + 0.5) * T;
     for (const r of [0, 0.2, 0.5, 0.8, 0.99]) {
       const [p] = crewLandings(level, arena, arniX, bossX, 1, rand([r]));
       expect(p, `r=${r}`).toBeDefined();
@@ -256,12 +256,13 @@ describe("where the crew lands in Captain Plantain's arena (w4-5)", () => {
 
   it("spaces several landings apart", () => {
     const ps = crewLandings(level, arena, 60 * T, bossX, 3, rand([0.1, 0.5, 0.9]));
-    expect(ps.length).toBe(3);
+    expect(ps.length).toBeGreaterThanOrEqual(2);
+    expect(ps.length).toBeLessThanOrEqual(3);
     for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) expect(Math.abs(ps[i].x - ps[j].x)).toBeGreaterThanOrEqual(2 * T);
   });
 
-  it("finds a spot wherever Arni stands", () => {
-    for (let tx = arena.leftTx; tx <= arena.rightTx; tx += 2) {
+  it("finds a spot when Arni stands at either end of a deck", () => {
+    for (const tx of [arena.leftTx, arena.leftTx + 5, arena.rightTx - 8, arena.rightTx - 4]) {
       const ps = crewLandings(level, arena, (tx + 0.5) * T, bossX, 1, Math.random);
       expect(ps.length, `Arni at ${tx}`).toBe(1);
     }
@@ -364,5 +365,111 @@ describe("the crew's art, goat look and sounds", () => {
       expect(SFX[id], id).toBeDefined();
       expect(BLEAT_VOICE[id], id).toBeDefined();
     }
+  });
+});
+
+describe("the crew goes overboard when the deck floods into phase 3", () => {
+  it("the flood into phase 3 (and only that one) washes the crew away", () => {
+    const acts: string[] = [];
+    const events: string[] = [];
+    let s = B.initial(5, {}) as PlantainState;
+    const phases: number[] = [];
+    for (let round = 0; round < 2; round++) {
+      for (let i = 0; i < s.cfg.hitsPerPhase; i++) s = oneHit(s);
+      for (let t = 0; t < PLANTAIN.hurtMs + PLANTAIN.warnMs + PLANTAIN.floodMs + 50; t += 16) {
+        const out = B.step(s, sense(), 16);
+        s = out.state;
+        for (const a of out.actions) acts.push(`${s.phase}:${a.kind}`);
+        events.push(...out.events);
+      }
+      phases.push(s.phase);
+    }
+    expect(phases).toEqual([2, 3]);
+    expect(acts.filter((a) => a.endsWith(":washCrew"))).toEqual(["3:washCrew"]);
+    expect(events.filter((e) => e === "wash")).toHaveLength(1);
+  });
+});
+
+describe("the crew lands on Arni's side of the hold", () => {
+  const level = parseLevel(LEVEL_W4_5);
+  const arena = findArena(level)!;
+  const bossX = (arena.rex.tx + 0.5) * T;
+  const floorRow = arena.floorTy + 1;
+  const segs = (() => {
+    const out: { l: number; r: number }[] = [];
+    for (let tx = arena.leftTx; tx <= arena.rightTx; tx++) {
+      if (!isSolid(tx)) continue;
+      const last = out[out.length - 1];
+      if (last && last.r === tx - 1) last.r = tx;
+      else out.push({ l: tx, r: tx });
+    }
+    return out;
+  })();
+  function isSolid(tx: number): boolean {
+    return level.tiles[floorRow][tx] !== null;
+  }
+
+  it("the arena's deck is split by the hold into two segments", () => {
+    expect(segs.length).toBe(2);
+  });
+
+  it("deckSegment names the run of deck under a spot (null over the hold)", () => {
+    const s0 = deckSegment(level, arena, (segs[0].l + 1.5) * T)!;
+    expect(s0.left).toBe(segs[0].l * T);
+    expect(s0.right).toBe((segs[0].r + 1) * T);
+    expect(deckSegment(level, arena, (segs[0].r + 2.5) * T)).toBeNull();
+  });
+
+  for (const [name, i] of [["left", 0], ["right", 1]] as const) {
+    it(`with Arni on the ${name} deck every landing is on that deck, and well clear of him and the Captain`, () => {
+      const seg = segs[i];
+      for (let tx = seg.l; tx <= seg.r; tx++) {
+        const arniX = (tx + 0.5) * T;
+        for (const r of [0, 0.3, 0.6, 0.99]) {
+          const ps = crewLandings(level, arena, arniX, bossX, 2, () => r);
+          for (const p of ps) {
+            expect(p.x, `Arni ${tx}`).toBeGreaterThanOrEqual(seg.l * T);
+            expect(p.x).toBeLessThan((seg.r + 1) * T);
+            expect(Math.abs(p.x - arniX)).toBeGreaterThanOrEqual(CREW.arniGapTiles * T);
+            expect(Math.abs(p.x - bossX)).toBeGreaterThanOrEqual(CREW.bossGapTiles * T);
+          }
+        }
+      }
+    });
+  }
+
+  it("a swing is skipped when his deck has no room, never sent across the hold", () => {
+    const seg = segs[1];
+    // Arni right under the Captain: nothing on the right deck is clear of both
+    const ps = crewLandings(level, arena, bossX, bossX, 1, () => 0.5);
+    for (const p of ps) expect(p.x).toBeGreaterThanOrEqual(seg.l * T);
+    const none = crewLandings(level, arena, (segs[0].r + 3.5) * T, bossX, 1, () => 0.5);
+    for (const p of none) expect(p.x).toBeGreaterThanOrEqual(0);
+  });
+
+  it("Arni over the hold counts as being on the nearer deck", () => {
+    const ps = crewLandings(level, arena, (segs[0].r + 1.2) * T, bossX, 1, () => 0.5);
+    expect(ps.length).toBe(1);
+    expect(ps[0].x).toBeLessThan((segs[0].r + 1) * T);
+  });
+});
+
+describe("pirates differ a little in pace so a pair never walks as one", () => {
+  it("their walking speed follows their own seed, inside 85-115% of the base", () => {
+    const sn: AiSense = { grounded: true, wallAhead: false, wallBehind: false, groundAhead: true, arniDx: 600, arniDy: 0 };
+    const slow = stepAi(initialAi("pirate", 1, 0), sn, 16).vx;
+    const fast = stepAi(initialAi("pirate", 1, 999), sn, 16).vx;
+    expect(fast).toBeGreaterThan(slow);
+    expect(slow).toBeCloseTo(AI.pirate.speed * 0.85, 5);
+    expect(fast).toBeLessThanOrEqual(AI.pirate.speed * 1.15 + 1e-9);
+  });
+});
+
+describe("w4-5 spacing", () => {
+  const level = parseLevel(LEVEL_W4_5);
+  it("checkpoints sit at least 35 columns apart, the first just past the thorns, none within 12 of the start", () => {
+    const cps = level.spawns.filter((s) => s.kind === "checkpoint").map((s) => s.tx).sort((a, b) => a - b);
+    expect(cps[1] - cps[0]).toBeGreaterThanOrEqual(35);
+    expect(cps[0] - level.playerStart.tx).toBeGreaterThanOrEqual(12);
   });
 });

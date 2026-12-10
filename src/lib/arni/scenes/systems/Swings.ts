@@ -65,7 +65,7 @@ export class Swings {
       l.pirate.setPosition(pose.x, pose.y).setRotation(-pose.angle);
       if (!pose.done) return true;
       // Let go: the pirate drops the last bit and walks on; the rope flicks away up into the rigging.
-      this.enemies.summon("pirate", l.spec.landX, pose.y + CREW.hangPx, l.spec.side, 0, 0);
+      this.enemies.summon("pirate", l.spec.landX, pose.y + CREW.hangPx, l.spec.side, Math.floor(Math.random() * 1000), 0);
       l.pirate.destroy();
       const rope = l.rope;
       scene.tweens.add({ targets: rope, y: rope.y - 160, alpha: 0, duration: 320, ease: "Quad.out", onComplete: () => rope.destroy() });

@@ -113,9 +113,10 @@ export const AI = {
   /**
    * Captain Plantain's crew: walks straight at Arni (stopping at a deck's edge), and within `slashTiles` across
    * and `slashDyPx` up or down raises its sabre (`windupMs`, the telegraph), lunges (`slashSpeed` for `slashMs`)
-   * and is winded (`recoverMs`) before it walks on.
+   * and is winded (`recoverMs`) before it walks on. Its `phaseMs` (0–999) is its own pace: 85% to 115% of `speed`,
+   * so two pirates never walk as one.
    */
-  pirate: { speed: 95, slashTiles: 2.2, slashDyPx: 72, windupMs: 420, slashSpeed: 360, slashMs: 280, recoverMs: 900 },
+  pirate: { speed: 95, paceSpread: 0.3, slashTiles: 2.2, slashDyPx: 72, windupMs: 420, slashSpeed: 360, slashMs: 280, recoverMs: 900 },
   /**
    * Flies a wave: `bobPx` up and down every `wavePeriodMs`, and back and forth `rangeTiles` either side of
    * where it was placed. `pull` (1/s) eases it back onto the wave if something shoves it off. It whirrs
@@ -226,7 +227,7 @@ export function initialAi(kind: MinionKind, facing: Facing = -1, phaseMs = 0): A
   const timerMs =
     kind === "bunchling" ? AI.bunchling.decideMs : kind === "crownie" ? AI.crownie.turnEveryMs : kind === "kid" ? AI.kid.hopEveryMs / 2 + phaseMs : kind === "bananacopter" ? AI.bananacopter.whirrEveryMs : 0;
   const throwMs = kind === "crownie" ? AI.crownie.firstShotMs : 0;
-  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0, vy: 0, phaseMs: kind === "bananacopter" || kind === "balloonBunch" ? phaseMs : 0 };
+  return { kind, facing, mode, timerMs, throwMs, gooDist: 0, vx: 0, vy: 0, phaseMs: kind === "bananacopter" || kind === "balloonBunch" || kind === "pirate" ? phaseMs : 0 };
 }
 
 /** React to being hit but not defeated. */
@@ -405,7 +406,7 @@ export function stepAi(prev: AiState, sense: AiSense, dtMs: number, rand: () => 
         }
         // Never walks off the deck into the hold, or into a wall.
         if (sense.grounded && (sense.wallAhead || !sense.groundAhead)) break;
-        out.vx = s.facing * A.speed;
+        out.vx = s.facing * A.speed * (1 - A.paceSpread / 2 + (A.paceSpread * Math.min(999, Math.max(0, s.phaseMs))) / 999);
       } else if (s.mode === "windup") {
         if (s.timerMs <= EPS) {
           s.mode = "charge";

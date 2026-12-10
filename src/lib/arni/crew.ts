@@ -26,7 +26,7 @@ export const CREW = {
   hoverPx: 34,
   /** A pirate lands at least this far (tiles) from Arni and from the Captain, and from another landing. */
   arniGapTiles: 2,
-  bossGapTiles: 2.5,
+  bossGapTiles: 1.5,
   spacingTiles: 2,
 } as const;
 
@@ -76,25 +76,56 @@ export interface Landing {
   landY: number;
 }
 
+/** The run of solid deck (px, left and right edge) under x in the arena's floor row, or null where there is none (over the hold). */
+export function deckSegment(level: Level, arena: Arena, x: number): { left: number; right: number } | null {
+  const row = arena.floorTy + 1;
+  let tx = Math.floor(x / T);
+  if (tx < arena.leftTx || tx > arena.rightTx || !isSolidTile(level, tx, row)) return null;
+  let l = tx;
+  let r = tx;
+  while (l - 1 >= arena.leftTx && isSolidTile(level, l - 1, row)) l--;
+  while (r + 1 <= arena.rightTx && isSolidTile(level, r + 1, row)) r++;
+  return { left: l * T, right: (r + 1) * T };
+}
+
+/** The deck segment Arni is on; over the hold (or a gap), the nearest one. */
+function arniDeck(level: Level, arena: Arena, arniX: number): { left: number; right: number } | null {
+  const here = deckSegment(level, arena, arniX);
+  if (here) return here;
+  let best: { left: number; right: number } | null = null;
+  let bestD = Infinity;
+  for (let tx = arena.leftTx; tx <= arena.rightTx; tx++) {
+    const d = Math.abs((tx + 0.5) * T - arniX);
+    if (d < bestD && isSolidTile(level, tx, arena.floorTy + 1)) {
+      bestD = d;
+      best = deckSegment(level, arena, (tx + 0.5) * T);
+    }
+  }
+  return best;
+}
+
 /**
- * Up to `count` places to land, on the arena's floor with deck under them and
- * either side (never over the hold or a pit), clear of Arni and the Captain
- * and of each other. `rand` picks among what's left. Fewer (or none) if the
- * deck has no room.
+ * Up to `count` places to land, on the deck segment Arni is on (a pirate never
+ * crosses the hold, so it must land where it can reach him), with deck under
+ * them and either side, clear of Arni and the Captain and of each other.
+ * `rand` picks among what's left. Fewer (or none: skip the swing) if his deck
+ * has no room.
  */
 export function crewLandings(level: Level, arena: Arena, arniX: number, bossX: number, count: number, rand: () => number): Landing[] {
   const floorRow = arena.floorTy + 1;
   const landY = floorRow * T;
+  const deck = arniDeck(level, arena, arniX);
+  if (!deck) return [];
   const spots: number[] = [];
   for (let tx = arena.leftTx + 1; tx <= arena.rightTx - 1; tx++) {
-    if (isSolidTile(level, tx - 1, floorRow) && isSolidTile(level, tx, floorRow) && isSolidTile(level, tx + 1, floorRow) && !isSolidTile(level, tx, arena.floorTy)) spots.push((tx + 0.5) * T);
+    const x = (tx + 0.5) * T;
+    if (x < deck.left || x > deck.right) continue;
+    if (isSolidTile(level, tx - 1, floorRow) && isSolidTile(level, tx, floorRow) && isSolidTile(level, tx + 1, floorRow) && !isSolidTile(level, tx, arena.floorTy)) spots.push(x);
   }
   const out: Landing[] = [];
   const chosen: number[] = [];
   for (let n = 0; n < count; n++) {
-    let pool = spots.filter((x) => Math.abs(x - arniX) >= CREW.arniGapTiles * T && Math.abs(x - bossX) >= CREW.bossGapTiles * T && chosen.every((c) => Math.abs(x - c) >= CREW.spacingTiles * T));
-    // Nowhere clear of Arni: still never on top of him, but let it come close.
-    if (pool.length === 0) pool = spots.filter((x) => Math.abs(x - arniX) >= T && Math.abs(x - bossX) >= CREW.bossGapTiles * T && chosen.every((c) => Math.abs(x - c) >= CREW.spacingTiles * T));
+    const pool = spots.filter((x) => Math.abs(x - arniX) >= CREW.arniGapTiles * T && Math.abs(x - bossX) >= CREW.bossGapTiles * T && chosen.every((c) => Math.abs(x - c) >= CREW.spacingTiles * T));
     if (pool.length === 0) break;
     const x = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
     chosen.push(x);

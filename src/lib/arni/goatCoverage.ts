@@ -41,6 +41,7 @@ export const MINION_SPRITES: Record<MinionKind, readonly string[]> = {
   puffnana: [L.puffnana, L.puffnanaPuffed],
   bananacopter: [SKY_MINION_ART.bananacopter, SKY_MINION_ART.bananacopterSpin],
   balloonBunch: [SKY_MINION_ART.balloonBunch, SKY_MINION_ART.balloonBunchOne],
+  pirate: [PLANTAIN_ART.pirate, PLANTAIN_ART.pirateSlash, PLANTAIN_ART.pirateSwing],
 };
 
 /** Every texture a boss is drawn with (its poses and halves; not its arena scenery). */

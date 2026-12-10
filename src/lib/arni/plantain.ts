@@ -208,6 +208,11 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         // A new phase starts its crew clock over (only phase 2 uses it).
         crewMs = 0;
         crewDue = s.crew.firstMs;
+        // The deck going under washes the crew overboard: phase 3 is the Captain's alone.
+        if (s.phase === 2) {
+          events.push("wash");
+          actions.push({ kind: "washCrew" });
+        }
         return out({ ...s, mode: "flood", t: 0, phase: (s.phase + 1) as PlantainPhase, hits: 0 });
       case "flood":
         if (t < PLANTAIN.floodMs) return out({ ...s, t });

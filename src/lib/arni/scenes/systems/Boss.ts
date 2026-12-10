@@ -17,7 +17,7 @@ import { plantainConfig } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
 import { Swings } from "./Swings.js";
-import { crewLandings } from "../../crew.js";
+import { crewLandings, deckSegment } from "../../crew.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -117,6 +117,12 @@ export class Boss {
     }
   }
 
+  /** Captain Plantain's crew: ropes in the air and pirates on deck all go (the flood, his defeat, Arni's respawn). */
+  crewOverboard(): void {
+    this.swings?.clear();
+    this.enemies.washAway("pirate");
+  }
+
   /** The boss has been beaten (its level's enemies accolade counts it). */
   get beaten(): boolean {
     return this.boss.defeated();
@@ -171,7 +177,7 @@ export class Boss {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
-      this.swings?.clear();
+      this.crewOverboard();
       return;
     }
 
@@ -187,7 +193,11 @@ export class Boss {
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
     // Pirates still on their ropes count with those on deck (the crew's cap).
     const standing = this.enemies.countsBetween(edgeLeft, edgeRight);
-    if (this.swings && this.swings.pending > 0) standing.pirate = (standing.pirate ?? 0) + this.swings.pending;
+    if (this.swings) {
+      // Only pirates on Arni's deck count toward the crew's cap: one stuck across the hold can't reach him.
+      const deck = deckSegment(this.ctx.level, a, centerX(arni));
+      standing.pirate = (deck ? (this.enemies.countsBetween(deck.left, deck.right).pirate ?? 0) : standing.pirate ?? 0) + this.swings.pending;
+    }
     const out = boss.step(
       {
         arniDx: centerX(arni) - b.center.x,
@@ -238,6 +248,8 @@ export class Boss {
       } else if (act.kind === "swingIn") {
         // His crew: ropes drop in from the rigging, each pirate lands somewhere clear of Arni and the Captain.
         this.swings?.call(crewLandings(this.ctx.level, a, centerX(arni), b.center.x, act.count, Math.random), a);
+      } else if (act.kind === "washCrew") {
+        this.crewOverboard();
       } else if (act.kind === "perch") {
         b.x += act.dx;
         b.y -= act.rise;

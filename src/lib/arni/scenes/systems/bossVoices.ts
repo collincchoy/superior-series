@@ -246,6 +246,9 @@ function plantainVoice(): BossVoice {
           case "flood":
             v.shake(900, 0.005);
             break;
+          case "wash":
+            v.say("Man overboard!", "#bfeaff", 1000);
+            break;
           case "crew":
             v.say("All hands! Swing in!", "#ffd36a", 1200);
             break;

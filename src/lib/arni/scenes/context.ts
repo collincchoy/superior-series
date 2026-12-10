@@ -42,6 +42,8 @@ export interface LevelContext {
   /** False when the bubble can't be taken right now (it stays put). */
   collectPowerUp(kind: PowerUpKind, at: { x: number; y: number }): boolean;
   sparks(x: number, y: number, n: number): void;
+  /** Droplets thrown up (a splash). */
+  splash(x: number, y: number, n: number): void;
   /** Lucky Amber (Arni 2 shop upgrade): coin amber sometimes holds a power-up. */
   readonly luckyAmber: boolean;
   /** How long a minion Arni froze stays frozen (the plesiosaur buddy stretches it). */
