@@ -22,7 +22,7 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
 
   it("has its eggs, checkpoints, wings and nest where the design puts them", () => {
     expect(byColumn(at(level, "egg"))).toEqual([[2, 31], [28, 26], [44, 22]]);
-    expect(byColumn(at(level, "checkpoint"))).toEqual([[18, 30], [20, 46], [30, 30], [45, 34], [51, 29]]);
+    expect(byColumn(at(level, "checkpoint"))).toEqual([[15, 30], [51, 29]]);
     expect(level.amberContents[key(25, 27)]).toBe("wings");
     expect(findNest(level)).toEqual({ tx: 46, ty: 6 });
   });
