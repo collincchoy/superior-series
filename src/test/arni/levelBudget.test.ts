@@ -28,10 +28,6 @@ const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
   "w5-3": { codes: ["checkpoints", "hazard", "minions"], why: "22 minions in the level over 4.3 screens (5.16 a screen), band 2–3.5: wants 9–14; no hazard tile; checkpoints at (8, 5) and (25, 15), under 35 apart on both axes" },
   "w5-4": { codes: ["hazard", "minions"], why: "19 minions in the level over 9.6 screens (1.98 a screen), band 2–3.5: wants 20–33; no hazard tile" },
   "w5-5": { codes: ["checkpoints", "hazard"], why: "no hazard tile; checkpoints at (41, 11) and (74, 11), under 35 apart on both axes" },
-  "w3b-1": { codes: ["checkpoints", "minions"], why: "8 minions in the level over 6.6 screens (1.21 a screen), band 1.5–3: wants 10–19; checkpoints at (115, 7) and (99, 10), under 35 apart on both axes" },
-  "w3b-2": { codes: ["checkpoints"], why: "checkpoints at (77, 9) and (60, 27), under 35 apart on both axes" },
-  "w3b-3": { codes: ["checkpoints", "minions"], why: "7 minions in the level over 5.3 screens (1.31 a screen), band 1.5–3: wants 8–16; checkpoints at (51, 29) and (18, 30), under 35 apart on both axes" },
-  "w3b-4": { codes: ["checkpoints"], why: "checkpoints at (36, 13) and (63, 13), under 35 apart on both axes" },
 };
 
 function problemsOf(d: LevelDef) {
