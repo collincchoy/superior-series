@@ -56,11 +56,11 @@ export const SPECIES_LABEL: Record<BabySpecies, string> = {
 /** The buddy perk is per species (decided in arni-2-plan.md). */
 export const SPECIES_PERK: Record<BabySpecies, string> = {
   raptor: "Coin magnet: pulls in nearby coins",
-  bolt: "Egg radar: chirps and points when an egg is on screen",
+  bolt: "Egg radar: points at what you still need in the level: eggs first, then the last banana, then the exit",
   woolly: "Fluff guard: blocks the first hit in each level",
   plesio: "Tough powers: your fire, sword and pound survive hits, and Mega Arni and ice last longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
-  goat: "Head-start: begin each level with a golden bonus heart",
+  goat: "Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard",
   golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",
 };
 
