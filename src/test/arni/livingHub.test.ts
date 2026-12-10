@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DECORATIONS } from "../../lib/arni/decorations";
-import { boardSpot, FURNITURE_SPOTS, PERCH_CHANCE, PET_COOLDOWN_MS, TROPHY_BOARD, perchSpots, roamBounds, roamStep, shouldPet, surfaceRow, unlockedIds } from "../../lib/arni/hubLayout";
+import { babyStartX, boardSpot, FURNITURE_SPOTS, PERCH_CHANCE, PET_COOLDOWN_MS, TROPHY_BOARD, perchSpots, roamBounds, roamStep, shouldPet, surfaceRow, unlockedIds } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
 import { emptySave } from "../../lib/arni/save";
@@ -81,6 +81,10 @@ describe("petting the buddy", () => {
   it("a fresh WHIP press with the buddy close pets it", () => {
     expect(shouldPet({ ...near, fresh: true, now: 0 })).toBe(true);
   });
+  it("not when the press already used a door, the nest, the shop, the board or a decoration", () => {
+    expect(shouldPet({ ...near, fresh: true, now: 0, usedElsewhere: true })).toBe(false);
+    expect(shouldPet({ ...near, fresh: true, now: 0, usedElsewhere: false })).toBe(true);
+  });
   it("not when the whip is held, the buddy is far, or it was just petted", () => {
     expect(shouldPet({ ...near, fresh: false, now: 0 })).toBe(false);
     expect(shouldPet({ ...near, fresh: true, now: 0, buddy: { x: 1400, y: 700 } })).toBe(false);
@@ -93,5 +97,23 @@ describe("petting the buddy", () => {
 describe("the board's spot", () => {
   it("is where the board stands, so Arni walks back to it after closing it", () => {
     expect(boardSpot()).toEqual({ tx: Math.floor(TROPHY_BOARD.x / T), ty: TROPHY_BOARD.groundTy });
+  });
+});
+
+describe("where babies first appear", () => {
+  it("never in a wall or off the ground, whatever the seed", () => {
+    const ground = surfaceRow(level);
+    const bounds = roamBounds(level);
+    const nest = level.spawns.filter((s) => s.kind === "babyNest")[0];
+    const nestX = (nest.tx + 0.5) * T;
+    for (let i = 0; i <= 200; i++) {
+      const x = babyStartX(() => i / 200, nestX, 4 * T, bounds);
+      expect(x).toBeGreaterThanOrEqual(bounds.left);
+      expect(x).toBeLessThanOrEqual(bounds.right);
+      const y = ground[Math.floor(x / T)];
+      expect(y).toBeGreaterThan(0);
+      expect(y).toBeLessThan(level.height * T);
+      expect(level.tiles[Math.floor(y / T) - 1][Math.floor(x / T)]).toBeNull();
+    }
   });
 });

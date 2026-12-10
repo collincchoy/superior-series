@@ -54,11 +54,12 @@ export class TrophyBoard {
   }
 
   /** `pressed`: WHIP held this frame. Opens on the press, not the hold. */
-  update(pressed: boolean): void {
+  update(pressed: boolean): boolean {
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const here = overlaps(this.ctx.arniRect(), this.rect);
     this.prompt.setVisible(here);
     if (here && fresh && this.count > 0) this.onOpen?.();
+    return here && fresh;
   }
 }

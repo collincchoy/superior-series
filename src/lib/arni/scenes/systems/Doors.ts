@@ -133,14 +133,17 @@ export class Doors {
   }
 
   /** `pressed`: WHIP held this frame. Enters on the press, not the hold. */
-  update(pressed: boolean): void {
+  update(pressed: boolean): boolean {
     const arni = this.ctx.arniRect();
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
+    let used = false;
     for (const d of this.doors) {
       const here = overlaps(arni, d.rect);
+      if (here && fresh) used = true;
       d.prompt.setVisible(here);
       if (here && fresh && d.state === "open") this.onEnter?.(d.world);
     }
+    return used;
   }
 }

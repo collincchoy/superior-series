@@ -71,6 +71,11 @@ export function roamBounds(level: Level): { left: number; right: number } {
   return { left: 3 * T, right: (level.width - 3) * T };
 }
 
+/** Where a baby first appears: up to `spread` px either side of the nest, kept inside the roam bounds (never in a wall). */
+export function babyStartX(rand: () => number, nestX: number, spread: number, bounds: { left: number; right: number }): number {
+  return Math.min(bounds.right, Math.max(bounds.left, nestX + (rand() * 2 - 1) * spread));
+}
+
 // ── Perches ─────────────────────────────────────────────────────────
 
 export interface Perch {
@@ -125,8 +130,8 @@ export const PET_REACH = { x: 150, y: 110 };
 export const PET_COOLDOWN_MS = 700;
 
 /** A WHIP press pets the buddy when it's close enough and wasn't just petted. */
-export function shouldPet(o: { fresh: boolean; now: number; lastPetAt: number; arni: { x: number; y: number }; buddy: { x: number; y: number } }): boolean {
-  if (!o.fresh || o.now - o.lastPetAt < PET_COOLDOWN_MS) return false;
+export function shouldPet(o: { fresh: boolean; /** Another hub thing (door, nest, shop, board, jukebox, statue) took this press. */ usedElsewhere?: boolean; now: number; lastPetAt: number; arni: { x: number; y: number }; buddy: { x: number; y: number } }): boolean {
+  if (!o.fresh || o.usedElsewhere || o.now - o.lastPetAt < PET_COOLDOWN_MS) return false;
   return Math.abs(o.arni.x - o.buddy.x) <= PET_REACH.x && Math.abs(o.arni.y - o.buddy.y) <= PET_REACH.y;
 }
 

@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { TILE_SIZE } from "../../constants.js";
 import { DECORATIONS } from "../../decorations.js";
-import { perchSpots, roamBounds, roamStep, surfaceRow, unlockedIds, type Perch } from "../../hubLayout.js";
+import { babyStartX, perchSpots, roamBounds, roamStep, surfaceRow, unlockedIds, type Perch } from "../../hubLayout.js";
 import { nestCrowd } from "../../nest.js";
 import type { SaveData } from "../../save.js";
 import type { LevelContext } from "../context.js";
@@ -47,7 +47,7 @@ export class HubBabies {
     const scene = this.ctx.host;
     if (!scene.textures.exists(key)) return;
     const bounds = roamBounds(this.ctx.level);
-    const startX = nest.x + (Math.random() * 2 - 1) * START_ROAM;
+    const startX = babyStartX(Math.random, nest.x, START_ROAM, bounds);
     const img = scene.add.image(startX, this.groundAt(startX), key).setOrigin(0.5, 1).setScale(BABY_SCALE).setDepth(6);
     const walk = () => {
       if (!img.active) return;

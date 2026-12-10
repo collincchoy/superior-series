@@ -880,12 +880,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying) this.nest.update();
     if (!this.dying) this.secretExit?.update();
     const use = hubInteract(input);
-    if (!this.dying && this.doors) this.doors.update(use);
-    if (!this.dying && this.babyNest) this.babyNest.update(use);
-    if (!this.dying && this.shopStall) this.shopStall.update(use);
-    if (!this.dying && this.trophyBoard) this.trophyBoard.update(use);
-    if (!this.dying && this.decorations) this.decorations.update(use);
-    if (this.hub && !this.dying) this.petBuddy(use);
+    let usedElsewhere = false;
+    if (!this.dying && this.doors && this.doors.update(use)) usedElsewhere = true;
+    if (!this.dying && this.babyNest && this.babyNest.update(use)) usedElsewhere = true;
+    if (!this.dying && this.shopStall && this.shopStall.update(use)) usedElsewhere = true;
+    if (!this.dying && this.trophyBoard && this.trophyBoard.update(use)) usedElsewhere = true;
+    if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
+    if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 
     if (!this.dying) {
       this.useSpecial(input);
@@ -1052,12 +1053,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Hub only: a fresh WHIP press with the buddy close pets it (hearts and a chirp, nothing else). */
-  private petBuddy(use: boolean): void {
+  private petBuddy(use: boolean, usedElsewhere: boolean): void {
     const fresh = use && !this.petHeld;
     this.petHeld = use;
     if (!fresh || !this.buddy) return;
     const buddy = this.buddy.position;
-    if (!shouldPet({ fresh, now: this.time.now, lastPetAt: this.lastPetAt, arni: { x: this.body.center.x, y: this.body.bottom }, buddy })) return;
+    if (!shouldPet({ fresh, usedElsewhere, now: this.time.now, lastPetAt: this.lastPetAt, arni: { x: this.body.center.x, y: this.body.bottom }, buddy })) return;
     this.lastPetAt = this.time.now;
     this.buddy.pet();
   }

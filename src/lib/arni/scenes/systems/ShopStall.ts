@@ -47,13 +47,14 @@ export class ShopStall {
   }
 
   /** `pressed`: WHIP held this frame. Opens on the press, not the hold. */
-  update(pressed: boolean): void {
-    if (!this.rect) return;
+  update(pressed: boolean): boolean {
+    if (!this.rect) return false;
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const here = overlaps(this.ctx.arniRect(), this.rect);
     this.prompt?.setVisible(here);
     this.bubble?.setVisible(here);
     if (here && fresh) this.onOpen?.();
+    return here && fresh;
   }
 }

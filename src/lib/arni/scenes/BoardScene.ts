@@ -19,7 +19,7 @@ const LIST_TOP = 190;
 /**
  * The missing-trophies board's picker (Arni 2 preview), opened at the board in
  * the World Hub: every level you can play that still has a trophy to win, with
- * its three medals (dim = missing). ↑ ↓ choose, Enter (or a second tap) starts
+ * its three medals (dim = missing). ↑ ↓ choose, Enter, or one tap on a level, starts
  * the level straight away, Esc goes back to the hub.
  */
 export class BoardScene extends Phaser.Scene {
@@ -69,7 +69,7 @@ export class BoardScene extends Phaser.Scene {
       const y = LIST_TOP + k * ROW_H;
       const on = i === this.selected;
       const row = this.add.rectangle(CX, y, 900, ROW_H - 8, on ? 0xffd36a : 0xfff6e0).setStrokeStyle(on ? 5 : 3, on ? 0x5c3a1a : 0xc8a76a);
-      row.setInteractive({ useHandCursor: true }).on("pointerdown", () => (i === this.selected ? this.start(i) : this.select(i)));
+      row.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.start(i));
       box.add(row);
       box.add(this.add.text(CX - 430, y, `${worldLabel(e.world)}  ${e.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5));
       ACCOLADES.forEach((a, j) => {

@@ -78,16 +78,17 @@ export class BabyNest {
   }
 
   /** `pressed`: WHIP held this frame. Hatches on the press, not the hold. */
-  update(pressed: boolean): void {
-    if (!this.rect) return;
+  update(pressed: boolean): boolean {
+    if (!this.rect) return false;
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const here = overlaps(this.ctx.arniRect(), this.rect);
     this.prompt?.setVisible(here);
     this.chat(here);
-    if (!here || !fresh) return;
+    if (!here || !fresh) return false;
     if (this.waiting > 0) this.onHatch?.();
     else if (this.hasBabies) this.onBook?.();
+    return true;
   }
 
   /** The keeper's bubble and pose; only touches the scene when something changes. */
