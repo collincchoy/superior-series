@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Sure-footed (goat kid buddy): a goat's split hoof planted on a rock -->
+  <path d="M4 52 Q10 42 22 44 L42 44 Q54 42 60 52 L60 60 L4 60 Z" fill="#9a8f84" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M14 8 L50 8 L48 22 L16 22 Z" fill="#e9dcc6" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M16 22 L12 42 Q12 46 18 46 L29 46 L31 26 L31 22 Z" fill="#5c3a1a" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M48 22 L52 42 Q52 46 46 46 L35 46 L33 26 L33 22 Z" fill="#5c3a1a" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M18 28 L17 38 M46 28 L47 38" stroke="#8a6040" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

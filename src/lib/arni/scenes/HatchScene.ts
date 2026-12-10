@@ -1,12 +1,13 @@
 import Phaser from "phaser";
-import { AREA_LABEL, SPECIES_LABEL, type Baby, type BabyArea, type Rarity } from "../babies.js";
+import { AREA_LABEL, type Baby, type BabyArea } from "../babies.js";
 import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { hatchMode } from "../endHatch.js";
 import { areaProgress, hatchEgg, hatchNext, hatchTimeline, offerHatchAll, setCounter, waitingEggs, type Hatch } from "../nest.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import { canBeBuddy, claimFirstBuddy, perkDescription, setBuddy } from "../buddy.js";
+import { canBeBuddy, claimFirstBuddy, compareToBuddy, currentBuddy, perkAbility, perkIcon, perkSummary, setBuddy, speciesPerkName } from "../buddy.js";
+import { RARITY_STYLE } from "../rarity.js";
 import { NEST_KEEPER_NAME, buddyStepLine } from "../nestKeeper.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -50,12 +51,6 @@ const GROUND_Y = 560;
 /** Baby size in the close-up. */
 const BABY_SCALE = 160 / BABY_LOAD_SIZE;
 
-const RARITY_STYLE: Record<Rarity, { label: string; bg: string; text: string }> = {
-  common: { label: "COMMON", bg: "#6fbf4a", text: "#ffffff" },
-  rare: { label: "RARE", bg: "#b9a6ff", text: "#271f40" },
-  super: { label: "SUPER-RARE", bg: "#ffd36a", text: "#271f40" },
-  legendary: { label: "LEGENDARY", bg: "#ff8ab8", text: "#271f40" },
-};
 
 /**
  * The hatch moment (Arni 2 preview), over a paused World Hub. One egg at a
@@ -207,7 +202,7 @@ export class HatchScene extends Phaser.Scene {
     const box = this.newStage();
 
     box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
-    const glow = this.add.circle(CX, GROUND_Y - 90, 120, b.rarity === "super" ? 0xffd36a : b.rarity === "rare" ? 0xdfe6ff : 0xfff6e0, 0.0);
+    const glow = this.add.circle(CX, GROUND_Y - 90, 120, RARITY_STYLE[b.rarity].glow, 0.0);
     box.add(glow);
     const egg = this.add.image(CX, GROUND_Y, plain.whole).setOrigin(0.5, 0.9);
     const cracks = CRACK_KEYS.map((k) => this.add.image(CX, GROUND_Y, k).setOrigin(0.5, 0.9).setVisible(false));
@@ -334,23 +329,47 @@ export class HatchScene extends Phaser.Scene {
     const waiting = this.queue ? this.queue.length : waitingEggs(save).length;
     sound(this).play("hatchFanfare");
 
-    const card = this.add.container(CX, 150);
-    box.add(card);
-    card.add(this.add.rectangle(0, 0, 760, 230, 0x3a2f66, 0.97).setStrokeStyle(6, 0xffd36a));
-    card.add(this.add.text(0, -72, b.name, { fontFamily: FONT, fontSize: "58px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 }).setOrigin(0.5));
-    const badge = this.add.text(250, -84, "NEW!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#ff4f7b", padding: { x: 10, y: 4 } }).setOrigin(0.5).setAngle(8);
-    card.add(badge);
+    // The awarded card: who it is, how rare, and (always) what it does as a buddy.
     const rs = RARITY_STYLE[b.rarity];
-    const pill = this.add.text(0, -16, rs.label, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: rs.text, backgroundColor: rs.bg, padding: { x: 10, y: 3 } }).setOrigin(0.5);
-    card.add(pill);
-    card.add(this.add.text(0, 22, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0.5));
+    const card = this.add.container(CX, 196);
+    box.add(card);
+    const cardTop = -174;
+    const cardBg = this.add.rectangle(0, 0, 920, 348, 0x3a2f66, 0.97).setStrokeStyle(rs.highlight ? 8 : 6, rs.highlight ? rs.frame : 0xc9b48a);
+    card.add(cardBg);
+    card.add(this.add.text(0, -130, b.name, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 }).setOrigin(0.5));
+    const badge = this.add.text(340, -140, "NEW!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#ff4f7b", padding: { x: 10, y: 4 } }).setOrigin(0.5).setAngle(8);
+    card.add(badge);
+    const pill = this.add.text(0, -76, `${rs.shiny ? "✦ " : ""}${rs.label.toUpperCase()}${rs.shiny ? " ✦" : ""}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: rs.badgeText, backgroundColor: rs.badgeBg, padding: { x: 12, y: 4 } });
+    const counter = this.add.text(0, -76, `${setCounter(b.species, prog.hatched, prog.total)} · ${AREA_LABEL[area]}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff" });
+    const rowW = pill.width + 14 + counter.width;
+    pill.setOrigin(0, 0.5).setX(-rowW / 2);
+    counter.setOrigin(0, 0.5).setX(-rowW / 2 + pill.width + 14);
+    card.add([pill, counter]);
+    if (rs.shiny) this.tweens.add({ targets: pill, scale: { from: 1, to: 1.08 }, duration: 500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+
+    // Its trick, at its rarity.
+    // Sized to its words: a short trick ("Catches 1 fall per level.") gets a short box.
+    const ability = b.species === "golden" ? perkSummary("golden") : perkAbility(b);
+    const abilityText = this.add.text(-366, -12, ability.charAt(0).toUpperCase() + ability.slice(1) + (ability.endsWith(".") ? "" : "."), { fontFamily: FONT, fontSize: "22px", color: "#ffffff", wordWrap: { width: 770 } });
+    const boxH = abilityText.height + 66;
+    card.add(this.add.rectangle(0, -46 + boxH / 2, 860, boxH, 0x271f40, 0.85).setStrokeStyle(2, 0x7df9ff));
+    card.add(this.add.image(-392, -6, perkIcon(b.species)).setDisplaySize(44, 44));
+    card.add(this.add.text(-366, -28, `Buddy trick: ${speciesPerkName(b.species)}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#7df9ff" }).setOrigin(0, 0.5));
+    card.add(abilityText);
+
+    const buddyBefore = currentBuddy(save);
+    const compare = compareToBuddy(b, buddyBefore);
     const about = this.tour === "nest"
       ? `${NEST_KEEPER_NAME}: "Tap Make buddy and ${b.name} will come along with you!"`
       : this.firstBuddy
-      ? `${b.name} is your buddy and will follow you into the levels!\n${SPECIES_LABEL[b.species]} buddy: ${perkDescription(b)}`
-      : b.personality;
-    const aboutText = this.add.text(0, 70, about, { fontFamily: FONT, fontSize: "22px", fontStyle: this.firstBuddy || this.tour ? "bold" : "normal", color: this.firstBuddy || this.tour ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 720 } }).setOrigin(0.5);
+      ? `${b.name} is your buddy and will follow you into the levels!`
+      : compare ?? b.personality;
+    const loud = this.firstBuddy || !!this.tour || (!!compare && compare.startsWith("Stronger"));
+    const aboutText = this.add.text(0, Math.min(140, -46 + boxH + 36), about, { fontFamily: FONT, fontSize: "22px", fontStyle: loud ? "bold" : "normal", color: loud ? "#ffd36a" : "#ffffff", align: "center", wordWrap: { width: 860 } }).setOrigin(0.5);
     card.add(aboutText);
+    // The card hugs its words (its top stays put).
+    const cardH = aboutText.y + aboutText.height / 2 + 28 - cardTop;
+    cardBg.setSize(920, cardH).setY(cardTop + cardH / 2);
     card.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
 
@@ -384,6 +403,7 @@ export class HatchScene extends Phaser.Scene {
           updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
           sound(this).play("hatchFanfare");
           this.toast(`${b.name} is your buddy!`);
+          aboutText.setText(`${b.name} is your buddy and will follow you into the levels!`).setColor("#ffd36a").setFontStyle("bold");
         },
       });
     }

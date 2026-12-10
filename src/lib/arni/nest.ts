@@ -94,7 +94,7 @@ export function areaProgress(s: SaveData, area: BabyArea): { hatched: number; to
   return { hatched, total: AREA_EGG_COUNT[area] };
 }
 
-const SPECIES_PLURAL: Record<BabySpecies, string> = {
+export const SPECIES_PLURAL: Record<BabySpecies, string> = {
   raptor: "Raptors",
   bolt: "Bolt-babies",
   woolly: "Woollies",
@@ -104,7 +104,7 @@ const SPECIES_PLURAL: Record<BabySpecies, string> = {
   golden: "Plush T. rexes",
 };
 
-/** A set's count for the name card and the Nest Book: "Raptors 7/15". */
+/** A set's count for the name card and the Buddy Book: "Raptors 7/15". */
 export function setCounter(species: BabySpecies, hatched: number, total: number): string {
   return `${SPECIES_PLURAL[species]} ${hatched}/${total}`;
 }

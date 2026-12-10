@@ -82,6 +82,7 @@ import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { LAST_DOOR_KEY, findGoatKeep, hubDoors, hubInteract, hubStartDoor, totalEggs } from "../hub.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
+import type { BookStartData } from "./BookScene.js";
 import { TourGuide } from "./systems/TourGuide.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
@@ -764,6 +765,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest = new BabyNest(this, save, step);
       this.babyNest.onHatch = () => this.openOverlay("hatch", step === "nest" || step === "more" ? ({ tour: step } satisfies HatchStartData) : undefined);
       this.babyNest.onBook = () => this.openOverlay("book");
+      this.babyNest.onTalk = () => this.openOverlay("book", { guide: true } satisfies BookStartData);
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
       new Furniture(this, save);
       this.shopStall = new ShopStall(this, save);
@@ -1151,13 +1153,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return thinIceRegrowMs(this.levelIndex >= 0 ? LEVELS[this.levelIndex].goal : "nest");
   }
 
-  /** At the nest: the hatch (eggs waiting) or the Nest Book; at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop" | "board", data?: HatchStartData): void {
+  /** At the nest: the hatch (eggs waiting) or the Buddy Book (or Nana Tess's guide); at the stall, the shop. Over the paused valley. */
+  private openOverlay(key: "hatch" | "book" | "shop" | "board", data?: HatchStartData | BookStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
     // Always explicit data: a scene launched with none keeps its old data (the hatch scene's end-screen eggs or tour step).
     this.scene.launch(key, data ?? {});
+  }
+
+  /** The hub pause menu's Buddies: the Buddy Book over the still-paused valley (the pause menu has closed). */
+  openBookFromPause(): void {
+    sound(this).duck(false);
+    this.scene.launch("book", {} satisfies BookStartData);
   }
 
   openPause(): void {

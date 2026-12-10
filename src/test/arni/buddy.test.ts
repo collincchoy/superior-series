@@ -144,7 +144,7 @@ describe("buddy perks", () => {
   });
 });
 
-describe("the Nest Book", () => {
+describe("the Buddy Book", () => {
   it("has a page per open area, every baby in roster order, hatched or not", () => {
     const s = withJungle(4);
     const pages = bookPages(s, ["jungle", "factory"]);

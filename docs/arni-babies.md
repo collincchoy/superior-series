@@ -1,7 +1,7 @@
 # Arni vs. Rex: baby dinos (Egg Rescue update)
 
 The design for the 84 rescuable babies: how hatching works, what makes it exciting, who every baby is, and how the art is built.
-It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Nest Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Two calls made while building them: the pterodactyl's catch also saves Arni from lava (the same swoop-and-rescue as a pit), and the raptor's coin magnet is a straight-line pull with no line-of-sight check, so it can pull coins out from behind a wall. Revisit the magnet if a new world adds sealed secret rooms. The raptor and bolt-baby set rewards stand in the World Hub (`decorations.ts`). Milestone 5.5 (the egg rescue rework) added accolade eggs (`accolades.ts`), the hybrid draw (`pinned.ts`), hatching on the end screen (`endHatch.ts`, `VictoryScene.ts`), perks by rarity (`buddy.ts`), trophy medals on the level map, end screen and level start (`trophyRow.ts`, `systems/TrophyMedal.ts`), and the nest keeper with the new intro and walkthrough (`nestKeeper.ts`, `tour.ts`, `systems/TourGuide.ts`). Milestone 7 added the ending (`ending.ts`, `scenes/EndingScene.ts`): the Golden Egg hatches, Rocco joins as the buddy (his record is the save's `roccoHome`, set at the hatch so closing the app never loses him; `hardUnlocked` is set only when the credits finish, and until then the ending replays as an unskippable first viewing; he has his own page in the Nest Book), and his roar beam works on SPECIAL (`roccoBeam.ts`, `scenes/systems/RoccoBeam.ts`). The beam leaves his mouth straight ahead, so it misses minions flying above his head: jump, or whip them. Not yet: the "Set complete!" moment and its coin prize, the other sets' toys, the NEW badge in the book, goat-mode Rocco, and egg shells in levels.
+It belongs to the "Eggs → babies → buddies" part of `arni-2-plan.md`. In the game so far (preview only): the hatch moment, the "Hatch them all!" group photo and babies wandering around the nest (`nest.ts`, `HatchScene.ts`, `systems/BabyNest.ts`), with the save's `hatched` map. Also the Buddy Book, picking a buddy and the six species perks (`buddy.ts`, `BookScene.ts`, `systems/Buddy.ts`). Two calls made while building them: the pterodactyl's catch also saves Arni from lava (the same swoop-and-rescue as a pit), and the raptor's coin magnet is a straight-line pull with no line-of-sight check, so it can pull coins out from behind a wall. Revisit the magnet if a new world adds sealed secret rooms. The raptor and bolt-baby set rewards stand in the World Hub (`decorations.ts`). Milestone 5.5 (the egg rescue rework) added accolade eggs (`accolades.ts`), the hybrid draw (`pinned.ts`), hatching on the end screen (`endHatch.ts`, `VictoryScene.ts`), perks by rarity (`buddy.ts`), trophy medals on the level map, end screen and level start (`trophyRow.ts`, `systems/TrophyMedal.ts`), and the nest keeper with the new intro and walkthrough (`nestKeeper.ts`, `tour.ts`, `systems/TourGuide.ts`). Milestone 7 added the ending (`ending.ts`, `scenes/EndingScene.ts`): the Golden Egg hatches, Rocco joins as the buddy (his record is the save's `roccoHome`, set at the hatch so closing the app never loses him; `hardUnlocked` is set only when the credits finish, and until then the ending replays as an unskippable first viewing; he has his own page in the Buddy Book), and his roar beam works on SPECIAL (`roccoBeam.ts`, `scenes/systems/RoccoBeam.ts`). The beam leaves his mouth straight ahead, so it misses minions flying above his head: jump, or whip them. Not yet: the "Set complete!" moment and its coin prize, the other sets' toys, the NEW badge in the book, goat-mode Rocco, and egg shells in levels.
 
 | File | What it is |
 | --- | --- |
@@ -78,14 +78,26 @@ Each accolade earned for the first time hatches right on the end screen (Skip le
 
 **Goat Keep gag:** the first goat egg wobbles, cracks… and a goat kid hops out. Arni gets a "?!" bubble. (Goats don't hatch from eggs. These ones do.)
 
-### The Nest Book (collection page)
+### The Buddy Book (collection page)
 
-An overlay opened from the nest (like `PauseScene`):
-- **One page per area** (6 tabs, shown once that world's door has opened), with a slot for every baby: 15 per world, 9 in Goat Keep, and a page counter like "Raptors 11/15". The total is on the cover: "47/84 babies rescued".
-- **Unhatched slots** show the species silhouette (`silhouette-<species>.svg`) with a "?" and the slot's rarity frame: plain wood, silver or gold. So the kids know a gold one is still out there, without knowing who.
-- **Hatched slots** show the baby, its name and a NEW badge until you tap it. Tapping opens its card: a big sprite, personality, quirk, and the species perk. The baby plays its quirk and chirps. The card has a **Make buddy** button too.
-- Page order is the roster order, which keeps each world's super-rare in the last slot.
-- A **Golden Egg** slot on the cover stays dark until the ending.
+Renamed from the Nest Book on 2026-12-10, when it was rebuilt around choosing a buddy (`BookScene.ts`, layout maths in `bookLayout.ts`). An overlay opened from the nest, or from **Buddies** in the World Hub's pause menu:
+- **One screen, no nested dialogs.** A tab per area (shown once that world's door has opened, plus Rocco's tab once he is home). Tabs are sized to fit however many there are, with short labels ("Factory", "Goat Keep") and a count each ("11/15").
+- **"Your buddy" strip** at the top: portrait, name, trick and rarity, so you know what you have before you swap. The total is beside the title: "47/84 babies rescued".
+- **Each page leads with its species' trick:** an icon, the perk's name, one plain sentence (`perkSummary`), and a chip per rarity with the real numbers from `PERK_TABLE` (`perkLadder`, e.g. "3 tiles · 5 tiles · 7 tiles + amber"). The chips use the rarity colours, so they are the colour legend too.
+- **The grid on the left, the chosen baby on the right.** Tap a slot (or ← → ↑ ↓) and the right-hand panel shows it at once: picture, rarity pill, the trick at *this* baby's rarity, personality, and **Make buddy** (Enter presses it). Unhatched slots show the species silhouette with a "?" in their rarity's frame, and the panel says which world's trophies can rescue it and what its trick would be.
+- **Closing:** ✕, Esc, or a tap outside the panel (a press that starts and ends outside, so the tap that opened it never closes it). If the buddy changed, the hub restarts at the nest so the new buddy is there to follow; otherwise the hub just carries on.
+- **"?" (Nana Tess):** opens her guide over the book; ✕, Esc or a tap outside closes only the guide.
+- Page order is the roster order, which keeps each world's super-rare in the last slot. Taps act on release and every target is at least about 70 game px, so it works on phones and tablets (the canvas scales to fit).
+
+**Rarity colours** (`rarity.ts`, shared by the book, the hatch card and the guide): Common is plain (no highlight), Rare is green (no shine), Super-rare is shiny gold (a shimmer and a twinkle), Legendary (Rocco only) is gold with a rainbow edge.
+
+### Nana Tess explains buddies
+
+She can always be talked to. Her own spot beside the nest says "WHIP to talk" (or "WHIP to hatch!" with eggs waiting: eggs come first); the nest itself opens the Buddy Book (`keeperAction`). Talking to her opens her guide (`buddyGuide` in `nestKeeper.ts`), a page at a time: what a buddy is; every kind of baby has its own trick (the open worlds' kinds listed with their tricks, the rest kept a mystery); rarer babies do it better (a sample frame per rarity); 3 eggs in every level, one per trophy (reach the goal, all 3 eggs in one run, every baddie); and the Buddy Book. Its last page opens the book once a baby has hatched.
+
+### The hatch card
+
+Always shows the new baby's trick at its rarity (not only for the first buddy), the rarity pill in its colour, and a line against your buddy (`compareToBuddy`): "Stronger Coin magnet than Pip!" for a rarer baby of the same kind, or "Kelp, your buddy, has Tough powers instead." for another kind. Otherwise its personality.
 
 ### Set complete (per species)
 

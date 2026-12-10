@@ -1,15 +1,20 @@
 /**
  * The nest keeper (Arni 2 preview, Milestone 5.5): a friendly grown-up dino in
  * an apron who minds the nest in the World Hub. Talking to her does what the
- * nest always did (hatch waiting eggs, pick a buddy, open the Nest Book), and
- * she leads the first-visit walkthrough (tour.ts) with one-line bubbles.
+ * nest always did (hatch waiting eggs), and with nothing to hatch she explains
+ * buddies and the Buddy Book (`buddyGuide`). She leads the first-visit
+ * walkthrough (tour.ts) with one-line bubbles.
  *
  * Her art is preview-only and loads from this module's list, never from the
  * live ASSETS manifest. Goat mode leaves her as she is (she is not in
  * GOAT_SKINS, so `goatified` returns her own key).
  */
-import { perkAbility } from "./buddy.js";
-import type { Baby } from "./babies.js";
+import { currentBuddy, perkAbility, perkIcon, perkSummary, speciesPerkName } from "./buddy.js";
+import { SPECIES_PLURAL } from "./nest.js";
+import { AREA_SPECIES, BABY_AREAS, type Baby, type BabyArea, type BabySpecies } from "./babies.js";
+import { BOOK_TITLE } from "./bookLayout.js";
+import type { PerkIconKey } from "./perkArt.js";
+import type { SaveData } from "./save.js";
 import type { TourStep } from "./tour.js";
 
 /** Her name, in one place: the walkthrough's bubbles and the hub use it. */
@@ -55,7 +60,7 @@ export function tourLine(step: TourStep, left: number): string {
 /** Her hello outside the walkthrough. */
 export function keeperGreeting(waiting: number, hasBabies: boolean): string {
   if (waiting > 0) return `${eggs(waiting)} to hatch! Come on over.`;
-  if (hasBabies) return "The babies are doing great. Take a look at the Nest Book!";
+  if (hasBabies) return `The babies are doing great. Take a look at the ${BOOK_TITLE}!`;
   return "Bring me eggs from the worlds and I'll help them hatch!";
 }
 
@@ -77,4 +82,92 @@ export function keeperTalks(step: TourStep | null, arniNear: boolean): boolean {
 /** Her own chat bubble over her head: only outside the walkthrough, whose pinned line does all the talking. */
 export function keeperBubbleShows(step: TourStep | null, arniNear: boolean): boolean {
   return arniNear && step === null;
+}
+
+// ── Talking to her: the buddy guide ─────────────────────────────────
+
+/** What WHIP does by the nest or by her: eggs first; the nest opens the book; she always talks. */
+export type KeeperAction = "hatch" | "book" | "talk";
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const touches = (a: Box, b: Box): boolean => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+const midX = (b: Box): number => (b.left + b.right) / 2;
+
+/** Which spot Arni is at: the nest or Nana Tess. Standing over both, the one nearer his middle wins (so walking up to her talks to her). */
+export function nearestZone(arni: Box, nest: Box, keeper: Box | null): "nest" | "keeper" | null {
+  const n = touches(arni, nest);
+  const k = !!keeper && touches(arni, keeper);
+  if (n && k && keeper) return Math.abs(midX(arni) - midX(keeper)) < Math.abs(midX(arni) - midX(nest)) ? "keeper" : "nest";
+  return n ? "nest" : k ? "keeper" : null;
+}
+
+export function keeperAction(at: { atNest: boolean; atKeeper: boolean; waiting: number; hasBabies: boolean }): KeeperAction | null {
+  if (!at.atNest && !at.atKeeper) return null;
+  if (at.waiting > 0) return "hatch";
+  if (at.atNest && at.hasBabies) return "book";
+  return "talk";
+}
+
+export interface GuideSpecies {
+  species: Exclude<BabySpecies, "golden">;
+  /** "Raptors"; "???" until its world's door has opened. */
+  label: string;
+  /** The perk icon (perkArt.ts), or null while it is a secret. */
+  icon: PerkIconKey | null;
+  perk: string;
+  summary: string;
+  /** Its world is open, so the trick isn't a secret any more. */
+  known: boolean;
+}
+
+export interface GuidePage {
+  kind: "intro" | "species" | "rarity" | "eggs" | "book";
+  title: string;
+  text: string;
+  /** The "species" page's list, in world order. */
+  species?: GuideSpecies[];
+}
+
+/** Nana Tess's talk about buddies, a page at a time. `open`: the areas whose world door has opened. */
+export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] {
+  const buddy = currentBuddy(s);
+  const species = BABY_AREAS.map((area): GuideSpecies => {
+    const sp = AREA_SPECIES[area];
+    const known = open.indexOf(area) >= 0;
+    return { species: sp, label: known ? SPECIES_PLURAL[sp] : "???", icon: known ? perkIcon(sp) : null, perk: known ? speciesPerkName(sp) : "A secret!", summary: known ? perkSummary(sp) : "Open its world to find out.", known };
+  });
+  return [
+    {
+      kind: "intro",
+      title: "Your buddy",
+      text: "Every egg you rescue hatches into a baby dino. Pick one to be your buddy and it follows you into every level to help.",
+    },
+    {
+      kind: "species",
+      title: "Every kind, its own trick",
+      text: "Each kind of baby has its own trick. The babies from each world share it.",
+      species,
+    },
+    {
+      kind: "rarity",
+      title: "Rarer babies do it better",
+      text: "Common babies are plain, Rare babies have a green frame, and Super-rare babies shine gold. The rarer the baby, the stronger its trick!",
+    },
+    {
+      kind: "eggs",
+      title: "3 eggs in every level",
+      text: "Earn an egg for each trophy: reach the goal, find all 3 eggs in one run, and beat every baddie. Check the trophies behind each door!",
+    },
+    {
+      kind: "book",
+      title: `The ${BOOK_TITLE}`,
+      text: `Use the nest to open the ${BOOK_TITLE}. Tap a baby to see its trick, then Make buddy.${buddy ? ` Right now ${buddy.name} is your buddy.` : ""}`,
+    },
+  ];
 }

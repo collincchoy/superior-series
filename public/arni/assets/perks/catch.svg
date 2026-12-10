@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Catch (pterodactyl buddy): a pterodactyl wing swooping up under a falling arrow -->
+  <path d="M32 4 L32 22" stroke="#271f40" stroke-width="5" stroke-linecap="round"/>
+  <path d="M24 16 L32 26 L40 16" fill="none" stroke="#271f40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4 34 Q20 30 32 40 Q44 30 60 34 Q54 40 48 40 Q50 46 44 46 Q44 52 38 50 Q34 56 32 56 Q30 56 26 50 Q20 52 20 46 Q14 46 16 40 Q10 40 4 34 Z" fill="#b48cff" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M14 38 Q24 38 32 46 Q40 38 50 38" fill="none" stroke="#e2d2ff" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

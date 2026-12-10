@@ -130,7 +130,7 @@ describe("the save: hardUnlocked and Rocco", () => {
     expect(perksFor(currentBuddy(s)).perk).toBe("roar");
   });
 
-  it("the Nest Book gets a Rocco page once he is home", () => {
+  it("the Buddy Book gets a Rocco page once he is home", () => {
     expect(bookPages(fresh(), ["jungle"]).map((p) => p.label)).toEqual(["Volcanic Jungle"]);
     const pages = bookPages({ ...fresh(), hardUnlocked: true }, ["jungle"]);
     expect(pages).toHaveLength(2);
@@ -223,7 +223,7 @@ describe("the save: roccoHome", () => {
     expect(old.buddy).toBe("rocco");
   });
 
-  it("the Nest Book page and the buddy pick come with Rocco being home", () => {
+  it("the Buddy Book page and the buddy pick come with Rocco being home", () => {
     const home = { ...fresh(), roccoHome: true };
     expect(bookPages(home, ["jungle"])).toHaveLength(2);
     expect(canBeBuddy(home, "rocco")).toBe(true);

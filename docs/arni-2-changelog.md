@@ -120,6 +120,10 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
 - `done` Rarer buddies are better at their trick: a super-rare raptor pulls in coins from further away, a rare woolly blocks two hits, and so on.
 - `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
+- `done` The Nest Book is now the Buddy Book, rebuilt around picking a buddy: each world's page says what its babies' trick does and how much better rarer ones do it, tap a baby to see its trick right beside the grid, and your current buddy is always shown at the top. Open it from the nest or from Buddies on the World Hub's pause menu; tap outside or ✕ to close.
+- `done` New rarity colours everywhere: Common is plain, Rare is green, Super-rare shines gold (and Rocco, the one Legendary, shimmers like a rainbow).
+- `done` Every buddy trick has its own little icon, and a new baby's card always tells you its trick and whether it beats your buddy.
+- `done` Nana Tess can always be talked to: she explains buddies, their tricks, rarity, how to earn 3 eggs in every level, and the Buddy Book. Your buddy's trick also shows on the pause menu.
 - `done` Pick any baby dino you've hatched as your buddy to follow you. Each kind has its own special perk:
   - Raptor pulls in coins.
   - Bolt-baby sniffs out eggs.

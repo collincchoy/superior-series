@@ -52,7 +52,7 @@ export function babyAssetList(areas: readonly BabyArea[]): BabyAsset[] {
       shell(`${f}-top`);
       shell(`${f}-bottom`);
     }
-    // Nest Book: an unhatched baby's slot
+    // Buddy Book: an unhatched baby's slot
     const sp = AREA_SPECIES[area];
     out.push({ key: `silhouette-${sp}`, file: `babies/silhouette-${sp}.svg`, width: BABY_LOAD_SIZE, height: BABY_LOAD_SIZE });
   }

@@ -97,7 +97,7 @@ describe("the nest keeper", () => {
     it("greets outside the walkthrough by what's waiting", () => {
       expect(keeperGreeting(3, true)).toMatch(/3 eggs/);
       expect(keeperGreeting(1, true)).toMatch(/1 egg\b/);
-      expect(keeperGreeting(0, true)).toMatch(/Nest Book/);
+      expect(keeperGreeting(0, true)).toMatch(/Buddy Book/);
       expect(keeperGreeting(0, false)).toMatch(/eggs/);
     });
 

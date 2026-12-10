@@ -249,7 +249,7 @@ function oldEggKey(key: string): { levelId: string; index: number } | null {
  * the next earned accolade not hatched yet (goal → clutch → enemies) and is
  * re-keyed to it ("w1-2#goal"). Old hatches left over (more hatches than
  * accolades earned so far) keep their old key: they still count as hatched
- * babies (the Nest Book, sets, decorations, eggsRescued), and each takes over
+ * babies (the Buddy Book, sets, decorations, eggsRescued), and each takes over
  * the next accolade earned in its level. A level has 3 eggs and 3 accolades,
  * so an area never ends up with more babies than eggs.
  */

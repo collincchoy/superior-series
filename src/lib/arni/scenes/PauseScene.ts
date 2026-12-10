@@ -1,5 +1,9 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { currentBuddy, perkIcon, speciesPerkName } from "../buddy.js";
+import { isPreview } from "../preview.js";
+import { loadPreviewSave } from "../saveStore.js";
+import { gameStorage } from "../storage.js";
 import { moveSelection, pauseOptions, type PauseOptionId } from "../menu.js";
 import type { LevelScene } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -24,22 +28,34 @@ export class PauseScene extends Phaser.Scene {
     this.selected = 0;
     this.buttons = [];
     const cx = VIEW_WIDTH / 2;
-    const top = VIEW_HEIGHT / 2 - 120;
+    // Preview: who's tagging along, so the buddy's trick is never more than a pause away.
+    const save = isPreview() ? loadPreviewSave(gameStorage()) : null;
+    const buddy = save ? currentBuddy(save) : null;
+    const line = buddy ? 36 : 0;
+    const top = VIEW_HEIGHT / 2 - 120 + line / 2;
 
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0).setInteractive(); // eat clicks
     this.add
-      .text(cx, top - 72, "Paused", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
+      .text(cx, top - 72 - line, "Paused", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
       .setOrigin(0.5)
       .setDepth(1);
 
     const level = this.scene.get("level") as LevelScene;
-    const main = pauseOptions(level.inHub ? "hub" : "level").filter((o) => !TOGGLES.includes(o.id));
+    const hasBabies = !!save && Object.keys(save.hatched).length > 0;
+    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies }).filter((o) => !TOGGLES.includes(o.id));
     // The panel fits the buttons (World Hub's menu is shorter).
-    const panelTop = top - 130;
+    const panelTop = top - 130 - line;
     const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;
     this.add
       .rectangle(cx, (panelTop + panelBottom) / 2, BUTTON_W + 80, panelBottom - panelTop, 0x3a2f66, 0.95)
       .setStrokeStyle(6, 0xffd36a);
+    if (buddy) {
+      const t = this.add
+        .text(cx + 16, top - 50, `Buddy: ${buddy.name} · ${speciesPerkName(buddy.species)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#7df9ff" })
+        .setOrigin(0.5)
+        .setDepth(1);
+      this.add.image(t.x - t.width / 2 - 18, top - 50, perkIcon(buddy.species)).setDisplaySize(28, 28).setDepth(1);
+    }
     main.forEach((opt, i) => this.addButton(opt.id, cx, top + i * (BUTTON_H + GAP), BUTTON_W, opt.label));
     // Music / Sounds switches side by side under the main buttons.
     const rowY = top + main.length * (BUTTON_H + GAP) + 10;
@@ -114,6 +130,10 @@ export class PauseScene extends Phaser.Scene {
       this.scene.stop("hud");
       this.scene.stop("level");
       this.scene.start("select", { world: level.world } satisfies SelectStartData);
+      return;
+    }
+    if (id === "buddies") {
+      level.openBookFromPause();
       return;
     }
     if (id === "checkpoint") level.restartFromCheckpoint();

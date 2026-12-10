@@ -1,9 +1,9 @@
 /**
  * Buddies (Arni 2, preview only): one hatched baby follows Arni and its
  * species gives a perk. Any hatched baby can be the buddy, so the first one
- * to hatch can tag along at once. Also the Nest Book's pages. Pure: scenes keep the run state
+ * to hatch can tag along at once. Also the Buddy Book's pages. Pure: scenes keep the run state
  * (`PerkState`) and call these.
- * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Nest Book".
+ * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Buddy Book".
  */
 import { AREA_LABEL, GOLDEN_BABY, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
@@ -11,6 +11,7 @@ import { initialHealth, isInvulnerable, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
+import type { PerkIconKey } from "./perkArt.js";
 import { FREEZE } from "./iceBreath.js";
 import { POWER, refillTough, type Powers } from "./powerups.js";
 import { applyHurt, type PlayerState } from "./player.js";
@@ -452,13 +453,13 @@ export function perkAbility(b: Baby): string {
   }
 }
 
-/** "Coin magnet: pulls coins within 3 tiles": for the name card and the Nest Book card. */
+/** "Coin magnet: pulls coins within 3 tiles": for the name card and the Buddy Book card. */
 export function perkDescription(b: Baby): string {
   if (SPECIES_PERK[b.species] === "roar") return SPECIES_PERK_TEXT.golden;
   return `${speciesPerkName(b.species)}: ${perkAbility(b)}`;
 }
 
-// ── The Nest Book ───────────────────────────────────────────────────
+// ── The Buddy Book ───────────────────────────────────────────────────
 
 export interface BookSlot {
   baby: Baby;
@@ -488,4 +489,79 @@ export function bookPages(s: SaveData, areas: readonly BabyArea[]): BookPage[] {
   });
   if (hasRocco(s)) pages.push({ area: "finale", label: "The Golden Egg", counter: setCounter(GOLDEN_BABY.species, 1, 1), slots: [{ baby: GOLDEN_BABY, hatched: true }] });
   return pages;
+}
+
+// ── Perks at a glance (the Buddy Book, the hatch card, Nana Tess) ───
+
+const PERK_SUMMARY: Record<Perk, string> = {
+  magnet: "Pulls nearby coins straight to you.",
+  radar: "Points the way to eggs, then the last banana, then the exit.",
+  fluff: "A fluffy guard blocks hits before they hurt you.",
+  tough: "Your powers survive hits, and Mega Arni and ice last longer.",
+  catch: "Swoops in and saves you when you fall.",
+  sureFooted: "Hits don't knock you back, and wind pushes you half as hard.",
+  roar: "Press SPECIAL to roar a mega beam that clears the way.",
+};
+
+const PERK_ICON: Record<Perk, PerkIconKey> = {
+  magnet: "perk-magnet",
+  radar: "perk-radar",
+  fluff: "perk-fluff",
+  tough: "perk-tough",
+  catch: "perk-catch",
+  sureFooted: "perk-sure-footed",
+  roar: "perk-roar",
+};
+
+/** One plain sentence: what this kind of baby does as a buddy. */
+export function perkSummary(species: BabySpecies): string {
+  return PERK_SUMMARY[SPECIES_PERK[species]];
+}
+
+/** The perk icon's texture key (perkArt.ts). */
+export function perkIcon(species: BabySpecies): PerkIconKey {
+  return PERK_ICON[SPECIES_PERK[species]];
+}
+
+export interface PerkRung {
+  tier: PerkTier;
+  /** Short: one or two lines of at most 22 characters. */
+  text: string;
+}
+
+const PERK_TIERS: readonly PerkTier[] = ["common", "rare", "super"];
+
+function rungText(perk: Perk, n: PerkNumbers): string {
+  const per = (count: string, regrows: boolean) => `${count} per ${regrows ? "checkpoint" : "level"}`;
+  switch (perk) {
+    case "magnet":
+      return `${n.magnetTiles} tiles${n.magnetAmber ? " + amber" : ""}`;
+    case "radar":
+      return n.radarOffscreen ? "Even off screen" : "On screen";
+    case "fluff":
+      return per(plural(n.fluffHits, "hit", "hits"), n.fluffRegrows);
+    case "tough":
+      return `${per(plural(n.toughHits, "hit", "hits"), n.toughRegrows)}\n+${Math.round(n.powerBonus * 100)}% power time`;
+    case "catch":
+      return per(plural(n.catchFalls, "fall", "falls"), n.catchRegrows);
+    case "sureFooted":
+      return `No knockback\n${n.surePush === 0.5 ? "Half" : `${Math.round(n.surePush * 100)}%`} wind push`;
+    case "roar":
+      return "";
+  }
+}
+
+/** How the trick grows with rarity, a rung per tier (none for Rocco's roar). */
+export function perkLadder(species: BabySpecies): PerkRung[] {
+  const perk = SPECIES_PERK[species];
+  if (perk === "roar") return [];
+  return PERK_TIERS.map((tier) => ({ tier, text: rungText(perk, PERK_TABLE[tier]) }));
+}
+
+/** The hatch card's note about a new baby next to your buddy, or null when there's nothing worth saying. */
+export function compareToBuddy(baby: Baby, buddy: Baby | null): string | null {
+  if (!buddy || buddy.id === baby.id) return null;
+  if (baby.species !== buddy.species) return `${buddy.name}, your buddy, has ${speciesPerkName(buddy.species)} instead.`;
+  const rank = (b: Baby) => PERK_TIERS.indexOf(perkTier(b.rarity));
+  return rank(baby) > rank(buddy) ? `Stronger ${speciesPerkName(baby.species)} than ${buddy.name}!` : null;
 }

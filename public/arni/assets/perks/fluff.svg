@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Fluff guard (woolly buddy): a shield of fluffy wool -->
+  <path d="M32 4 L54 12 L54 30 Q54 50 32 60 Q10 50 10 30 L10 12 Z" fill="#8fc8ff" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M17 20 Q17 14 22 15 Q24 10 29 13 Q32 8 36 13 Q41 10 43 15 Q48 14 47 20 Q52 23 47 28 Q49 34 43 34 Q42 40 36 38 Q32 43 28 38 Q22 40 21 34 Q15 34 17 28 Q12 23 17 20 Z" fill="#ffffff" stroke="#9aa4c4" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M24 24 Q27 21 30 24 M34 24 Q37 21 40 24 M28 31 Q32 28 36 31" fill="none" stroke="#c9d1ea" stroke-width="2" stroke-linecap="round"/>
+</svg>

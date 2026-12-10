@@ -1,6 +1,6 @@
 /** Pause menu model. */
 
-export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "music" | "sfx";
+export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "buddies" | "music" | "sfx";
 
 export const PAUSE_OPTIONS: readonly { id: PauseOptionId; label: string }[] = [
   { id: "resume", label: "Keep Playing" },
@@ -17,8 +17,13 @@ export type PauseContext = "level" | "hub";
 
 const HUB_PAUSE: readonly PauseOptionId[] = ["resume", "music", "sfx"];
 
-export function pauseOptions(where: PauseContext): readonly { id: PauseOptionId; label: string }[] {
-  return where === "hub" ? PAUSE_OPTIONS.filter((o) => HUB_PAUSE.indexOf(o.id) >= 0) : PAUSE_OPTIONS;
+/** World Hub only, once a baby has hatched: open the Buddy Book without walking to the nest. */
+const BUDDIES_OPTION = { id: "buddies", label: "Buddies" } as const;
+
+export function pauseOptions(where: PauseContext, opts: { buddies?: boolean } = {}): readonly { id: PauseOptionId; label: string }[] {
+  if (where !== "hub") return PAUSE_OPTIONS;
+  const hub = PAUSE_OPTIONS.filter((o) => HUB_PAUSE.indexOf(o.id) >= 0);
+  return opts.buddies ? [hub[0], BUDDIES_OPTION, ...hub.slice(1)] : hub;
 }
 
 export function moveSelection(index: number, delta: number, count: number): number {
