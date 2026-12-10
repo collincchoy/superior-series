@@ -200,8 +200,8 @@ describe("the fight", () => {
   });
 });
 
-/** The dock before the old arena (36 columns, in px): the hold and the wading spot are measured from the ship. */
-const DOCK = 36 * TILE_SIZE;
+/** The dock before the old arena (50 columns, in px): the hold and the wading spot are measured from the ship. */
+const DOCK = 50 * TILE_SIZE;
 
 describe("the arena (w4-5)", () => {
   const level = parseLevel(LEVEL_W4_5);
