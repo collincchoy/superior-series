@@ -91,8 +91,7 @@ export class Cannonballs {
       }
       const r = ballRect(b);
       if (ballDangerous(b) && overlaps(r, arni)) {
-        this.ctx.hurtArni((Math.sign(b.vx) || 1) as -1 | 1);
-        this.note?.hurt();
+        if (this.ctx.hurtArni((Math.sign(b.vx) || 1) as -1 | 1)) this.note?.hurt();
         this.ctx.sparks(b.x, b.y, 12);
         return gone();
       }

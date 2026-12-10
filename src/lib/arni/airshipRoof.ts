@@ -91,7 +91,7 @@ export function roofCrewSpots(a: Arena, babies: number): CrewSpot[] {
   const at = (f: number) => Math.round(left + width * f);
   const out: CrewSpot[] = [{ kind: "egg", x: at(0.5), bottom }];
   // Outermost first on the left, then the right, then in a step.
-  const fractions = [0.14, 0.86, 0.26, 0.74];
+  const fractions = [0.3, 0.7, 0.4, 0.6];
   for (let i = 0; i < Math.min(babies, MAX_CHEER_BABIES); i++) out.push({ kind: "baby", x: at(fractions[i]), bottom });
   return out;
 }

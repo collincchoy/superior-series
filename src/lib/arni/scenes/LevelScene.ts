@@ -1418,14 +1418,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** `hazard`: a spike or other hazard tile, which pops even a sure-footed goat kid's buddy off it. */
-  hurtArni(fromDir: -1 | 0 | 1, knock = 1, hazard = false): void {
-    if (this.dying) return;
+  hurtArni(fromDir: -1 | 0 | 1, knock = 1, hazard = false): boolean {
+    if (this.dying) return false;
     // Mega Arni: nothing hurts him (a pit or lava still sends him back: fellOut).
-    if (this.isMega()) return;
+    if (this.isMega()) return false;
     // Baby Arni: a hit pops him back to normal Arni instead of costing a heart (the Woolly buddy's block isn't spent).
     if (this.isBaby()) {
       this.popBack(fromDir, knock * hitKnock(this.perks.perk, this.buddyRarity, hazard));
-      return;
+      return false;
     }
     // Woolly buddy: the first hit of the level is blocked.
     const guard = guardHit(this.perks, this.health);
@@ -1435,16 +1435,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.buddy?.cheer();
       this.banner("Blocked!", { x: this.body.center.x, y: this.body.top });
       this.hurtFlashUntil = this.time.now + 140;
-      return;
+      return false;
     }
     const { health, result } = damage(this.health);
-    if (result === "ignored") return;
+    if (result === "ignored") return false;
     this.takeHitPowers(result === "dead"); // preview: fire, pound and sword last until a hit (Tough powers: some hits)
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
     if (result === "dead") {
       this.die();
-      return;
+      return true;
     }
     // A sure-footed goat kid buddy: the hit costs its heart but doesn't fling or stun Arni.
     const flung = knockedBack(this.player, fromDir, knock, this.perks.perk, this.buddyRarity, hazard);
@@ -1457,6 +1457,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.cameras.main.shake(120, 0.006);
     sound(this).play("hurt");
     this.hurtFlashUntil = this.time.now + 140;
+    return true;
   }
 
   /**

@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import type { BossId } from "../../lib/arni/bossDef.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
-import { CHEER_LINES, REACT, REACTION_KINDS, reactAdvance, reactionLine, reactionsFor, reactReset, reactStart, noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, tryCheer, type ReactState } from "../../lib/arni/bossReactions.js";
+import { CHEER_LINES, REACT, hasPhaseEvent, REACTION_KINDS, reactAdvance, reactionLine, reactionsFor, reactReset, reactStart, noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, tryCheer, type ReactState } from "../../lib/arni/bossReactions.js";
+import { damage, tickHealth, type Health } from "../../lib/arni/health.js";
 import { BOSS_VOICES } from "../../lib/arni/scenes/systems/bossVoices.js";
 
 const BOSSES: BossId[] = ["rex", "bananaSplit", "plantain", "skyRex", "goatKing"];
@@ -211,10 +212,10 @@ describe("the cheer on the roof", () => {
     expect(tryCheer(s)).toBe(true);
   });
 
-  it("holds its cheer while the boss is announcing (the phase-3 shout)", () => {
+  it("holds its cheer during the phase-3 shout", () => {
     const s = reactStart();
     reactAdvance(s, 10000);
-    noteLine(s, "announce", 1500);
+    noteLine(s, "phase", 1500);
     expect(tryCheer(s)).toBe(false);
     reactAdvance(s, 1500 + REACT.lineGapMs);
     expect(tryCheer(s)).toBe(true);
@@ -268,5 +269,172 @@ describe("the lines", () => {
         expect(BLEAT_VOICE[id], id).toBeDefined();
       }
     }
+  });
+});
+
+describe("only a real hurt counts", () => {
+  it("a smug needs two hurts that landed; frames of overlap in i-frames are not fed in", () => {
+    // The adapter only calls noteArniHurt when hurtArni took a heart; one landed hurt is no streak.
+    const s = reactStart();
+    noteArniHurt(s);
+    expect(run(s, 5000)).toBeNull();
+  });
+
+  it("a real hurt cancels a miss that is waiting", () => {
+    const s = reactStart();
+    noteBossEvent(s, "rex", "charge");
+    noteBossEvent(s, "rex", "slam");
+    run(s, 100);
+    noteArniHurt(s);
+    expect(run(s, 4000)).toBeNull();
+  });
+
+  it("a volley is a miss only if no ball in it hit", () => {
+    const s = reactStart();
+    noteBossEvent(s, "skyRex", "fire");
+    noteArniHurt(s);
+    noteCannonSpent(s);
+    expect(run(s, 4000)).toBeNull();
+    // The next volley starts clean.
+    run(s, REACT.cooldownMs + REACT.volleyMs);
+    noteBossEvent(s, "skyRex", "fire");
+    noteCannonSpent(s);
+    expect(run(s, 1000)).toBe("miss");
+  });
+
+  it("a queued miss does not swallow a smug, and a smug is not swallowed by a later miss", () => {
+    const a = reactStart();
+    noteBossEvent(a, "rex", "charge");
+    noteBossEvent(a, "rex", "slam");
+    noteArniHurt(a);
+    noteArniHurt(a);
+    expect(run(a, 4000)).toBe("smug");
+    const b = reactStart();
+    noteArniHurt(b);
+    noteArniHurt(b);
+    b.lastHurtAt = -1e9;
+    b.volleyHit = false;
+    noteCannonSpent(b);
+    expect(b.pending).toBe("smug");
+    expect(run(b, 4000)).toBe("smug");
+  });
+});
+
+describe("one text at a time over the boss", () => {
+  it("a boss line that starts while a reaction floats cuts it; a line after it is over cuts nothing", () => {
+    const s = reactStart();
+    expect(noteLine(s, "reaction", 1400)).toBe(false);
+    reactAdvance(s, 300);
+    expect(noteLine(s, "hit", 1200)).toBe(true);
+    // the reaction is gone: nothing left to cut
+    expect(noteLine(s, "announce", 700)).toBe(false);
+    noteLine(s, "reaction", 1400);
+    reactAdvance(s, 1500);
+    expect(noteLine(s, "announce", 700)).toBe(false);
+  });
+
+  it("simulated fights never show a reaction and a boss line at once", () => {
+    let seed = 7;
+    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    let reactions = 0;
+    for (let round = 0; round < 40; round++) {
+      const s = reactStart();
+      let reactionUntil = 0;
+      let bossUntil = 0;
+      for (let t = 0; t < 60000; t += 16) {
+        const k = reactAdvance(s, 16);
+        const now = s.clock;
+        if (k) {
+          // A reaction only starts when no boss line is up.
+          expect(now, `reaction at ${now}`).toBeGreaterThanOrEqual(bossUntil);
+          noteLine(s, "reaction", 1400);
+          reactionUntil = now + 1400;
+          reactions++;
+        }
+        const bossSays = (src: "announce" | "phase" | "hit", ms: number) => {
+          // A boss line that starts over a floating reaction takes it down (what the scene does on `cut`).
+          if (noteLine(s, src, ms)) reactionUntil = 0;
+          else expect(now >= reactionUntil, `${src} over a reaction at ${now}`).toBe(true);
+          bossUntil = Math.max(bossUntil, now + ms);
+        };
+        const r = rnd();
+        if (r < 0.01) bossSays("announce", 700);
+        else if (r < 0.015) bossSays("hit", 1200);
+        else if (r < 0.017) bossSays("phase", 1500);
+        else if (r < 0.03) noteArniHurt(s);
+        else if (r < 0.04) noteBossHit(s);
+        else if (r < 0.045) noteCannonSpent(s);
+      }
+    }
+    expect(reactions).toBeGreaterThan(20);
+  });
+});
+
+describe("the roof's cheer", () => {
+  it("is held only by a phase shout, not by a move callout", () => {
+    const s = reactStart();
+    reactAdvance(s, 10000);
+    noteLine(s, "announce", 700);
+    expect(tryCheer(s)).toBe(true);
+    reactAdvance(s, 5000);
+    noteLine(s, "phase", 1500);
+    expect(tryCheer(s)).toBe(false);
+  });
+
+  it("phase events are told from move callouts", () => {
+    expect(hasPhaseEvent(["phase3"])).toBe(true);
+    expect(hasPhaseEvent(["rise", "dizzy"])).toBe(true);
+    expect(hasPhaseEvent(["charge", "windup"])).toBe(false);
+  });
+});
+
+describe("every reaction line is its own", () => {
+  it("Banana Split and the Captain have their own sounds, not Rex's taunt", () => {
+    expect(reactionLine("bananaSplit", "miss", 0).sound).not.toBe("rexTaunt");
+    expect(reactionLine("plantain", "miss", 0).sound).not.toBe("rexTaunt");
+  });
+
+  it("no reaction repeats a boss's own immune line, and no two bosses' smug lines share a stem", () => {
+    expect(reactionLine("bananaSplit", "miss", 0).text).not.toMatch(/Too slippery/);
+    const stems = new Set(BOSSES.map((b) => reactionLine(b, "smug", 0).text.split(" ").slice(-3).join(" ")));
+    expect(stems.size).toBe(BOSSES.length);
+  });
+});
+
+describe("overlap frames in i-frames are one hurt (the scene counts a hurt only when a heart is lost)", () => {
+  // A faithful stand-in for LevelScene.hurtArni: the real damage() and tickHealth() decide whether a hit lands.
+  const fired: (string | null)[] = [];
+  function overlap(frames: number, start: Health, s: ReactState): Health {
+    let h = start;
+    for (let f = 0; f < frames; f++) {
+      const hit = damage(h);
+      h = hit.health;
+      if (hit.result !== "ignored") noteArniHurt(s);
+      const k = reactAdvance(s, 16);
+      if (k) fired.push(k);
+      h = tickHealth(h, 16);
+    }
+    return h;
+  }
+  const fresh: Health = { hearts: 3, maxHearts: 3, invulnMs: 0 };
+
+  it("sitting on Arni for a hundred frames lands one hit: no smug", () => {
+    const s = reactStart();
+    fired.length = 0;
+    const h = overlap(60, fresh, s);
+    expect(h.hearts).toBe(2);
+    expect(s.bossHits).toBe(1);
+    expect(run(s, 5000)).toBeNull();
+    expect(fired).toEqual([]);
+  });
+
+  it("a second hit after the i-frames end is a real second hit: smug", () => {
+    const s = reactStart();
+    fired.length = 0;
+    const h = overlap(30, fresh, s);
+    // Keep overlapping until the i-frames end and a second heart goes.
+    const after = overlap(200, h, s);
+    expect(after.hearts).toBeLessThan(3);
+    expect(fired.concat(run(s, 5000))).toContain("smug");
   });
 });

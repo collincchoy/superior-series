@@ -27,7 +27,7 @@ import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 import { BananaLake } from "./BananaLake.js";
 import { thawing } from "../../iceBreath.js";
-import { noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, reactAdvance, reactionLine, reactionsFor, reactReset, tryCheer, type LineSource, type ReactionKind, type ReactState } from "../../bossReactions.js";
+import { hasPhaseEvent, noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, reactAdvance, reactionLine, reactionsFor, reactReset, tryCheer, type LineSource, type ReactionKind, type ReactState } from "../../bossReactions.js";
 import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
 
 /** How high above his feet each speed line trails (px). */
@@ -94,6 +94,8 @@ export class Boss {
   private reactions: ReactState | null = reactionsFor(isPreview());
   /** Who a line is for (so a reaction never talks over an announcement or his hit line). */
   private sayAs: LineSource = "announce";
+  /** The reaction line that is floating now, if any (a boss line that starts takes it down). */
+  private reactText: Phaser.GameObjects.Text | null = null;
   private stageApi: StageApi | null = null;
   // Stage 1 of a staged fight that starts with a climb (rigging.ts): Rex hangs above Arni, out of reach, until Arni reaches the arena.
   private climbing = false;
@@ -171,7 +173,7 @@ export class Boss {
       this.depth = new DepthBananas(ctx);
       this.swings = new Swings(ctx, enemies);
     }
-    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => noteArniHurt(this.reactions!), spent: () => (this.climbing ? undefined : noteCannonSpent(this.reactions!)) } : undefined);
+    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined);
 
     this.buildGate(a);
   }
@@ -365,8 +367,11 @@ export class Boss {
         });
       }
     }
+    // A phase shout holds the roof's cheer; a move callout ("SKY CHARGE!") doesn't.
+    this.sayAs = this.reactions && hasPhaseEvent(out.events) ? "phase" : "announce";
     this.voice.onEvents(out.events, this.voiceApi);
-    if (this.reactions) this.reactStep(out.events, dtMs);
+    this.sayAs = "announce";
+    if (this.reactions && !this.arniDown()) this.reactStep(out.events, dtMs);
     if (this.lake) {
       this.lake.update(dtMs, out.events, boss.round(), boss.facing());
       // The halves are only asked about while one is (or just got) frozen: boss.parts() allocates.
@@ -417,6 +422,8 @@ export class Boss {
     const a = this.arena!;
     const { host: scene } = this.ctx;
     this.started = true;
+    // Whatever was counted before the fight proper (the rigging's cannonballs) doesn't carry into it.
+    if (this.reactions) reactReset(this.reactions);
     this.raiseGate(a);
     scene.cameras.main.shake(300, 0.006);
     sound(scene).play("gateClose");
@@ -523,7 +530,11 @@ export class Boss {
     const stage = this.stages[this.stageIdx];
     this.stageHook = stage.hook !== undefined ? STAGE_HOOKS[stage.hook] : undefined;
     this.stageApi = { ctx: this.ctx, stage, index: this.stageIdx, arena: this.arena };
-    if (stage.title) this.say(stage.title, "#fff6e0", 1400);
+    if (stage.title) {
+      this.sayAs = "phase";
+      this.say(stage.title, "#fff6e0", 1400);
+      this.sayAs = "announce";
+    }
     this.stageHook?.enter?.(this.stageApi);
   }
 
@@ -604,6 +615,8 @@ export class Boss {
    * health and phase back to where the stage began. Arni comes back at the stage's checkpoint.
    */
   restartStage(): void {
+    // Every boss: nothing pending or counted carries over a game over.
+    if (this.reactions) reactReset(this.reactions);
     if (this.climbing && this.rigCfg) {
       // The rigging starts over: his clock too (no hits were taken here, so his health is full).
       this.rig = rigStart(this.rigCfg);
@@ -615,7 +628,6 @@ export class Boss {
     if (this.glideMs >= 0) this.endGlide();
     if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;
     this.boss.restartStage();
-    if (this.reactions) reactReset(this.reactions);
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
     b.reset(x - b.width / 2, y - b.height);
     this.balls?.clear();
@@ -664,8 +676,7 @@ export class Boss {
       return wasOpen ? "stomp" : "bounce";
     }
     if (result === "hurt" && !this.boss.harmless()) {
-      if (this.reactions) noteArniHurt(this.reactions);
-      this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(this.ctx.arniRect())) || 1) as -1 | 1);
+      if (this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(this.ctx.arniRect())) || 1) as -1 | 1)) this.reactHurt();
     }
     return "none";
   }
@@ -830,8 +841,7 @@ export class Boss {
         return p.vulnerable ? "stomp" : "bounce";
       }
       if (result === "hurt" && !p.harmless) {
-        if (this.reactions) noteArniHurt(this.reactions);
-        this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(arni)) || 1) as -1 | 1);
+        if (this.ctx.hurtArni((Math.sign(centerX(foe) - centerX(arni)) || 1) as -1 | 1)) this.reactHurt();
         return "none";
       }
     }
@@ -858,7 +868,7 @@ export class Boss {
     scene.time.delayedCall(120, () => v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
     if (result === "hit") {
       sound(scene).play(this.voice.hitSound);
-      if (this.reactions) {
+      if (this.reactions && !this.climbing) {
         noteBossHit(this.reactions);
         // The stage's crowd (the roof's babies and egg) cheers, unless the boss is mid-announcement.
         if (this.stageApi && this.stageHook?.cheer && tryCheer(this.reactions)) this.stageHook.cheer(this.stageApi);
@@ -938,8 +948,22 @@ export class Boss {
     this.sayAs = "announce";
   }
 
+  /** The boss really hurt Arni (a heart was lost): the tracker counts it (not in the rigging). */
+  private reactHurt(): void {
+    if (this.reactions && !this.climbing) noteArniHurt(this.reactions);
+  }
+
+  /** A boss line starts over a reaction that is still floating: the reaction goes, so two texts never share the spot. */
+  private takeDownReaction(): void {
+    const t = this.reactText;
+    this.reactText = null;
+    if (!t || !t.active) return;
+    this.ctx.host.tweens.killTweensOf(t);
+    t.destroy();
+  }
+
   private say(text: string, color: string, ms: number): void {
-    if (this.reactions) noteLine(this.reactions, this.sayAs, ms);
+    if (this.reactions && noteLine(this.reactions, this.sayAs, ms)) this.takeDownReaction();
     const { host: scene } = this.ctx;
     const b = this.body!;
     const t = scene.add
@@ -958,5 +982,6 @@ export class Boss {
     const half = t.width / 2 + 12;
     t.x = Phaser.Math.Clamp(t.x, cam.scrollX + half, cam.scrollX + cam.width - half);
     scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: ms * 0.6, duration: ms * 0.4, onComplete: () => t.destroy() });
+    if (this.sayAs === "reaction") this.reactText = t;
   }
 }

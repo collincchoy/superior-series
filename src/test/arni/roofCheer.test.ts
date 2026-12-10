@@ -4,6 +4,7 @@ import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { MAX_CHEER_BABIES, roofCrewSpots } from "../../lib/arni/airshipRoof.js";
+import { stageEntry } from "../../lib/arni/bossStages.js";
 import { STAGE_HOOKS } from "../../lib/arni/scenes/systems/stageHooks.js";
 
 const level = parseLevel(LEVELS.find((l) => l.id === "w5-5")!.rows);
@@ -35,6 +36,11 @@ describe("the roof's cheering crew", () => {
     // far enough apart not to overlap (a baby is ~64 px)
     const sorted = [...xs].sort((a, b) => a - b);
     for (let i = 1; i < sorted.length; i++) expect(sorted[i] - sorted[i - 1]).toBeGreaterThanOrEqual(80);
+  });
+
+  it("keeps clear of where Arni is set down as the stage opens", () => {
+    const entry = stageEntry(roof);
+    for (const s of roofCrewSpots(roof, MAX_CHEER_BABIES)) expect(Math.abs(s.x - entry.x)).toBeGreaterThanOrEqual(120);
   });
 
   it("is the same every time (no randomness in where they stand)", () => {
