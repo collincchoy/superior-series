@@ -13,8 +13,8 @@ import { LEVEL_05 } from "./level05.js";
 import { LEVEL_06 } from "./level06.js";
 import { LEVEL_07 } from "./level07.js";
 import { LEVEL_08, LEVEL_08_PREVIEW } from "./level08.js";
-import { LEVEL_09 } from "./level09.js";
-import { LEVEL_10 } from "./level10.js";
+import { LEVEL_09, LEVEL_09_PREVIEW } from "./level09.js";
+import { LEVEL_10, LEVEL_10_PREVIEW } from "./level10.js";
 
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
@@ -186,8 +186,8 @@ export const LEVELS: readonly LevelDef[] = [
   def(6, "Factory Gates", "factory", LEVEL_06),
   def(7, "Crate Canyon", "factory", LEVEL_07),
   { ...def(8, "Peel Plant", "factory", LEVEL_08), previewRows: LEVEL_08_PREVIEW },
-  def(9, "Rotten Row", "factory", LEVEL_09),
-  def(10, "Rex's Throne", "factory", LEVEL_10),
+  { ...def(9, "Rotten Row", "factory", LEVEL_09), previewRows: LEVEL_09_PREVIEW },
+  { ...def(10, "Rex's Throne", "factory", LEVEL_10), previewRows: LEVEL_10_PREVIEW },
   nestLevel(11, "Snowy Foothills", "peaks", LEVEL_W3_1),
   nestLevel(12, "The Big Climb", "peaks", LEVEL_W3_2, { backdrop: "climb" }),
   nestLevel(13, "Icicle Caverns", "peaks", LEVEL_W3_3, { backdrop: "cave" }),
