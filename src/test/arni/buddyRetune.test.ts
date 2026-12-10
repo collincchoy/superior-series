@@ -5,20 +5,25 @@ import {
   buddyPerk,
   canBeBuddy,
   hitKnock,
+  knockedBack,
   perkAbility,
   perkDescription,
   perksFor,
   pushScale,
   radarGoal,
   scaleWind,
-  setBuddy,
   startHealth,
   startPerks,
 } from "../../lib/arni/buddy.js";
 import { applyHurt, applyShove, initialPlayer } from "../../lib/arni/player.js";
 import { NO_UPGRADES } from "../../lib/arni/shop.js";
 import { eggKey } from "../../lib/arni/nest.js";
-import { emptySave, type SaveData } from "../../lib/arni/save.js";
+import { SAVE_KEY, emptySave, recordWin, storeSave } from "../../lib/arni/save.js";
+import { loadPreviewSave } from "../../lib/arni/saveStore.js";
+import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { waterSurfaceRows } from "../../lib/arni/water.js";
 import {
   ROCCO_BUTTON_FACE,
   ROCCO_COOLDOWN_MS,
@@ -65,27 +70,71 @@ describe("E4: the goat kid is sure-footed", () => {
     expect(applyShove(p, 1, 0.5).vx).toBe(TUNING.shoveX * 0.5);
   });
 
-  it("halves a gust's sideways push but keeps an updraft's lift, so the climbs still work", () => {
-    expect(scaleWind({ x: 1, y: 0 }, 0.5)).toEqual({ x: 0.5, y: 0 });
-    expect(scaleWind({ x: -0.8, y: 0 }, 0.5)).toEqual({ x: -0.4, y: 0 });
-    expect(scaleWind({ x: 0, y: -1 }, 0.5)).toEqual({ x: 0, y: -1 });
-    expect(scaleWind(undefined, 0.5)).toBeUndefined();
-    const w = { x: 1, y: 0 };
-    expect(scaleWind(w, 1)).toBe(w);
+  it("halves a headwind or a shove off the ledge he faces, never a tailwind, and keeps an updraft's lift", () => {
+    // Moving or facing right (dir 1): a wind blowing left is against him.
+    expect(scaleWind({ x: -1, y: 0 }, 0.5, 1)).toEqual({ x: -0.5, y: 0 });
+    expect(scaleWind({ x: 0.8, y: 0 }, 0.5, -1)).toEqual({ x: 0.4, y: 0 });
+    // A tailwind is left whole (the reachability model gives levels the extra reach).
+    const tail = { x: 1, y: 0 };
+    expect(scaleWind(tail, 0.5, 1)).toBe(tail);
+    const tailL = { x: -0.7, y: 0 };
+    expect(scaleWind(tailL, 0.5, -1)).toBe(tailL);
+    // An updraft's lift is left alone, whichever way he faces.
+    const up = { x: 0, y: -1 };
+    expect(scaleWind(up, 0.5, 1)).toBe(up);
+    expect(scaleWind(undefined, 0.5, 1)).toBeUndefined();
+    const w = { x: -1, y: 0 };
+    expect(scaleWind(w, 1, 1)).toBe(w);
   });
 
-  it("a knock of 0 would be no fling at all (applyHurt is unchanged for knock 1: golden)", () => {
-    const hit = applyHurt(initialPlayer(), 1);
-    expect(hit.vx).toBe(-TUNING.hurtKnockbackX);
-    expect(hit.vy).toBe(-TUNING.hurtKnockbackY);
-    expect(hit.stunMs).toBe(TUNING.hurtStunMs);
+  it("knockedBack: a sure-footed buddy leaves Arni exactly as he was; anyone else flings him as applyHurt does", () => {
+    const p = { ...initialPlayer(), grounded: true, vx: 120 };
+    expect(knockedBack(p, 1, 1, "sureFooted", "common")).toBe(p);
+    expect(knockedBack(p, 1, 2, "sureFooted", "super")).toBe(p);
+    expect(knockedBack(p, 1, 1, "fluff", "common")).toEqual(applyHurt(p, 1, 1));
+    expect(knockedBack(p, 1, 1, null)).toEqual(applyHurt(p, 1, 1));
+    expect(knockedBack(p, 1, 1, "sureFooted", "common", true)).toEqual(applyHurt(p, 1, 1)); // a spike pops him
+    expect(knockedBack(p, 1, 1, null).vx).toBe(-TUNING.hurtKnockbackX);
   });
 
-  it("a save with a goat kid buddy keeps it", () => {
-    const s: SaveData = { ...emptySave("w1-1"), hatched: { [eggKey("w3b-1", "goal")]: kid.id }, buddy: kid.id };
-    expect(canBeBuddy(s, kid.id)).toBe(true);
-    expect(setBuddy(s, kid.id).buddy).toBe(kid.id);
-    expect(buddyPerk(babiesIn("goat")[0])).toBe("sureFooted");
+  describe("a saved goat kid buddy keeps its place when the preview save loads", () => {
+    class Mem {
+      data = new Map<string, string>();
+      getItem(k: string) {
+        return this.data.get(k) ?? null;
+      }
+      setItem(k: string, v: string) {
+        this.data.set(k, v);
+      }
+      removeItem(k: string) {
+        this.data.delete(k);
+      }
+    }
+    const won = recordWin(emptySave("w1-1"), "w3b-1", { coins: 0, eggs: [false, false, false], trophies: { goal: true, eggs: false, coins: false, foes: false } }, null);
+
+    it("through storeSave and the loader (the current v2 save)", () => {
+      const mem = new Mem();
+      storeSave(mem, { ...won, hatched: { [eggKey("w3b-1", "goal")]: kid.id }, buddy: kid.id });
+      const loaded = loadPreviewSave(mem);
+      expect(loaded.buddy).toBe(kid.id);
+      expect(canBeBuddy(loaded, kid.id)).toBe(true);
+      expect(buddyPerk(babiesIn("goat").filter((b) => b.id === loaded.buddy)[0])).toBe("sureFooted");
+    });
+
+    it("from a v2 save written before the accolades (old egg-index key), JSON as it sat in storage", () => {
+      const mem = new Mem();
+      const raw = JSON.parse(JSON.stringify({ ...won, hatched: { "w3b-1#0": kid.id }, buddy: kid.id })) as Record<string, unknown>;
+      mem.setItem(SAVE_KEY, JSON.stringify(raw));
+      const loaded = loadPreviewSave(mem);
+      expect(loaded.buddy).toBe(kid.id);
+      expect(loaded.hatched[eggKey("w3b-1", "goal")]).toBe(kid.id);
+    });
+
+    it("a v1 (live) save has no buddy, and the preview save starts empty", () => {
+      const mem = new Mem();
+      mem.setItem("arni-save", JSON.stringify({ unlocked: ["w1-1"] }));
+      expect(loadPreviewSave(mem).buddy).toBeNull();
+    });
   });
 
   it("the perk text says sure-footed, not golden hearts", () => {
@@ -209,5 +258,30 @@ describe("E4: Rocco's beam cooldown", () => {
     const t = timersWith({ fire: 3000 });
     expect(specialFaceWithRocco(t, false)).toEqual(specialButtonFace(t));
     expect(specialFaceWithRocco(undefined, false)).toEqual(specialButtonFace(undefined));
+  });
+});
+
+describe("E4: levels stay reachable with the goat kid's wind rule (a headwind half as strong, a tailwind whole)", () => {
+  const goat = { ...jumpReach(), headwind: 0.5 };
+
+  it("the rule only ever adds reach, never takes any away", () => {
+    // Everything the normal rules reach, the goat rule reaches: the lint reports nothing new, level by level.
+    for (const def of LEVELS) {
+      const level = parseLevel(def.rows);
+      const rows = def.water ? waterSurfaceRows(def.water).map((r) => Math.ceil(r)) : [undefined];
+      for (const row of rows) {
+        const normal = unreachableThings(level, jumpReach(), row).map((u) => `${u.what} ${u.tx},${u.ty}`);
+        const withGoat = unreachableThings(level, goat, row).map((u) => `${u.what} ${u.tx},${u.ty}`);
+        expect(withGoat.filter((k) => normal.indexOf(k) < 0), `${def.id} row ${row}`).toEqual([]);
+      }
+    }
+  });
+
+  it("every level, its preview map included, has everything reachable with the goat rule", () => {
+    for (const def of LEVELS) {
+      const rows = def.water ? waterSurfaceRows(def.water).map((r) => Math.ceil(r)) : [undefined];
+      for (const row of rows) expect(unreachableThings(parseLevel(def.rows), goat, row), `${def.id} row ${row}`).toEqual([]);
+      if (def.previewRows) for (const row of rows) expect(unreachableThings(parseLevel(def.previewRows), goat, row), `${def.id} preview row ${row}`).toEqual([]);
+    }
   });
 });

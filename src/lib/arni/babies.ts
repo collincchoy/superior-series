@@ -60,7 +60,7 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   woolly: "Fluff guard: blocks the first hit in each level",
   plesio: "Tough powers: your fire, sword and pound survive hits, and Mega Arni and ice last longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
-  goat: "Sure-footed: a hit doesn't knock you back, and wind and screams push you half as hard",
+  goat: "Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard",
   golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",
 };
 

@@ -13,6 +13,7 @@ import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
 import { FREEZE } from "./iceBreath.js";
 import { POWER, refillTough, type Powers } from "./powerups.js";
+import { applyHurt, type PlayerState } from "./player.js";
 import { firstLight } from "./progress.js";
 import { hasRocco, type SaveData } from "./save.js";
 import { NO_UPGRADES, type Upgrades } from "./shop.js";
@@ -222,18 +223,31 @@ export function hitKnock(perk: Perk | null, rarity: Rarity = "common", fromHazar
   return perk === "sureFooted" && !fromHazard ? PERK_TABLE[perkTier(rarity)].sureKnock : 1;
 }
 
+/**
+ * Arni after a hit lands (the heart is already spent): knocked back and stunned
+ * by `applyHurt`, except with a sure-footed buddy, where he stays exactly as he
+ * was (the same object back). A hazard tile still pops him.
+ */
+export function knockedBack(p: PlayerState, fromDir: -1 | 0 | 1, knock: number, perk: Perk | null, rarity: Rarity = "common", fromHazard = false): PlayerState {
+  const k = knock * hitKnock(perk, rarity, fromHazard);
+  return k > 0 ? applyHurt(p, fromDir, k) : p;
+}
+
 /** How much of the wind's sideways push and a Screamer's shove this buddy lets through (0.5 for the goat kid, 1 for anyone else). */
 export function pushScale(perk: Perk | null, rarity: Rarity = "common"): number {
   return perk === "sureFooted" ? PERK_TABLE[perkTier(rarity)].surePush : 1;
 }
 
 /**
- * The wind at Arni, with its sideways push scaled. An updraft's lift is left
- * alone: levels are built (and linted) so one gust carries Arni up, and half a
- * lift would strand him. Scale 1 returns `w` itself.
+ * The wind at Arni for a sure-footed buddy: a sideways wind that pushes AGAINST
+ * the way he is going (`dir`: -1 left, 1 right; his move key, else the way he
+ * faces) or off a ledge he faces is scaled by `scale`. A tailwind is never
+ * scaled (levels like Snowy Foothills and Avalanche Pass need its extra reach),
+ * and neither is an updraft's lift (one gust must carry him up). Scale 1, no
+ * wind, a tailwind or an updraft return `w` itself.
  */
-export function scaleWind(w: { x: number; y: number } | undefined, scale: number): { x: number; y: number } | undefined {
-  if (!w || scale === 1) return w;
+export function scaleWind(w: { x: number; y: number } | undefined, scale: number, dir: -1 | 0 | 1): { x: number; y: number } | undefined {
+  if (!w || scale === 1 || w.x === 0 || w.x * dir >= 0) return w;
   return { x: w.x * scale, y: w.y };
 }
 
@@ -428,7 +442,7 @@ export function perkAbility(b: Baby): string {
     case "catch":
       return n.catchRegrows ? `catches ${plural(n.catchFalls, "fall", "falls")} at every checkpoint` : `catches ${plural(n.catchFalls, "fall", "falls")} per level`;
     case "sureFooted":
-      return `isn't knocked back when you're hit, and wind and Screamer screams push you only ${n.surePush === 0.5 ? "half" : Math.round(n.surePush * 100) + "%"} as hard`;
+      return `isn't knocked back when you're hit, and headwinds and screams (a Screamer's, the Goat King's) push you only ${n.surePush === 0.5 ? "half" : Math.round(n.surePush * 100) + "%"} as hard`;
     case "roar":
       return SPECIES_PERK_TEXT.golden.replace(/^[^:]*:\s*/, "");
   }

@@ -139,7 +139,7 @@ import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchFall, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findNest, findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -1311,7 +1311,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canStand: this.canStand(),
         slippery: grounded && this.enemies.onGoo(this.arniRect()),
         icy: grounded && onSlipperyGround(this.level, this.arniRect()),
-        wind: scaleWind(this.wind.pushAt(this.arniRect()), pushScale(this.perks.perk, this.buddyRarity)),
+        wind: scaleWind(this.wind.pushAt(this.arniRect()), pushScale(this.perks.perk, this.buddyRarity), input.right ? 1 : input.left ? -1 : this.player.facing),
         canPound: canSlam(isPreview(), hasPower(this.powers, "pound"), this.isBaby()),
         baseSlam: isPreview(),
         poundPower: hasPower(this.powers, "pound"),
@@ -1428,9 +1428,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       return;
     }
     // A sure-footed goat kid buddy: the hit costs its heart but doesn't fling or stun Arni.
-    const flung = knock * hitKnock(this.perks.perk, this.buddyRarity, hazard);
-    if (flung > 0) {
-      this.player = applyHurt(this.player, fromDir, flung);
+    const flung = knockedBack(this.player, fromDir, knock, this.perks.perk, this.buddyRarity, hazard);
+    if (flung !== this.player) {
+      this.player = flung;
       if (this.player.pose !== "stand" && this.canStand()) this.player.pose = "stand";
       this.resizeBody(this.player.pose);
       this.body.setVelocity(this.player.vx, this.player.vy);

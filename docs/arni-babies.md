@@ -251,7 +251,7 @@ Buddy perk: Catch: once per level, saves you from falling out of the world.
 
 ### Goat Keep: Goat kids (9)
 
-Buddy perk: Sure-footed: a hit doesn't knock you back, and wind and screams push you half as hard.
+Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |
