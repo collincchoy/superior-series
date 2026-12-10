@@ -61,7 +61,7 @@ describe("K2: The Ram Halls (w3b-2)", () => {
   it("the Low Hall is the only way on: its drop hole, ram pen and rising slab are where the design puts them", () => {
     expect(at(level, "billyRam")).toEqual([[34, 27], [54, 32], [126, 9]]);
     expect(at(level, "fainter")).toEqual([[48, 32], [63, 15], [108, 27], [111, 27], [114, 27], [117, 27], [118, 9]]);
-    expect(at(level, "platformV")).toEqual([[57, 32], [131, 19], [131, 27], [134, 15], [134, 23]].sort((a, b) => a[0] - b[0]));
+    expect(at(level, "platformV")).toEqual([[57, 32], [131, 15], [131, 19], [131, 23], [131, 27], [134, 13], [134, 17], [134, 21], [134, 25]].sort((a, b) => a[0] - b[0]));
     expect(def.rows[28].slice(40, 42)).toBe("..");
     expect(def.rows[30].slice(47, 50)).toBe("...");
   });
