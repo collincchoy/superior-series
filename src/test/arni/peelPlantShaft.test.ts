@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import { LEVELS, levelRows, type LevelDef } from "../../lib/arni/level/levels/index.js";
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
-import { liftProblems } from "../../lib/arni/level/liftLint.js";
+import { HOP_MARGIN_PX, hopMarginPx, liftProblems, plainJumpApexPx } from "../../lib/arni/level/liftLint.js";
 import { levelBudgetProblems, levelScreens, DENSITY_BANDS } from "../../lib/arni/level/budget.js";
 import { eggIds, previewEggMismatch } from "../../lib/arni/level/eggGuard.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
@@ -75,9 +75,47 @@ describe("liftProblems (a lift must not crush or strand Arni)", () => {
     expect(p.map((x) => x.why)).toContain("noExit");
   });
 
+  describe("chains of lockstep lifts (hopping lift to lift)", () => {
+    /** Lifts stacked at the given rows, alternating sides, in a walled shaft with a floor. */
+    const chain = (ys: number[]) =>
+      parseLevel(
+        Array.from({ length: 30 }, (_, y) => {
+          const r = "#........#".split("");
+          if (y === 29) return "##########";
+          ys.forEach((ly, i) => {
+            if (ly === y) r[i % 2 ? 4 : 1] = "V";
+          });
+          if (y === 28) r[8] = "P";
+          return r.join("");
+        }),
+      );
+    const why = (ys: number[]) => liftProblems(chain(ys)).map((p) => p.why);
+
+    it("a plain jump peaks about 177 px up (60 Hz steps), under 3 tiles", () => {
+      expect(plainJumpApexPx()).toBeGreaterThan(170);
+      expect(plainJumpApexPx()).toBeLessThan(195);
+    });
+
+    it("the target keeps moving: a hop 2 rows (128 px) up misses at some launch phase, one row (64 px) clears the margin", () => {
+      expect(hopMarginPx(128)).toBeLessThan(HOP_MARGIN_PX);
+      expect(hopMarginPx(256)).toBeLessThan(0);
+      expect(hopMarginPx(64)).toBeGreaterThanOrEqual(HOP_MARGIN_PX);
+    });
+
+    it("lifts 4 rows or 2 rows apart are no way on or off for each other", () => {
+      expect(why([27, 23, 19])).toEqual(expect.arrayContaining(["noBoarding", "noExit"]));
+      expect(why([27, 25, 23])).toContain("noExit");
+      expect(liftProblems(chain([27, 25, 23])).some((p) => p.ty === 25 && p.why === "noBoarding")).toBe(true);
+    });
+
+    it("lifts 1 row apart chain: the middle one boards and exits through its neighbours", () => {
+      const p = liftProblems(chain([27, 26, 25]));
+      expect(p.filter((x) => x.ty === 26)).toEqual([]);
+    });
+  });
+
   it("every lift in every level in play (preview maps) is safe, or listed here with a reason", () => {
-    // The Ram Halls (w3b-2) chain lifts up a goat chute with no ledge beside them: hopping from one lift to the next. The Keep check (C5) owns it.
-    const known: string[] = ["w3b-2"];
+    const known: string[] = [];
     for (const d of LEVELS) {
       if (known.indexOf(d.id) >= 0) continue;
       expect(liftProblems(parseLevel(levelRows(d, true))), d.id).toEqual([]);
