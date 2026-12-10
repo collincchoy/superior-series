@@ -93,7 +93,21 @@ export function cautiousReach(level: Level): Set<string> {
   return seen;
 }
 
-/** Why the level's keys and doors can't be worked through in turn (empty = fine): every locked tile is opened, and the nest is reached. */
+/**
+ * Can Arni reach something that flips the switch gates? A whip switch (`S`): a spot within two tiles beside it
+ * or one under it. A pound plate (`_`): the spot straight above it, where a slam lands.
+ */
+function triggerInReach(level: Level, reach: ReadonlySet<string>): boolean {
+  for (const s of level.spawns) {
+    if (s.kind !== "switch") continue;
+    for (let dx = -2; dx <= 2; dx++) for (let dy = 0; dy <= 1; dy++) if (reach.has(key(s.tx + dx, s.ty + dy))) return true;
+  }
+  for (let ty = 1; ty < level.height; ty++)
+    for (let tx = 0; tx < level.width; tx++) if (level.tiles[ty][tx] === "poundSwitch" && reach.has(key(tx, ty - 1))) return true;
+  return false;
+}
+
+/** Why the level's keys, doors and switch gates can't be worked through in turn (empty = fine): every locked tile is opened, and the nest is reached. */
 export function keyRouteProblems(level: Level): string[] {
   const keys = level.spawns.filter((s) => s.kind === "key");
   let tiles = level.tiles.map((r) => r.slice());
@@ -104,7 +118,15 @@ export function keyRouteProblems(level: Level): string[] {
   };
   let opened = 0;
   let reach = cautiousReach({ ...level, tiles });
+  let gatesOpen = false;
   for (let round = 0; round < 12; round++) {
+    // One switch (a whipped switch, or a pound plate dropped onto from above) opens every switch gate at once.
+    if (!gatesOpen && triggerInReach(level, reach) && tiles.some((row) => row.some((k) => k === "switchGate"))) {
+      gatesOpen = true;
+      tiles = tiles.map((r) => r.map((k) => (k === "switchGate" ? null : k)));
+      reach = cautiousReach({ ...level, tiles });
+      continue;
+    }
     const have = keys.filter((k) => [0, 1, 2].some((dy) => [-1, 0, 1].some((dx) => reach.has(key(k.tx + dx, k.ty + dy))))).length;
     const touched = locked().filter((d) => [-1, 1].some((dx) => reach.has(key(d.tx + dx, d.ty))));
     if (have <= opened || !touched.length) break;

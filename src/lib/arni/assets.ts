@@ -389,6 +389,8 @@ const SKY: Partial<Record<string, SkyArtKey | OldPieceKey>> = {
   "ground-fill": SKY_TERRAIN.groundFill,
   "ground-crystal": SKY_TERRAIN.groundFill,
   "ground-crack": SKY_TERRAIN.groundFill,
+  // Storm spikes for the hazard (`^`)
+  thorns: SKY_TERRAIN.spikes,
   // Old pieces (oldPiecesArt.ts): a thinning puff of cloud, a cloud-spring pad, a cloud raft.
   crumble: OLD_TERRAIN.sky.crumble,
   bounce: OLD_TERRAIN.sky.bounce,
