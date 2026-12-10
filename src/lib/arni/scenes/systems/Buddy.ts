@@ -77,6 +77,17 @@ export class Buddy {
     scene.tweens.add({ targets: this.img, angle: { from: -10, to: 10 }, duration: 140, yoyo: true, repeat: 1, onComplete: () => this.img.setAngle(0) });
   }
 
+  /** Arni whipped it in the hub: a happy wiggle, a chirp and a heart floating up (no damage, no perk). */
+  pet(): void {
+    this.quirk();
+    const scene = this.ctx.host;
+    const heart = scene.add
+      .text(this.img.x, this.img.y - BUDDY_SIZE - 6, "♥", { fontFamily: "system-ui, sans-serif", fontSize: "34px", fontStyle: "bold", color: "#ff5a7a", stroke: "#ffffff", strokeThickness: 5 })
+      .setOrigin(0.5, 1)
+      .setDepth(31);
+    scene.tweens.add({ targets: heart, y: heart.y - 46, alpha: 0, duration: 900, ease: "Quad.out", onComplete: () => heart.destroy() });
+  }
+
   /** Perk fired (coin pulled in, hit blocked, fall caught): chirp and sparkle. */
   cheer(): void {
     this.quirk();

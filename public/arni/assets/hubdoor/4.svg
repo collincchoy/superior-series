@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="112" height="160" viewBox="0 0 112 160">
+  <!-- Lagoon door: a sandy coral arch with shells and bubbles, and a blue driftwood door. The scene writes the world number on the sign. -->
+  <path d="M6 160 V62 Q6 8 56 8 Q106 8 106 62 V160 Z" fill="#f0cf94" stroke="#6a4a2a" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M10 60 Q8 40 18 30 M16 50 Q14 36 8 32 M102 60 Q104 40 94 30 M96 50 Q98 36 104 32" fill="none" stroke="#ff7a8a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M22 76 Q22 26 56 26 Q90 26 90 76" fill="none" stroke="#fbe6bd" stroke-width="5"/>
+  <path d="M46 20 Q56 4 66 20 Z" fill="#ffd0e0" stroke="#c0507a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M56 8 V20 M51 11 V20 M61 11 V20" stroke="#c0507a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M24 160 V78 Q24 34 56 34 Q88 34 88 78 V160 Z" fill="#3a9ac4" stroke="#1f4a66" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M45 37 V160 M67 37 V160" stroke="#2a7aa0" stroke-width="3"/>
+  <path d="M26 92 H86 M26 136 H86" stroke="#1f4a66" stroke-width="5"/>
+  <circle cx="78" cy="116" r="5" fill="#ffd36a" stroke="#1f4a66" stroke-width="2.5"/>
+  <circle cx="36" cy="112" r="4" fill="none" stroke="#d8f4ff" stroke-width="2"/>
+  <circle cx="42" cy="124" r="2.5" fill="none" stroke="#d8f4ff" stroke-width="2"/>
+  <rect x="34" y="48" width="44" height="34" rx="8" fill="#fff6e0" stroke="#1f4a66" stroke-width="3.5"/>
+</svg>

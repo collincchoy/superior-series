@@ -1,29 +1,22 @@
 import type Phaser from "phaser";
 import { ASSETS } from "../../assets.js";
-import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { isPreview } from "../../preview.js";
-import { TILE_SIZE } from "../../constants.js";
 import { spawnPoint } from "../../level/parseLevel.js";
-import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperBubbleShows, keeperGreeting, keeperSpot, keeperTalks } from "../../nestKeeper.js";
-import { nestCrowd, waitingEggs } from "../../nest.js";
+import { NEST_KEEPER_ART, NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperBubbleShows, keeperSpot, keeperTalks } from "../../nestKeeper.js";
+import { keeperLine } from "../../hubLines.js";
+import { waitingEggs } from "../../nest.js";
 import type { SaveData } from "../../save.js";
 import type { TourStep } from "../../tour.js";
 import type { LevelContext } from "../context.js";
 
 const FONT = "system-ui, sans-serif";
-/** Babies on screen at once (old iPads). */
-const MAX_BABIES = 12;
-/** In the hub a baby is 64px, like the art. */
-const BABY_SCALE = 64 / BABY_LOAD_SIZE;
-/** How far babies wander either side of the nest. */
-const ROAM = 4 * TILE_SIZE;
 
 /**
  * The babies' nest in the World Hub, with the nest keeper beside it. Rescued eggs
  * wait here (a bouncing "3 eggs!" bubble); stand at the nest or by her and
- * press WHIP to hatch them, or to open the Nest Book. Hatched babies
- * wander and hop around it. She chats (a one-line bubble) when Arni walks up.
+ * press WHIP to hatch them, or to open the Nest Book. (The hatched babies roam
+ * the whole valley: HubBabies.) She chats (a one-line bubble) when Arni walks up.
  */
 export class BabyNest {
   private rect: Rect | null = null;
@@ -63,14 +56,11 @@ export class BabyNest {
       this.keeper = scene.add.image(k.x, k.y, NEST_KEEPER_ART.idle).setOrigin(0.5, 1).setDepth(5);
       this.rect = { ...this.rect, right: k.x + NEST_KEEPER_SIZE.width / 2 };
       this.keeperBubble = scene.add
-        .text(k.x, k.y - NEST_KEEPER_SIZE.height - 70, `${NEST_KEEPER_NAME}: ${keeperGreeting(this.waiting, this.hasBabies)}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 12, y: 6 }, align: "center", wordWrap: { width: 300 } })
+        .text(k.x, k.y - NEST_KEEPER_SIZE.height - 70, `${NEST_KEEPER_NAME}: ${keeperLine(save, this.waiting, this.hasBabies)}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 12, y: 6 }, align: "center", wordWrap: { width: 300 } })
         .setOrigin(0.5, 1)
         .setDepth(31)
         .setVisible(false);
     }
-
-    const crowd = nestCrowd(save, MAX_BABIES, Math.random);
-    for (const b of crowd) this.addBaby(babyKey(b.id), x, y);
 
     if (this.waiting > 0) {
       const bubble = scene.add
@@ -87,35 +77,18 @@ export class BabyNest {
       .setVisible(false);
   }
 
-  /** A baby that wanders left and right around the nest, hopping now and then. */
-  private addBaby(key: string, nestX: number, groundY: number): void {
-    const scene = this.ctx.host;
-    if (!scene.textures.exists(key)) return;
-    const startX = nestX + (Math.random() * 2 - 1) * ROAM;
-    const img = scene.add.image(startX, groundY, key).setOrigin(0.5, 1).setScale(BABY_SCALE).setDepth(6);
-    const wander = () => {
-      if (!img.active) return;
-      const to = nestX + (Math.random() * 2 - 1) * ROAM;
-      img.setFlipX(to < img.x);
-      const ms = Math.max(400, Math.abs(to - img.x) * 12);
-      scene.tweens.add({ targets: img, x: to, duration: ms, ease: "Sine.inOut", onComplete: () => scene.time.delayedCall(600 + Math.random() * 2400, wander) });
-      // little hops while walking
-      scene.tweens.add({ targets: img, y: groundY - 10, duration: 140, yoyo: true, repeat: Math.max(0, Math.floor(ms / 280) - 1) });
-    };
-    scene.time.delayedCall(Math.random() * 1500, wander);
-  }
-
   /** `pressed`: WHIP held this frame. Hatches on the press, not the hold. */
-  update(pressed: boolean): void {
-    if (!this.rect) return;
+  update(pressed: boolean): boolean {
+    if (!this.rect) return false;
     const fresh = pressed && !this.wasPressed;
     this.wasPressed = pressed;
     const here = overlaps(this.ctx.arniRect(), this.rect);
     this.prompt?.setVisible(here);
     this.chat(here);
-    if (!here || !fresh) return;
+    if (!here || !fresh) return false;
     if (this.waiting > 0) this.onHatch?.();
     else if (this.hasBabies) this.onBook?.();
+    return true;
   }
 
   /** The keeper's bubble and pose; only touches the scene when something changes. */
