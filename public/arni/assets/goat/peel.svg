@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="28" viewBox="0 0 36 28">
+  <!-- Goat mode's thrown peel: a pair of goat horns joined at the base, tumbling. -->
+  <g stroke="#5a4326" stroke-width="2" stroke-linejoin="round">
+    <path d="M18 18 Q4 18 3 4 Q10 8 16 12 Z" fill="#e6d2a4"/>
+    <path d="M18 18 Q32 18 33 4 Q26 8 20 12 Z" fill="#d9bf8a"/>
+    <path d="M12 21 Q18 11 24 21 Q18 27 12 21 Z" fill="#f4ead6"/>
+  </g>
+  <g fill="none" stroke="#8c6a38" stroke-width="1.5" stroke-linecap="round"><path d="M7 11 L11 12 M9 7 L13 10 M29 11 L25 12 M27 7 L23 10"/></g>
+</svg>

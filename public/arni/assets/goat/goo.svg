@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="14" viewBox="0 0 56 14">
+  <!-- Goat mode's goo: a slippery puddle of spilled goat milk. -->
+  <path d="M2 14 Q2 6 12 6 Q16 1 24 4 Q32 0 40 4 Q52 3 54 14 Z" fill="#fbf7ee" stroke="#a8b4c8" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#ffffff"><ellipse cx="18" cy="8" rx="4" ry="1.5"/><circle cx="38" cy="7" r="1.5"/></g>
+</svg>
