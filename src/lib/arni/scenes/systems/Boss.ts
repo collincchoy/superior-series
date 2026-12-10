@@ -14,6 +14,7 @@ import { Cannonballs } from "./Cannonballs.js";
 import { isPreview } from "../../preview.js";
 import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
+import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
@@ -257,7 +258,7 @@ export class Boss {
     if (!on && this.streaks.length === 0) return;
     const { host: scene } = this.ctx;
     if (on && this.streaks.length === 0) {
-      for (let i = 0; i < STREAK_Y.length; i++) this.streaks.push(scene.add.rectangle(0, 0, 90, 7, 0xffffff, 0.85).setDepth(7).setVisible(false));
+      for (let i = 0; i < STREAK_Y.length; i++) this.streaks.push(scene.add.rectangle(0, 0, 90, SPEED_LINE.thickness, SPEED_LINE.color, SPEED_LINE.alpha).setStrokeStyle(SPEED_LINE.edgeWidth, SPEED_LINE.edgeColor).setDepth(7).setVisible(false));
     }
     const b = this.body!;
     const dir = this.boss.facing();
@@ -266,7 +267,7 @@ export class Boss {
       r.setVisible(on);
       if (!on) return;
       const len = 70 + ((tick + i * 2) % 3) * 40;
-      r.setSize(len, 7);
+      r.setSize(len, SPEED_LINE.thickness);
       // trail behind him (opposite the way he faces); origin at the boss's back
       r.setOrigin(dir > 0 ? 1 : 0, 0.5);
       r.setPosition(b.center.x - dir * (this.boss.width / 2 + 6), b.bottom - STREAK_Y[i]);
