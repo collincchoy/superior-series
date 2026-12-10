@@ -1,0 +1,263 @@
+import { describe, it, expect } from "vitest";
+import { arenaCameraBounds, findArena, findArenas } from "../../lib/arni/arena.js";
+import { BOSSES } from "../../lib/arni/bossDef.js";
+import {
+  FINALE_STAGES,
+  PAN_MS,
+  arenaOfStage,
+  panAt,
+  stageAfterHit,
+  stageCameraTarget,
+  stageEndHits,
+  stageEntry,
+  stageProblems,
+  type StageDef,
+} from "../../lib/arni/bossStages.js";
+import { TILE_SIZE as T, VIEW_HEIGHT, VIEW_WIDTH } from "../../lib/arni/constants.js";
+import { LEVELS } from "../../lib/arni/level/levels/index.js";
+import { STAGES_TEST_LEVEL, STAGES_TEST_STAGES } from "../../lib/arni/level/levels/stagesTestLevel.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { SKYREX_TEST_LEVEL } from "../../lib/arni/level/levels/skyRexTestLevel.js";
+import { DEV_SANDBOXES, PREVIEW_SANDBOXES } from "../../lib/arni/devTools.js";
+import { STAGE_HOOKS } from "../../lib/arni/scenes/systems/stageHooks.js";
+import type { BossSense } from "../../lib/arni/bossDef.js";
+
+const TWO: readonly StageDef[] = [{ id: "a", endsAt: 1 / 3 }, { id: "b", endsAt: 2 / 3 }, { id: "c" }];
+
+describe("findArenas", () => {
+  it("is empty without a boss, and findArena stays the first arena", () => {
+    expect(findArenas(parseLevel(["P...", "####"]))).toEqual([]);
+    const level = parseLevel(["..........#", "..........#", "P..|....K.#", "###########"]);
+    expect(findArenas(level)).toEqual([findArena(level)]);
+  });
+
+  it("pairs each boss spot with the nearest gate to its left on its row, left to right", () => {
+    const level = parseLevel(["..........#.........#", "..........#.........#", "P..|....K.#|......K.#", "#####################"]);
+    const as = findArenas(level);
+    expect(as.map((a) => [a.gateTx, a.leftTx, a.rightTx, a.floorTy])).toEqual([
+      [3, 4, 9, 2],
+      [11, 12, 19, 2],
+    ]);
+    expect(as[1].rex).toEqual({ tx: 18, ty: 2 });
+  });
+
+  it("orders arenas on different rows by gate column, then top to bottom", () => {
+    const level = parseLevel(["......|...K.#.", "..............", "P.....|...K.#.", "##############"]);
+    expect(findArenas(level).map((a) => a.floorTy)).toEqual([0, 2]);
+  });
+
+  it("needs a gate for every boss spot, and no gate shared", () => {
+    expect(() => findArenas(parseLevel(["P...K.#", "#######"]))).toThrow(/gate/i);
+    expect(() => findArenas(parseLevel(["P..|...K...K.#", "##############"]))).toThrow(/gate/i);
+  });
+});
+
+describe("the camera frame of an arena", () => {
+  it("matches the lock the boss fight has always used", () => {
+    const a = findArena(parseLevel(SKYREX_TEST_LEVEL))!;
+    const b = arenaCameraBounds(a, 14);
+    expect(b).toEqual({ x: a.gateTx * T, y: 0, width: (a.rightTx - a.gateTx + 1) * T, height: 14 * T });
+  });
+});
+
+describe("stage ends", () => {
+  it("is a share of the boss's total hits, never the first-free nor the last", () => {
+    expect(stageEndHits({ id: "a", endsAt: 1 / 3 }, 9)).toBe(3);
+    expect(stageEndHits({ id: "a", endsAt: 2 / 3 }, 9)).toBe(6);
+    expect(stageEndHits({ id: "a", endsAt: 1 / 3 }, 6)).toBe(2);
+    expect(stageEndHits({ id: "a", endsAt: 0.01 }, 6)).toBe(1);
+    expect(stageEndHits({ id: "a", endsAt: 0.99 }, 6)).toBe(5);
+  });
+
+  it("the last stage has no end: only the boss's defeat finishes it", () => {
+    expect(stageEndHits({ id: "z" }, 9)).toBeNull();
+  });
+
+  it("a stage is over once the hits done reach its end, and the boss is still standing", () => {
+    expect(stageAfterHit(TWO, 0, 2, 9)).toBe(0);
+    expect(stageAfterHit(TWO, 0, 3, 9)).toBe(1);
+    expect(stageAfterHit(TWO, 1, 5, 9)).toBe(1);
+    expect(stageAfterHit(TWO, 1, 6, 9)).toBe(2);
+    expect(stageAfterHit(TWO, 2, 8, 9)).toBe(2);
+    // the last stage never advances, and the defeat is not a stage change
+    expect(stageAfterHit(TWO, 2, 9, 9)).toBe(2);
+  });
+
+  it("a hit that clears two stages at once (a tiny boss) moves one stage at a time", () => {
+    expect(stageAfterHit([{ id: "a", endsAt: 0.5 }, { id: "b", endsAt: 0.5 }, { id: "c" }], 0, 3, 6)).toBe(1);
+  });
+});
+
+describe("stage data", () => {
+  it("each stage uses an arena of the level (by default its own index)", () => {
+    expect(arenaOfStage(TWO, 2)).toBe(2);
+    expect(arenaOfStage([{ id: "a", arena: 1 }, { id: "b", arena: 0 }], 0)).toBe(1);
+  });
+
+  it("accepts a good list and names what is wrong with a bad one", () => {
+    expect(stageProblems(TWO, 3, [6, 9])).toEqual([]);
+    expect(stageProblems([], 1, [9])).toEqual(["no stages"]);
+    expect(stageProblems([{ id: "a" }, { id: "b" }], 2, [9]).join(" ")).toMatch(/needs an endsAt/);
+    expect(stageProblems([{ id: "a", endsAt: 0.5 }], 1, [9]).join(" ")).toMatch(/last stage .* endsAt/);
+    expect(stageProblems([{ id: "a", endsAt: 0.6 }, { id: "b", endsAt: 0.4 }, { id: "c" }], 3, [9]).join(" ")).toMatch(/after/);
+    expect(stageProblems([{ id: "a", endsAt: 0.5 }, { id: "a" }], 2, [9]).join(" ")).toMatch(/duplicate/);
+    expect(stageProblems([{ id: "a", endsAt: 0.5 }, { id: "b" }], 1, [9]).join(" ")).toMatch(/arena/);
+    // two stages that would end on the same hit leave no room to play one of them
+    expect(stageProblems([{ id: "a", endsAt: 0.4 }, { id: "b", endsAt: 0.45 }, { id: "c" }], 3, [3]).join(" ")).toMatch(/same hit/);
+  });
+
+  it("every stage hook a stage names is registered", () => {
+    const all: StageDef[] = [...FINALE_STAGES, ...STAGES_TEST_STAGES, ...LEVELS.flatMap((l) => l.stages ?? [])];
+    for (const s of all) if (s.hook !== undefined) expect(Object.keys(STAGE_HOOKS), s.id).toContain(s.hook);
+  });
+});
+
+describe("the camera move between stages", () => {
+  it("starts at the old view, ends exactly at the new one, and never overshoots", () => {
+    const from = { x: 100, y: 0 };
+    const to = { x: 2100, y: -300 };
+    expect(panAt(from, to, 0)).toEqual(from);
+    expect(panAt(from, to, PAN_MS)).toEqual(to);
+    expect(panAt(from, to, PAN_MS * 5)).toEqual(to);
+    let prev = 100;
+    for (let ms = 0; ms <= PAN_MS; ms += 50) {
+      const p = panAt(from, to, ms);
+      expect(p.x).toBeGreaterThanOrEqual(prev);
+      expect(p.x).toBeLessThanOrEqual(2100);
+      prev = p.x;
+    }
+    // eased: the first tenth of the time covers far less than a tenth of the way
+    expect(panAt(from, to, PAN_MS / 10).x - 100).toBeLessThan(200);
+  });
+
+  it("frames an arena's left edge when it is wider than the view, or centres a narrow one", () => {
+    const level = parseLevel(STAGES_TEST_LEVEL);
+    const [a] = findArenas(level);
+    const t = stageCameraTarget(a, level.height);
+    expect(t.x).toBe(a.gateTx * T + Math.min(0, ((a.rightTx - a.gateTx + 1) * T - VIEW_WIDTH) / 2));
+    // a narrow arena (10 tiles = 640 px) sits in the middle of the view
+    const narrow = { gateTx: 10, leftTx: 11, rightTx: 19, floorTy: 11, rex: { tx: 19, ty: 11 } };
+    expect(stageCameraTarget(narrow, 14).x).toBe(10 * T + (10 * T - VIEW_WIDTH) / 2);
+  });
+
+  it("keeps the floor in view in a tall level and stays inside the level", () => {
+    const arena = { gateTx: 5, leftTx: 6, rightTx: 40, floorTy: 30, rex: { tx: 38, ty: 30 } };
+    const t = stageCameraTarget(arena, 40);
+    expect(t.y).toBeGreaterThanOrEqual(0);
+    expect(t.y + VIEW_HEIGHT).toBeLessThanOrEqual(40 * T);
+    expect(t.y + VIEW_HEIGHT).toBeGreaterThan((arena.floorTy + 1) * T);
+  });
+
+  it("sets Arni down just inside the arena's gate, on its floor", () => {
+    const a = { gateTx: 38, leftTx: 39, rightTx: 62, floorTy: 11, rex: { tx: 62, ty: 11 } };
+    const e = stageEntry(a);
+    expect(e.x).toBeGreaterThan(a.leftTx * T);
+    expect(e.x).toBeLessThan((a.leftTx + 4) * T);
+    expect(e.bottom).toBe((a.floorTy + 1) * T);
+  });
+});
+
+const sense = (o: Partial<BossSense> = {}): BossSense => ({ arniDx: -300, arniDy: 0, wallAhead: false, grounded: true, ...o });
+
+/** Sky Rex (difficulty 8: 3 hits a phase, 9 in all), out of his intro. */
+function skyRex() {
+  const b = BOSSES.skyRex({ difficulty: 8, hard: false }, {});
+  for (let ms = 0; ms < 3000 && b.mode() === "intro"; ms += 16) b.step(sense(), 16);
+  return b;
+}
+/** One landed hit: a whipped-back ball stuns him, then a stomp. */
+function land(b: ReturnType<typeof skyRex>): string {
+  // let him recover from the last hit first (a hit hops him back, and he can't be stunned meanwhile)
+  for (let ms = 0; ms < 3000 && (b.mode() === "hurt" || b.mode() === "intro"); ms += 16) b.step(sense(), 16);
+  b.hit("reflect");
+  return b.hit("stomp");
+}
+
+describe("a boss carried over between stages and restarted", () => {
+  it("restarts a first stage as a fresh fight: all its health back, a new intro", () => {
+    const b = skyRex();
+    expect(b.maxHits()).toBe(9);
+    land(b);
+    land(b);
+    expect(b.hitsLeft()).toBe(7);
+    b.restartStage();
+    expect(b.hitsLeft()).toBe(9);
+    expect(b.mode()).toBe("intro");
+  });
+
+  it("carries health and phase over, and a restart goes back to where the stage began", () => {
+    const b = skyRex();
+    for (let i = 0; i < 3; i++) land(b);
+    expect(b.hitsLeft()).toBe(6);
+    b.carry();
+    // the new stage opens with him ready, not mid-hop or dizzy
+    expect(b.mode()).toBe("pause");
+    expect(b.hitsLeft()).toBe(6);
+    land(b);
+    land(b);
+    expect(b.hitsLeft()).toBe(4);
+    b.restartStage();
+    expect(b.hitsLeft()).toBe(6);
+    expect(b.mode()).toBe("pause");
+    expect(b.vulnerable()).toBe(false);
+    // and it is still the same fight: three more hits take the second stage, then the last three win
+    for (let i = 0; i < 5; i++) expect(land(b)).toBe("hit");
+    expect(b.hitsLeft()).toBe(1);
+    expect(land(b)).toBe("defeated");
+  });
+
+  it("a second restart goes back to the same place, not to wherever the first left off", () => {
+    const b = skyRex();
+    for (let i = 0; i < 3; i++) land(b);
+    b.carry();
+    land(b);
+    b.restartStage();
+    land(b);
+    land(b);
+    b.restartStage();
+    expect(b.hitsLeft()).toBe(6);
+  });
+
+  it("a boss that never defined a carry keeps its state across stages", () => {
+    const b = BOSSES.rex({ difficulty: 3, hard: false }, {});
+    b.carry();
+    expect(b.mode()).toBe("intro");
+  });
+});
+
+describe("Sky Rex on the framework", () => {
+  it("is one stage that ends only with his defeat", () => {
+    expect(FINALE_STAGES).toHaveLength(1);
+    expect(FINALE_STAGES[0].endsAt).toBeUndefined();
+    expect(stageProblems(FINALE_STAGES, 1, [6, 9])).toEqual([]);
+  });
+
+  it("is what Rex's Airship (w5-5) and the Sky Rex sandbox use; other levels have no stages", () => {
+    const w55 = LEVELS.find((l) => l.id === "w5-5")!;
+    expect(w55.boss).toBe("skyRex");
+    expect(w55.stages).toBe(FINALE_STAGES);
+    expect(LEVELS.filter((l) => l.id !== "w5-5" && l.stages !== undefined)).toEqual([]);
+  });
+
+  it("the rows of Rex's Airship still have exactly one arena", () => {
+    const w55 = LEVELS.find((l) => l.id === "w5-5")!;
+    expect(findArenas(parseLevel(w55.rows))).toHaveLength(1);
+  });
+});
+
+describe("the two-stage sandbox (?level=stages)", () => {
+  const level = parseLevel(STAGES_TEST_LEVEL);
+  const arenas = findArenas(level);
+
+  it("is a preview-only sandbox route", () => {
+    expect(DEV_SANDBOXES).toContain("stages");
+    expect(PREVIEW_SANDBOXES).toContain("stages");
+  });
+
+  it("has an arena for each stage, side by side, each with a closed-in right wall and a solid floor", () => {
+    expect(arenas).toHaveLength(STAGES_TEST_STAGES.length);
+    expect(arenas[1].gateTx).toBeGreaterThan(arenas[0].rightTx);
+    expect(stageProblems(STAGES_TEST_STAGES, arenas.length, [6, 9])).toEqual([]);
+    for (const a of arenas) expect(a.rightTx - a.leftTx).toBeGreaterThanOrEqual(18);
+  });
+});
