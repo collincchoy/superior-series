@@ -7,13 +7,9 @@ const UP = { arniDown: false, aimable: true };
 
 /** Run the rigging clock for `ms` in `dt` steps, collecting the events with the time they came at. */
 function run(cfg = rigConfig(8), ms = 30000, dt = 16, sense: { arniDown: boolean; aimable: boolean } = UP, from: RigState = rigStart(cfg)) {
-  let s = from;
+  const s = from;
   const out: { at: number; e: string }[] = [];
-  for (let t = 0; t < ms; t += dt) {
-    const r = rigStep(s, cfg, dt, sense);
-    s = r.state;
-    for (const e of r.events) out.push({ at: t + dt, e });
-  }
+  for (let t = 0; t < ms; t += dt) for (const e of rigStep(s, cfg, dt, sense)) out.push({ at: t + dt, e });
   return { out, s };
 }
 
@@ -33,6 +29,10 @@ describe("rigging Rex's clock (stage 1: the rigging)", () => {
     expect(fires.length).toBeGreaterThanOrEqual(8);
     expect(taunts[0].at).toBeGreaterThanOrEqual(cfg.firstTauntMs);
     expect(fires[0].at).toBeGreaterThanOrEqual(cfg.firstFireMs);
+    // every ball is announced first, aimMs ahead
+    const aims = out.filter((o) => o.e === "aim");
+    expect(aims).toHaveLength(fires.length);
+    aims.forEach((a, i) => expect(fires[i].at - a.at).toBeGreaterThanOrEqual(cfg.aimMs - 20));
     // a steady beat: never two balls closer than the reload
     for (let i = 1; i < fires.length; i++) expect(fires[i].at - fires[i - 1].at).toBeGreaterThanOrEqual(cfg.fireEveryMs - 20);
   });
@@ -43,7 +43,7 @@ describe("rigging Rex's clock (stage 1: the rigging)", () => {
     expect(out).toEqual([]);
     // ...and nothing was used up: the first line still comes after the same wait once he is back
     expect(s).toEqual(rigStart(cfg));
-    const after = run(cfg, cfg.firstFireMs + 100, 16, UP, s).out;
+    const after = run(cfg, cfg.firstFireMs + cfg.aimMs + 100, 16, UP, s).out;
     expect(after.some((o) => o.e === "fire")).toBe(true);
   });
 
@@ -52,15 +52,26 @@ describe("rigging Rex's clock (stage 1: the rigging)", () => {
     const blind = run(cfg, cfg.firstFireMs + 3000, 16, { arniDown: false, aimable: false });
     expect(blind.out.filter((o) => o.e === "fire")).toEqual([]);
     // the shot comes back: he fires within the retry wait, not a whole reload later
-    const back = run(cfg, cfg.retryMs + 40, 16, UP, blind.s);
+    const back = run(cfg, cfg.retryMs + cfg.aimMs + 80, 16, UP, blind.s);
     expect(back.out.filter((o) => o.e === "fire")).toHaveLength(1);
   });
 
   it("a long frame never fires twice at once", () => {
     const cfg = rigConfig(8);
-    const r = rigStep(rigStart(cfg), cfg, 60000, UP);
-    expect(r.events.filter((e) => e === "fire").length).toBeLessThanOrEqual(1);
-    expect(r.events.filter((e) => e === "taunt").length).toBeLessThanOrEqual(1);
+    const events = rigStep(rigStart(cfg), cfg, 60000, UP);
+    expect(events.filter((e) => e === "taunt").length).toBeLessThanOrEqual(1);
+    // it takes the warning first: a long frame never skips straight to the shot
+    expect(events).not.toContain("fire");
+    expect(events).toContain("aim");
+  });
+
+  it("allocates nothing a frame: the state is updated in place and the events are shared", () => {
+    const cfg = rigConfig(8);
+    const s = rigStart(cfg);
+    expect(rigStep(s, cfg, 16, UP)).toBe(rigStep(s, cfg, 16, UP));
+    const before = { ...s };
+    rigStep(s, cfg, 16, UP);
+    expect(s.taunt).toBeLessThan(before.taunt);
   });
 
   it("is quicker at a higher difficulty but never faster than a kid can read", () => {

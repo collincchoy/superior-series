@@ -99,6 +99,11 @@ export class Boss {
   private perchArni = { x: 0, top: 0 };
   private perchFeet = { x: 0, bottom: 0 };
   private climbFacing: 1 | -1 = -1;
+  /** After the climb Rex glides from his perch to his spot in the arena (ms into it; -1 when not). */
+  private glideMs = -1;
+  private glideFrom = { x: 0, y: 0 };
+  private glideTo = { x: 0, y: 0 };
+  private glidePos = { x: 0, y: 0 };
 
   constructor(
     private ctx: LevelContext,
@@ -254,6 +259,16 @@ export class Boss {
       this.depth?.clear();
       this.crewOverboard();
       this.lake?.clear();
+      return;
+    }
+
+    if (this.glideMs >= 0) {
+      this.glideMs += dtMs;
+      if (this.glideMs >= PAN_MS) this.endGlide();
+      else {
+        const g = panAt(this.glideFrom, this.glideTo, this.glideMs, this.glidePos);
+        this.body.reset(g.x, g.y);
+      }
       return;
     }
 
@@ -435,10 +450,13 @@ export class Boss {
       this.stageIdx = next;
       this.rig = null;
       this.balls?.clear();
-      b.checkCollision.none = false;
-      b.setAllowGravity(true);
+      // He stays afloat and glides to his spot while the gate rises (the intro starts when he lands).
       const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
-      b.reset(x - b.width / 2, y - b.height);
+      this.glideFrom.x = b.x;
+      this.glideFrom.y = b.y;
+      this.glideTo.x = x - b.width / 2;
+      this.glideTo.y = y - b.height;
+      this.glideMs = 0;
       this.start();
       return;
     }
@@ -462,16 +480,24 @@ export class Boss {
     feet.x = at.x;
     feet.bottom = arni.bottom;
     const aimable = canAimFrom(p, feet, cfg);
-    const r = rigStep(this.rig!, cfg, dtMs, { arniDown: this.arniDown(), aimable });
-    this.rig = r.state;
-    for (const e of r.events) {
+    for (const e of rigStep(this.rig!, cfg, dtMs, { arniDown: this.arniDown(), aimable })) {
       if (e === "taunt") this.voice.onEvents(["taunt"], this.voiceApi);
+      else if (e === "aim") this.voice.onEvents(["aim"], this.voiceApi);
       else {
         sound(this.ctx.host).play("cannon");
         this.balls?.fire({ x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 }, { x: centerX(arni), y: arni.top + 24 }, cfg.ballSpeed);
       }
     }
     this.balls?.update(dtMs);
+  }
+
+  /** Rex has landed on his spot: back to normal physics. */
+  private endGlide(): void {
+    const b = this.body!;
+    this.glideMs = -1;
+    b.checkCollision.none = false;
+    b.setAllowGravity(true);
+    b.reset(this.glideTo.x, this.glideTo.y);
   }
 
   // ── Stages (a staged fight only) ───────────────────────────────
@@ -568,6 +594,7 @@ export class Boss {
     }
     const a = this.arena;
     const b = this.body;
+    if (this.glideMs >= 0) this.endGlide();
     if (!this.stages || !a || !b || !this.started || this.boss.defeated()) return;
     this.boss.restartStage();
     const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);

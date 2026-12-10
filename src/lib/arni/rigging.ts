@@ -21,6 +21,8 @@ export interface RigConfig {
   fireEveryMs: number;
   /** A ball that has no shot waits this long and tries again. */
   retryMs: number;
+  /** From the warning to the shot. */
+  aimMs: number;
   /** Muzzle speed of his balls (px/s). */
   ballSpeed: number;
   /** How far above Arni's head his feet hang (px), and the highest his feet may go (px from the top of the level). */
@@ -47,6 +49,7 @@ export function rigConfig(tuning: TuningInput): RigConfig {
     firstFireMs: 4000,
     fireEveryMs: Math.round(Math.max(2600, 4400 - 160 * d)),
     retryMs: 400,
+    aimMs: 600,
     // slower than the deck's cannon (plantainConfig): a ball on the climb is a thing to dodge, not to beat
     ballSpeed: Math.round(plantainConfig(t).ballSpeed * 0.75),
     aboveGap: 4.5 * TILE_SIZE,
@@ -63,36 +66,56 @@ export interface RigState {
   /** Ms until the next line and the next ball. */
   taunt: number;
   fire: number;
+  /** The warning for the coming ball has been given. */
+  aimed: boolean;
 }
 
 export function rigStart(cfg: RigConfig): RigState {
-  return { taunt: cfg.firstTauntMs, fire: cfg.firstFireMs };
+  return { taunt: cfg.firstTauntMs, fire: cfg.firstFireMs, aimed: false };
 }
 
-export type RigEvent = "taunt" | "fire";
-const NO_EVENTS: readonly RigEvent[] = [];
+export type RigEvent = "taunt" | "aim" | "fire";
+// Shared results, so a frame allocates nothing (never mutate these).
+const NONE: readonly RigEvent[] = [];
+const TAUNT: readonly RigEvent[] = ["taunt"];
+const AIM: readonly RigEvent[] = ["aim"];
+const FIRE: readonly RigEvent[] = ["fire"];
+const TAUNT_AIM: readonly RigEvent[] = ["taunt", "aim"];
+const TAUNT_FIRE: readonly RigEvent[] = ["taunt", "fire"];
 
 /**
- * The clock moves on `dtMs`. Nothing runs while Arni is down (his death spin is not a target and
- * his lines would be wasted). A ball that comes due with no shot (`aimable` false) tries again
- * after `retryMs`. A long frame fires at most one ball and one line.
+ * The clock moves on `dtMs` (it changes `s` in place and returns shared event lists: no allocation).
+ * Nothing runs while Arni is down (his death spin is not a target and his lines would be wasted).
+ * A ball comes in two steps, `aimMs` apart: "aim" (the warning: he raises the cannon and says so),
+ * then "fire". A ball that comes due with no shot (`aimable` false) tries again after `retryMs`.
+ * A long frame gives at most one line and one step of a ball.
  */
-export function rigStep(s: RigState, cfg: RigConfig, dtMs: number, sense: { arniDown: boolean; aimable: boolean }): { state: RigState; events: readonly RigEvent[] } {
-  if (sense.arniDown) return { state: s, events: NO_EVENTS };
-  let events: RigEvent[] | null = null;
-  let taunt = s.taunt - dtMs;
-  let fire = s.fire - dtMs;
-  if (taunt <= 0) {
-    events = [...(events ?? []), "taunt"];
-    taunt = cfg.tauntEveryMs;
+export function rigStep(s: RigState, cfg: RigConfig, dtMs: number, sense: { arniDown: boolean; aimable: boolean }): readonly RigEvent[] {
+  if (sense.arniDown) return NONE;
+  s.taunt -= dtMs;
+  s.fire -= dtMs;
+  let taunt = false;
+  let step: "aim" | "fire" | null = null;
+  if (s.taunt <= 0) {
+    taunt = true;
+    s.taunt = cfg.tauntEveryMs;
   }
-  if (fire <= 0) {
-    if (sense.aimable) {
-      events = [...(events ?? []), "fire"];
-      fire = cfg.fireEveryMs;
-    } else fire = cfg.retryMs;
+  if (s.fire <= 0) {
+    if (!sense.aimable) {
+      s.aimed = false;
+      s.fire = cfg.retryMs;
+    } else if (!s.aimed) {
+      s.aimed = true;
+      s.fire = cfg.aimMs;
+      step = "aim";
+    } else {
+      s.aimed = false;
+      s.fire = cfg.fireEveryMs;
+      step = "fire";
+    }
   }
-  return { state: { taunt, fire }, events: events ?? NO_EVENTS };
+  if (taunt) return step === "aim" ? TAUNT_AIM : step === "fire" ? TAUNT_FIRE : TAUNT;
+  return step === "aim" ? AIM : step === "fire" ? FIRE : NONE;
 }
 
 /** Where Rex hangs `dtMs` on: his feet over Arni's head, eased, kept in the level and in view. Fills `out` (pass one to allocate nothing). */

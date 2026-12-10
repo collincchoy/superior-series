@@ -63,6 +63,18 @@ describe("Rex's Airship, stage 1: the rigging (w5-5)", () => {
     expect(level.spawns.some((s) => s.kind === "checkpoint" && s.ty > arena.floorTy + 2)).toBe(true);
   });
 
+  it("no run-up minion that walks can run off a yardarm into the pit: each stands on something, and only ledge-turning kinds are over a drop", () => {
+    // Bunchlings (and kids, frostlings) are blind to ledges and wake at load: over a pit they are gone before Arni arrives.
+    const LEDGE_BLIND = ["bunchling", "kid", "frostling"];
+    const WALKERS = [...LEDGE_BLIND, "peelback", "bruiser", "spotter", "mush"];
+    for (const sp of level.spawns) {
+      if (!WALKERS.includes(sp.kind)) continue;
+      const under = level.tiles[sp.ty + 1]?.[sp.tx];
+      expect(under !== null && under !== undefined && TILE_PROPS[under].standable, `${sp.kind} at ${sp.tx},${sp.ty} stands on nothing`).toBe(true);
+      expect(LEDGE_BLIND.includes(sp.kind), `${sp.kind} at ${sp.tx},${sp.ty} runs off ledges`).toBe(false);
+    }
+  });
+
   it("keeps its three eggs, all before the gate", () => {
     const eggs = level.spawns.filter((s) => s.kind === "egg");
     expect(eggs).toHaveLength(3);
