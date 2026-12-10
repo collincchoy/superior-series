@@ -18,6 +18,8 @@ import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
+import { Swings } from "./Swings.js";
+import { crewLandings, crewOnDeck } from "../../crew.js";
 import type { Water } from "./Water.js";
 import { sound } from "../sound.js";
 import type { Blocks } from "./Blocks.js";
@@ -67,6 +69,8 @@ export class Boss {
   private balls: Cannonballs | null = null;
   /** Phase 3's sinking bananas. */
   private depth: DepthBananas | null = null;
+  /** Phase 2's crew swinging in on ropes. */
+  private swings: Swings | null = null;
   /** Called once the boss has been defeated and has flown off. */
   onDefeated: (() => void) | null = null;
   /** Called when the fight starts / the boss's hits change (for the HUD). */
@@ -153,7 +157,10 @@ export class Boss {
       this.lake = new BananaLake(ctx, blocks, a, tuning, (text) => this.say(text, "#bfeaff", 1400));
       enemies.extraBreathTarget = (r) => this.breathHit(r);
     }
-    if (bossId === "plantain") this.depth = new DepthBananas(ctx);
+    if (bossId === "plantain") {
+      this.depth = new DepthBananas(ctx);
+      this.swings = new Swings(ctx, enemies);
+    }
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"));
 
     this.buildGate(a);
@@ -178,6 +185,12 @@ export class Boss {
       const img = scene.add.image(c.x, c.y + TILE_SIZE * (a.floorTy + 1), "gate").setDepth(6).setVisible(false);
       this.gate.push(img);
     }
+  }
+
+  /** Captain Plantain's crew: ropes in the air and pirates on deck all go (the flood, his defeat, Arni's respawn). */
+  crewOverboard(): void {
+    this.swings?.clear();
+    this.enemies.washAway("pirate");
   }
 
   /** The boss has been beaten (its level's enemies accolade counts it). */
@@ -239,6 +252,7 @@ export class Boss {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
+      this.crewOverboard();
       this.lake?.clear();
       return;
     }
@@ -253,6 +267,10 @@ export class Boss {
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
     const atWall = facing < 0 ? b.left <= edgeLeft + 6 || b.blocked.left : b.right >= edgeRight - 6 || b.blocked.right;
+    // Pirates still on their ropes count with those on deck (the crew's cap).
+    const standing = this.enemies.countsBetween(edgeLeft, edgeRight);
+    // Pirates on Arni's deck (and ropes still in the air) count toward the crew's cap (crew.ts).
+    if (this.swings) standing.pirate = crewOnDeck(this.ctx.level, a, centerX(arni), this.enemies.standingX("pirate"), this.swings.pending);
     const out = boss.step(
       {
         arniDx: centerX(arni) - b.center.x,
@@ -261,7 +279,7 @@ export class Boss {
         grounded: b.blocked.down,
         // What's in front (a fainted goat stops a charge), what's about, where the throne is.
         obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
-        minions: this.enemies.countsBetween(edgeLeft, edgeRight),
+        minions: standing,
         homeDx: this.homeX - b.center.x,
         ledgeAt: (dx) => this.ledgeRise(b.center.x + dx),
       },
@@ -300,6 +318,11 @@ export class Boss {
       } else if (act.kind === "depthBanana") {
         const cfg = plantainConfig(this.tuning);
         if (this.water) this.depth?.drop(this.water.surfaceY(), a.leftTx * TILE_SIZE, (a.rightTx + 1) * TILE_SIZE, cfg.depthSink, cfg.depthMax);
+      } else if (act.kind === "swingIn") {
+        // His crew: ropes drop in from the rigging, each pirate lands somewhere clear of Arni and the Captain.
+        this.swings?.call(crewLandings(this.ctx.level, a, centerX(arni), b.center.x, act.count, Math.random), a);
+      } else if (act.kind === "washCrew") {
+        this.crewOverboard();
       } else if (act.kind === "perch") {
         b.x += act.dx;
         b.y -= act.rise;
@@ -323,6 +346,7 @@ export class Boss {
     }
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
+    this.swings?.update(dtMs);
     if (this.stageApi) this.stageHook?.update?.(this.stageApi, dtMs);
   }
 
