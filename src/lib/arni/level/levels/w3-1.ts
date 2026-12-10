@@ -4,7 +4,10 @@
  * The intro to the Frozen Peaks, one new thing at a time: slippery ice with
  * a Frostling sliding on it, icicles that drop when you pass under, thin ice
  * over thorns (it breaks, then grows back), a tailwind over a wide pit, an
- * updraft up to a high ledge, and a Snowpeel lobbing snowballs.
+ * updraft up to a high ledge, and a Snowpeel lobbing snowballs. A dig claws
+ * amber over the start pays off at once: a two-high snow drift by the first
+ * ice has an egg buried in it (dig in, or hop over and ignore it). Milestone
+ * 7.6 added a dozen foes (12 in all) to hold the World 3 density band.
  *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the

@@ -15,6 +15,12 @@
  * ice is slippery, and thin ice gives way in 0.8 s (less than a charged jump
  * takes), so the way up from either is a normal jump, never a charged one.
  *
+ * Milestone 7.6: the climb grew a base at the bottom (16 rows). An ice breath
+ * amber over the start ledges, then an icy ledge where a Frostling slides: freeze
+ * it where it passes under the walled alcove above and the frozen block is the
+ * step up to that alcove's egg (a charged jump also makes it). Thorns in the
+ * floor, a dozen foes, and two checkpoints 40 rows apart.
+ *
  * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
  * Rules (checked by tests): equal row lengths, 3 eggs, the goal nest at the
  * end, at least one checkpoint, and everything reachable.
