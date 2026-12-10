@@ -11,6 +11,8 @@ import { slamOpens } from "../../lib/arni/level/slamAudit.js";
 import { isTallLevel } from "../../lib/arni/camera.js";
 import { findArena } from "../../lib/arni/arena.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
+import { AI } from "../../lib/arni/enemyAi.js";
+import { TUNING } from "../../lib/arni/tuning.js";
 import { AMBER_CHARS, TILE_PROPS } from "../../lib/arni/level/legend.js";
 
 /** C6d: Rotten Row (w2-4) gets a sewer and Rex's Throne (w2-5) its checkpoint spacing, in previewRows only. */
@@ -103,6 +105,20 @@ describe("C6d: Rotten Row (preview): the sewer", () => {
     expect(level.tiles[12][111]).toBe("ground");
   });
 
+  it("no walker patrols over the up-hatch (a curb stops them) and none stands within 6 columns of it", () => {
+    const walkers = level.spawns.filter((s) => s.ty === 11 && ["bunchling", "peelback", "bruiser", "mush"].indexOf(s.kind) >= 0);
+    expect(walkers.length).toBeGreaterThan(0);
+    const floorAt = (tx: number, ty: number) => { const k = level.tiles[ty][tx]; return k !== null && TILE_PROPS[k].standable; };
+    const wallAt = (tx: number) => { const k = level.tiles[11][tx]; return k !== null && TILE_PROPS[k].solid; };
+    for (const w of walkers) {
+      let lo = w.tx, hi = w.tx;
+      while (lo > 0 && !wallAt(lo - 1) && floorAt(lo - 1, 12)) lo--;
+      while (hi < level.width - 1 && !wallAt(hi + 1) && floorAt(hi + 1, 12)) hi++;
+      expect(hi < 107 || lo > 110, `${w.kind} at ${w.tx} patrols ${lo}-${hi}`).toBe(true);
+    }
+    expect(walkers.filter((w) => w.tx >= 101 && w.tx <= 116)).toEqual([]);
+  });
+
   it("the way down is the crumbly bridge over the old pit: stand on it and it drops you into the sewer instead of the end of the world", () => {
     for (let tx = 72; tx <= 78; tx++) {
       expect(live.tiles[11][tx], `live ${tx}`).toBe("crumble");
@@ -163,10 +179,22 @@ describe("C6d: Rex's Throne (preview): checkpoint spacing", () => {
       const under = level.tiles[c.ty + 1][c.tx];
       expect(under !== null && TILE_PROPS[under].standable, `checkpoint ${c.tx},${c.ty}`).toBe(true);
     }
-    // the only difference from the live rows is where the checkpoint stands
+    // the only differences from the live rows: the checkpoint, and the mush and the spotter (with its ledge) moved to keep the respawn calm
     const diff: string[] = [];
     def.rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== def.previewRows![y][x]) diff.push(`${x},${y}:${ch}>${def.previewRows![y][x]}`); }));
-    expect(diff.sort()).toEqual(["163,11:.>C", "191,11:C>."].sort());
+    expect(diff.sort()).toEqual(["158,11:.>C", "191,11:C>.", "159,11:m>.", "165,11:.>m", "165,7:s>.", "169,7:.>s", "168,8:.>=", "169,8:.>="].sort());
+  });
+
+  it("the moved checkpoint respawns Arni calmly: no foe within 6 columns of it, and nothing that wakes in the 1.2 s of invulnerability", () => {
+    const cp = level.spawns.filter((s) => s.kind === "checkpoint").find((s) => !live.spawns.some((l) => l.kind === "checkpoint" && l.tx === s.tx && l.ty === s.ty))!;
+    expect(cp.tx).toBe(158);
+    for (const s of level.spawns) {
+      if (!isEnemyKind(s.kind)) continue;
+      expect(Math.abs(s.tx - cp.tx), `${s.kind} at ${s.tx},${s.ty}`).toBeGreaterThanOrEqual(6);
+      // a Spotter wakes within wakeTiles and throws after firstThrowMs, before invulnerability ends
+      if (s.kind === "spotter") expect(Math.abs(s.tx - cp.tx) > AI.spotter.wakeTiles || Math.abs(s.ty - cp.ty) > AI.spotter.wakeDyTiles, "spotter wakes").toBe(true);
+    }
+    expect(AI.spotter.firstThrowMs).toBeLessThan(TUNING.invulnMs);
   });
 });
 
