@@ -19,6 +19,7 @@ import { LEVEL_10 } from "./level10.js";
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
 import type { BossId } from "../../bossDef.js";
+import { FINALE_STAGES, type StageDef } from "../../bossStages.js";
 import type { ChaseDef } from "../../chase.js";
 import type { ScoutDef } from "../../cutieScout.js";
 import type { GuideDef } from "../../cutieGuide.js";
@@ -108,6 +109,8 @@ export interface LevelDef {
   bossOnThrone: boolean;
   /** 1–10 today (up to 15 is supported); scales the boss. */
   difficulty: number;
+  /** A staged boss fight (Arni 2 preview): an arena per stage, see bossStages.ts. Without it the boss fights in one arena as ever. */
+  stages?: readonly StageDef[];
   /** Hard-mode boss tuning (Milestone 8 sets it; nothing does yet). Default false. */
   hard?: boolean;
   /** Its own backdrop instead of its theme's (a climb's cliff, a cave). */
@@ -226,7 +229,7 @@ export const LEVELS: readonly LevelDef[] = [
     deckFromCol: 144,
   }),
   // Sky Rex, the final boss: difficulty 8 scales him (hard mode will pass a higher one in Milestone 8). The deck's run-up plays the Sky tune.
-  { ...def(25, "Rex's Airship", "airship", LEVEL_W5_5), boss: "skyRex", difficulty: 8 },
+  { ...def(25, "Rex's Airship", "airship", LEVEL_W5_5), boss: "skyRex", difficulty: 8, stages: FINALE_STAGES },
   // Goat Keep (secret): the levels in docs/arni-keep-levels.md (placeholders where not built yet).
   secretLevel(KEEP_WORLD, "w3b-1", 26, "The Goat Trail", "keep", LEVEL_W3B_1),
   secretLevel(KEEP_WORLD, "w3b-2", 27, "The Ram Halls", "keep", LEVEL_W3B_2, {

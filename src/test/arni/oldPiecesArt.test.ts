@@ -16,6 +16,7 @@ import { DEV_SANDBOXES, PREVIEW_SANDBOXES } from "../../lib/arni/devTools.js";
 import { OLD_PIECES_TEST_LEVEL } from "../../lib/arni/level/levels/oldPiecesTestLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
+import { safariProblems, xmlProblem } from "./svgLint.js";
 import { CLASSIC_POWERS } from "../../lib/arni/powerups.js";
 
 const assetDir = join(__dirname, "../../../public/arni/assets");
@@ -84,7 +85,8 @@ describe("the asset list", () => {
       expect([a.width, a.height], a.key).toEqual([width, height]);
       // The file is drawn at its own natural size; the loader rasterizes at the listed size (the mini Mush is the Mush scaled down).
       expect(root, a.file).toMatch(/viewBox="0 0 \d+ \d+"/);
-      expect(src, a.file).not.toMatch(/var\(--|mix-blend-mode|<foreignObject|<fe[A-Z]|paint-order|vector-effect/);
+      expect(xmlProblem(src), a.file).toBeNull();
+      expect(safariProblems(src), a.file).toEqual([]);
     }
   });
 });
