@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36">
+  <!-- Goat mode's avalanche chunk: a tied square hay bale. -->
+  <path d="M6 12 L18 5 L31 11 L30 26 L17 32 L5 25 Z" fill="#e8c35a" stroke="#6b4a14" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M6 12 L18 18 L31 11 L18 5 Z" fill="#f4dc8a"/>
+  <path d="M18 18 L17 32 L5 25 L6 12 Z" fill="#cfa43c"/>
+  <path d="M6 12 L18 18 L31 11 M18 18 L17 32" fill="none" stroke="#6b4a14" stroke-width="2" stroke-linejoin="round"/>
+  <path d="M22 21 L25 17 M24 23 L27 24 M9 18 L12 21" stroke="#fff3c4" stroke-width="2" stroke-linecap="round"/>
+  <path d="M10 9.5 L16 6.5" stroke="#fff3c4" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -5,7 +5,7 @@
  * is on, a dust ring while pound is on). The scenes only draw what these say.
  */
 import type { PowerUpKind } from "./level/legend.js";
-import { TIMED_POWERS, lastsWholeLevel, type TimedPower } from "./powerups.js";
+import { POWER_INFO, TIMED_POWERS, lastsWholeLevel, type TimedPower } from "./powerups.js";
 
 // Words for the controls, from the real bindings (input.ts KEYBOARD_BINDINGS) and the on-screen buttons (touch.ts).
 const SPECIAL_KEY = "K";
@@ -79,6 +79,12 @@ export type PowerCue = "tick" | "fizzle";
  */
 export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPower, number>, dtMs: number): PowerCue | null {
   let tick = false;
+  // A level-long SPECIAL picked up this frame replaces a held fire: that is not a hit taking it, so no fizzle (only for a held power in the SPECIAL slot, the one it replaces).
+  let replaced = false;
+  for (let i = 0; i < TIMED_POWERS.length; i++) {
+    const k = TIMED_POWERS[i];
+    if (lastsWholeLevel(k) && prev[k] <= 0 && now[k] > 0) replaced = true;
+  }
   for (let i = 0; i < TIMED_POWERS.length; i++) {
     const k = TIMED_POWERS[i];
     if (lastsWholeLevel(k)) continue;
@@ -87,7 +93,7 @@ export function powerCue(prev: Record<TimedPower, number>, now: Record<TimedPowe
     if (before <= 0) continue;
     // Held until a hit: no tick, and the hit that takes it away fizzles so the child notices.
     if (before === Number.POSITIVE_INFINITY) {
-      if (after <= 0) return "fizzle";
+      if (after <= 0 && !(replaced && POWER_INFO[k].slot === "special")) return "fizzle";
       continue;
     }
     if (after <= 0) {

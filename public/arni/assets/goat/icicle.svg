@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Goat mode's icicle: goat horns hanging from a woolly ceiling (top edge = ceiling). Ridged, curved and sharp at the tips. -->
+  <defs><linearGradient id="h" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f3e6c8"/><stop offset="0.55" stop-color="#d9bf8a"/><stop offset="1" stop-color="#b08a4e"/>
+  </linearGradient></defs>
+  <g stroke="#5a4326" stroke-width="2.5" stroke-linejoin="round" fill="url(#h)">
+    <path d="M4 4 Q6 18 14 27 Q12 14 16 6 Z"/>
+    <path d="M46 6 Q50 16 58 30 Q60 16 60 4 Z"/>
+    <path d="M16 4 Q20 40 33 62 Q42 38 48 4 Z"/>
+  </g>
+  <g fill="none" stroke="#8c6a38" stroke-width="2" stroke-linecap="round">
+    <path d="M22 14 Q31 18 40 14"/>
+    <path d="M23 26 Q31 30 39 26"/>
+    <path d="M26 38 Q32 42 37 38"/>
+  </g>
+  <path d="M0 0 H64 V5 Q60 12 55 7 Q51 13 46 7 Q41 14 36 8 Q31 14 26 8 Q21 13 16 7 Q11 13 7 7 Q2 11 0 5 Z" fill="#f4ead6" stroke="#6b5a4a" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M0 0 H64" stroke="#f4ead6" stroke-width="3"/>
+  <path d="M26 14 L29 36" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+</svg>

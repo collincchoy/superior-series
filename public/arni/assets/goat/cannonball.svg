@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Goat mode's cannonball: a round hay bale with an iron-dark rope band, still with a lit fuse, so it reads as a bomb. -->
+  <circle cx="16" cy="17" r="12" fill="#e8c35a" stroke="#6b4a14" stroke-width="3"/>
+  <g fill="none" stroke="#b8862a" stroke-width="1.8" stroke-linecap="round">
+    <path d="M16 17 Q18 14 15 12 Q11 11 9 16 Q9 22 16 23 Q23 23 24 16"/>
+    <path d="M7 13 L11 15 M25 19 L21 20 M13 26 L14 23 M20 7 L19 11"/>
+  </g>
+  <path d="M5 17 Q16 24 27 17" fill="none" stroke="#3a3a46" stroke-width="3" stroke-linecap="round"/>
+  <path d="M20 6 q4 -4 7 -2" fill="none" stroke="#a8743a" stroke-width="2.4" stroke-linecap="round"/><circle cx="28" cy="3.6" r="2.6" fill="#ff9a2e"/>
+</svg>
