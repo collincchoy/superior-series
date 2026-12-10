@@ -694,8 +694,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.icicles = new Icicles(this);
-    this.wind = new Wind(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
+    this.wind = new Wind(this, chaseDef?.steadyUpdrafts === true);
     this.chase = chaseDef ? new Chase(this, chaseDef) : null;
     if (this.chase) this.chase.onGo = () => this.banner("RUN!", { x: this.body.center.x, y: this.body.top - 20 });
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());

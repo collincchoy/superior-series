@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { PEAKS_ART } from "../../peaksArt.js";
-import { gustStarted, gustStrength, gustWarning, streakAlpha, streakCount, windAt, windZones, type WindZone } from "../../wind.js";
+import { gustStarted, gustStrength, gustWarning, pushStrength, streakAlpha, WIND_LOOK, streakCount, windAt, windZones, type WindZone } from "../../wind.js";
 import { TILE_SIZE } from "../../constants.js";
 import { updraftSigns } from "../../level/updraftLint.js";
 import type { LevelContext } from "../context.js";
@@ -33,12 +33,18 @@ export class Wind {
   private streaks: Streak[] = [];
   private zones: WindZone[];
   private arrows: Phaser.GameObjects.Image[] = [];
+  /** The zone each arrow belongs to (parallel to `arrows`). */
+  private arrowZones: WindZone[] = [];
   private flurries: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private t = 0;
   private strength = 0;
   private flurryAt = 0;
 
-  constructor(private ctx: LevelContext) {
+  constructor(
+    private ctx: LevelContext,
+    /** A chase whose updrafts never let up (ChaseDef.steadyUpdrafts). */
+    private steadyUp = false,
+  ) {
     const scene = ctx.host;
     this.zones = windZones(ctx.level);
     const streakKey = scene.textures.exists(PEAKS_ART.windStreak) ? PEAKS_ART.windStreak : PEAKS_ART.windGust;
@@ -63,6 +69,7 @@ export class Wind {
           .setAngle(ANGLE[zone.dir])
           .setAlpha(0);
         this.arrows.push(arrow);
+        this.arrowZones.push(zone);
       }
     }
     // In the sky, a little arrow sign on the ledge beside each updraft's top, pointing onto the ledge.
@@ -93,9 +100,10 @@ export class Wind {
 
   /** The push on a body right now: the wind where it is, scaled by the gust. */
   pushAt(body: Rect): { x: number; y: number } | undefined {
-    if (this.strength === 0) return undefined;
     const w = windAt(this.ctx.level, body);
-    return w ? { x: w.x * this.strength, y: w.y * this.strength } : undefined;
+    if (!w) return undefined;
+    const k = pushStrength(w.y < 0 ? "up" : "right", this.strength, this.steadyUp);
+    return k === 0 ? undefined : { x: w.x * k, y: w.y * k };
   }
 
   update(dtMs: number): void {
@@ -104,9 +112,10 @@ export class Wind {
     this.t += dtMs;
     this.strength = gustStrength(this.t);
     const alpha = streakAlpha(this.t);
-    const v = LULL_SPEED + (STREAK_SPEED - LULL_SPEED) * this.strength;
     for (const s of this.streaks) {
       const z = s.zone;
+      const steady = this.steadyUp && z.dir === "up";
+      const v = LULL_SPEED + (STREAK_SPEED - LULL_SPEED) * (steady ? 1 : this.strength);
       const len = z.dir === "up" ? z.bottom - z.top : z.right - z.left;
       s.along = (s.along + (v * s.speed * dtMs) / 1000 / Math.max(len, 1)) % 1;
       if (z.dir === "right") s.img.x = z.left + s.along * len;
@@ -114,14 +123,18 @@ export class Wind {
       else s.img.y = z.bottom - s.along * len;
       // Fade in and out at the ends of the zone.
       const edge = Math.min(s.along, 1 - s.along) * 5;
-      s.img.setAlpha(alpha * Math.min(1, edge));
+      s.img.setAlpha((steady ? WIND_LOOK.gustAlpha : alpha) * Math.min(1, edge));
     }
     // The warning arrow: flashes and bobs the way the wind will blow, only before a gust.
     const warn = gustWarning(this.t);
-    for (const a of this.arrows) a.setAlpha(warn ? 0.7 + 0.3 * Math.sin(this.t / 60) : 0).setScale(warn ? 1.4 + 0.2 * Math.sin(this.t / 90) : 1.4);
-    if (this.strength > 0.5 && this.flurries && this.t >= this.flurryAt) {
+    this.arrows.forEach((a, i) => {
+      if (this.steadyUp && this.arrowZones[i].dir === "up") a.setAlpha(0);
+      else a.setAlpha(warn ? 0.7 + 0.3 * Math.sin(this.t / 60) : 0).setScale(warn ? 1.4 + 0.2 * Math.sin(this.t / 90) : 1.4);
+    });
+    const flurrying = this.strength > 0.5;
+    if ((flurrying || this.steadyUp) && this.flurries && this.t >= this.flurryAt) {
       this.flurryAt = this.t + FLURRY_EVERY_MS;
-      for (const z of this.zones) this.flurry(z);
+      for (const z of this.zones) if (flurrying || z.dir === "up") this.flurry(z);
     }
     if (gustStarted(prev, this.t) && this.zones.some((z) => this.onScreen(z))) sound(this.ctx.host).play("gust");
   }

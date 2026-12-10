@@ -10,18 +10,20 @@ import { emptyInput } from "../input.js";
 import { bodyFor, initialPlayer, stepPlayer } from "../player.js";
 import { TILE_PROPS } from "./legend.js";
 import type { Level } from "./parseLevel.js";
-import { gustStrength, windAt, windZones } from "../wind.js";
+import { gustStrength, pushStrength, WIND, windAt, windZones } from "../wind.js";
 
 const STEP_MS = 16;
 const RUN_MS = 6000;
 
-/**
- * The highest Arni's feet get (px; smaller is higher) in column `tx`, starting
- * on the ground at `startFeetY` when the gust clock reads `phaseMs`, with or
- * without a jump at the start. Only the lift is simulated (the column is
- * assumed open above and around him).
- */
-export function updraftApexFeet(level: Level, tx: number, startFeetY: number, phaseMs: number, jump: boolean): number {
+interface LiftRun {
+  /** The highest his feet got (px; smaller is higher). */
+  best: number;
+  /** When his feet first rose above `goalFeetY` (ms), or Infinity. */
+  reachedMs: number;
+}
+
+/** The real player step, wind and gust code, run from a standstill at the foot of column `tx`. */
+function liftRun(level: Level, tx: number, startFeetY: number, goalFeetY: number, phaseMs: number, jump: boolean, steady: boolean): LiftRun {
   const body = bodyFor("stand");
   const cx = (tx + 0.5) * T;
   let s = initialPlayer();
@@ -29,10 +31,11 @@ export function updraftApexFeet(level: Level, tx: number, startFeetY: number, ph
   let vy = 0;
   let grounded = true;
   let best = feet;
+  let reachedMs = Infinity;
   for (let t = 0; t < RUN_MS; t += STEP_MS) {
     const rect = { left: cx - body.width / 2, right: cx + body.width / 2, top: feet - body.height, bottom: feet };
     const w = windAt(level, rect);
-    const k = gustStrength(phaseMs + t);
+    const k = w ? pushStrength(w.y < 0 ? "up" : "right", gustStrength(phaseMs + t), steady) : 0;
     const wind = w && k > 0 ? { x: w.x * k, y: w.y * k } : undefined;
     const input = { ...emptyInput(), jump: jump && t === 0 };
     const out = stepPlayer(s, input, { grounded, canStand: true, vx: 0, vy, wind }, STEP_MS);
@@ -46,8 +49,38 @@ export function updraftApexFeet(level: Level, tx: number, startFeetY: number, ph
       grounded = true;
     }
     best = Math.min(best, feet);
+    if (reachedMs === Infinity && feet <= goalFeetY) reachedMs = t + STEP_MS;
   }
-  return best;
+  return { best, reachedMs };
+}
+
+/**
+ * The highest Arni's feet get (px; smaller is higher) in column `tx`, starting
+ * on the ground at `startFeetY` when the gust clock reads `phaseMs`, with or
+ * without a jump at the start. Only the lift is simulated (the column is
+ * assumed open above and around him).
+ */
+export function updraftApexFeet(level: Level, tx: number, startFeetY: number, phaseMs: number, jump: boolean): number {
+  return liftRun(level, tx, startFeetY, -Infinity, phaseMs, jump, false).best;
+}
+
+/**
+ * The longest Arni can take (ms) to get his feet above the top of the zone,
+ * standing at its foot and starting at the worst moment: every phase of the
+ * gust clock (every 100 ms), with or without a jump, in either column of the
+ * zone's edge. Arriving late in a gust he is lifted part way and falls back in
+ * the lull, so a gusting chimney costs most of a cycle. `steady`: the updraft
+ * never lets up (a chase's steadyUpdrafts). Infinity if he never gets there.
+ */
+export function worstUpdraftEscapeMs(level: Level, z: { left: number; right: number; top: number; bottom: number }, steady: boolean): number {
+  const cols = [z.left / T, z.right / T - 1];
+  const foot = z.bottom;
+  const goal = z.top;
+  let worst = 0;
+  for (const tx of cols)
+    for (let phase = 0; phase < WIND.onMs + WIND.offMs; phase += 100)
+      for (const jump of [false, true]) worst = Math.max(worst, liftRun(level, tx, foot, goal, phase, jump, steady).reachedMs);
+  return worst;
 }
 
 /**
