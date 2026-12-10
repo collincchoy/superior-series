@@ -4,7 +4,10 @@ import { BOSS_SPRITES, GOAT_EXCEPTIONS, MINION_SPRITES, isNonCreature, nonCreatu
 import { ASSETS } from "../../lib/arni/assets.js";
 import { BABY_AREAS } from "../../lib/arni/babies.js";
 import { babyAssetList } from "../../lib/arni/babyAssets.js";
+import { accessoryAssetList } from "../../lib/arni/buddyAccessories.js";
 import { cosmeticAssetList } from "../../lib/arni/cosmetics.js";
+import { furnitureAssetList } from "../../lib/arni/hubFurniture.js";
+import { treatAssetList } from "../../lib/arni/treats.js";
 import { decorAssetList } from "../../lib/arni/decorations.js";
 import { powerAssetList } from "../../lib/arni/powerups.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
@@ -37,7 +40,7 @@ const universe = new Set<string>([
     babyAssetList(BABY_AREAS), cosmeticAssetList(), decorAssetList(), powerAssetList(), mechanismAssetList(), poundAssetList(),
     peaksAssetList(), exitAssetList(), peaksExtraAssetList(), peaksTerrainAssetList(), keepAssetList(), keepExtraAssetList(),
     babyArniAssetList(), megaArniAssetList(), lagoonAssetList(), skyAssetList(), skyMinionAssetList(), oldPiecesAssetList(), plantainAssetList(),
-    skyRexAssetList(), scatterAssetList(), roccoAssetList(), nestKeeperAssetList(),
+    skyRexAssetList(), scatterAssetList(), roccoAssetList(), nestKeeperAssetList(), accessoryAssetList(), furnitureAssetList(), treatAssetList(),
   ].flatMap((l) => l.map((a) => a.key)),
 ]);
 

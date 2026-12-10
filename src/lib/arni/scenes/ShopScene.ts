@@ -2,13 +2,20 @@ import Phaser from "phaser";
 import { goatSkinLoaded } from "./BootScene.js";
 import { tileTextureKey } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { BABIES, type Baby } from "../babies.js";
+import { babyKey } from "../babyAssets.js";
+import { ACCESSORY_LOAD_SCALE, accessoryAnchor, accessoryById, accessoryKey, accessoryPlacement, accessorySpecies } from "../buddyAccessories.js";
+import { currentBuddy } from "../buddy.js";
 import { trailKey, TRAILS } from "../cosmetics.js";
+import { FURNITURE, GOLDEN_NEST } from "../hubFurniture.js";
 import { freshPress } from "../input.js";
 import { CLASSIC_POWERS, type ClassicPower } from "../powerups.js";
 import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import { shopCardLayout } from "../shopLayout.js";
-import { buy, cosmeticId, equip, owns, shopStock, type ShopItem, type ShopKind } from "../shop.js";
+import { HELLO_LINE, SOLD_LINES, SUITS_LINE, BROKE_LINE, itemLine, specialLine } from "../shopLines.js";
+import { shopCardLayout, shopTabLayout, SHOP_TABS } from "../shopLayout.js";
+import { specialIdFor } from "../shopSpecial.js";
+import { buy, cosmeticId, equip, itemById, owns, priceOf, shopStock, wornSlot, type ShopItem } from "../shop.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
@@ -17,22 +24,16 @@ import { dressedArni, lookOf, type Look } from "./systems/Outfit.js";
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
 const CARD_Y = 300;
-const TABS: { kind: ShopKind; label: string }[] = [
-  { kind: "hat", label: "Hats" },
-  { kind: "color", label: "Colours" },
-  { kind: "trail", label: "Trails" },
-  { kind: "upgrade", label: "Upgrades" },
-];
+const TABS = SHOP_TABS;
 const POWER_NAME: Record<ClassicPower, string> = { fire: "Fire Roar", pound: "Ground Pound", sword: "Sword" };
-const UPGRADE_ICON: Record<string, string> = { "up-heart": "heart-full", "up-powers": "powerup-pound", "up-lucky": tileTextureKey("amber", "single"), "up-start-power": "powerup-fire" };
-/** What Barnaby says. */
-const HELLO = "Barnaby: \"Welcome, welcome! I used to work for Rex. Now I sell hats!\"";
-const SOLD = ["Barnaby: \"Splendid choice!\"", "Barnaby: \"Pleasure doing business!\""];
-const SUITS = "Barnaby: \"Oh, that suits you!\"";
+const UPGRADE_ICON: Record<string, string> = { "up-heart": "heart-full", "up-powers": "powerup-pound", "up-lucky": tileTextureKey("amber", "single"), "up-start-power": "powerup-fire", "treat-feather": "shop-treat-feather", "treat-heart": "shop-treat-heart" };
+/** Barnaby's lines (shopLines.ts) in his voice. */
+const say = (text: string): string => `Barnaby: "${text}"`;
 
 /**
  * Barnaby's shop (Arni 2 preview), opened at his stall in the World Hub: spend
- * the coin wallet on hats, colours, trails and upgrades. A tab per kind, a
+ * the coin wallet on hats, colours, trails, buddy accessories, hub furniture,
+ * one-run treats and upgrades (a quarter off the day's special). A tab per kind, a
  * card per item (cosmetics show Arni trying it on), and one button for the
  * selected item: Buy, Wear / Take off, or (Power Pack) which power to start
  * with. ← → choose, Tab / Q / E change tab, Enter presses the button, Esc closes.
@@ -46,6 +47,8 @@ export class ShopScene extends Phaser.Scene {
   private line!: Phaser.GameObjects.Text;
   private frames: Phaser.GameObjects.Rectangle[] = [];
   private closing = false;
+  /** Today's special (shopSpecial.ts), fixed when the shop opens. */
+  private special = "";
 
   constructor() {
     super("shop");
@@ -57,6 +60,7 @@ export class ShopScene extends Phaser.Scene {
     this.save = loadPreviewSave(gameStorage());
     this.tab = 0;
     this.selected = 0;
+    this.special = specialIdFor(new Date());
 
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0).setInteractive();
     this.add.rectangle(CX, VIEW_HEIGHT / 2, 1040, 680, 0xfff1d6).setStrokeStyle(8, 0xc0602a);
@@ -65,7 +69,9 @@ export class ShopScene extends Phaser.Scene {
     this.wallet = this.add.text(CX + 490, 52, "", { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#7a3510" }).setOrigin(1, 0.5);
     const close = this.add.text(CX - 490, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#7a3510" }).setOrigin(0, 0.5);
     close.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.close());
-    this.line = this.add.text(CX, 660, HELLO, { fontFamily: FONT, fontSize: "20px", fontStyle: "italic", color: "#8a5a2a" }).setOrigin(0.5);
+    const deal = itemById(this.special);
+    const hello = deal && !owns(this.save, deal.id) ? specialLine(deal, priceOf(deal, this.special)) : HELLO_LINE;
+    this.line = this.add.text(CX, 660, say(hello), { fontFamily: FONT, fontSize: "20px", fontStyle: "italic", color: "#8a5a2a" }).setOrigin(0.5);
 
     this.draw();
 
@@ -99,10 +105,11 @@ export class ShopScene extends Phaser.Scene {
     this.page = box;
     this.wallet.setText(String(this.save.wallet));
 
+    const tabs = shopTabLayout(TABS.length, CX);
     TABS.forEach((t, i) => {
-      const x = CX + (i - (TABS.length - 1) / 2) * 230;
+      const x = tabs.xs[i];
       const on = i === this.tab;
-      const tab = this.add.rectangle(x, 112, 214, 46, on ? 0xffb35a : 0xf2d6aa).setStrokeStyle(3, 0xc0602a);
+      const tab = this.add.rectangle(x, 112, tabs.tabW, 46, on ? 0xffb35a : 0xf2d6aa).setStrokeStyle(3, 0xc0602a);
       tab.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.turnTo(i));
       box.add([tab, this.add.text(x, 112, t.label, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#7a3510" }).setOrigin(0.5)]);
     });
@@ -121,13 +128,24 @@ export class ShopScene extends Phaser.Scene {
       box.add(frame);
       box.add(this.preview(item, look, x, CARD_Y + 30));
       box.add(this.add.text(x, CARD_Y + 50, item.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#5c3a1a", align: "center", wordWrap: { width: CELL_W - 30 } }).setOrigin(0.5, 0));
-      const worn = item.kind !== "upgrade" && this.save.equipped[item.kind] === item.id;
-      const tag = owns(this.save, item.id) ? (worn ? "Wearing ✓" : item.kind === "upgrade" ? "Owned ✓" : "Owned") : `${item.price}`;
-      const tagText = this.add.text(x, CARD_Y + 96, tag, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: owns(this.save, item.id) ? "#3f8a2a" : "#7a3510" }).setOrigin(0.5);
+      const slot = wornSlot(item);
+      const worn = !!slot && this.save.equipped[slot] === item.id;
+      const have = owns(this.save, item.id);
+      const deal = item.id === this.special && !have;
+      const tag = have ? (worn ? "Wearing ✓" : slot ? "Owned" : item.kind === "treat" ? "Packed ✓" : item.kind === "furniture" ? "In the hub ✓" : "Owned ✓") : `${priceOf(item, this.special)}`;
+      const tagText = this.add.text(x, CARD_Y + 96, tag, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: have ? "#3f8a2a" : deal ? "#c0182e" : "#7a3510" }).setOrigin(0.5);
       box.add(tagText);
-      if (!owns(this.save, item.id)) {
+      if (!have) {
         tagText.setX(x + 12);
         box.add(this.add.image(x - tagText.width / 2 - 6, CARD_Y + 96, "coin").setScale(0.6));
+      }
+      if (deal) {
+        // Today's special: a red ribbon over the card's corner and the old price crossed out.
+        box.add(this.add.rectangle(x, CARD_Y - 102, CELL_W - 36, 24, 0xd62d44).setStrokeStyle(2, 0x7a1a28));
+        box.add(this.add.text(x, CARD_Y - 102, "SPECIAL -25%", { fontFamily: FONT, fontSize: "15px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5));
+        const was = this.add.text(x, CARD_Y + 74, `${item.price}`, { fontFamily: FONT, fontSize: "15px", color: "#8a7a6a" }).setOrigin(0.5);
+        box.add(was);
+        box.add(this.add.rectangle(x, CARD_Y + 74, was.width + 4, 2, 0x8a7a6a));
       }
     });
     if (goatSkinLoaded(this) && TABS[this.tab].kind === "color") {
@@ -149,16 +167,41 @@ export class ShopScene extends Phaser.Scene {
       [-36, 0, 36].forEach((dx, j) => c.add(this.add.image(dx, (j % 2) * 16 - 8, trailKey(t.id)).setScale(1.8 - j * 0.3).setTint(t.tints[j % t.tints.length])));
       return c;
     }
+    if (item.kind === "accessory") return this.accessoryPreview(item, x, y);
+    if (item.kind === "furniture") {
+      const f = FURNITURE.filter((fu) => fu.id === item.id)[0];
+      const art = f ? f.asset : GOLDEN_NEST.asset;
+      const w = f ? f.width : GOLDEN_NEST.width;
+      const h = f ? f.height : GOLDEN_NEST.height;
+      const k = Math.min(1, 110 / h, 150 / w);
+      return this.add.image(x, y - 40, art).setOrigin(0.5, 0.5).setScale(k);
+    }
     const icon = this.add.image(x, y - 50, UPGRADE_ICON[item.id] ?? "coin");
     icon.setDisplaySize(72, 72 * (icon.height / icon.width));
     return icon;
   }
 
+  /** An accessory on a buddy: yours, or the first raptor when you have none. Goat mode draws goat kids, so it uses the goat's spots. */
+  private accessoryPreview(item: ShopItem, x: number, y: number): Phaser.GameObjects.Container {
+    const acc = accessoryById(item.id);
+    const baby: Baby | undefined = currentBuddy(this.save) ?? BABIES[0];
+    const box = this.add.container(x, y);
+    if (!acc || !baby) return box;
+    const k = 1.6;
+    const body = this.add.image(0, 0, babyKey(baby.id)).setOrigin(0.5, 1).setDisplaySize(64 * k, 64 * k);
+    const a = accessoryPlacement(accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(this)), acc.anchor, baby.art.feature), { x: 0, y: 0, flip: false, angle: 0, sx: k, sy: k });
+    const art = this.add.image(a.x, a.y, accessoryKey(acc.id)).setOrigin(acc.originX, acc.originY).setScale(k / ACCESSORY_LOAD_SCALE);
+    box.add(acc.behind ? [art, body] : [body, art]);
+    return box;
+  }
+
   private select(i: number, blip = true): void {
     const n = this.items().length;
     if (i < 0 || i >= n) return;
-    if (blip && i !== this.selected) sound(this).play("menuMove");
+    const changed = i !== this.selected;
+    if (blip && changed) sound(this).play("menuMove");
     this.selected = i;
+    if (blip && changed) this.sayItem();
     this.frames.forEach((f, j) => f.setScale(j === i ? 1.06 : 1).setStrokeStyle(5, j === i ? 0xff8a00 : 0xd9a066));
     this.drawButton();
   }
@@ -181,15 +224,17 @@ export class ShopScene extends Phaser.Scene {
 
   private buttonFor(item: ShopItem): { label: string; enabled: boolean } {
     if (!owns(this.save, item.id)) {
-      const short = item.price - this.save.wallet;
-      return short > 0 ? { label: `Need ${short} more coins`, enabled: false } : { label: `Buy for ${item.price}`, enabled: true };
+      const price = priceOf(item, this.special);
+      const short = price - this.save.wallet;
+      return short > 0 ? { label: `Need ${short} more coins`, enabled: false } : { label: `Buy for ${price}`, enabled: true };
     }
     if (item.id === "up-start-power") {
       const p = this.save.equipped.power;
       return { label: p ? `Start with: ${POWER_NAME[p]} ▸` : "Start with: nothing ▸", enabled: true };
     }
-    if (item.kind === "upgrade") return { label: "Owned ✓", enabled: false };
-    return this.save.equipped[item.kind] === item.id ? { label: "Take it off", enabled: true } : { label: "Wear it", enabled: true };
+    const slot = wornSlot(item);
+    if (!slot) return { label: item.kind === "treat" ? "Packed for your next level ✓" : item.kind === "furniture" ? "In the hub ✓" : "Owned ✓", enabled: false };
+    return this.save.equipped[slot] === item.id ? { label: "Take it off", enabled: true } : { label: "Wear it", enabled: true };
   }
 
   /** The button: buy, wear or take off, or pick the next start power. */
@@ -198,24 +243,24 @@ export class ShopScene extends Phaser.Scene {
     if (!item) return;
     const st = gameStorage();
     if (!owns(this.save, item.id)) {
-      const r = buy(this.save, item.id);
+      const r = buy(this.save, item.id, this.special);
       if (!r.ok) {
         sound(this).play("hurt");
         if (this.frames[this.selected]) this.tweens.add({ targets: this.frames[this.selected], x: "+=8", duration: 50, yoyo: true, repeat: 3 });
-        this.line.setText("Barnaby: \"Collect a few more coins and come back!\"");
+        this.line.setText(say(BROKE_LINE));
         return;
       }
       this.save = updatePreviewSave(st, () => r.save);
       sound(this).play("coin");
       sound(this).play("hatchFanfare");
-      this.line.setText(item.kind !== "upgrade" && Math.random() < 0.5 ? SUITS : SOLD[Math.floor(Math.random() * SOLD.length)]);
+      this.line.setText(say(wornSlot(item) && Math.random() < 0.5 ? SUITS_LINE : SOLD_LINES[Math.floor(Math.random() * SOLD_LINES.length)]));
     } else if (item.id === "up-start-power") {
       const order: (ClassicPower | null)[] = [...CLASSIC_POWERS, null];
       const next = order[(order.indexOf(this.save.equipped.power) + 1) % order.length];
       this.save = updatePreviewSave(st, (s) => equip(s, "power", next));
       sound(this).play("menuMove");
-    } else if (item.kind !== "upgrade") {
-      const slot = item.kind;
+    } else if (wornSlot(item)) {
+      const slot = wornSlot(item) as "hat" | "color" | "trail" | "accessory";
       const on = this.save.equipped[slot] === item.id;
       this.save = updatePreviewSave(st, (s) => equip(s, slot, on ? null : item.id));
       sound(this).play("menuSelect");
@@ -228,6 +273,14 @@ export class ShopScene extends Phaser.Scene {
     this.selected = 0;
     sound(this).play("menuMove");
     this.draw();
+    this.sayItem();
+  }
+
+  /** Barnaby's line about the picked item (today's special gets announced instead). */
+  private sayItem(): void {
+    const item = this.items()[this.selected];
+    if (!item) return;
+    this.line.setText(say(item.id === this.special && !owns(this.save, item.id) ? specialLine(item, priceOf(item, this.special)) : itemLine(item)));
   }
 
   /** Back to the World Hub at the stall (so Arni shows off what he bought). */

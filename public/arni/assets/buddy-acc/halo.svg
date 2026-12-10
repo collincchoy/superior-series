@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="12" viewBox="0 0 28 12">
+  <!-- A golden halo that floats over the buddy's head -->
+  <ellipse cx="14" cy="6" rx="11.5" ry="3.8" fill="none" stroke="#a07800" stroke-width="5"/>
+  <ellipse cx="14" cy="6" rx="11.5" ry="3.8" fill="none" stroke="#ffd34a" stroke-width="3"/>
+  <path d="M7 4.2 Q10 2.8 13 2.8" fill="none" stroke="#fff6c0" stroke-width="1.2" stroke-linecap="round"/>
+</svg>

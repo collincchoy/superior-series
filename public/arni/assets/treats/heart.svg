@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Heart snack: a heart-shaped cookie with a bite out of it, for one extra heart -->
+  <path d="M32 56 Q4 38 6 20 Q8 6 22 8 Q30 9 32 17 Q34 9 42 8 Q56 6 58 20 Q60 38 32 56 Z" fill="#f2b56b" stroke="#7a4b22" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M32 50 Q12 36 13 22 Q14 14 22 15 Q28 16 32 24 Q36 16 42 15 Q50 14 51 22 Q52 36 32 50 Z" fill="#ff7a90" stroke="#b02a48" stroke-width="2"/>
+  <circle cx="22" cy="24" r="2" fill="#fff"/><circle cx="40" cy="22" r="2" fill="#fff"/><circle cx="32" cy="34" r="2" fill="#fff"/>
+</svg>

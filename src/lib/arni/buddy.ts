@@ -207,10 +207,14 @@ export function toughAtCheckpoint(p: Powers, perk: Perk | null, rarity: Rarity =
   return refillTough(p, toughHits(perk, rarity));
 }
 
-/** Hearts at the start of a level: three, or four with the shop's 4th heart. (The goat kid used to add a golden heart; it is sure-footed now.) */
-export function startHealth(up: Upgrades = NO_UPGRADES): Health {
+/**
+ * Hearts at the start of a level: three, or four with the shop's 4th heart, plus the heart snack's one-run heart on
+ * top (`snack`, treats.ts). (The goat kid used to add a golden heart; it is sure-footed now.)
+ */
+export function startHealth(up: Upgrades = NO_UPGRADES, snack = false): Health {
   const base = initialHealth();
-  return up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
+  const h = up.extraHeart ? { ...base, hearts: base.maxHearts + 1, maxHearts: base.maxHearts + 1 } : base;
+  return snack ? { ...h, hearts: h.hearts + 1 } : h;
 }
 
 /**
