@@ -340,7 +340,12 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
   },
   // A new stage opens with him ready and waiting, whatever he was doing: hits, phase and schedule step carry over.
-  carry: (s) => ({ ...s, mode: "pause", t: 0, move: null, thenDash: false, hopPending: false, announce: false }),
+  // If the hit that ended the stage opened a new phase, he opens the next stage in that hit's hurt hop, and his
+  // phase shout (and its shake) comes when it ends, as it would have on the deck.
+  carry: (s) =>
+    s.announce
+      ? { ...s, mode: "hurt", t: 0, move: null, thenDash: false, hopPending: true }
+      : { ...s, mode: "pause", t: 0, move: null, thenDash: false, hopPending: false, announce: false },
   vulnerable: (s) => s.mode === "dizzy",
   harmless: (s) => s.mode === "dizzy" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",
   defeated: (s) => s.mode === "defeated",

@@ -66,6 +66,14 @@ export class RoofDressing {
     }
   }
 
+  /** Fade in over `ms` by tweens (it was built as the camera starts to rise, while the world is held, so `update` isn't running). */
+  fadeIn(ms: number): void {
+    for (let i = 0; i < this.fading.length; i++) {
+      this.fading[i].setAlpha(0);
+      this.scene.tweens.add({ targets: this.fading[i], alpha: i < CLOUD_COUNT ? this.pool[i].alpha : 1, duration: ms });
+    }
+  }
+
   /** The last blow: the dome is gone in a burst and its scraps fly off. Once only. */
   pop(): void {
     if (this.popped) return;

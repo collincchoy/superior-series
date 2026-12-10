@@ -220,15 +220,16 @@ describe("a boss carried over between stages and restarted", () => {
     for (let i = 0; i < 3; i++) land(b);
     expect(b.hitsLeft()).toBe(6);
     b.carry();
-    // the new stage opens with him ready, not mid-hop or dizzy
-    expect(b.mode()).toBe("pause");
+    // the stage's last hit opened phase 2, so the new stage opens in that hit's hurt hop (his shout is still to come), never dizzy
+    expect(b.mode()).toBe("hurt");
+    expect(b.vulnerable()).toBe(false);
     expect(b.hitsLeft()).toBe(6);
     land(b);
     land(b);
     expect(b.hitsLeft()).toBe(4);
     b.restartStage();
     expect(b.hitsLeft()).toBe(6);
-    expect(b.mode()).toBe("pause");
+    expect(b.mode()).toBe("hurt");
     expect(b.vulnerable()).toBe(false);
     // and it is still the same fight: three more hits take the second stage, then the last three win
     for (let i = 0; i < 5; i++) expect(land(b)).toBe("hit");

@@ -667,7 +667,9 @@ export function unreachableThings(levelIn: Level, reach: JumpReach, waterRow?: n
   const out = unreachableFrom(levelIn, reach, waterRow, opts).filter((u) => !inLater(u));
   for (const a of arenas) {
     const entry = { tx: Math.floor(stageEntry(a).x / TILE_SIZE), ty: a.floorTy };
-    out.push(...unreachableFrom({ ...levelIn, playerStart: entry }, reach, waterRow, opts).filter(inArena(a)));
+    // The gate has risen behind him: the arena is closed on the left, so nothing below the deck's side is credited.
+    const tiles = levelIn.tiles.map((row, ty) => (ty <= a.floorTy ? row.map((k, tx) => (tx === a.gateTx ? ("ground" as const) : k)) : row));
+    out.push(...unreachableFrom({ ...levelIn, tiles, playerStart: entry }, reach, waterRow, opts).filter(inArena(a)));
   }
   return out.sort((x, y) => x.ty - y.ty || x.tx - y.tx);
 }

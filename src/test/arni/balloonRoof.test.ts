@@ -32,20 +32,18 @@ function takeHit(rex: BossInstance): void {
   expect(rex.hit("whip")).toBe("hit");
 }
 
-/** Recorded from main before this PR (the pure logic is untouched): phase 3 from the moment the deck hands over, on a fixed clock, with a whip at each dizzy spell on every third move. */
-const GOLDEN_PHASE3 = ["pause", "aim", "windup", "cannon", "cannon", "dash", "dizzy", "pause", "jump", "pause", "aim", "pause", "cannon", "cannon", "windup", "charge"];
+/** Pins phase 3 as it plays from the deck's hand-over (after `carry()`, which opens in the phase-opening hit's hurt hop): a fixed clock, a whip at each dizzy spell on every third move, modes, actions and events. Recorded in this PR; the moves are those of skyRex.ts, untouched. */
+const GOLDEN_PHASE3: string[] = ["hurt", "!hop", "pause", "!phase3", "aim", "!aim", "windup", "cannon", "cannon", "!fire", "!dashWindup", "dash", "!dash", "dizzy", "!crash", "!dizzy", "pause", "!recover", "jump", "!jump", "pause", "!land", "aim", "!aim"];
 
 function phase3Moves(difficulty: number): { moves: string[]; max: number } {
   const rex = BOSSES.skyRex({ difficulty, hard: false }, {});
   const per = rex.maxHits() / 3;
-  for (let hits = 0; hits < 2 * per; ) {
-    takeHit(rex);
-    hits++;
-  }
+  // the hit that opens phase 3 (4 of 6) is the last; carry comes right after it, as in the game
+  for (let hits = 0; hits < 2 * per; hits++) takeHit(rex);
   rex.carry();
   const moves: string[] = [];
   let last = "";
-  for (let t = 0; t < 120_000 && moves.length < 16; t += 16) {
+  for (let t = 0; t < 120_000 && moves.length < 24; t += 16) {
     const arniDx = -200 - (((t / 1000) | 0) % 5) * 20;
     const out = rex.step({ arniDx, arniDy: 0, wallAhead: t % 3000 > 2500, grounded: true }, 16);
     const m = rex.mode();
@@ -54,6 +52,7 @@ function phase3Moves(difficulty: number): { moves: string[]; max: number } {
       last = m;
     }
     for (const a of out.actions) moves.push(a.kind);
+    for (const e of out.events) moves.push(`!${e}`);
     if (m === "dizzy" && moves.length % 3 === 0) rex.hit("whip");
   }
   return { moves, max: rex.maxHits() };
@@ -104,12 +103,23 @@ describe("phase 3 plays as it always has (golden), only on the roof", () => {
     expect(phase3Moves(8)).toEqual({ moves: GOLDEN_PHASE3, max: 9 });
   });
 
-  it("opens ready and waiting: his state is carried, never a fresh intro", () => {
+  it("opens with his phase-3 shout (and its hurt hop) on the roof, not lost in the hand-over", () => {
     const rex = BOSSES.skyRex({ difficulty: 3, hard: false }, {});
     for (let i = 0; i < 4; i++) takeHit(rex);
+    // the 4th hit just landed: its shout is still pending
     rex.carry();
-    expect(rex.mode()).toBe("pause");
+    expect(rex.mode()).toBe("hurt");
     expect(rex.hitsLeft()).toBe(2);
+    const events: string[] = [];
+    for (let i = 0; i < 100; i++) events.push(...rex.step({ arniDx: -300, arniDy: 0, wallAhead: false, grounded: true }, 16).events);
+    expect(events).toContain("hop");
+    expect(events.filter((e) => e === "phase3")).toHaveLength(1);
+    expect(rex.mode()).toBe("pause");
+    // a stage that ended without opening a phase opens ready and waiting
+    const calm = BOSSES.skyRex({ difficulty: 3, hard: false }, {});
+    takeHit(calm);
+    calm.carry();
+    expect(calm.mode()).toBe("pause");
   });
 });
 
@@ -184,11 +194,47 @@ describe("the roof arena (w5-5)", () => {
         if (k === null) continue;
         expect(TILE_PROPS[k].hazard, `hazard at ${tx},${ty}`).toBe(false);
         expect(TILE_PROPS[k].wind, `wind at ${tx},${ty}`).toBeNull();
+        if (ty === 0) continue; // the ceiling
         expect(["cloud", "amber"], `${k} at ${tx},${ty}`).toContain(k);
       }
     }
     const inRoof = level.spawns.filter((s) => s.ty <= roof.floorTy && s.tx >= roof.gateTx && s.tx <= roof.rightTx);
     expect(inRoof.map((s) => s.kind).sort()).toEqual(["gate", "rex"]);
+  });
+
+  it("has a ceiling at the level's top over the whole arena (gate column included), so the jet pack cannot carry him off the screen", () => {
+    for (let tx = roof.gateTx; tx <= roof.rightTx + 1; tx++) {
+      const k = level.tiles[0][tx];
+      expect(k !== null && TILE_PROPS[k].solid && !TILE_PROPS[k].breakable, `ceiling at ${tx}`).toBe(true);
+    }
+    // nothing is above the ceiling to stand on (it is the top row), and the camera's lock reaches it
+    expect(stageCameraBounds(roof, level.height, FINALE_STAGES[2]).y).toBe(0);
+  });
+
+  it("every cell Arni can stand in on the roof stage is inside the locked camera's box (none off-screen, none out of Rex's reach)", () => {
+    const b = stageCameraBounds(roof, level.height, FINALE_STAGES[2]);
+    const open = (tx: number, ty: number) => {
+      const k = level.tiles[ty]?.[tx];
+      return k === undefined ? false : k === null || !TILE_PROPS[k].solid;
+    };
+    // the open space of the roof with its gate raised (a wall the full height of its column)
+    const closed = new Set<string>();
+    const st = [{ tx: Math.floor(stageEntry(roof).x / T), ty: roof.floorTy }];
+    while (st.length) {
+      const c = st.pop()!;
+      const key = `${c.tx},${c.ty}`;
+      if (closed.has(key) || !open(c.tx, c.ty) || c.tx < roof.leftTx) continue;
+      closed.add(key);
+      st.push({ tx: c.tx + 1, ty: c.ty }, { tx: c.tx - 1, ty: c.ty }, { tx: c.tx, ty: c.ty + 1 }, { tx: c.tx, ty: c.ty - 1 });
+    }
+    expect(closed.size).toBeGreaterThan(100);
+    for (const key of closed) {
+      const [tx, ty] = key.split(",").map(Number);
+      expect(tx * T, key).toBeGreaterThanOrEqual(b.x);
+      expect((tx + 1) * T, key).toBeLessThanOrEqual(b.x + b.width);
+      expect(ty * T, key).toBeGreaterThanOrEqual(b.y);
+      expect((ty + 1) * T, key).toBeLessThanOrEqual(b.y + b.height);
+    }
   });
 
   it("sets Arni down on the floor, with air above him and room to stand", () => {
@@ -263,6 +309,14 @@ describe("the reachability lint with a second arena", () => {
     put(1, "t");
     const high = parseLevel(rows);
     expect(unreachableThings(high, jumpReach()).map((u) => `${u.what} ${u.tx},${u.ty}`)).toEqual([`amber ${tx},1`]);
+  });
+
+  it("treats the roof as closed on the left, like the raised gate: powers found down in the level are not credited up there", () => {
+    // a thing high on the far side of the gate column, only reachable by walking out of the open gate gap and round
+    const rows = def.rows.slice();
+    const y = roof.floorTy - 8; // above the roof's ledges, outside the arena, left of the gate
+    rows[y] = rows[y].slice(0, roof.gateTx - 3) + "o" + rows[y].slice(roof.gateTx - 2);
+    expect(unreachableThings(parseLevel(rows), jumpReach()).map((u) => u.what)).toContain("coin");
   });
 
   it("the rest of the level is still walked from the start: a coin left in the middle of the rigging gap is flagged", () => {

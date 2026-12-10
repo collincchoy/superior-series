@@ -5,7 +5,7 @@
  * scene adapters: put the rules they follow in a pure module and test those.
  */
 import type { Arena } from "../../arena.js";
-import type { StageDef } from "../../bossStages.js";
+import { PAN_MS, type StageDef } from "../../bossStages.js";
 import { DECK_HOOK } from "../../airshipDeck.js";
 import { isPreview } from "../../preview.js";
 import type { LevelContext } from "../context.js";
@@ -77,7 +77,14 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
    * so no duplicates); the last blow pops the balloon.
    */
   [ROOF_HOOK]: {
-    approach: ({ ctx, arena }) => void roofOf(ctx, arena, false),
+    approach: ({ ctx, arena }) => {
+      const had = roofs.get(ctx.host)?.alive();
+      const roof = roofOf(ctx, arena, false);
+      if (!roof || had) return;
+      // The deck's sky fades out as the roof's comes in, so the move up never shows both (14 clouds, two balloons).
+      roof.fadeIn(PAN_MS);
+      dressings.get(ctx.host)?.fadeSky(PAN_MS);
+    },
     enter: ({ ctx, arena }) => {
       // The deck is behind us now.
       dressings.get(ctx.host)?.destroy();

@@ -24,7 +24,7 @@ export class DeckDressing {
   private ms = 0;
 
   constructor(
-    scene: Phaser.Scene,
+    private scene: Phaser.Scene,
     arena: Arena,
   ) {
     const d = deckDressing(arena);
@@ -66,6 +66,11 @@ export class DeckDressing {
 
   private finalAlpha(i: number): number {
     return i < CLOUD_COUNT ? this.pool[i].alpha : 1;
+  }
+
+  /** The sky part (clouds and balloon) fades out over `ms` (the camera is rising to the roof, whose own come in). Tweens, so it runs while the world is held for the move. */
+  fadeSky(ms: number): void {
+    this.scene.tweens.add({ targets: this.clouds.concat(this.balloon), alpha: 0, duration: ms });
   }
 
   /** Its objects still exist (a scene that restarts destroys them but keeps its own identity). */
