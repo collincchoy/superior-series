@@ -2,7 +2,7 @@ import type { Rect } from "./combat.js";
 import { TILE_SIZE } from "./constants.js";
 import type { Level } from "./level/parseLevel.js";
 import { TUNING } from "./tuning.js";
-import { worstUpdraftEscapeMs } from "./level/updraftLint.js";
+import { worstChimneyMs } from "./level/updraftLint.js";
 import { windZones } from "./wind.js";
 
 /**
@@ -57,7 +57,8 @@ export interface ChaseState {
 }
 
 export function startChase(def: ChaseDef, arniX: number, arniY = 0): ChaseState {
-  return { front: arniX - def.startGapPx, ms: 0, waiting: true, waitMs: 0, originX: arniX, originY: arniY, started: false };
+  // Past the stop column the storm is over: a respawn on the safe deck must not put the front on it.
+  return { front: Math.min(arniX - def.startGapPx, def.stopCol * TILE_SIZE), ms: 0, waiting: true, waitMs: 0, originX: arniX, originY: arniY, started: false };
 }
 
 /** After a respawn, it starts over behind wherever Arni comes back, and waits for him to move again. */
@@ -119,7 +120,7 @@ export function chaseUpdraftProblems(level: Level, def: ChaseDef, steady: boolea
   for (const z of windZones(level)) {
     if (z.dir !== "up" || z.left / TILE_SIZE >= def.stopCol) continue;
     const tiles = (z.bottom - z.top) / TILE_SIZE;
-    const worst = worstUpdraftEscapeMs(level, z, steady);
+    const worst = worstChimneyMs(level, z, steady);
     const needed = (def.speed * (worst + APPROACH_LOSS_MS)) / 1000 + ESCAPE_MARGIN_PX;
     if (needed > def.maxGapPx) out.push(`the updraft at column ${z.left / TILE_SIZE} (${tiles} rows) takes up to ${Math.round(worst)} ms; with ${APPROACH_LOSS_MS} ms lost on the way it needs ${Math.round(needed)} px of lead, the chase leaves at most ${def.maxGapPx}`);
   }

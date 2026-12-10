@@ -14,7 +14,6 @@ import { DENSITY_BANDS, MAX_ARENA_MINIONS, MIN_MINIONS, isBossLevel, levelBudget
  */
 const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
   "w3-3": { codes: ["minions"], why: "3 minions, wants at least 4 so \"3 left!\" fires" },
-  "w5-4": { codes: ["hazard", "minions"], why: "19 minions in the level over 9.6 screens (1.98 a screen), band 2–3.5: wants 20–33; no hazard tile" },
 };
 
 function problemsOf(d: LevelDef) {
