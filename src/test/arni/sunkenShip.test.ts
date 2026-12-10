@@ -147,3 +147,19 @@ describe("Sunken Ship (w4-3): the budget", () => {
     for (const p of ["jetpack", "dig", "iceBreath"]) expect(powers).not.toContain(p);
   });
 });
+
+describe("Sunken Ship (w4-3): the baby's walk", () => {
+  it("no minion stands on the floor between the Baby amber and the mouse hole (one bump would cost him the egg)", () => {
+    const [a] = ambersOf(level, "baby");
+    let holeX = 0;
+    level.tiles.forEach((r) => r.forEach((k, x) => { if (k === "mouseHole") holeX = x; }));
+    const lo = Math.min(a.tx, holeX);
+    const hi = Math.max(a.tx, holeX);
+    const hole = level.tiles.findIndex((r) => r[holeX] === "mouseHole");
+    for (const s of level.spawns) {
+      if (!(s.tx >= lo && s.tx <= hi)) continue;
+      // the stretch is the floor row of the hole and the rows above it up to the amber
+      if (s.ty <= hole && s.ty >= a.ty - 1) expect(s.kind, `${s.kind} at ${s.tx},${s.ty}`).not.toMatch(/^(bunchling|peelback|bruiser|spotter|mush|crownie|puffnana|peelShark)$/);
+    }
+  });
+});
