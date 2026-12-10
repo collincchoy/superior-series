@@ -4,7 +4,7 @@ import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { isTallLevel } from "../../lib/arni/camera.js";
 import { findNest } from "../../lib/arni/goal.js";
 import { findArena } from "../../lib/arni/arena.js";
-import { chaseProblems } from "../../lib/arni/chase.js";
+import { caughtByChase, chaseProblems, restartChase } from "../../lib/arni/chase.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
@@ -155,6 +155,13 @@ describe("World 5: Sky (preview only)", () => {
     expect(def.secretExit).toBeUndefined();
     expect(kinds("w5-4")).not.toContain("secretExit");
     expect(l.spawns.some((x) => x.kind === "checkpoint" && x.tx >= def.chase!.stopCol)).toBe(true);
+    // respawning at any checkpoint must not put the restarted storm on Arni (the front never starts past its stop column)
+    for (const c of l.spawns.filter((x) => x.kind === "checkpoint")) {
+      const cx = (c.tx + 0.5) * TILE_SIZE;
+      const again = restartChase(def.chase!, cx, (c.ty + 1) * TILE_SIZE);
+      expect(again.front, `checkpoint ${c.tx}`).toBeLessThanOrEqual(def.chase!.stopCol * TILE_SIZE);
+      expect(caughtByChase(again, { left: cx - 22, right: cx + 22, top: c.ty * TILE_SIZE, bottom: (c.ty + 1) * TILE_SIZE }), `checkpoint ${c.tx}`).toBe(false);
+    }
   });
 
   it("Rex's Airship has a run-up of 3 eggs before the gate, then the arena", () => {

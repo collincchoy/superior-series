@@ -1,6 +1,6 @@
 import { APPROACH_LOSS_MS, ESCAPE_MARGIN_PX, type ChaseDef } from "./chase.js";
 import { TILE_SIZE } from "./constants.js";
-import { worstUpdraftEscapeMs } from "./level/updraftLint.js";
+import { worstChimneyMs } from "./level/updraftLint.js";
 import type { Level } from "./level/parseLevel.js";
 import { TUNING } from "./tuning.js";
 import { windZones } from "./wind.js";
@@ -39,7 +39,7 @@ export function climbLead(level: Level, def: ChaseDef, fromCol: number, toCol: n
   const walkPxPerMs = (TUNING.runSpeed * CLIMB.pace) / 1000;
   const frontPxPerMs = def.speed / 1000;
   const footCols: Record<number, number> = {};
-  for (const z of windZones(level)) if (z.dir === "up") footCols[z.left / TILE_SIZE] = worstUpdraftEscapeMs(level, z, steady);
+  for (const z of windZones(level)) if (z.dir === "up") footCols[z.left / TILE_SIZE] = worstChimneyMs(level, z, steady);
   const lossPx = (def.speed * APPROACH_LOSS_MS) / 1000;
   let lead = def.maxGapPx - lossPx;
   let minLeadPx = lead;

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, it, expect } from "vitest";
-import { ESCAPE_MARGIN_PX, chaseProblems, chaseUpdraftProblems } from "../../lib/arni/chase.js";
+import { ESCAPE_MARGIN_PX, caughtByChase, chaseProblems, chaseUpdraftProblems, restartChase, startChase } from "../../lib/arni/chase.js";
 import { CLIMB, climbLead, climbProblems } from "../../lib/arni/chaseClimb.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
 import { VIEW_HEIGHT, TILE_SIZE as T } from "../../lib/arni/constants.js";
@@ -13,7 +13,7 @@ import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
 import { copterClearance, walkersNearStart, withoutBreakables, hasMegaAmber } from "../../lib/arni/level/skyLint.js";
 import { slamOpens } from "../../lib/arni/level/slamAudit.js";
-import { updraftProblems } from "../../lib/arni/level/updraftLint.js";
+import { chimneyExitMs, updraftProblems, worstChimneyMs } from "../../lib/arni/level/updraftLint.js";
 import { islandClearance } from "../../lib/arni/sky.js";
 import { windZones } from "../../lib/arni/wind.js";
 
@@ -162,5 +162,60 @@ describe("the storm chase through the climb", () => {
 
   it("the lead model flags an unfair climb (a faster storm)", () => {
     expect(climbProblems(level, { ...chase, speed: 260 }, dockCol, deckCol).length).toBeGreaterThan(0);
+  });
+});
+
+describe("getting out of the chimney (real player, wind and tile code)", () => {
+  const z = zones[0];
+  const avalanche = LEVELS.find((l) => l.id === "w3-4")!;
+  const avLevel = parseLevel(levelRows(avalanche, true));
+  const avZone = windZones(avLevel).filter((w) => w.dir === "up")[0];
+
+  it("the chimney has a wall on its right, so pushing right can't carry a kid out over the pit", () => {
+    const wallCol = z.right / T;
+    for (let ty = z.top / T + 1; ty < z.bottom / T; ty++) expect(at(wallCol, ty), `row ${ty}`).toBe("ground");
+  });
+
+  it("from the foot, holding right (with or without a jump, at every gust phase) lands him on the ledge on the first rise", () => {
+    const exit = chimneyExitMs(level, z, true, 1);
+    expect(exit).toBeLessThan(1600);
+    // one rise is all it takes: he is out well before the lift would bring him back to the foot (a bob is about 2.2 s)
+    expect(exit).toBeLessThan(2200);
+    // without the wall he drifts out into the pit and never lands on the ledge
+    const noWall = { ...level, tiles: level.tiles.map((r, ty) => r.map((k, tx) => (tx === z.right / T && ty > z.top / T && ty < z.bottom / T ? null : k))) };
+    expect(chimneyExitMs(noWall, z, true, 1)).toBe(Infinity);
+  });
+
+  it("the chase charges the way out, not just the lift, and the lead still holds", () => {
+    expect(worstChimneyMs(level, z, true)).toBeGreaterThanOrEqual(chimneyExitMs(level, z, true, 1));
+  });
+
+  it("Avalanche Pass's chimney gets a kid out the same way (checked, not changed)", () => {
+    expect(chimneyExitMs(avLevel, avZone, true, 1)).toBeLessThan(1600);
+    expect(chaseUpdraftProblems(avLevel, avalanche.chase!)).toEqual([]);
+  });
+});
+
+describe("a respawn past the stop column", () => {
+  it("restarts the storm no further than its stop column, so the safe deck is safe", () => {
+    const deckCp = checkpoints.filter((c) => c.tx >= chase.stopCol)[0];
+    const cx = (deckCp.tx + 0.5) * T;
+    const again = restartChase(chase, cx, (deckCp.ty + 1) * T);
+    expect(again.front).toBe(chase.stopCol * T);
+    expect(caughtByChase(again, { left: cx - 22, right: cx + 22, top: deckCp.ty * T, bottom: (deckCp.ty + 1) * T })).toBe(false);
+    expect(startChase(chase, cx).front).toBe(chase.stopCol * T);
+  });
+
+  it("before the stop column it is unchanged: a gap behind Arni (Avalanche Pass pinned too)", () => {
+    expect(restartChase(chase, 100 * T).front).toBe(100 * T - chase.startGapPx);
+    const av = LEVELS.find((l) => l.id === "w3-4")!.chase!;
+    expect(restartChase(av, 90 * T).front).toBe(90 * T - av.startGapPx);
+    expect(restartChase(av, 40 * T).front).toBe(40 * T - av.startGapPx);
+    // its checkpoints are all left of its stop column, so nothing there is clamped
+    const avCps = parseLevel(levelRows(LEVELS.find((l) => l.id === "w3-4")!, true)).spawns.filter((s) => s.kind === "checkpoint");
+    for (const c of avCps) {
+      expect(c.tx).toBeLessThan(av.stopCol);
+      expect(restartChase(av, (c.tx + 0.5) * T).front).toBe((c.tx + 0.5) * T - av.startGapPx);
+    }
   });
 });

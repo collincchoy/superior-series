@@ -14,7 +14,7 @@ import {
   type ChaseDef,
   type ChaseState,
 } from "../../lib/arni/chase.js";
-import { worstUpdraftEscapeMs } from "../../lib/arni/level/updraftLint.js";
+import { worstChimneyMs, worstUpdraftEscapeMs } from "../../lib/arni/level/updraftLint.js";
 import { windZones, WIND } from "../../lib/arni/wind.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 import { jumpReach, unreachableThings } from "../../lib/arni/level/reachability.js";
@@ -250,7 +250,7 @@ describe("an escape chimney in a chase", () => {
     expect(APPROACH_LOSS_MS).toBe(1500);
     expect(ESCAPE_MARGIN_PX).toBe(128);
     const l = lvl(8);
-    const worst = worstUpdraftEscapeMs(l, zoneOf(l), true);
+    const worst = worstChimneyMs(l, zoneOf(l), true);
     const needed = (190 * (worst + APPROACH_LOSS_MS)) / 1000 + ESCAPE_MARGIN_PX;
     expect(chaseUpdraftProblems(l, { ...d, maxGapPx: Math.ceil(needed) }, true)).toEqual([]);
     expect(chaseUpdraftProblems(l, { ...d, maxGapPx: Math.floor(needed) - 2 }, true).join()).toMatch(/updraft/);
