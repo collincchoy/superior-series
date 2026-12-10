@@ -30,6 +30,32 @@ export function findArena(level: Level): Arena | null {
   return { gateTx: gate.tx, leftTx: gate.tx + 1, rightTx: right, floorTy: rex.ty, rex: { tx: rex.tx, ty: rex.ty } };
 }
 
+/**
+ * Every arena of a staged boss fight, left to right (by gate column, then top to bottom): each boss
+ * spot (`K`) with the nearest gate (`|`) to its left on its row. A level with one boss spot gets
+ * exactly `[findArena(level)]`. A gate can serve one arena only.
+ */
+export function findArenas(level: Level): Arena[] {
+  const gates = level.spawns.filter((s) => s.kind === "gate");
+  const used = new Set<Spawn>();
+  const arenas: Arena[] = [];
+  for (const rex of level.spawns.filter((s) => s.kind === "rex")) {
+    let gate: Spawn | null = null;
+    for (const g of gates) if (g.ty === rex.ty && g.tx < rex.tx && (!gate || g.tx > gate.tx)) gate = g;
+    if (!gate || used.has(gate)) throw new Error("Each boss spot needs a gate '|' of its own on the same row, to its left");
+    used.add(gate);
+    let right = rex.tx;
+    while (right + 1 < level.width && !isSolidTile(level, right + 1, rex.ty)) right++;
+    arenas.push({ gateTx: gate.tx, leftTx: gate.tx + 1, rightTx: right, floorTy: rex.ty, rex: { tx: rex.tx, ty: rex.ty } });
+  }
+  return arenas.sort((a, b) => a.gateTx - b.gateTx || a.floorTy - b.floorTy);
+}
+
+/** The camera is locked to this box while the arena's fight is on: the gate to the right wall, the level's full height. */
+export function arenaCameraBounds(a: Arena, levelRows: number): { x: number; y: number; width: number; height: number } {
+  return { x: a.gateTx * TILE_SIZE, y: 0, width: (a.rightTx - a.gateTx + 1) * TILE_SIZE, height: levelRows * TILE_SIZE };
+}
+
 /** Minions placed inside the arena — Rex's throne guards in the final level. */
 export function arenaGuards(level: Level, arena: Arena): Spawn[] {
   return level.spawns.filter((s) => isEnemyKind(s.kind) && countsAsFoe(s.kind) && s.tx >= arena.leftTx && s.tx <= arena.rightTx);
