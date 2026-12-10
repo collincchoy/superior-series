@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { LEVELS, levelRows, type LevelDef } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
 
-const base = LEVELS[0];
+const base = LEVELS[2]; // a level with no previewRows (Thorny Trail)
 const withPreview: LevelDef = { ...base, previewRows: ["P.N", "###"] };
 
 describe("levelRows (LevelDef.previewRows)", () => {
