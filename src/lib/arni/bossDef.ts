@@ -77,6 +77,10 @@ export interface BossPart {
   down: boolean;
   vulnerable: boolean;
   harmless: boolean;
+  /** Frozen solid by ice breath (a step Arni can stand on; a hit takes it down). */
+  frozen?: boolean;
+  /** While frozen: how long until it thaws (ms). */
+  frozenLeftMs?: number;
 }
 
 export interface BossStep<S> {
@@ -101,6 +105,8 @@ export interface BossDef<S> {
   artScale?: number;
   /** Its own throne art (else Rex's golden throne), `dx` px from its feet. */
   throne?: { texture: string; dx: number };
+  /** Fights on a frozen lake: ice breath freezes its parts, and later rounds thin the ice and drop icicles (preview). Default false. */
+  icyLake?: boolean;
   /** Fires cannonballs Arni can whip back (the runtime gives it a Cannonballs system). Default false. */
   cannonballs?: boolean;
   /** tuning: the level's difficulty (1–15) and hard mode; a bare number is a difficulty, not hard. throne: starts seated behind arena guards. */
@@ -120,11 +126,20 @@ export interface BossDef<S> {
   /** Short mode name, for the voice (e.g. why a hit was shrugged off). */
   mode(s: S): string;
   texture(s: S): string;
+  /**
+   * The state a later stage of a staged fight opens with, from the one the previous stage ended in
+   * (health and phase kept; what he was in the middle of is dropped). Default: the state as it is.
+   */
+  carry?(s: S): S;
   /** Draw speed lines behind the boss right now (Sky Rex's split dash). Default: never. */
   speedLines?(s: S): boolean;
   /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
   parts?(s: S): BossPart[];
   hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
+  /** Ice breath on a part (Banana Split's halves): frozen for `ms`, or immune. */
+  freezePart?(s: S, i: number, ms?: number): { state: S; result: "frozen" | "immune" };
+  /** Which round of the fight this is, from 0 (a boss that fights in rounds; default 0). */
+  round?(s: S): number;
 }
 
 const REX_SIZE = bossConfig(3);
@@ -169,10 +184,15 @@ export interface BossInstance {
   readonly artScale: number;
   readonly throne?: { texture: string; dx: number };
   readonly cannonballs: boolean;
+  readonly icyLake: boolean;
   /** Advance one frame; returns what the boss wants to do. */
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
   hit(how?: HitHow): "hit" | "immune" | "defeated";
   guardsBeaten(): void;
+  /** A stage of a staged fight ended: carry health and phase into the next stage, and remember that as where a restart goes back to. */
+  carry(): void;
+  /** A game over in a staged fight: back to the state the current stage began in (the whole fight's start in the first stage). */
+  restartStage(): void;
   vulnerable(): boolean;
   harmless(): boolean;
   defeated(): boolean;
@@ -185,10 +205,14 @@ export interface BossInstance {
   speedLines(): boolean;
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
+  freezePart(i: number, ms?: number): "frozen" | "immune";
+  /** Which round of the fight this is, from 0. */
+  round(): number;
 }
 
 export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { throne?: boolean }): BossInstance {
   let state = def.initial(tuning, opts);
+  let stageStart = state;
   return {
     id: def.id,
     staysInArena: def.staysInArena,
@@ -198,6 +222,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     artScale: def.artScale ?? 1,
     throne: def.throne,
     cannonballs: def.cannonballs ?? false,
+    icyLake: def.icyLake ?? false,
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
       state = out.state;
@@ -210,6 +235,13 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     },
     guardsBeaten() {
       state = def.guardsBeaten(state);
+    },
+    carry() {
+      state = def.carry ? def.carry(state) : state;
+      stageStart = state;
+    },
+    restartStage() {
+      state = stageStart;
     },
     vulnerable: () => def.vulnerable(state),
     harmless: () => def.harmless(state),
@@ -228,6 +260,13 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
       state = out.state;
       return out.result;
     },
+    freezePart(i, ms) {
+      if (!def.freezePart) return "immune";
+      const out = def.freezePart(state, i, ms);
+      state = out.state;
+      return out.result;
+    },
+    round: () => (def.round ? def.round(state) : 0),
   };
 }
 

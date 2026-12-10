@@ -15,7 +15,7 @@
  *   busier, as a world's finale stretch (w1-5 and Rex's Throne are whole
  *   levels with Rex at the end). A shorter run-up has no minion floor.
  * - A hazard tile (thorns, lava) in every level from World 3 on.
- * - Checkpoints at least `MIN_CHECKPOINT_GAP` apart (columns; rows in a tall level, one taller than it is wide).
+ * - Every two checkpoints at least `MIN_CHECKPOINT_GAP` tiles apart on either axis (columns or rows; decided 2026-12-10).
  */
 import { foeWeight, placedMinions } from "../accolades.js";
 import { findArena } from "../arena.js";
@@ -50,7 +50,7 @@ export function levelScreens(level: Level): number {
   return Math.max(level.height / SCREEN_TILES_H, level.width / SCREEN_TILES_W);
 }
 
-/** Checkpoints closer than this many columns (rows in a tall level) are too many. */
+/** Two checkpoints closer than this many tiles on both axes are too close. */
 export const MIN_CHECKPOINT_GAP = 35;
 
 /** Worlds whose levels must hold a hazard tile (3 on; the Keep is a World 3 bonus). */
@@ -116,15 +116,15 @@ export function levelBudgetProblems(def: LevelDef, level: Level): BudgetProblem[
     if (hazards === 0) out.push({ code: "hazard", detail: "no hazard tile" });
   }
 
-  const tall = level.height > level.width;
-  const spots = level.spawns
-    .filter((s) => s.kind === "checkpoint")
-    .map((s) => (tall ? s.ty : s.tx))
-    .sort((a, b) => a - b);
-  for (let i = 1; i < spots.length; i++) {
-    if (spots[i] - spots[i - 1] < MIN_CHECKPOINT_GAP) {
-      out.push({ code: "checkpoints", detail: `checkpoints at ${spots[i - 1]} and ${spots[i]} (${tall ? "rows" : "columns"}), under ${MIN_CHECKPOINT_GAP} apart` });
-      break;
+  const spots = level.spawns.filter((s) => s.kind === "checkpoint");
+  outer: for (let i = 0; i < spots.length; i++) {
+    for (let j = i + 1; j < spots.length; j++) {
+      const a = spots[i];
+      const b = spots[j];
+      if (Math.abs(a.tx - b.tx) < MIN_CHECKPOINT_GAP && Math.abs(a.ty - b.ty) < MIN_CHECKPOINT_GAP) {
+        out.push({ code: "checkpoints", detail: `checkpoints at (${a.tx}, ${a.ty}) and (${b.tx}, ${b.ty}), under ${MIN_CHECKPOINT_GAP} apart on both axes` });
+        break outer;
+      }
     }
   }
   return out;

@@ -14,9 +14,13 @@ import type { BossId } from "./bossDef.js";
 import { KEEP_ART } from "./keepArt.js";
 import { PEAKS_ART } from "./peaksArt.js";
 import { LAGOON_ART } from "./lagoonArt.js";
+import { OLD_PIECE_THEMES, oldPieceArt } from "./oldPiecesArt.js";
 import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
+
+/** A minion's Peaks, Lagoon and Sky skins (oldPiecesArt.ts). */
+const skins = (piece: "spotter" | "bruiser" | "mush" | "miniMush" | "crownie"): string[] => OLD_PIECE_THEMES.map((t) => oldPieceArt(t, piece));
 
 const K = KEEP_ART;
 const P = PEAKS_ART;
@@ -26,11 +30,11 @@ const L = LAGOON_ART;
 export const MINION_SPRITES: Record<MinionKind, readonly string[]> = {
   bunchling: ["banana-bunchling"],
   peelback: ["banana-peelback"],
-  bruiser: ["banana-bruiser"],
-  spotter: ["banana-spotter"],
-  mush: ["banana-mush"],
-  miniMush: ["banana-minimush"],
-  crownie: ["crownie"],
+  bruiser: ["banana-bruiser", ...skins("bruiser")],
+  spotter: ["banana-spotter", ...skins("spotter")],
+  mush: ["banana-mush", ...skins("mush")],
+  miniMush: ["banana-minimush", ...skins("miniMush")],
+  crownie: ["crownie", ...skins("crownie")],
   frostling: [P.frostling],
   snowpeel: [P.snowpeel],
   billyRam: [K.billyRam, K.billyRamPaw, K.billyRamCharge, K.billyRamStunned],
@@ -89,6 +93,7 @@ export const GOAT_EXCEPTIONS: Record<string, string> = {
  */
 const NON_CREATURE_FAMILIES: readonly RegExp[] = [
   /^(peaks|lagoon|sky|plantain|skyrex)-t-/, // themed terrain tiles
+  /^old-(peaks|lagoon|sky)-(crumble|bounce|platform)$/, // old pieces' themed crumble blocks, bounce pads and moving platforms
   /^(ground|branch|f)-/, // live terrain and the factory tiles
   /(^|-)bg-/, // backdrops
   /^(heart|hud)-/, // HUD

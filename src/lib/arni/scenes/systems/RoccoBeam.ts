@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { ROCCO_BEAM } from "../../babies.js";
-import { BEAM_HALF_HEIGHT, beamRect, roarAt, roarMouth, roarStep, type RoarEvent } from "../../roccoBeam.js";
+import { BEAM_HALF_HEIGHT, ROCCO_COOLDOWN_MS, beamRect, roarAt, roarMouth, roarStep, tickCooldown, type RoarEvent } from "../../roccoBeam.js";
 import { isPreview } from "../../preview.js";
 import { loadPreviewSave } from "../../saveStore.js";
 import { gameStorage } from "../../storage.js";
@@ -25,6 +25,8 @@ export class RoccoBeam {
   private on = false;
   private facing: 1 | -1 = 1;
   private beam: Phaser.GameObjects.TileSprite | null = null;
+  /** Recharging after a roar (ms left); he can't start another until it is 0. */
+  private cooling = 0;
 
   /** Goat mode draws Rocco as a goat kid, so the beam leaves from the goat's muzzle. */
   private goat = isPreview() && loadPreviewSave(gameStorage()).goatModeOn;
@@ -39,9 +41,14 @@ export class RoccoBeam {
     return this.on;
   }
 
+  /** Milliseconds until the beam is charged again (0 when ready). */
+  get cooldownMs(): number {
+    return this.cooling;
+  }
+
   /** SPECIAL was pressed: he faces the way Arni faces, and the sequence begins. */
   start(facing: 1 | -1): void {
-    if (this.on) return;
+    if (this.on || this.cooling > 0) return;
     this.on = true;
     this.t = 0;
     this.facing = facing;
@@ -50,6 +57,7 @@ export class RoccoBeam {
   }
 
   update(dtMs: number): void {
+    this.cooling = tickCooldown(this.cooling, dtMs);
     if (!this.on) return;
     const prev = this.t;
     this.t = prev + dtMs;
@@ -113,6 +121,7 @@ export class RoccoBeam {
 
   private finish(): void {
     this.on = false;
+    this.cooling = ROCCO_COOLDOWN_MS;
     this.t = -1;
     this.beam?.destroy();
     this.beam = null;

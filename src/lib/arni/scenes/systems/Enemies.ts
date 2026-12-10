@@ -2,7 +2,8 @@ import { soleFoe } from "../../foesLeft.js";
 import { foeWeight, placedMinions } from "../../accolades.js";
 import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
-import { ASSETS, spawnTextureKey, type AssetKey } from "../../assets.js";
+import { ASSETS, spawnTextureKey, type AssetKey, type Theme } from "../../assets.js";
+import { minionSkin } from "../../oldPiecesArt.js";
 import {
   countsAsFoe,
   damageEnemy,
@@ -175,7 +176,7 @@ interface Goo {
 export type ContactOutcome = "stomp" | "none";
 
 /** A minion's texture and its full size (World 3's come from the preview-only Peaks list). */
-function artFor(kind: MinionKind): { key: string; width: number; height: number } {
+function artFor(kind: MinionKind, theme: Theme): { key: string; width: number; height: number } {
   if (isGoat(kind)) {
     const key = spawnTextureKey(kind);
     const a = keepAssetList().filter((k) => k.key === key)[0];
@@ -197,7 +198,9 @@ function artFor(kind: MinionKind): { key: string; width: number; height: number 
     return { key, width: a.width, height: a.height };
   }
   const key: AssetKey = kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
-  return { key, width: ASSETS[key].width, height: ASSETS[key].height };
+  // Peaks, Lagoon and Sky wear their own look (oldPiecesArt.ts), at the live one's size.
+  const skin = minionSkin(kind, theme);
+  return { key: skin ?? key, width: ASSETS[key].width, height: ASSETS[key].height };
 }
 
 /** Rex's banana minions, their thrown peels, and their goo. */
@@ -298,7 +301,7 @@ export class Enemies {
 
   private spawn(kind: MinionKind, x: number, feetY: number, facing: Facing, active: boolean, phaseMs = 0, herd = -1, placed = false): Minion {
     const { host: scene } = this.ctx;
-    const a = artFor(kind);
+    const a = artFor(kind, this.ctx.theme);
     const tex = a.key;
     const w = a.width * 0.72;
     const h = a.height * 0.86;
@@ -794,6 +797,8 @@ export class Enemies {
         else if (breathFreezes(target.kind, target.ai.mode)) this.freeze(target);
         else this.clang(target);
         this.killBreath(p);
+      } else if (this.extraBreathTarget?.(r)) {
+        this.killBreath(p);
       } else if (p.travelled >= BREATH.rangePx || rectHitsSolid(this.ctx.level, r.left, r.top, r.right, r.bottom)) {
         this.killBreath(p);
       }
@@ -984,6 +989,8 @@ export class Enemies {
 
   /** Other things fireballs can hit (Rex). Return true if the fireball was used up. */
   extraFireTarget: ((r: Rect) => boolean) | null = null;
+  /** The boss's body takes a puff of ice breath (Banana Split's halves freeze); true if it stopped it. */
+  extraBreathTarget: ((r: Rect) => boolean) | null = null;
 
   private updatePeels(dtMs: number, arni: Rect): void {
     for (const p of this.peels) {
@@ -1179,7 +1186,7 @@ export class Enemies {
       const dir = ringPush(r, arni);
       if (dir !== 0 && ringReaches(level, r, centerX(arni), (arni.top + arni.bottom) / 2)) {
         w.ring = { ...r, pushed: true };
-        this.ctx.shoveArni(dir, r.power);
+        this.ctx.shoveArni(dir, (r.power ?? 1) * this.ctx.pushScale());
       }
       for (const m of this.minions) {
         if (m.kind !== "fainter" || m.gone || !m.active || m.ai.mode !== "walk") continue;

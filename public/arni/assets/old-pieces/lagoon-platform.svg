@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="28" viewBox="0 0 128 28">
+  <!-- Lagoon moving platform: a little driftwood raft, lashed with rope. -->
+  <path d="M6 3 H122 Q126 3 126 7 V19 Q126 23 120 25 L104 27 H24 L8 25 Q2 23 2 19 V7 Q2 3 6 3 Z" fill="#b8854c" stroke="#5a3a1a" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M4 5 H124" stroke="#e0b078" stroke-width="3" stroke-linecap="round"/>
+  <g stroke="#5a3a1a" stroke-width="2" stroke-linecap="round"><path d="M34 6 V24"/><path d="M64 6 V24"/><path d="M94 6 V24"/></g>
+  <g fill="none" stroke="#e8d9a8" stroke-width="3" stroke-linecap="round"><path d="M10 9 Q12 16 10 22"/><path d="M118 9 Q116 16 118 22"/></g>
+  <g fill="#e9e2d0" stroke="#7a6a4a" stroke-width="1.5"><circle cx="48" cy="15" r="3"/><circle cx="78" cy="17" r="2.5"/><circle cx="106" cy="14" r="2"/></g>
+  <path d="M18 20 H110" stroke="#8a5f30" stroke-width="2" stroke-linecap="round" stroke-dasharray="10 8"/>
+</svg>

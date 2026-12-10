@@ -31,6 +31,11 @@ export interface JumpReach {
   bonkRise: number;
   /** Tiles a bounce mushroom launches Arni. */
   springRise: number;
+  /**
+   * How much of a headwind's slowdown counts (default 1). A sure-footed goat kid's buddy halves a
+   * headwind (0.5) but never a tailwind, so levels must stay reachable with it (never worse than 1).
+   */
+  headwind?: number;
 }
 
 export function jumpReach(baby = false): JumpReach {
@@ -71,6 +76,7 @@ export function babyReach(normal: JumpReach = jumpReach()): JumpReach {
     grabRise: Math.min(normal.grabRise, b.grabRise),
     bonkRise: Math.min(normal.bonkRise, b.bonkRise),
     springRise: Math.min(normal.springRise, b.springRise),
+    headwind: normal.headwind,
   };
 }
 
@@ -481,7 +487,7 @@ function explore(
   const spots = [...spotMap.values()].filter((c) => !holeOnly.has(key(c.tx, c.ty)));
   const runSpeed = opts.runSpeed;
   const withWind = Math.floor((reach.across * (runSpeed + T.windSpeed)) / runSpeed);
-  const intoWind = Math.floor((reach.across * (runSpeed - T.windSpeed)) / runSpeed);
+  const intoWind = Math.floor((reach.across * (runSpeed - T.windSpeed * (reach.headwind ?? 1))) / runSpeed);
 
   // Only levels with a side wind (> or <) need the per-jump wind scan.
   const sideWind = level.tiles.some((row) => row.some((k) => k === "windLeft" || k === "windRight"));
