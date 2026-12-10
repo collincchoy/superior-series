@@ -63,6 +63,17 @@ describe("C6a: Sunny Start (preview)", () => {
     expect(findArena(level)).not.toBeNull();
   });
 
+  it("the new bunchlings stand clear of the heart amber and the first pit (the first level stays gentle)", () => {
+    const live = parseLevel(def.rows).spawns.filter((x) => x.kind === "bunchling").map((x) => x.tx);
+    const added = level.spawns.filter((x) => x.kind === "bunchling" && live.indexOf(x.tx) < 0);
+    expect(added).toHaveLength(2);
+    const amber = def.rows[8].indexOf("h");
+    for (const g of added) {
+      expect(Math.abs(g.tx - amber), `bunchling ${g.tx}`).toBeGreaterThan(6);
+      expect(g.tx).toBeGreaterThan(33 + 6); // past the pit at 29-30 and the first block
+    }
+  });
+
   it("gives out no classic power it doesn't use (no new ambers beyond the live map's)", () => {
     const ambers = (rows: readonly string[]) => rows.join("").split("").filter((c) => c in AMBER_CHARS).sort().join("");
     expect(ambers(def.previewRows!)).toBe(ambers(def.rows));
@@ -84,7 +95,7 @@ describe("C6a: Branch Hop (preview): the branch tower", () => {
 
   it("the tower's branches can be climbed with plain jumps only (the cautious route), and the way on is open past it", () => {
     // the cautious model can't crawl the tunnel before the tower, so start it at the tower's door
-    const door = level.spawns.filter((x) => x.kind === "checkpoint")[0];
+    const door = level.spawns.filter((x) => x.kind === "checkpoint").sort((a, b) => a.tx - b.tx)[0];
     const reach = cautiousReach({ ...level, playerStart: { tx: door.tx + 8, ty: door.ty } });
     const gate = level.spawns.find((s) => s.kind === "gate")!;
     expect(reach.has(`${gate.tx - 1},${gate.ty}`)).toBe(true);
@@ -102,6 +113,34 @@ describe("C6a: Branch Hop (preview): the branch tower", () => {
     expect(n / levelScreens(level)).toBeLessThanOrEqual(1.4);
     expect(def.previewRows!.join("").indexOf("h")).toBeGreaterThanOrEqual(0);
     expect(def.rows.join("").indexOf("h")).toBeLessThan(0);
+  });
+
+  it("no walker that is blind to ledges stands on a ledge in the tower or on the bridge (a Bunchling would walk off and end up on the ground)", () => {
+    const LEDGE_BLIND = ["bunchling", "kid", "frostling"];
+    const groundRow = level.height - 3;
+    expect(level.spawns.filter((x) => x.kind === "peelback" && x.tx >= 70 && x.ty < groundRow).length).toBeGreaterThanOrEqual(2);
+    for (const sp of level.spawns) {
+      if (sp.ty >= groundRow || sp.tx < 70) continue; // the tower, its bridge and the ledge (the 2-high block's drop is two tiles)
+      expect(LEDGE_BLIND.indexOf(sp.kind)).toBeLessThan(0);
+    }
+  });
+
+  it("the drop off the bridge lands on a ledge with a checkpoint, before the arena (holding right can't carry Arni past it)", () => {
+    const bridgeEnd = Math.max(...level.tiles[6].map((k, tx) => (k === "branch" ? tx : -1)));
+    const cp = level.spawns.filter((s) => s.kind === "checkpoint" && s.tx > bridgeEnd && s.ty < level.height - 4);
+    expect(cp).toHaveLength(1);
+    const ledge = level.tiles[cp[0].ty + 1];
+    // the checkpoint stands on a branch, with branch to its left and right, and the ledge starts just past the bridge
+    for (let tx = cp[0].tx - 3; tx <= cp[0].tx + 3; tx++) expect(ledge[tx], `ledge col ${tx}`).toBe("branch");
+    expect(cp[0].tx - bridgeEnd).toBeLessThanOrEqual(6);
+    expect(findArena(level)!.gateTx - cp[0].tx).toBeGreaterThan(4);
+  });
+
+  it("every coin by the window nook hangs over a branch or the ground (no coin past the branch's end)", () => {
+    level.spawns.filter((s) => s.kind === "coin" && s.tx >= 60 && s.tx < 72).forEach((c) => {
+      const under = level.tiles[c.ty + 1][c.tx];
+      expect(under === "branch" || under === "ground", `coin ${c.tx},${c.ty}`).toBe(true);
+    });
   });
 
   it("keeps the sword amber close to the first minions (a power handed out is used within a screen or two)", () => {

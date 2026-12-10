@@ -28,7 +28,7 @@ export const LEVEL_01: readonly string[] = [
  * Level 1, the preview map (Arni 2, Milestone 7.6, C6a). The live game keeps LEVEL_01 above, byte for byte.
  *
  * The same run with two more bunchlings (a 4th and a 5th minion, still gentle: the first level has
- * no more than one charger) and the middle checkpoint moved back to column 50, so the two
+ * no more than one charger) and the middle checkpoint moved back to column 50 (the new bunchlings stand at 56 and 68, clear of the amber and the pit), so the two
  * checkpoints are 35 tiles apart. Same size, same eggs, same amber.
  */
 export const LEVEL_01_PREVIEW: readonly string[] = [
@@ -43,7 +43,7 @@ export const LEVEL_01_PREVIEW: readonly string[] = [
   "...........A......................h......................................##...................................##",
   ".......oo.............o..........................=====...............o...##...................................##",
   "......o..o.............................RE...........................o.o..##...................................##",
-  "..P...............g..####..........g.####....g....C...........g..........##......y...C..|................K....##",
+  "..P...............g..####............####....g....C.....g...........g....##......y...C..|................K....##",
   "#############################..#################################################################################",
   "#############################..#################################################################################",
 ];
