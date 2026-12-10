@@ -12,7 +12,7 @@ import { LEVEL_04, LEVEL_04_PREVIEW } from "./level04.js";
 import { LEVEL_05 } from "./level05.js";
 import { LEVEL_06 } from "./level06.js";
 import { LEVEL_07 } from "./level07.js";
-import { LEVEL_08 } from "./level08.js";
+import { LEVEL_08, LEVEL_08_PREVIEW } from "./level08.js";
 import { LEVEL_09 } from "./level09.js";
 import { LEVEL_10 } from "./level10.js";
 
@@ -185,7 +185,7 @@ export const LEVELS: readonly LevelDef[] = [
   def(5, "Volcano Peak", "volcano", LEVEL_05),
   def(6, "Factory Gates", "factory", LEVEL_06),
   def(7, "Crate Canyon", "factory", LEVEL_07),
-  def(8, "Peel Plant", "factory", LEVEL_08),
+  { ...def(8, "Peel Plant", "factory", LEVEL_08), previewRows: LEVEL_08_PREVIEW },
   def(9, "Rotten Row", "factory", LEVEL_09),
   def(10, "Rex's Throne", "factory", LEVEL_10),
   nestLevel(11, "Snowy Foothills", "peaks", LEVEL_W3_1),
