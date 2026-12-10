@@ -81,6 +81,16 @@ export const GOAT_ART = {
   icicleShard: "goat-icicle-shard",
   cannonball: "goat-cannonball",
   iceBreathPuff: "goat-icebreath-puff",
+  // Avalanche debris (wool clump, hay bale, tufted rock) and its powder puff
+  avalancheChunk1: "goat-avalanche-chunk-1",
+  avalancheChunk2: "goat-avalanche-chunk-2",
+  avalancheChunk3: "goat-avalanche-chunk-3",
+  avalanchePuff: "goat-avalanche-puff",
+  // Thrown and shot things: Arni's horned fireball, the Crownie's horned orb, a thrown pair of horns, a milk puddle
+  fireball: "goat-fireball",
+  enemyFire: "goat-enemy-fire",
+  peel: "goat-peel",
+  goo: "goat-goo",
 } as const;
 
 export type GoatArtKey = (typeof GOAT_ART)[keyof typeof GOAT_ART];
@@ -162,6 +172,14 @@ export function goatAssetList(): GoatAsset[] {
     a(G.icicleShard, 24, 24),
     a(G.cannonball, 32, 32),
     a(G.iceBreathPuff, 56, 36),
+    a(G.avalancheChunk1, 40, 40),
+    a(G.avalancheChunk2, 36, 36),
+    a(G.avalancheChunk3, 32, 32),
+    a(G.avalanchePuff, 64, 64),
+    a(G.fireball, 44, 28),
+    a(G.enemyFire, 32, 32),
+    a(G.peel, 36, 28),
+    a(G.goo, 56, 14),
   ];
   const babies = BABIES.filter(babyNeedsGoat).map(
     (b): GoatAsset => ({ key: goatBabyKey(b.id), file: `goat/baby-${b.id}.svg`, width: 192, height: 192, drawn: { width: 64, height: 64 } }),
@@ -233,6 +251,14 @@ export const GOAT_SKINS: Record<string, string> = (() => {
     [PEAKS_ART.icicleShard]: G.icicleShard,
     [PLANTAIN_ART.cannonball]: G.cannonball,
     [PEAKS_EXTRA_ART.icebreathPuff]: G.iceBreathPuff,
+    [PEAKS_ART.avalancheChunk1]: G.avalancheChunk1,
+    [PEAKS_ART.avalancheChunk2]: G.avalancheChunk2,
+    [PEAKS_ART.avalancheChunk3]: G.avalancheChunk3,
+    [PEAKS_ART.avalanchePuff]: G.avalanchePuff,
+    fireball: G.fireball,
+    "enemy-fire": G.enemyFire,
+    peel: G.peel,
+    goo: G.goo,
   };
   // Goat Arni has his own fixed colours: every colour cosmetic becomes the same goat.
   for (const c of ARNI_COLORS) {

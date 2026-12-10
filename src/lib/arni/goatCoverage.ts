@@ -8,11 +8,11 @@
  * `MINION_SPRITES` is a Record over MinionKind and `BOSS_SPRITES` over BossId:
  * adding a kind or a boss without listing its sprites is a type error.
  */
+import { BABIES } from "./babies.js";
 import type { MinionKind } from "./enemyAi.js";
 import type { BossId } from "./bossDef.js";
 import { KEEP_ART } from "./keepArt.js";
 import { PEAKS_ART } from "./peaksArt.js";
-import { PEAKS_EXTRA_ART } from "./peaksExtraArt.js";
 import { LAGOON_ART } from "./lagoonArt.js";
 import { SKY_MINION_ART } from "./skyMinionArt.js";
 import { PLANTAIN_ART } from "./plantainArt.js";
@@ -60,20 +60,6 @@ export const BOSS_SPRITES: Record<BossId, readonly string[]> = {
   skyRex: [SKY_REX_ART.idle, SKY_REX_ART.dash, SKY_REX_ART.fire, SKY_REX_ART.dizzy, SKY_REX_ART.hurt, SKY_REX_ART.defeated],
 };
 
-/** Everything that flies, falls, rolls or is thrown at Arni (or by him), as a sprite. */
-export const PROJECTILE_SPRITES: readonly string[] = [
-  P.snowball,
-  P.icicle,
-  P.icicleShard,
-  PLANTAIN_ART.cannonball,
-  PEAKS_EXTRA_ART.icebreathPuff,
-  K.shockwave,
-  "peel",
-  "goo",
-  "fireball",
-  "enemy-fire",
-];
-
 const ALREADY_GOAT = "already a goat: the Goat Keep's own art";
 
 /** Sprites that deliberately have no goat look, each with its reason. Keep it short. */
@@ -93,8 +79,44 @@ export const GOAT_EXCEPTIONS: Record<string, string> = {
   [K.goatKingDizzy]: ALREADY_GOAT,
   [K.goatKingSeated]: ALREADY_GOAT,
   [K.shockwave]: "the Screamer's scream rings: a goat's sound made visible, already goat themed",
-  peel: "Arni's thrown banana peel gadget, not one of the four projectiles the plan names; candidate follow-up",
-  goo: "the squashed-banana puddle (an effect on the floor, not a projectile in flight); candidate follow-up",
-  fireball: "Arni's fire power: his own fire, not a banana-world projectile; candidate follow-up",
-  "enemy-fire": "the Crownie's fire shot: an elemental effect, not one of the four projectiles the plan names; candidate follow-up",
 };
+
+/**
+ * Whole families of art that are not creatures or projectiles (terrain, backdrops,
+ * HUD, decor, hats, pickups, mechanisms...), matched by key. A new family has to be
+ * added here on purpose; a new creature or projectile in a mixed family falls
+ * through to the explicit keys below, then fails the coverage test.
+ */
+const NON_CREATURE_FAMILIES: readonly RegExp[] = [
+  /^(peaks|lagoon|sky|plantain|skyrex)-t-/, // themed terrain tiles
+  /^(ground|branch|f)-/, // live terrain and the factory tiles
+  /(^|-)bg-/, // backdrops
+  /^(heart|hud)-/, // HUD
+  /^(powerup|decor|hat|trail|exit|mech|pound|tile|silhouette|shell-egg)-/, // pickups, decor, cosmetics, mechanisms, portals
+  /^keep-(brick|ledge)/, // Keep terrain
+  /^peaks-(ice(-|$)|thin-ice|frozen-block|wind-|avalanche-(front|body))/, // ice terrain and wind
+  /^arni-(wings|claws|jetpack|fins)$/, // Arni's gear
+];
+
+/** Single non-creature textures in mixed families (each is one line, so a new sibling is noticed). */
+const NON_CREATURE_KEYS: readonly string[] = [
+  "boulder", "crate", "amber", "spent", "thorns", "lava", "bounce", "crumble", "coin", "egg", "checkpoint", "checkpoint-on",
+  "goal-nest", "hub-door", "hub-nest", "hub-shop", "sword", "gate", "throne", "pause-button", "platform",
+  "keep-door", "keep-door-open", "keep-banner", "keep-torch", "keep-torch-2", "keep-heart", "keep-goat-throne", "keep-goat-statue",
+  "keep-golden-goat", "keep-hat-goat-horns", "keep-cutie", "keep-cutie-walk", "keep-guard", "keep-guard-melted",
+  "keep-bramble", "keep-cave-mouth", "keep-hub-door", "keeper-idle", "keeper-talk",
+  "lagoon-seaweed", "lagoon-coral", "lagoon-current-streak", "lagoon-bubble",
+  "sky-island", "peaks-powerup-ice-breath", "peaks-x-arni-icebreath", "peaks-x-hud-icebreath",
+  "baby-t-mousehole", "rocco-beam",
+];
+
+/** Goat-kid babies are goats already, so they need no goat look (goatArt.babyNeedsGoat). */
+const GOAT_BABY_KEYS: readonly string[] = BABIES.filter((b) => b.species === "goat").map((b) => `baby-${b.id}`);
+
+export function nonCreatureKeys(): readonly string[] {
+  return NON_CREATURE_KEYS.concat(GOAT_BABY_KEYS);
+}
+
+export function isNonCreature(key: string): boolean {
+  return nonCreatureKeys().indexOf(key) >= 0 || NON_CREATURE_FAMILIES.some((re) => re.test(key));
+}
