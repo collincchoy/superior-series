@@ -74,6 +74,7 @@ import {
   type GoatKind,
 } from "../../goats.js";
 import { spawnPoint, type Level } from "../../level/parseLevel.js";
+import { minionsToReset, type ResetCandidate } from "../../respawnReset.js";
 import { bodyRect, bodyRectInto, centerX, type LevelContext } from "../context.js";
 import { FxBudget } from "../../redraw.js";
 import { sound } from "../sound.js";
@@ -115,6 +116,8 @@ interface Minion {
   homeY: number;
   /** A Bunchling just freed from balloons: hits do nothing for this many ms (skyMinions.ts DROP_IMMUNITY_MS). */
   immuneMs: number;
+  /** Where the level map placed it (tile), with its start phase: a calm respawn puts it back there. Null for summons and splits. */
+  home: { tx: number; ty: number; phaseMs: number } | null;
 }
 
 interface Fainted {
@@ -135,6 +138,7 @@ interface Frozen {
 }
 
 interface RollingSnowball {
+  owner?: Minion;
   ball: Snowball;
   img: Phaser.GameObjects.Image;
   body: Phaser.Physics.Arcade.Body;
@@ -148,6 +152,7 @@ interface Breath {
 }
 
 interface Peel {
+  owner?: Minion;
   img: Phaser.GameObjects.Image;
   body: Phaser.Physics.Arcade.Body;
   age: number;
@@ -155,6 +160,7 @@ interface Peel {
 }
 
 interface MagicShot {
+  owner?: Minion;
   img: Phaser.GameObjects.Image;
   vx: number;
   vy: number;
@@ -244,7 +250,7 @@ export class Enemies {
       const kid = s.kind === "kid" ? herds[`${s.tx},${s.ty}`] : undefined;
       // Sky minions start their wave at a different point each, so a row of them doesn't bob in step.
       const phase = kid ? kid.phaseMs : isSkyMinion(s.kind) ? (s.tx * 397) % 1800 : 0;
-      this.spawn(s.kind, x, y, -1, false, phase, kid ? kid.herd : -1, true);
+      this.spawn(s.kind, x, y, -1, false, phase, kid ? kid.herd : -1, true).home = { tx: s.tx, ty: s.ty, phaseMs: phase };
     }
     this.placedFoes = placedMinions(ctx.level);
   }
@@ -356,6 +362,7 @@ export class Enemies {
       homeX: x,
       homeY: feetY,
       immuneMs: 0,
+      home: null,
     };
     this.minions.push(m);
     return m;
@@ -537,7 +544,7 @@ export class Enemies {
     // looping spin would hold a slot for the shot's whole flight. Shots are few (one per crownie per shootEveryMs).
     scene.tweens.add({ targets: img, scale: 1, duration: 150, ease: "Back.out" });
     scene.tweens.add({ targets: img, angle: 360, duration: 600, repeat: -1 });
-    this.magic.push({ img, vx: (dx / len) * speed, vy: (dy / len) * speed, age: 0, dead: false });
+    this.magic.push({ owner: m, img, vx: (dx / len) * speed, vy: (dy / len) * speed, age: 0, dead: false });
     sound(scene).play("magicShot");
     this.fx({ targets: m.view, scaleX: 1.25, scaleY: 0.85, duration: 90, yoyo: true });
   }
@@ -737,6 +744,8 @@ export class Enemies {
           const dir: Facing = i % 2 === 0 ? -1 : 1;
           const kid = this.spawn(k, x + dir * 12, y - 4, dir, true, 0, -1, m.placed);
           kid.body.setVelocity(dir * 160, -420);
+          // A split from a placed Mush has the tile it split at as its home, so a calm respawn resets it too.
+          if (m.placed) kid.home = { tx: Math.floor(x / TILE_SIZE), ty: Math.floor((y - 5) / TILE_SIZE), phaseMs: 0 };
           this.ctx.sparks(x, y - 20, 6);
         });
       });
@@ -764,6 +773,8 @@ export class Enemies {
     const next = droppedBunchling(m);
     const kid = this.spawn(next.kind, m.body.center.x, m.body.bottom, m.ai.facing, true, 0, -1, next.placed);
     kid.immuneMs = DROP_IMMUNITY_MS;
+    // The Bunchling it frees is the Balloon Bunch's placed foe: it goes back where the balloons hung.
+    kid.home = m.home;
     kid.body.setVelocityY(-120);
     this.remove(m);
   }
@@ -854,6 +865,54 @@ export class Enemies {
     f.block.setAlpha(thawing(f.ms) ? 0.55 + 0.25 * Math.sin(f.ms / 60) : 0.8);
   }
 
+  /**
+   * A calm respawn (preview): the living minions the pure selector picks (respawnReset.ts) go back to
+   * their placed spot, state and facing, asleep, and the peels, snowballs and magic shots they threw
+   * vanish. Defeated foes stay down; summons, splits and the boss are not touched.
+   */
+  resetNear(spot: { x: number; y: number }, arni: Rect, arena: { left: number; right: number } | null, preview: boolean): number {
+    if (!preview) return 0;
+    const cands: ResetCandidate[] = this.minions.map((m) => {
+      const px = m.home ? spawnPoint(m.home.tx, m.home.ty) : null;
+      const w = m.body.width;
+      const h = m.body.height;
+      return {
+        x: m.body.center.x,
+        y: m.body.bottom,
+        placedAt: px,
+        placedRect: px ? { left: px.x - w / 2, right: px.x + w / 2, top: px.y - h, bottom: px.y } : { left: 0, right: 0, top: 0, bottom: 0 },
+        alive: !m.gone && !m.enemy.defeated,
+        fainted: !!m.fainted,
+      };
+    });
+    const idx = minionsToReset(spot, cands, { preview, arni, arena });
+    const reset = new Set<Minion>();
+    for (const i of idx) {
+      const m = this.minions[i];
+      const home = m.home;
+      if (!home) continue;
+      reset.add(m);
+      this.unfreeze(m);
+      const { x, y } = spawnPoint(home.tx, home.ty);
+      m.ai = initialAi(m.kind, -1, home.phaseMs);
+      m.active = false;
+      m.tossed = false;
+      m.immuneMs = 0;
+      m.body.enable = false;
+      m.body.reset(x - m.body.width / 2, y - m.body.height);
+      m.body.setVelocity(0, 0);
+      m.view.setPosition(x, y).setFlipX(false).setAngle(0).setScale(1).clearTint();
+    }
+    if (reset.size === 0) return 0;
+    for (const p of this.peels) if (p.owner && reset.has(p.owner) && !p.dead) this.killPeel(p);
+    this.peels = this.peels.filter((p) => !p.dead);
+    for (const s of this.snowballs) if (s.owner && reset.has(s.owner)) this.burstSnowball(s);
+    this.snowballs = this.snowballs.filter((s) => !s.ball.burst);
+    for (const s of this.magic) if (s.owner && reset.has(s.owner) && !s.dead) this.killMagic(s);
+    this.magic = this.magic.filter((s) => !s.dead);
+    return reset.size;
+  }
+
   /** The ice goes (thawed or shattered): the minion is back in play. */
   private unfreeze(m: Minion): void {
     const f = m.frozen;
@@ -925,13 +984,13 @@ export class Enemies {
   private throwPeel(m: Minion, at: { dx: number; dy: number }): void {
     const y = m.body.top + 10;
     // `at` is relative to the thrower's feet; aim a bit above Arni's feet.
-    this.lobPeel(m.body.center.x, y, at.dx, at.dy + (m.body.bottom - y) - 30);
+    this.lobPeel(m.body.center.x, y, at.dx, at.dy + (m.body.bottom - y) - 30, m);
     sound(this.ctx.host).play("peelThrow");
     this.ctx.host.tweens.add({ targets: m.view, scaleY: 1.2, duration: 90, yoyo: true });
   }
 
   /** Lob a peel from (x, y) so it lands at (x+dx, y+dy). Used by Spotters and Rex. */
-  lobPeel(x: number, y: number, dx: number, dy: number): void {
+  lobPeel(x: number, y: number, dx: number, dy: number, owner?: Minion): void {
     const { host: scene } = this.ctx;
     const body = scene.physics.add.body(x - 12, y - 10, 24, 20);
     body.setGravityY(PEEL_GRAVITY);
@@ -939,7 +998,7 @@ export class Enemies {
     body.setVelocity(vx, vy);
     const img = scene.add.image(x, y, "peel").setDepth(9);
     scene.tweens.add({ targets: img, angle: 360 * Math.sign(vx || 1), duration: 500, repeat: -1 });
-    this.peels.push({ img, body, age: 0, dead: false });
+    this.peels.push({ owner, img, body, age: 0, dead: false });
   }
 
   /** Bring a minion into play (Rex's Minion Call, the Goat King's goats). `phaseMs`: a kid's wait before its first hop, so a herd ripples. */
@@ -1074,7 +1133,7 @@ export class Enemies {
     const { vx, vy } = lobVelocity(snowballLandingDx(at.dx), at.dy + (m.body.bottom - y) - 10, PEEL_FLIGHT_MS, PEEL_GRAVITY);
     body.setVelocity(vx, vy);
     const img = scene.add.image(x, y, PEAKS_ART.snowball).setDepth(9);
-    this.snowballs.push({ ball: newSnowball(at.dx < 0 ? -1 : 1), img, body });
+    this.snowballs.push({ owner: m, ball: newSnowball(at.dx < 0 ? -1 : 1), img, body });
     sound(scene).play("peelThrow");
     scene.tweens.add({ targets: m.view, scaleY: 1.2, duration: 90, yoyo: true });
   }

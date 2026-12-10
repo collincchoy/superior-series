@@ -1646,7 +1646,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     sound(this).play("respawn");
     this.boss.crewOverboard();
+    this.boss.respawned();
     this.placeArniAt(respawnTile(this.level, this.progress));
+    // Calm respawn (preview): nearby living foes go back to their placed spot, asleep; the chase front and boss are left alone.
+    const fight = this.boss.active ? this.boss.arena : null;
+    this.enemies.resetNear(
+      { x: this.body.center.x, y: this.body.bottom },
+      this.arniRect(),
+      fight ? { left: fight.leftTx * TILE_SIZE, right: (fight.rightTx + 1) * TILE_SIZE } : null,
+      isPreview(),
+    );
     this.chase?.restart(this.body.center.x, this.body.bottom);
     this.cutie?.respawned({ x: this.body.center.x, y: this.body.bottom, facing: this.player.facing });
     this.health = refill ? respawnHealth(this.health) : { ...this.health, invulnMs: TUNING.invulnMs };
