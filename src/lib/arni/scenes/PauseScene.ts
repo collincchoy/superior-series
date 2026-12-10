@@ -28,7 +28,7 @@ export class PauseScene extends Phaser.Scene {
     this.selected = 0;
     this.buttons = [];
     const cx = VIEW_WIDTH / 2;
-    // Preview: who's tagging along, so the buddy's trick is never more than a pause away.
+    // Preview: who's tagging along, so the buddy's power is never more than a pause away.
     const save = isPreview() ? loadPreviewSave(gameStorage()) : null;
     const buddy = save ? currentBuddy(save) : null;
     const line = buddy ? 36 : 0;

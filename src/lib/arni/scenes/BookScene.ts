@@ -45,7 +45,7 @@ export interface BookStartData {
 
 /**
  * The Buddy Book (Arni 2 preview): one screen, no nested dialogs. A tab per
- * area whose door has opened; each page leads with its species' trick and how
+ * area whose door has opened; each page leads with its species' power and how
  * it grows with rarity, then a grid of babies on the left and the chosen
  * baby's details (with Make buddy) on the right. Tap or ← → ↑ ↓ choose, Enter
  * makes the chosen baby your buddy, Tab / Q / E change page, Esc or a tap
@@ -281,7 +281,7 @@ export class BookScene extends Phaser.Scene {
     });
   }
 
-  /** The page's trick in plain words, and a rung per rarity that doubles as the colour legend. */
+  /** The page's power in plain words, and a rung per rarity that doubles as the colour legend. */
   private drawBanner(box: Phaser.GameObjects.Container, page: BookPage): void {
     const species = page.slots[0].baby.species;
     const w = LEFT.x1 - LEFT.x0;

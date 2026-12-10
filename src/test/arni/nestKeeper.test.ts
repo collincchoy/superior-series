@@ -108,7 +108,7 @@ describe("the nest keeper", () => {
       if (!common || !rare) return;
       const line = buddyStepLine(common);
       expect(line.startsWith(`${common.name} `)).toBe(true);
-      expect(line).toMatch(/Every kind of baby has its own trick, and rarer babies do it better\.$/);
+      expect(line).toMatch(/Every kind of baby has its own power, and rarer babies do it better\.$/);
       expect(line).toMatch(/coins/);
       expect(buddyStepLine(rare)).toMatch(/2 hits/);
       expect(babyById(common.id)).toBe(common);

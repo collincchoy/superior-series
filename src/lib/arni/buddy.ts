@@ -41,7 +41,7 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
   golden: "roar",
 };
 
-/** Common, rare and super-rare babies do their trick better and better (Rocco is legendary and counts as super). */
+/** Common, rare and super-rare babies do their power better and better (Rocco is legendary and counts as super). */
 export type PerkTier = "common" | "rare" | "super";
 
 export function perkTier(r: Rarity): PerkTier {
@@ -159,7 +159,7 @@ export function tryCatch(st: PerkState): { state: PerkState; caught: boolean } {
 }
 
 /**
- * Arni lit a new checkpoint. Super woollies and pterodactyls get their trick
+ * Arni lit a new checkpoint. Super woollies and pterodactyls get their power
  * back.
  */
 export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; health: Health } {
@@ -551,7 +551,7 @@ function rungText(perk: Perk, n: PerkNumbers): string {
   }
 }
 
-/** How the trick grows with rarity, a rung per tier (none for Rocco's roar). */
+/** How the power grows with rarity, a rung per tier (none for Rocco's roar). */
 export function perkLadder(species: BabySpecies): PerkRung[] {
   const perk = SPECIES_PERK[species];
   if (perk === "roar") return [];

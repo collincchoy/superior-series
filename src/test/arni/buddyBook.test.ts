@@ -117,7 +117,7 @@ describe("comparing a new baby to your buddy", () => {
     expect(compareToBuddy(rare, common)).toBe(`Stronger ${speciesPerkName("raptor")} than ${common.name}!`);
   });
 
-  it("names the different trick when your buddy is another kind", () => {
+  it("names the different power when your buddy is another kind", () => {
     const kelp = pick("plesio", "common");
     const raptor = pick("raptor", "common");
     expect(compareToBuddy(raptor, kelp)).toBe(`${kelp.name}, your buddy, has ${speciesPerkName("plesio")} instead.`);
@@ -189,10 +189,12 @@ describe("Nana Tess explains buddies", () => {
     }
   });
 
-  it("covers buddies, the species tricks, rarity, 3 eggs a level and the book", () => {
+  it("covers buddies, the species powers, rarity, 3 eggs a level and the book", () => {
     const all = buddyGuide(s, ["jungle"]).map((p) => `${p.title} ${p.text}`).join(" ");
     expect(all).toMatch(/buddy/i);
-    expect(all).toMatch(/own trick/i);
+    expect(all).toMatch(/own power/i);
+    expect(all).toMatch(/the stronger its power/i);
+    expect(all).not.toMatch(/trick/i);
     expect(all).toMatch(/Common/);
     expect(all).toMatch(/Rare/);
     expect(all).toMatch(/Super-rare/);
@@ -201,10 +203,10 @@ describe("Nana Tess explains buddies", () => {
     expect(all).toMatch(/Buddy Book/);
   });
 
-  it("lists the tricks of the kinds whose worlds are open, and keeps the rest a mystery", () => {
-    const tricks = buddyGuide(s, ["jungle", "factory"]).find((p) => p.kind === "species");
-    expect(tricks?.species?.map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);
-    const known = tricks?.species?.filter((x) => x.known).map((x) => x.species);
+  it("lists the powers of the kinds whose worlds are open, and keeps the rest a mystery", () => {
+    const powers = buddyGuide(s, ["jungle", "factory"]).find((p) => p.kind === "species");
+    expect(powers?.species?.map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);
+    const known = powers?.species?.filter((x) => x.known).map((x) => x.species);
     expect(known).toEqual(["raptor", "bolt"]);
     expect(buddyGuide(s, ["factory", "peaks"]).find((p) => p.kind === "species")?.species?.slice(1, 3).map((x) => x.label)).toEqual(["Bolt-babies", "Woollies"]);
   });

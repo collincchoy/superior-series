@@ -82,9 +82,9 @@ Each accolade earned for the first time hatches right on the end screen (Skip le
 
 Renamed from the Nest Book on 2026-12-10, when it was rebuilt around choosing a buddy (`BookScene.ts`, layout maths in `bookLayout.ts`). An overlay opened from the nest, or from **Buddies** in the World Hub's pause menu:
 - **One screen, no nested dialogs.** A tab per area (shown once that world's door has opened, plus Rocco's tab once he is home). Tabs are sized to fit however many there are, with short labels ("Factory", "Goat Keep") and a count each ("11/15").
-- **"Your buddy" strip** at the top: portrait, name, trick and rarity, so you know what you have before you swap. The total is beside the title: "47/84 babies rescued".
-- **Each page leads with its species' trick:** an icon, the perk's name, one plain sentence (`perkSummary`), and a chip per rarity with the real numbers from `PERK_TABLE` (`perkLadder`, e.g. "3 tiles · 5 tiles · 7 tiles + amber"). The chips use the rarity colours, so they are the colour legend too.
-- **The grid on the left, the chosen baby on the right.** Tap a slot (or ← → ↑ ↓) and the right-hand panel shows it at once: picture, rarity pill, the trick at *this* baby's rarity, personality, and **Make buddy** (Enter presses it). Unhatched slots show the species silhouette with a "?" in their rarity's frame, and the panel says which world's trophies can rescue it and what its trick would be.
+- **"Your buddy" strip** at the top: portrait, name, power and rarity, so you know what you have before you swap. The total is beside the title: "47/84 babies rescued".
+- **Each page leads with its species' power:** an icon, the perk's name, one plain sentence (`perkSummary`), and a chip per rarity with the real numbers from `PERK_TABLE` (`perkLadder`, e.g. "3 tiles · 5 tiles · 7 tiles + amber"). The chips use the rarity colours, so they are the colour legend too.
+- **The grid on the left, the chosen baby on the right.** Tap a slot (or ← → ↑ ↓) and the right-hand panel shows it at once: picture, rarity pill, the power at *this* baby's rarity, personality, and **Make buddy** (Enter presses it). Unhatched slots show the species silhouette with a "?" in their rarity's frame, and the panel says which world's trophies can rescue it and what its power would be.
 - **Closing:** ✕, Esc, or a tap outside the panel (a press that starts and ends outside, so the tap that opened it never closes it). If the buddy changed, the hub restarts at the nest so the new buddy is there to follow; otherwise the hub just carries on.
 - **"?" (Nana Tess):** opens her guide over the book; ✕, Esc or a tap outside closes only the guide.
 - Page order is the roster order, which keeps each world's super-rare in the last slot. Taps act on release and every target is at least about 70 game px, so it works on phones and tablets (the canvas scales to fit).
@@ -93,11 +93,11 @@ Renamed from the Nest Book on 2026-12-10, when it was rebuilt around choosing a 
 
 ### Nana Tess explains buddies
 
-She can always be talked to. Her own spot beside the nest says "WHIP to talk" (or "WHIP to hatch!" with eggs waiting: eggs come first); the nest itself opens the Buddy Book (`keeperAction`). Talking to her opens her guide (`buddyGuide` in `nestKeeper.ts`), a page at a time: what a buddy is; every kind of baby has its own trick (the open worlds' kinds listed with their tricks, the rest kept a mystery); rarer babies do it better (a sample frame per rarity); 3 eggs in every level, one per trophy (reach the goal, all 3 eggs in one run, every baddie); and the Buddy Book. Its last page opens the book once a baby has hatched.
+She can always be talked to. Her own spot beside the nest says "WHIP to talk" (or "WHIP to hatch!" with eggs waiting: eggs come first); the nest itself opens the Buddy Book (`keeperAction`). Talking to her opens her guide (`buddyGuide` in `nestKeeper.ts`), a page at a time: what a buddy is; every kind of baby has its own power (the open worlds' kinds listed with their powers, the rest kept a mystery); rarer babies do it better (a sample frame per rarity); 3 eggs in every level, one per trophy (reach the goal, all 3 eggs in one run, every baddie); and the Buddy Book. Its last page opens the book once a baby has hatched.
 
 ### The hatch card
 
-Always shows the new baby's trick at its rarity (not only for the first buddy), the rarity pill in its colour, and a line against your buddy (`compareToBuddy`): "Stronger Coin magnet than Pip!" for a rarer baby of the same kind, or "Kelp, your buddy, has Tough powers instead." for another kind. Otherwise its personality.
+Always shows the new baby's power at its rarity (not only for the first buddy), the rarity pill in its colour, and a line against your buddy (`compareToBuddy`): "Stronger Coin magnet than Pip!" for a rarer baby of the same kind, or "Kelp, your buddy, has Tough powers instead." for another kind. Otherwise its personality.
 
 ### Set complete (per species)
 

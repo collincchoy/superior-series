@@ -64,9 +64,9 @@ export function keeperGreeting(waiting: number, hasBabies: boolean): string {
   return "Bring me eggs from the worlds and I'll help them hatch!";
 }
 
-/** After the first baby is made the buddy: what its trick is. */
+/** After the first baby is made the buddy: what its power is. */
 export function buddyStepLine(b: Baby): string {
-  return `${b.name} ${perkAbility(b)}. Every kind of baby has its own trick, and rarer babies do it better.`;
+  return `${b.name} ${perkAbility(b)}. Every kind of baby has its own power, and rarer babies do it better.`;
 }
 
 /** Where she stands, given the nest's centre and ground line: a little way to its right. */
@@ -122,7 +122,7 @@ export interface GuideSpecies {
   icon: PerkIconKey | null;
   perk: string;
   summary: string;
-  /** Its world is open, so the trick isn't a secret any more. */
+  /** Its world is open, so the power isn't a secret any more. */
   known: boolean;
 }
 
@@ -150,14 +150,14 @@ export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] 
     },
     {
       kind: "species",
-      title: "Every kind, its own trick",
-      text: "Each kind of baby has its own trick. The babies from each world share it.",
+      title: "Every kind, its own power",
+      text: "Each kind of baby has its own power. The babies from each world share it.",
       species,
     },
     {
       kind: "rarity",
       title: "Rarer babies do it better",
-      text: "Common babies are plain, Rare babies have a green frame, and Super-rare babies shine gold. The rarer the baby, the stronger its trick!",
+      text: "Common babies are plain, Rare babies have a green frame, and Super-rare babies shine gold. The rarer the baby, the stronger its power!",
     },
     {
       kind: "eggs",
@@ -167,7 +167,7 @@ export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] 
     {
       kind: "book",
       title: `The ${BOOK_TITLE}`,
-      text: `Use the nest to open the ${BOOK_TITLE}. Tap a baby to see its trick, then Make buddy.${buddy ? ` Right now ${buddy.name} is your buddy.` : ""}`,
+      text: `Use the nest to open the ${BOOK_TITLE}. Tap a baby to see its power, then Make buddy.${buddy ? ` Right now ${buddy.name} is your buddy.` : ""}`,
     },
   ];
 }

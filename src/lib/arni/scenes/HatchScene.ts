@@ -347,14 +347,14 @@ export class HatchScene extends Phaser.Scene {
     card.add([pill, counter]);
     if (rs.shiny) this.tweens.add({ targets: pill, scale: { from: 1, to: 1.08 }, duration: 500, yoyo: true, repeat: -1, ease: "Sine.inOut" });
 
-    // Its trick, at its rarity.
-    // Sized to its words: a short trick ("Catches 1 fall per level.") gets a short box.
+    // Its power, at its rarity.
+    // Sized to its words: a short power ("Catches 1 fall per level.") gets a short box.
     const ability = b.species === "golden" ? perkSummary("golden") : perkAbility(b);
     const abilityText = this.add.text(-366, -12, ability.charAt(0).toUpperCase() + ability.slice(1) + (ability.endsWith(".") ? "" : "."), { fontFamily: FONT, fontSize: "22px", color: "#ffffff", wordWrap: { width: 770 } });
     const boxH = abilityText.height + 66;
     card.add(this.add.rectangle(0, -46 + boxH / 2, 860, boxH, 0x271f40, 0.85).setStrokeStyle(2, 0x7df9ff));
     card.add(this.add.image(-392, -6, perkIcon(b.species)).setDisplaySize(44, 44));
-    card.add(this.add.text(-366, -28, `Buddy trick: ${speciesPerkName(b.species)}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#7df9ff" }).setOrigin(0, 0.5));
+    card.add(this.add.text(-366, -28, `Buddy power: ${speciesPerkName(b.species)}`, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#7df9ff" }).setOrigin(0, 0.5));
     card.add(abilityText);
 
     const buddyBefore = currentBuddy(save);
