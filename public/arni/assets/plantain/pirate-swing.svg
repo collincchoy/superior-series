@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80">
+  <!-- The banana pirate hanging from a rope by both hands (they grip at the top, y 18), legs dangling, sabre in his teeth. Faces left; feet at the bottom edge. -->
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 0 V20" stroke="#8a6a3a" stroke-width="5"/><path d="M32 0 V20" stroke="#c9a56a" stroke-width="2"/>
+    <path d="M30 40 Q22 30 30 20" fill="none" stroke="#9a7a00" stroke-width="6"/><path d="M30 40 Q22 30 30 20" fill="none" stroke="#ffe14d" stroke-width="3"/>
+    <path d="M40 40 Q46 30 34 20" fill="none" stroke="#9a7a00" stroke-width="6"/><path d="M40 40 Q46 30 34 20" fill="none" stroke="#ffe14d" stroke-width="3"/>
+    <circle cx="32" cy="19" r="4.5" fill="#ffe14d" stroke="#9a7a00" stroke-width="2.4"/>
+    <path d="M27 62 L25 74 M37 62 L39 74" stroke="#9a7a00" stroke-width="7"/><path d="M27 62 L25 74 M37 62 L39 74" stroke="#ffe14d" stroke-width="3.6"/>
+    <path d="M19 73 h10 v7 h-12 Z M35 73 h10 v7 h-8 Z" fill="#6b4423" stroke="#3d2814" stroke-width="2.4"/>
+    <path d="M33 36 C16 40 14 62 25 70 C33 74 45 70 47 62 C43 60 41 52 41 46 C41 42 42 38 40 36 Z" fill="#ffe14d" stroke="#9a7a00" stroke-width="3.2"/>
+    <path d="M22 46 C19 52 20 60 25 66" fill="none" stroke="#fffbe0" stroke-width="3.4"/>
+    <path d="M17 36 Q31 28 46 36 L44 42 Q31 36 19 42 Z" fill="#c0392b" stroke="#7a1f15" stroke-width="2.6"/>
+    <path d="M44 37 L55 34 L52 43 Z" fill="#c0392b" stroke="#7a1f15" stroke-width="2.2"/>
+    <ellipse cx="24" cy="50" rx="3.6" ry="4.6" fill="#fff" stroke="#2b1a0b" stroke-width="2"/><circle cx="23.2" cy="51" r="1.8" fill="#2b1a0b"/>
+    <ellipse cx="34" cy="50" rx="3.6" ry="4.6" fill="#fff" stroke="#2b1a0b" stroke-width="2"/><circle cx="33.2" cy="51" r="1.8" fill="#2b1a0b"/>
+    <path d="M20 56 L38 58" stroke="#c8ccd6" stroke-width="3.4"/><path d="M20 56 L38 58" stroke="#4a4a58" stroke-width="1"/>
+  </g>
+</svg>

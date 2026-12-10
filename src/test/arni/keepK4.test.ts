@@ -43,7 +43,7 @@ describe("K4: The Goat King's Throne (w3b-4)", () => {
 
   it("has its two checkpoints, the heart amber, and the approach's goats where the draft puts them", () => {
     const at = (kind: string) => level.spawns.filter((s) => s.kind === kind).map((s) => `${s.tx},${s.ty}`);
-    expect(at("checkpoint")).toEqual(["36,13", "63,13"]);
+    expect(at("checkpoint")).toEqual(["28,13", "63,13"]);
     expect(at("kid")).toHaveLength(6);
     expect(at("fainter")).toEqual(["42,13", "45,13", "48,13"]);
     expect(at("screamer")).toEqual(["53,13"]);
