@@ -146,4 +146,19 @@ describe("C6b: the budget and the checks", () => {
     expect(unreachableThings(level, { ...jumpReach(), headwind: 0.5 })).toEqual([]);
     expect(slamOpens(level)).toEqual([]);
   });
+
+  it("every amber has open air above it and a stand cell below within a plain jump (the bubble pops into the open, and it can be bonked)", () => {
+    const open = (tx: number, ty: number) => level.tiles[ty]?.[tx] == null;
+    let ambers = 0;
+    level.tiles.forEach((row, ty) =>
+      row.forEach((k, tx) => {
+        if (k !== "amber") return;
+        ambers++;
+        expect(open(tx, ty - 1) && open(tx, ty - 2), `amber (${tx},${ty}) has rock above it`).toBe(true);
+        const stand = [1, 2, 3].some((d) => [...Array(d).keys()].every((i) => open(tx, ty + 1 + i)) && level.tiles[ty + d + 1]?.[tx] != null && TILE_PROPS[level.tiles[ty + d + 1][tx]!].standable);
+        expect(stand, `amber (${tx},${ty}) has no stand cell within a plain jump`).toBe(true);
+      }),
+    );
+    expect(ambers).toBeGreaterThanOrEqual(3);
+  });
 });
