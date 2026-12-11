@@ -9,6 +9,11 @@
  * ledge's far wall, egg 2 on a side cloud guarded by a copter (a tailwind
  * carries you there), egg 3 on a little cloud in the corner, under a copter.
  *
+ * One cloud hangs in the middle of the wide gap near the bottom (its two ends are crumbly
+ * and fall away, so don't dawdle): from the big cloud below, a (charged) jump reaches it,
+ * and from it either ledge, so you can drop down
+ * for the foes on one side and climb back up to the other.
+ *
  * Retuned (Milestone 7.6, C4a): two Crownies, storm spikes on the end of the
  * start rock (in view before the drop), checkpoints a screen-and-a-bit apart.
  *
@@ -66,8 +71,8 @@ export const LEVEL_W5_2: readonly string[] = [
   "##+++++........+++++++++##",
   "##......................##",
   "##......................##",
+  "##........%%+++%%.......##",
   "##..........oo..........##",
-  "##......................##",
   "##.e......C...b.........##",
   "##.......+++++++++......##",
   "##.E....................##",
