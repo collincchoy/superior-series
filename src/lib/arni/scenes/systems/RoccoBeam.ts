@@ -114,7 +114,7 @@ export class RoccoBeam {
     const view = this.ctx.host.cameras.main.worldView;
     const r = beamRect(mouth, this.facing, { left: view.left, right: view.right });
     tile.setPosition(mouth.x, mouth.y);
-    tile.width = Math.max(1, r.right - r.left);
+    tile.setSize(Math.max(1, r.right - r.left), BEAM_HALF_HEIGHT * 2);
     tile.tilePositionX -= this.facing * (STREAM_PX_PER_S * dtMs) / 1000;
     this.enemies.beam(r);
   }
