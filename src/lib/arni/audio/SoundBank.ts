@@ -17,6 +17,13 @@ import type { StorageLike } from "../save.js";
 const MASTER = 0.6;
 const MUSIC = 0.22;
 const MUSIC_DUCKED = 0.08;
+/** The chase's background rumble at its loudest: low-passed, well under the music. */
+const AMBIENCE_MAX = 0.16;
+const AMBIENCE_CUTOFF_HZ = 140;
+/** A far-off roll of thunder (the storm chase's lightning). */
+const THUNDER_MAX = 0.22;
+const BROWN_S = 4;
+const BROWN_FADE_S = 0.05;
 const SCHEDULE_EVERY_MS = 25;
 const LOOKAHEAD_S = 0.15;
 /** Sounds that repeat a lot get a little random pitch so they don't grate. */
@@ -38,6 +45,10 @@ export class SoundBank {
   private timer: ReturnType<typeof setInterval> | null = null;
   private ducked = false;
   private destroyed = false;
+  /** The chase's rumble bed: a looped brown-noise buffer through a low-pass, made on first use. */
+  private bed: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
+  private bedLevel = 0;
+  private brown: AudioBuffer | null = null;
 
   constructor(private storage: StorageLike) {
     this.settings = loadSoundSettings(storage);
@@ -99,6 +110,87 @@ export class SoundBank {
   duck(on: boolean): void {
     this.ducked = on;
     if (this.ctx && this.settings.music) this.musicGain.gain.setTargetAtTime(this.musicLevel(), this.ctx.currentTime, 0.1);
+    if (this.ctx && this.bed) this.bed.gain.gain.setTargetAtTime(this.bedGain(), this.ctx.currentTime, 0.1);
+  }
+
+  // ── Ambience ───────────────────────────────────────────────────
+
+  /** The chase's low background rumble, 0 (off) to 1; it glides to the new level. Follows the sound-effects toggle, quiet while paused. */
+  ambience(level: number): void {
+    const v = Math.max(0, Math.min(1, level));
+    if (this.bed && Math.abs(v - this.bedLevel) < 0.01 && (v > 0) === (this.bedLevel > 0)) return;
+    this.bedLevel = v;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state === "closed") return;
+    if (!this.bed) {
+      if (v === 0) return;
+      const src = ctx.createBufferSource();
+      src.buffer = this.brownBuffer();
+      src.loop = true;
+      src.loopEnd = BROWN_S - BROWN_FADE_S;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = AMBIENCE_CUTOFF_HZ;
+      lp.Q.value = 0.4;
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      src.connect(lp).connect(gain).connect(this.sfxGain);
+      src.start();
+      this.bed = { gain, src };
+    }
+    this.bed.gain.gain.setTargetAtTime(this.bedGain(), ctx.currentTime, 0.4);
+  }
+
+  private bedGain(): number {
+    return this.ducked ? 0 : this.bedLevel * AMBIENCE_MAX;
+  }
+
+  /** A soft, far-off roll of thunder (0..1 loud). */
+  thunder(level: number): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.settings.sfx || ctx.state !== "running" || level <= 0) return;
+    const at = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = this.brownBuffer();
+    src.playbackRate.value = 0.8 + Math.random() * 0.3;
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.setValueAtTime(380, at);
+    lp.frequency.exponentialRampToValueAtTime(110, at + 1.6);
+    const g = ctx.createGain();
+    const peak = THUNDER_MAX * Math.min(1, level);
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(peak, at + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 2);
+    src.connect(lp).connect(g).connect(this.sfxGain);
+    src.start(at, Math.random() * 2);
+    src.stop(at + 2.05);
+  }
+
+  /** Four seconds of brown noise (a deep, soft rush: no hiss), shared by the bed and the thunder. */
+  private brownBuffer(): AudioBuffer {
+    if (!this.brown) {
+      const ctx = this.ctx!;
+      const n = Math.floor(ctx.sampleRate * BROWN_S);
+      this.brown = ctx.createBuffer(1, n, ctx.sampleRate);
+      const d = this.brown.getChannelData(0);
+      let last = 0;
+      let peak = 0;
+      for (let i = 0; i < n; i++) {
+        last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+        d[i] = last;
+        peak = Math.max(peak, Math.abs(last));
+      }
+      // The start blends in from the last BROWN_FADE_S: looped to end there (loopEnd), the seam doesn't click.
+      const fade = Math.floor(ctx.sampleRate * BROWN_FADE_S);
+      for (let i = 0; i < fade; i++) {
+        const k = i / fade;
+        d[i] = d[i] * k + d[n - fade + i] * (1 - k);
+      }
+      const norm = peak > 0 ? 0.9 / peak : 1;
+      for (let i = 0; i < n; i++) d[i] *= norm;
+    }
+    return this.brown;
   }
 
   private musicLevel(): number {
@@ -217,6 +309,8 @@ export class SoundBank {
 /** A silent stand-in (e.g. if a scene runs without the game's SoundBank). */
 export const SILENT = {
   play: () => {},
+  ambience: () => {},
+  thunder: () => {},
   playMusic: () => {},
   stopMusic: () => {},
   duck: () => {},

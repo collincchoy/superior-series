@@ -153,3 +153,89 @@ export function chaseProblems(level: Level, def: ChaseDef): string[] {
     if (def.stopCol >= n.tx - 1) out.push(`the chase must stop before the goal nest (column ${n.tx})`);
   return out;
 }
+
+/**
+ * The intro at the start of a chase level: before Arni can move, the wall
+ * surges in at the left edge of the view so the player sees what's behind
+ * them, then slides back off and the chase begins. Times in ms.
+ */
+export const CHASE_INTRO = {
+  /** Once the level's title banner has gone (it fades out by 2.4 s). */
+  surgeAtMs: 2200,
+  /** How long the wall takes to surge in. */
+  inMs: 700,
+  /** When it starts sliding back off. */
+  outAtMs: 4400,
+  outMs: 650,
+  doneMs: 5050,
+  /** How far past the left edge of the view it comes (px). */
+  peekPx: 340,
+  /** Where it waits off screen (px past the left edge, so negative). */
+  offPx: -120,
+  /** The words come up as it arrives. */
+  textAtMs: 2600,
+  /** A press skips it, but not before this (a key held from the menu mustn't eat it). */
+  skipAfterMs: 400,
+  /** At its nearest the front stops this far behind Arni (px): it looms, it doesn't swallow him. */
+  gapPx: 200,
+} as const;
+
+export interface ChaseIntroState {
+  ms: number;
+  done: boolean;
+  /** A key was down when the skip delay passed: it must be let go before a press counts. */
+  held: boolean;
+}
+
+export const newChaseIntro = (): ChaseIntroState => ({ ms: 0, done: false, held: true });
+
+export function chaseIntroStep(s: ChaseIntroState, dtMs: number, pressed: boolean): ChaseIntroState {
+  if (s.done) return s;
+  const ms = s.ms + dtMs;
+  const canSkip = ms >= CHASE_INTRO.skipAfterMs;
+  const held = canSkip ? s.held && pressed : true;
+  const skip = canSkip && pressed && !s.held;
+  return { ms, done: skip || ms >= CHASE_INTRO.doneMs, held };
+}
+
+const easeOut = (t: number): number => 1 - (1 - t) * (1 - t) * (1 - t);
+const easeIn = (t: number): number => t * t;
+
+/** Where the wall's front is during the intro (px past the left edge of the view). */
+export function chaseIntroPeek(ms: number): number {
+  const I = CHASE_INTRO;
+  const span = I.peekPx - I.offPx;
+  if (ms <= I.surgeAtMs) return I.offPx;
+  if (ms < I.surgeAtMs + I.inMs) return I.offPx + span * easeOut((ms - I.surgeAtMs) / I.inMs);
+  if (ms < I.outAtMs) return I.peekPx + Math.sin((ms - I.surgeAtMs - I.inMs) / 220) * 18;
+  if (ms < I.outAtMs + I.outMs) return I.peekPx - span * easeIn((ms - I.outAtMs) / I.outMs);
+  return I.offPx;
+}
+
+/**
+ * One frame of the intro: the front's world x and where the camera looks.
+ * The front comes to `gapPx` behind Arni; if that's not `peekPx` into the
+ * view (Arni starts near the left of the map), the camera pans back to show it
+ * and returns as it slides away. `baseScroll`: the camera's own left edge.
+ */
+export function chaseIntroFrame(ms: number, arniX: number, baseScroll: number): { front: number; scrollX: number; seen: boolean } {
+  const I = CHASE_INTRO;
+  const peek = chaseIntroPeek(ms);
+  const k = Math.max(0, Math.min(1, (peek - I.offPx) / (I.peekPx - I.offPx)));
+  const nearest = arniX - I.gapPx;
+  const shift = Math.max(0, baseScroll - (nearest - I.peekPx));
+  const scrollX = baseScroll - shift * k;
+  return { front: Math.min(nearest, scrollX + peek), scrollX, seen: peek > -60 };
+}
+
+/** What the intro says. */
+export function chaseIntroLines(stormy: boolean): { title: string; sub: string } {
+  return stormy ? { title: "A storm is coming!", sub: "Outrun it to the airship!" } : { title: "Avalanche!", sub: "Keep running, don't let the snow catch you!" };
+}
+
+/** How loud the chase's low background rumble is (0..1): faint while it's far behind, fullest with the wall on screen. */
+export function chaseAmbience(o: { moving: boolean; warn: number; onScreen: boolean; stopped: boolean }): number {
+  if (o.stopped || (!o.moving && o.warn <= 0)) return 0;
+  if (o.onScreen) return 1;
+  return 0.25 + 0.75 * o.warn;
+}
