@@ -309,41 +309,61 @@ function ptero(feature?: string): Geo {
 }
 
 function goatHorns(feature: string | undefined, c: Colors): string {
+  // Drawn for the old head spot, then moved onto the chibi head's crown.
+  const at = (d: string) => `<g transform="translate(-4.5 -2.5)">${d}</g>`;
   if (has(feature, "curly")) {
     const d = "M43 22 Q38 13 45 12 Q50 13 47 18 M50 21 Q52 12 57 15 Q60 19 55 20";
-    return `<path d="${d}" fill="none" stroke="${c.accentLine}" stroke-width="5.5"/><path d="${d}" fill="none" stroke="${c.accent}" stroke-width="3"/>`;
+    return at(`<path d="${d}" fill="none" stroke="${c.accentLine}" stroke-width="5.5"/><path d="${d}" fill="none" stroke="${c.accent}" stroke-width="3"/>`);
   }
   if (has(feature, "long"))
-    return `<path d="M43 21 Q40 10 33 8 Q38 14 40 22 Z M49 20 Q50 9 44 5 Q47 12 46 21 Z" fill="${c.accent}" stroke="${c.accentLine}"/>`;
+    return at(`<path d="M43 21 Q40 10 33 8 Q38 14 40 22 Z M49 20 Q50 9 44 5 Q47 12 46 21 Z" fill="${c.accent}" stroke="${c.accentLine}"/>`);
   if (has(feature, "nubs"))
-    return `<path d="M42 22 Q42 15 45 15 Q46.5 18 46 22 Z M49 21 Q50 15 53 16 Q53.5 19 52 22 Z" fill="${c.accent}" stroke="${c.accentLine}" stroke-width="2"/>`;
+    return `<path d="M36.5 20 Q35 12.5 39 12 Q41.5 14.5 41 19 Z M45 18.5 Q46 11 50 12 Q51.5 15.5 49.5 20 Z" fill="${c.accent}" stroke="${c.accentLine}" stroke-width="2"/>`;
   return "";
 }
 
+/** Shapes stroked, then filled again inset with no stroke, so they read as one outline with no inner seams. */
+function mergedShapes(shapes: string[], insetShapes: string[], fill: string): string {
+  return shapes.map((d) => d.replace("/>", ` fill="${fill}"/>`)).join("") + insetShapes.map((d) => d.replace("/>", ` fill="${fill}" stroke="none"/>`)).join("");
+}
+
+/**
+ * A chibi goat kid mid-boing: a big round head with floppy ears, horn nubs and
+ * a fluffy forelock, on a small bean body with a fluffy chest ruff, legs tucked
+ * and kicked, and a little tail flicked up. No snout: a small mouth sits under
+ * the eyes (a big muzzle oval read as a calf).
+ */
 function goat(feature?: string): Geo {
+  const leg = (c: Colors, x1: number, y1: number, x2: number, y2: number, fill: string) =>
+    `<path d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${c.line}" stroke-width="7.6"/><path d="M${x1} ${y1} L${x2} ${y2}" fill="none" stroke="${fill}" stroke-width="5"/>` +
+    `<ellipse cx="${x2}" cy="${y2}" rx="3.2" ry="2.8" fill="${c.sil ? c.body : "#5a4636"}" stroke-width="1.5"/>`;
+  const ear = (c: Colors, cx: number, cy: number, rot: number) =>
+    `<ellipse cx="${cx}" cy="${cy}" rx="8" ry="3.6" transform="rotate(${rot} ${cx} ${cy})" fill="${c.body}"/>` +
+    (c.sil ? "" : `<ellipse cx="${cx}" cy="${cy + 0.4}" rx="5" ry="1.6" transform="rotate(${rot} ${cx} ${cy + 0.4})" fill="${c.belly}" stroke="none"/>`);
   return {
-    tb: { cx: 30, cy: 45, rx: 15, ry: 9 },
-    eyes: [[44, 27.5], [51, 27.5]], eyeR: 3.3, mouth: [54, 38], cheek: [41, 32.5],
-    headTop: [47, 20], headW: 20, headC: [47, 29], headR: 10,
-    neck: [41.5, 38], chin: [52, 40], hand: [56, 38], above: [47, 6], back: [30, 36], tail: [13, 32],
-    drawBack: (c) => `<path d="M17 41 Q9 36 12 30 Q16 35 21 38 Z" fill="${c.body}"/>`,
-    drawLegs: (c) => {
-      const leg = (x: number, fill: string) =>
-        `<rect x="${x}" y="50" width="5" height="11" rx="2" fill="${fill}"/><rect x="${x - 0.5}" y="59.5" width="6" height="4.5" rx="1.5" fill="${c.sil ? c.body : "#5a4636"}"/>`;
-      return leg(19, c.shade) + leg(36, c.shade) + leg(24, c.body) + leg(41, c.body);
-    },
+    tb: { cx: 30, cy: 46.5, rx: 14, ry: 9 },
+    eyes: [[39.5, 31], [49.5, 31]], eyeR: 4, mouth: [46, 39.5], cheek: [35.5, 37],
+    headTop: [43, 16.5], headW: 26, headC: [43, 31], headR: 14.5,
+    neck: [41, 45], chin: [46, 45], hand: [52, 41], above: [43, 5], back: [28, 39], tail: [16, 35],
+    drawBack: (c) => `<path d="M20 45 Q13 41 15.5 33.5 Q19 38.5 23 41.5 Z" fill="${c.body}"/>`,
+    drawLegs: (c) =>
+      leg(c, 20, 49, 13.5, 56.5, c.shade) + leg(c, 36, 50, 41.5, 58, c.shade) +
+      leg(c, 24.5, 51, 19.5, 60.5, c.body) + leg(c, 39, 49, 46, 55, c.body),
     drawBody: (c) =>
-      `<ellipse cx="30" cy="45" rx="15" ry="9" fill="${c.body}"/>` +
-      `<path d="M36 46 L37 38 Q39 33 42 30 L51 33 Q46 37 43.5 42 L43 46 Z" fill="${c.body}" stroke="none"/><path d="M37 38.5 Q39 33 42 30 M51 33 Q46 37 43.5 42" fill="none"/>`,
-    drawBelly: (c) => `<ellipse cx="31" cy="50" rx="9" ry="3.2" fill="${c.belly}" stroke="none"/>`,
+      mergedShapes(
+        [`<ellipse cx="30" cy="46.5" rx="14" ry="9" transform="rotate(-6 30 46.5)"/>`, `<circle cx="38" cy="42.5" r="6.5"/>`, `<circle cx="41" cy="48" r="5.5"/>`],
+        [`<ellipse cx="30" cy="46.5" rx="12.75" ry="7.75" transform="rotate(-6 30 46.5)"/>`, `<circle cx="38" cy="42.5" r="5.25"/>`, `<circle cx="41" cy="48" r="4.25"/>`],
+        c.body,
+      ),
+    drawBelly: (c) => `<ellipse cx="30" cy="52" rx="7.5" ry="2.3" transform="rotate(-6 30 52)" fill="${c.belly}" stroke="none"/>`,
     drawFront: () => "",
     drawHeadBack: (c) =>
-      `<ellipse cx="37" cy="29" rx="6.5" ry="3" transform="rotate(25 37 29)" fill="${c.body}"/><ellipse cx="57.5" cy="25.5" rx="6" ry="2.8" transform="rotate(-30 57.5 25.5)" fill="${c.body}"/>` +
-      goatHorns(feature, c),
-    drawHead: (c) =>
-      `<ellipse cx="47" cy="29" rx="10" ry="9.5" fill="${c.body}"/><ellipse cx="53" cy="35" rx="6.5" ry="5" fill="${c.belly}"/>` +
-      `<circle cx="56" cy="33" r="0.9" fill="${c.line}" stroke="none"/><circle cx="58.6" cy="33.6" r="0.9" fill="${c.line}" stroke="none"/>`,
-    drawHeadFront: (c) => (has(feature, "beard") ? `<path d="M50 39.5 Q49 46 52 47.5 Q53 43 55.5 40 Z" fill="${c.belly}"/>` : ""),
+      (has(feature, "beard") ? `<path d="M43.5 42 Q43 51.5 46.5 54 Q49 50 51 42 Z" fill="${c.belly}"/>` : "") +
+      ear(c, 29, 33, -28) + ear(c, 55.5, 33, 28) + goatHorns(feature, c),
+    drawHead: (c) => `<circle cx="43" cy="31" r="14.5" fill="${c.body}"/>`,
+    drawHeadFront: (c) =>
+      `<path d="M37 20.5 Q37.5 15.5 41 16.5 Q43 12.5 46.5 15.5 Q50 15 49.5 20" fill="${c.body}"/>` +
+      (c.sil ? "" : `<ellipse cx="53.5" cy="37" rx="3.2" ry="2" fill="#ff7aa8" opacity="0.55" stroke="none"/>`),
   };
 }
 
@@ -398,6 +418,22 @@ function geoFor(species: BabySpecies, feature?: string): Geo {
     case "goat": return goat(feature);
     case "golden": return golden();
   }
+}
+
+/** A species' key points in its 64×64 art (for tests and for code that places things on the buddy). */
+export interface SpeciesPoints {
+  tb: Box;
+  headC: P;
+  headR: number;
+  mouth: P;
+  neck: P;
+  above: P;
+  back: P;
+}
+
+export function speciesPoints(species: BabySpecies, feature?: string): SpeciesPoints {
+  const { tb, headC, headR, mouth, neck, above, back } = geoFor(species, feature);
+  return { tb, headC, headR, mouth, neck, above, back };
 }
 
 // ---------- small shapes ----------
@@ -519,7 +555,7 @@ function eye(kind: Eyes, side: 0 | 1, [x, y]: P, r: number, c: Colors, species: 
   const shine = (rr: number) => `<circle cx="${n(x + rr * 0.42)}" cy="${n(y - rr * 0.3)}" r="${n(rr * 0.24)}" fill="#ffffff"/>`;
   const pupil = (rr: number, dx = 0.2, dy = 0.15) =>
     species === "goat"
-      ? `<rect x="${n(x + rr * dx - rr * 0.6)}" y="${n(y + rr * dy - rr * 0.24)}" width="${n(rr * 1.2)}" height="${n(rr * 0.48)}" rx="${n(rr * 0.22)}" fill="#1b1b1b"/>`
+      ? `<ellipse cx="${n(x + rr * dx * 0.5)}" cy="${n(y + rr * dy * 0.5)}" rx="${n(rr * 0.66)}" ry="${n(rr * 0.74)}" fill="#1b1b1b"/>`
       : `<circle cx="${n(x + rr * dx)}" cy="${n(y + rr * dy)}" r="${n(rr * 0.56)}" fill="#1b1b1b"/>`;
   const closed = `<path d="M${n(x - r)} ${n(y + 1)} Q${n(x)} ${n(y - r * 1.3)} ${n(x + r)} ${n(y + 1)}" fill="none" stroke="${line}" stroke-width="2.2"/>`;
   switch (kind) {
@@ -900,23 +936,23 @@ function torsoLight([x, y]: readonly [number, number]): string {
 }
 
 /**
- * The goat kid's roar: the snout (centred 53,35) opens into a dark mouth that
- * ends at the muzzle tip, with the beam spark there (ROCCO_BEAM.beamFromGoat).
- * Placed from the goat's own eyes and mouth, clear of both eyes.
+ * The goat kid's roar: the little mouth under its eyes (the chibi kid has no
+ * snout) opens wide, with the beam spark just in front of it
+ * (ROCCO_BEAM.beamFromGoat). Placed from the goat's own eyes and mouth.
  */
 function goatRoarFace(g: Geo, c: Colors): string {
   const [mx, my] = g.mouth;
   const [bx, by] = ROCCO_BEAM.beamFromGoat;
   const brows = g.eyes
-    .map(([x, y], i) => `<path d="M${x - 2.6} ${y - (i === 0 ? 4.6 : 3)} L${x + 2.6} ${y - (i === 0 ? 3 : 4.6)}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`)
+    .map(([x, y], i) => `<path d="M${x - 2.6} ${y - (i === 0 ? 5.6 : 4)} L${x + 2.6} ${y - (i === 0 ? 4 : 5.6)}" fill="none" stroke="${c.line}" stroke-width="2" stroke-linecap="round"/>`)
     .join("");
   return (
-    `<path d="M${mx - 5} ${my - 4} Q${mx + 2} ${my - 5.5} ${bx - 1} ${my - 5.5} L${bx - 1} ${my + 3.5} Q${mx + 2} ${my + 5} ${mx - 4.5} ${my + 1.5} Z" fill="${MOUTH_DARK}" stroke="${c.line}" stroke-width="2" stroke-linejoin="round"/>` +
-    `<ellipse cx="${mx + 1}" cy="${my + 1.5}" rx="3.4" ry="1.4" fill="#ff7aa8" stroke="none"/>` +
-    `<path d="M${mx - 1.6} ${my - 3.6} l1.6 2.6 l1.6 -2.6 Z M${mx + 3.4} ${my - 4.2} l1.6 2.6 l1.6 -2.6 Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>` +
+    `<ellipse cx="${mx}" cy="${my + 1}" rx="4.4" ry="4.6" fill="${MOUTH_DARK}" stroke="${c.line}" stroke-width="2"/>` +
+    `<ellipse cx="${mx}" cy="${my + 3.4}" rx="2.6" ry="1.5" fill="#ff7aa8" stroke="none"/>` +
+    `<path d="M${mx - 3} ${my - 2.6} l1.4 2.4 l1.4 -2.4 Z M${mx + 0.4} ${my - 2.9} l1.4 2.4 l1.4 -2.4 Z" fill="#fbf4e4" stroke="#c9b490" stroke-width="0.7"/>` +
     brows +
     `<circle cx="${bx}" cy="${by}" r="5" fill="${BEAM_GLOW}" opacity="0.5" stroke="none"/><circle cx="${bx}" cy="${by}" r="2.6" fill="#ffffff" stroke="none"/>` +
-    `<path d="M${g.above[0]} ${g.above[1] - 2} l2 -3 M${g.above[0] + 5} ${g.above[1]} l3 -2.5" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>`
+    `<path d="M${g.above[0]} ${g.above[1] + 4} l2 -3 M${g.above[0] + 5} ${g.above[1] + 6} l3 -2.5" fill="none" stroke="${c.line}" stroke-width="1.6" stroke-linecap="round"/>`
   );
 }
 
