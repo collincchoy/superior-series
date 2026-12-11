@@ -1,5 +1,5 @@
 import type Phaser from "phaser";
-import { caughtByChase, chaseCameraLeft, chaseWarning, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
+import { caughtByChase, chaseAmbience, chaseCameraLeft, chaseWarning, restartChase, startChase, stepChase, type ChaseDef, type ChaseState } from "../../chase.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE, VIEW_HEIGHT } from "../../constants.js";
 import { PEAKS_ART } from "../../peaksArt.js";
@@ -9,7 +9,13 @@ import { chaseBodyChanged, chaseFrontVisible, copyChaseBodyKey, newChaseBodyKey,
 
 /** How far back the snow is drawn behind its front (px): always past the left edge of the screen. */
 const BODY_PX = 900;
-const RUMBLE_EVERY_MS = 1100;
+/** Storm puffs sit on rows this far apart in the world (so they don't slide when the camera moves up or down). */
+const STORM_ROW = 56;
+/** A steady pseudo-random 0..1 for a puff (its size and offset never flicker). */
+const hash = (n: number): number => {
+  const v = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+  return v - Math.floor(v);
+};
 /** The front sprite's leading lumps reach this far across it (px); the spray goes a little past. */
 const FRONT_REACH = 176;
 const FRONT_W = 192;
@@ -29,7 +35,6 @@ export class Chase {
   private bodyDrawn: ChaseBodyKey | null = null;
   private drawnAny = false;
   private t = 0;
-  private rumbleAt = 0;
   /** The drawn avalanche (when its art loaded): a tiled body, a churning front, and flung chunks and powder. */
   private art: {
     body: Phaser.GameObjects.TileSprite;
@@ -44,6 +49,9 @@ export class Chase {
   /** Time left in the current lightning flash (ms). */
   private flashMs = 0;
   private nextFlashAt = 0;
+  /** Where this flash's bolt strikes (px behind the front) and how it zigzags. */
+  private boltBack = 160;
+  private boltSeed = 0;
   private dt = 16;
   /** Drawn at the left edge of the view while the front is still off screen. */
   private warnGfx: Phaser.GameObjects.Graphics;
@@ -111,15 +119,31 @@ export class Chase {
     if (this.state.started) this.onGo?.();
     const moving = !this.state.waiting && this.state.ms >= this.def.startDelayMs;
     const cam = this.ctx.host.cameras.main;
-    const warn = chaseWarning(this.state.front, cam.scrollX, this.def.stopCol * TILE_SIZE);
-    if ((moving || warn > 0) && this.t >= this.rumbleAt) {
-      // Off screen the rumble comes quicker the nearer it gets.
-      this.rumbleAt = this.t + (moving && warn === 0 ? RUMBLE_EVERY_MS : RUMBLE_EVERY_MS * (1.6 - warn));
-      sound(this.ctx.host).play("rumble");
-    }
-    this.draw(moving);
+    const stopX = this.def.stopCol * TILE_SIZE;
+    const warn = chaseWarning(this.state.front, cam.scrollX, stopX);
+    // A low, soft rumble under everything: it swells as the wall nears, and is gone once it stops.
+    const onScreen = chaseFrontVisible(this.state.front, cam.scrollX);
+    const stopped = this.state.front >= stopX;
+    sound(this.ctx.host).ambience(chaseAmbience({ moving, warn, onScreen, stopped }));
+    this.draw(moving, this.state.front, onScreen ? 1 : warn);
     this.drawWarning(warn);
     return caughtByChase(this.state, arni);
+  }
+
+  /**
+   * The level's intro: the wall drawn with its front at `x` (chaseIntroFrame),
+   * churning, so the player sees what's coming. The chase itself hasn't started.
+   */
+  showIntro(dtMs: number, x: number, seen: boolean): void {
+    this.t += dtMs;
+    this.dt = dtMs;
+    sound(this.ctx.host).ambience(seen ? 1 : 0.3);
+    this.draw(true, x, seen ? 1 : 0);
+  }
+
+  /** Nothing is moving (the exit, a pause in the action): let the rumble die away. */
+  hush(): void {
+    sound(this.ctx.host).ambience(0);
   }
 
   /** Arni is back at a checkpoint: start over behind him. */
@@ -155,21 +179,20 @@ export class Chase {
     }
   }
 
-  /** A wall of tumbling snow, its bumpy front churning. */
-  private draw(moving: boolean): void {
+  /** A wall of tumbling snow, its bumpy front churning. `near` (0..1): how loud its thunder is. */
+  private draw(moving: boolean, x: number, near: number): void {
     if (this.stormy) {
-      this.drawStorm(moving);
+      this.drawStorm(moving, x, near);
       return;
     }
     if (this.art) {
-      this.drawArt(moving);
+      this.drawArt(moving, x);
       return;
     }
     const g = this.frontGfx;
     const cam = this.ctx.host.cameras.main;
     const top = cam.scrollY - 40;
     const bottom = cam.scrollY + VIEW_HEIGHT + 40;
-    const x = this.state.front;
     if (this.cull(x, cam.scrollX)) {
       if (moving && Math.floor(this.t / 80) % 2 === 0) this.ctx.dust(x - 10, cam.scrollY + VIEW_HEIGHT - 60 - Math.random() * 300, 1);
       return;
@@ -209,57 +232,117 @@ export class Chase {
     copyChaseBodyKey(this.bodyDrawn, x, top, flash);
   }
 
-  /** A wall of dark storm clouds with a bumpy front that churns, and the odd flash of lightning behind it. */
-  private drawStorm(moving: boolean): void {
+  /**
+   * A towering wall of black thunderheads: a dark body that deepens away from
+   * the front, a leading edge of big billows (each with a lit top and a
+   * shadowed belly), rain sheeting down inside it, torn wisps blown out ahead,
+   * and now and then a forked bolt that lights the whole wall.
+   */
+  private drawStorm(moving: boolean, x: number, near: number): void {
     const g = this.gfx;
     const cam = this.ctx.host.cameras.main;
-    const top = cam.scrollY - 40;
-    const bottom = cam.scrollY + VIEW_HEIGHT + 40;
-    const x = this.state.front;
-    // Lightning: now and then the whole wall flashes (and a bolt zigzags down it).
+    const top = cam.scrollY - 60;
+    const bottom = cam.scrollY + VIEW_HEIGHT + 60;
     if (moving) {
       if (this.flashMs > 0) this.flashMs -= this.dt;
       else if (this.t >= this.nextFlashAt) {
-        this.flashMs = 140;
-        this.nextFlashAt = this.t + 2500 + Math.random() * 2500;
+        this.flashMs = 170;
+        this.nextFlashAt = this.t + 2200 + Math.random() * 2600;
+        this.boltBack = 90 + Math.random() * 260;
+        this.boltSeed = Math.floor(Math.random() * 1000);
+        if (near > 0) sound(this.ctx.host).thunder(near);
       }
     }
     if (this.cull(x, cam.scrollX)) return;
-    const flash = this.flashMs > 0;
+    // A double blink: on, off for a beat, on again.
+    const flash = this.flashMs > 0 && !(this.flashMs > 70 && this.flashMs < 110);
     if (chaseBodyChanged(this.bodyDrawn, x, top, flash)) {
       g.clear();
-      g.fillStyle(0x3b4262, 1).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
+      // The body: darkest deep inside, a little lighter toward the front.
+      const bands = [0x0f1220, 0x141829, 0x191d31, 0x1e233a, 0x232842];
+      const w = (BODY_PX - 40) / bands.length;
+      bands.forEach((c, i) => g.fillStyle(c, 1).fillRect(x - BODY_PX + i * w, top, w + 1, bottom - top));
       if (flash) {
-        g.fillStyle(0xfff6c2, 0.55).fillRect(x - BODY_PX, top, BODY_PX - 30, bottom - top);
-        g.lineStyle(6, 0xffffff, 0.9);
-        let bx = x - 140;
-        let by = top;
-        g.beginPath().moveTo(bx, by);
-        for (let i = 0; i < 6; i++) {
-          bx += (i % 2 ? -1 : 1) * 36;
-          by += (bottom - top) / 6;
-          g.lineTo(bx, by);
-        }
-        g.strokePath();
+        g.fillStyle(0xc8d4ff, 0.28).fillRect(x - BODY_PX, top, BODY_PX - 40, bottom - top);
+        this.drawBolt(g, x - this.boltBack, top, bottom);
       }
       this.markBody(x, top, flash);
     }
-    // The churning front: a column of dark clouds that wobble.
     const f = this.frontGfx;
     f.clear();
-    for (let y = top, i = 0; y < bottom; y += 50, i++) {
-      const wob = moving ? Math.sin(this.t / 110 + i * 1.7) * 12 : 0;
-      f.fillStyle(i % 2 ? 0x2a2f4a : 0x4a5278, 1).fillCircle(x - 30 + wob, y, 50);
+    const t = this.t;
+    const r0 = Math.floor(top / STORM_ROW) - 1;
+    const r1 = Math.ceil(bottom / STORM_ROW) + 1;
+    // Rain sheeting down inside the wall, slanting forward.
+    f.lineStyle(2, flash ? 0xdfe6ff : 0x7d89b4, flash ? 0.5 : 0.28);
+    const h = bottom - top;
+    for (let i = 0; i < 22; i++) {
+      const rx = x - 40 - hash(i * 3.1) * 420;
+      const ry = top + ((hash(i * 7.7) * h + t * (0.9 + hash(i) * 0.5)) % h);
+      f.lineBetween(rx, ry, rx + 9, ry + 34);
     }
-    f.fillStyle(0x1f2338, 0.55);
-    for (let y = top + 20, i = 0; y < bottom; y += 80, i++) f.fillCircle(x - 130 + Math.sin(this.t / 160 + i) * 18, y, 34);
+    // Back row: huge, near-black thunderheads behind the front.
+    for (let r = r0; r <= r1; r++) {
+      const y = r * STORM_ROW + STORM_ROW / 2;
+      const rad = 70 + hash(r) * 30;
+      const wob = moving ? Math.sin(t / 420 + r * 1.3) * 10 : 0;
+      f.fillStyle(0x161a2c, 1).fillCircle(x - 95 + wob, y, rad);
+    }
+    // The leading billows: lumpy cauliflower heads, each lit only on its upper, leading rim (bright in a flash).
+    const rim = flash ? 0xb8c4f2 : 0x56609a;
+    for (let r = r0; r <= r1; r++) {
+      const y = r * STORM_ROW + (hash(r + 50) - 0.5) * 22;
+      const rad = 46 + hash(r + 9) * 26;
+      const wob = moving ? Math.sin(t / 300 + r * 1.7) * 9 + Math.sin(t / 700 + r) * 5 : 0;
+      // The wall leans and bulges: some heights push further out than others.
+      const lean = Math.sin(y / 260) * 22;
+      const cx = x - 36 - hash(r + 21) * 22 + wob + lean;
+      // A soft haze just ahead of the head, so the edge isn't a hard line.
+      f.fillStyle(0x2c3252, 0.35).fillCircle(cx + rad * 0.3, y, rad * 0.9);
+      this.billow(f, cx, y, rad, rim);
+      // Most heads carry a smaller lump on their shoulder, breaking up the outline.
+      if (hash(r + 33) > 0.3) this.billow(f, cx + rad * 0.62, y + rad * (0.2 + hash(r + 3) * 0.3), rad * (0.45 + hash(r + 4) * 0.2), rim);
+    }
+    // Torn wisps blown out ahead of the wall, thinning as they go.
+    if (moving) {
+      for (let i = 0; i < 9; i++) {
+        const phase = (t / 1500 + hash(i * 5.3)) % 1;
+        const row = Math.floor(hash(i * 2.9) * (r1 - r0)) + r0;
+        const wx = x + 14 + phase * 130;
+        const wy = row * STORM_ROW + Math.sin(t / 300 + i) * 10 - phase * 20;
+        f.fillStyle(0x2c3252, (1 - phase) * 0.75).fillCircle(wx, wy, 6 + (1 - phase) * 16);
+      }
+    }
+  }
+
+  /** One cloud head: a rim-coloured disc mostly covered by the body colour, leaving a lit crescent on its upper right, and a dark belly. */
+  private billow(f: Phaser.GameObjects.Graphics, cx: number, y: number, rad: number, rim: number): void {
+    f.fillStyle(rim, 1).fillCircle(cx, y, rad);
+    f.fillStyle(0x2c3252, 1).fillCircle(cx - rad * 0.1, y + rad * 0.1, rad * 0.95);
+    f.fillStyle(0x1d2137, 0.85).fillCircle(cx - rad * 0.28, y + rad * 0.4, rad * 0.62);
+  }
+
+  /** A forked bolt from the top of the view down through the wall: a soft glow under a white core. */
+  private drawBolt(g: Phaser.GameObjects.Graphics, x0: number, top: number, bottom: number): void {
+    const steps = 7;
+    const pts: { x: number; y: number }[] = [{ x: x0, y: top }];
+    for (let i = 1; i <= steps; i++) pts.push({ x: x0 + (hash(this.boltSeed + i) - 0.5) * 90, y: top + ((bottom - top) * i) / steps });
+    const fork = pts[3];
+    const forkEnd = { x: fork.x - 70 - hash(this.boltSeed + 40) * 60, y: fork.y + (bottom - top) * 0.22 };
+    for (const [width, color, alpha] of [[16, 0x9fb4ff, 0.3], [5, 0xffffff, 1]] as const) {
+      g.lineStyle(width, color, alpha);
+      g.beginPath().moveTo(pts[0].x, pts[0].y);
+      for (const p of pts.slice(1)) g.lineTo(p.x, p.y);
+      g.strokePath();
+      g.beginPath().moveTo(fork.x, fork.y).lineTo((fork.x + forkEnd.x) / 2 + 14, (fork.y + forkEnd.y) / 2).lineTo(forkEnd.x, forkEnd.y);
+      g.strokePath();
+    }
   }
 
   /** The drawn avalanche: the front's leading edge at the chase's front, rolling downward, flinging snow ahead. */
-  private drawArt(moving: boolean): void {
+  private drawArt(moving: boolean, x: number): void {
     const art = this.art!;
     const cam = this.ctx.host.cameras.main;
-    const x = this.state.front;
     const top = cam.scrollY - FRONT_H / 2;
     // A little surge back and forth so the wall never looks parked.
     const surge = moving ? Math.sin(this.t / 260) * 8 : 0;

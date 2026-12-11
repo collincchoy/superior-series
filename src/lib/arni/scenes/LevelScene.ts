@@ -73,7 +73,7 @@ import { ridePosition } from "../sky.js";
 import { SKY_TEST_LEVEL } from "../level/levels/skyTestLevel.js";
 import { WATER_TEST_DEF, WATER_TEST_LEVEL } from "../level/levels/waterTestLevel.js";
 import { bossName } from "../bossDef.js";
-import type { ChaseDef } from "../chase.js";
+import { CHASE_INTRO, chaseIntroFrame, chaseIntroLines, chaseIntroStep, newChaseIntro, type ChaseDef, type ChaseIntroState } from "../chase.js";
 import { PEAKS_EXTRA_ART } from "../peaksExtraArt.js";
 import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
@@ -357,6 +357,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private melting = false;
   /** The camera is between a staged boss fight's stages. */
   private stageHold = false;
+  /** A chase level's opening: the wall shows itself before Arni can move (null once it's over, or in other levels). */
+  private chaseIntro: ChaseIntroState | null = null;
+  private chaseIntroText: Phaser.GameObjects.Text[] = [];
+  /** Where the camera's left edge was when the intro took it over (null until the first intro frame). */
+  private chaseIntroScroll: number | null = null;
   private won = false;
   private startedAt = 0;
   private dying = false;
@@ -841,9 +846,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.events.off(Phaser.Scenes.Events.POST_UPDATE, this.syncViews, this);
       this.input.keyboard?.off("keydown-ESC");
       this.input.keyboard?.off("keydown-P");
+      sound(this).ambience(0);
     });
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
+    this.startChaseIntro();
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
     else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
@@ -899,6 +906,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       // The hat and trail follow Arni into the gate.
       this.outfit?.sync(this.view, this.player.pose === "stand" ? "stand" : "crouch", this.player.facing, false, false, this.isBaby(), this.isMega() ? 2 : 1);
     }
+    if (this.chaseIntro) {
+      // The physics is paused, so it has no step time: the intro runs on the frame clock.
+      this.tickChaseIntro(Math.min(50, this.game.loop.delta));
+      if (!this.chaseIntro) this.updateCamera();
+      return;
+    }
+    if (this.exiting || this.melting || this.stageHold) this.chase?.hush();
     if (dt === 0 || this.exiting || this.melting || this.stageHold) {
       this.updateCamera();
       return;
@@ -1046,6 +1060,78 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** A dev sandbox's own boss (Captain Plantain's ship), for the victory screen; Rex's test arena keeps v1's. */
   private sandboxBoss(): BossId | undefined {
     return this.sceneBossId;
+  }
+
+  /** A chase level opens on what's chasing Arni: hold him still while it shows itself. */
+  private startChaseIntro(): void {
+    this.chaseIntro = this.chase ? newChaseIntro() : null;
+    this.chaseIntroText = [];
+    this.chaseIntroScroll = null;
+    if (!this.chaseIntro) return;
+    this.body.setVelocity(0, 0);
+    this.physics.world.pause();
+  }
+
+  private tickChaseIntro(dtMs: number): void {
+    const intro = this.chaseIntro;
+    if (!intro || !this.chase) return;
+    const input = this.readInput();
+    const pressed = input.jump || input.attack || input.special || input.left || input.right;
+    const was = intro.ms;
+    const next = chaseIntroStep(intro, dtMs, pressed);
+    this.chaseIntro = next;
+    const I = CHASE_INTRO;
+    const crossed = (at: number) => was < at && next.ms >= at;
+    if (crossed(I.surgeAtMs)) this.cameras.main.shake(I.inMs, 0.004);
+    if (crossed(I.surgeAtMs + I.inMs * 0.5)) {
+      // Arni looks back over his shoulder at it.
+      this.player = { ...this.player, facing: -1 };
+      this.banner("!", { x: this.body.center.x, y: this.body.top - 10 });
+    }
+    if (crossed(I.textAtMs)) this.showChaseIntroText();
+    if (next.done) {
+      this.endChaseIntro(next.ms);
+      return;
+    }
+    // The camera looks back past Arni at the wall (even past the map's left edge), then returns to him.
+    const cam = this.cameras.main;
+    if (this.chaseIntroScroll === null) {
+      // On the first frame the camera hasn't been held to the map yet: start from where it will settle.
+      this.chaseIntroScroll = Math.max(this.chase.cameraLeft, Math.min(cam.scrollX, this.level.width * TILE_SIZE - VIEW_WIDTH));
+      cam.stopFollow();
+      cam.removeBounds();
+    }
+    const frame = chaseIntroFrame(next.ms, this.body.center.x, this.chaseIntroScroll);
+    cam.setScroll(frame.scrollX, cam.scrollY);
+    this.chase.showIntro(dtMs, frame.front, frame.seen);
+  }
+
+  private showChaseIntroText(): void {
+    const { title, sub } = chaseIntroLines(this.theme === "sky");
+    const style = { fontFamily: "system-ui, sans-serif", fontStyle: "bold", stroke: "#271f40", align: "center" };
+    const y = VIEW_HEIGHT * 0.74;
+    const big = this.add.text(VIEW_WIDTH / 2, y, title, { ...style, fontSize: "52px", color: "#ffd36a", strokeThickness: 9 });
+    const small = this.add.text(VIEW_WIDTH / 2, y + 52, sub, { ...style, fontSize: "28px", color: "#ffffff", strokeThickness: 6 });
+    this.chaseIntroText = [big, small];
+    for (const [i, t] of this.chaseIntroText.entries()) {
+      t.setOrigin(0.5).setScrollFactor(0).setDepth(40).setAlpha(0).setScale(0.7);
+      this.tweens.add({ targets: t, alpha: 1, scale: 1, delay: i * 140, duration: 320, ease: "Back.out" });
+    }
+  }
+
+  /** The wall has slid back off (or a press skipped it): give Arni his legs, and the chase waits for his first step as usual. */
+  private endChaseIntro(ms: number): void {
+    this.chaseIntro = null;
+    for (const t of this.chaseIntroText) {
+      this.tweens.killTweensOf(t);
+      this.tweens.add({ targets: t, alpha: 0, y: t.y + 20, duration: 300, onComplete: () => t.destroy() });
+    }
+    this.chaseIntroText = [];
+    this.startedAt += ms; // the intro isn't part of his time
+    this.player = { ...this.player, facing: 1 };
+    this.physics.world.resume();
+    if (this.chaseIntroScroll !== null) this.cameras.main.setScroll(this.chaseIntroScroll, this.cameras.main.scrollY);
+    this.cameras.main.startFollow(this.view, true, 0.12, 0.08);
   }
 
   /** Arni stepped into the exit gate: stop the world so nothing moves or hurts him while the eggs go home. */
