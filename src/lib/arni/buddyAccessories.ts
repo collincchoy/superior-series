@@ -49,7 +49,7 @@ const SPOTS: Record<BabySpecies, Record<AccessoryAnchor, Pt>> = {
   woolly: { neck: { x: 45, y: 46.5 }, above: { x: 42, y: 8 }, back: { x: 22, y: 31 } },
   plesio: { neck: { x: 41, y: 37 }, above: { x: 50, y: 2 }, back: { x: 24, y: 42 } },
   ptero: { neck: { x: 33, y: 37.5 }, above: { x: 34, y: 5 }, back: { x: 24, y: 38 } },
-  goat: { neck: { x: 41.5, y: 38 }, above: { x: 47, y: 6 }, back: { x: 30, y: 36 } },
+  goat: { neck: { x: 41, y: 45 }, above: { x: 43, y: 5 }, back: { x: 28, y: 39 } },
   golden: { neck: { x: 40, y: 37 }, above: { x: 44, y: 1 }, back: { x: 24, y: 36 } },
 };
 
