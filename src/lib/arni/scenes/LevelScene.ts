@@ -602,7 +602,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private tryRoccoRoar(input: PlayerInput): void {
     const beam = this.roccoBeam;
     if (!beam || !input.special || this.specialHeld || !canRoar(this.perks.perk, null, beam.running, beam.cooldownMs)) return;
-    beam.start(this.player.facing);
+    beam.start();
   }
 
   private tryIceBreath(input: PlayerInput): void {

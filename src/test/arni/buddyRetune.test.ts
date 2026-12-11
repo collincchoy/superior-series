@@ -212,8 +212,8 @@ describe("E4: Rocco's beam cooldown", () => {
     return t;
   };
 
-  it("is about 6 seconds", () => {
-    expect(ROCCO_COOLDOWN_MS).toBe(6000);
+  it("is about 1 second", () => {
+    expect(ROCCO_COOLDOWN_MS).toBe(1000);
   });
 
   it("canRoar waits for the cooldown (and no cooldown means as before)", () => {
