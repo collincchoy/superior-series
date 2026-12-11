@@ -149,6 +149,11 @@ export class Buddy {
     this.img.setAngle(deg);
   }
 
+  /** The way he is facing now (1 right, -1 left). */
+  get facing(): 1 | -1 {
+    return this.img.flipX ? -1 : 1;
+  }
+
   get position(): { x: number; y: number } {
     return { x: this.img.x, y: this.img.y };
   }

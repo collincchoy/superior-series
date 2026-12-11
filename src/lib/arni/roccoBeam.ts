@@ -65,7 +65,7 @@ export function roarStep(prev: number, now: number): { events: RoarEvent[]; done
 }
 
 /** How tall the beam is either side of the mouth (px): wide and bright, and it catches a minion on the floor. */
-export const BEAM_HALF_HEIGHT = 40;
+export const BEAM_HALF_HEIGHT = 36;
 
 /** Rocco's sprite is 64 px in the game (BUDDY_SIZE), the same as the 64×64 art the mouth spot is measured in. */
 const SPRITE = 64;
@@ -100,14 +100,14 @@ export function canRoar(perk: string | null, specialPower: TimedPower | null, ru
 }
 
 /** After a roar he needs this long to recharge (starts when the beam ends; tuned in Milestone 9). */
-export const ROCCO_COOLDOWN_MS = 6000;
+export const ROCCO_COOLDOWN_MS = 1000;
 
 /** One frame of the cooldown running down; never below 0. */
 export function tickCooldown(cooldownMs: number, dtMs: number): number {
   return cooldownMs > 0 ? Math.max(0, cooldownMs - dtMs) : 0;
 }
 
-/** Whole seconds left, rounded up (6, 5, … 1; 0 when charged). */
+/** Whole seconds left, rounded up (1 at the shortest; 0 when charged). */
 export function cooldownSeconds(cooldownMs: number): number {
   return cooldownMs > 0 ? Math.ceil(cooldownMs / 1000) : 0;
 }

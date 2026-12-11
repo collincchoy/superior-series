@@ -46,13 +46,13 @@ export class RoccoBeam {
     return this.cooling;
   }
 
-  /** SPECIAL was pressed: he faces the way Arni faces, and the sequence begins. */
-  start(facing: 1 | -1): void {
+  /** SPECIAL was pressed: he fires the way he is facing right now (and holds that through the sequence). */
+  start(): void {
     if (this.on || this.cooling > 0) return;
     this.on = true;
     this.t = 0;
-    this.facing = facing;
-    this.buddy.pose(null, facing);
+    this.facing = this.buddy.facing;
+    this.buddy.pose(null, this.facing);
     this.step(-1, 0, 0);
   }
 
@@ -96,7 +96,7 @@ export class RoccoBeam {
       case "beam": {
         sound(scene).play("roccoBeam");
         scene.cameras.main.shake(ROCCO_BEAM.beamMs, 0.006);
-        const tile = scene.add.tileSprite(0, 0, 8, BEAM_HALF_HEIGHT * 2 - 8, "rocco-beam").setDepth(14).setOrigin(this.facing === 1 ? 0 : 1, 0.5).setFlipX(this.facing < 0);
+        const tile = scene.add.tileSprite(0, 0, 8, BEAM_HALF_HEIGHT * 2, "rocco-beam").setDepth(14).setOrigin(this.facing === 1 ? 0 : 1, 0.5).setFlipX(this.facing < 0);
         this.beam = tile;
         return;
       }
