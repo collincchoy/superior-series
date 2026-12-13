@@ -6,7 +6,9 @@ import type { WaterDef } from "../../water.js";
  * A fall down a reef. Drop from ledge to ledge in the sun, splash into the
  * water halfway down (the line is row 32) and swim down past the coral
  * shelves to the nest on the bottom: a downward current helps, a jellyfish
- * bounces you off a shelf, and Peel Sharks patrol the deep. Up top, dig
+ * bounces you off a shelf, and Peel Sharks patrol the deep. The last shelf
+ * turns you back left past the checkpoint, so the final swim to the gate
+ * (a shark and a coral patch) starts from it. Up top, dig
  * claws clear a sand-capped chamber with an egg (dig down through the cap,
  * or dig out its left wall), and a sword amber waits before the minions.
  *
@@ -69,12 +71,12 @@ export const LEVEL_W4_2: readonly string[] = [
   "##....................##",
   "##....................##",
   "##....................##",
-  "##...C................##",
-  "##########............##",
-  "##..............o.o...##",
+  "##......C.....o.o.o...##",
+  "##.....#################",
   "##....................##",
+  "##.......o.o..........##",
   "##.............T......##",
-  "##..................N.##",
+  "##........^^........N.##",
   "########################",
   "########################",
 ];
