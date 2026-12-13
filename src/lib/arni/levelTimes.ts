@@ -10,7 +10,8 @@
  *   (nothing extra is stored). The badge gives no egg and stays out of every
  *   trophy count: levelTrophies, worldTrophyCount and the accolades never see it.
  */
-import { isLevelId, type LevelId } from "./levelId.js";
+import { ARNI_LEVEL_IDS, isLevelId, type LevelId } from "./levelId.js";
+import { LEVELS, levelById, type WorldId } from "./level/levels/index.js";
 import type { SaveData } from "./save.js";
 import { levelTrophies, type Trophy } from "./trophyRow.js";
 
@@ -88,4 +89,52 @@ export function timeSummary(save: SaveData, levelId: string, targets: TargetTime
   const sw = stopwatch(save, levelId, targets);
   if (sw) parts.push(`Under ${formatTime(sw.targetMs)} ${sw.earned ? "✓" : "✗"}`);
   return parts.length ? parts.join(" · ") : null;
+}
+
+// ── The hub's Best Times board ─────────────────────────────────────
+
+export interface BestTimeRow {
+  levelId: string;
+  world: WorldId;
+  name: string;
+  bestMs: number;
+  stopwatch: Stopwatch | null;
+}
+
+/** Every level with a best time, in play order, with its stopwatch badge (if it has a target). */
+export function bestTimesRows(save: SaveData, targets: TargetTimes): BestTimeRow[] {
+  const out: BestTimeRow[] = [];
+  for (const l of LEVELS) {
+    const bestMs = bestTime(save, l.id);
+    if (bestMs !== null) out.push({ levelId: l.id, world: l.world, name: l.name, bestMs, stopwatch: stopwatch(save, l.id, targets) });
+  }
+  return out;
+}
+
+/** Paste-ready lines for TARGET_TIMES, in play order: `  "w3-1": 52340, // Snowy Foothills 0:52`. */
+export function exportTargets(times: TargetTimes): string {
+  const lines: string[] = [];
+  for (const id of ARNI_LEVEL_IDS) {
+    const ms = times[id];
+    if (typeof ms !== "number") continue;
+    const def = levelById(id);
+    lines.push(`  "${id}": ${ms}, // ${def ? def.name : id} ${formatTime(ms)}`);
+  }
+  return lines.join("\n");
+}
+
+/**
+ * What the Best Times board's Share button sends (a text message, Claude,
+ * Notes…): a title, then one line per level that is readable and also
+ * paste-ready for targetTimes.ts, so a player's best times can become the
+ * targets.
+ */
+export function shareText(save: SaveData): string {
+  const times: TargetTimes = {};
+  for (const id of ARNI_LEVEL_IDS) {
+    const ms = bestTime(save, id);
+    if (ms !== null) times[id] = ms;
+  }
+  const lines = exportTargets(times);
+  return lines ? `Arni vs. Rex: my best times\n${lines}` : "Arni vs. Rex: no best times yet";
 }

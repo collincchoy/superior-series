@@ -19,9 +19,7 @@ import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import { endTimeLine, formatTime, stopwatch } from "../levelTimes.js";
-import { autoRecordTarget, recordTarget, recordingNow, targetsInPlay } from "../targetRecorder.js";
 import { TARGET_TIMES } from "../targetTimes.js";
-import { isLevelId, type LevelId } from "../levelId.js";
 
 export interface VictoryData {
   score: Score;
@@ -103,14 +101,6 @@ export class VictoryScene extends Phaser.Scene {
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
     this.drawTimeRow(panel, data, levelId, lay.timeY);
-    // Recording target times (dev), under the card: a faster run (or a level's first) is kept as its target by itself
-    // (after the time row, so the badge above is judged against the target this run had to beat); a slower one can be kept on purpose.
-    if (recordingNow() && levelId !== undefined && isLevelId(levelId)) {
-      const auto = autoRecordTarget(gameStorage(), levelId, data.timeMs, TARGET_TIMES);
-      const y = lay.height / 2 + 30;
-      if (auto.saved) this.drawRecordNote(panel, `⏱ New target for ${levelId}: ${formatTime(data.timeMs)}${auto.previousMs !== null ? ` (was ${formatTime(auto.previousMs)})` : ""} ✓`, y);
-      else this.drawRecordButton(panel, levelId, data.timeMs, auto.previousMs, y);
-    }
 
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
@@ -180,7 +170,7 @@ export class VictoryScene extends Phaser.Scene {
     const line = preview ? endTimeLine(data.timeMs, data.prevBestMs ?? null) : { text: `Time: ${formatTime(data.timeMs)}`, newBest: false };
     const time = this.add.text(0, y, line.text, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" }).setOrigin(0.5);
     const tag = line.newBest ? this.add.text(0, y, "New best!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5) : null;
-    const sw = preview ? stopwatch(loadPreviewSave(gameStorage()), levelId, targetsInPlay()) : null;
+    const sw = preview ? stopwatch(loadPreviewSave(gameStorage()), levelId, TARGET_TIMES) : null;
     const R = ENDCARD.stopwatchR;
     const target = sw ? this.add.text(0, y, `Under ${formatTime(sw.targetMs)}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: sw.earned ? "#ffffff" : "#a99fcc" }).setOrigin(0, 0.5) : null;
     const badgeW = target ? 2 * R + 6 + target.width : 0;
@@ -206,29 +196,6 @@ export class VictoryScene extends Phaser.Scene {
         this.tweens.add({ targets: medal, scale: 1, delay: 900, duration: 450, ease: "Back.out" });
       }
     }
-  }
-
-  /** Dev (recording target times): this run was kept as the level's target. */
-  private drawRecordNote(panel: Phaser.GameObjects.Container, text: string, y: number): void {
-    panel.add(this.add.text(0, y, text, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#b6f5a8", padding: { x: 14, y: 8 } }).setOrigin(0.5));
-  }
-
-  /** Dev (recording target times): a run no faster than the target can still be kept, on purpose (to loosen it), with a tap. */
-  private drawRecordButton(panel: Phaser.GameObjects.Container, levelId: LevelId, timeMs: number, currentMs: number | null, y: number): void {
-    const now = currentMs !== null ? ` (now ${formatTime(currentMs)})` : "";
-    const btn = this.add
-      .text(0, y, `⏱ Save ${formatTime(timeMs)} as ${levelId}'s target${now}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#7df9ff", padding: { x: 14, y: 8 } })
-      .setOrigin(0.5)
-      .setInteractive({ useHandCursor: true });
-    let saved = false;
-    btn.on("pointerdown", () => {
-      if (saved || this.hatchOpen || this.leaving) return;
-      saved = true;
-      const all = recordTarget(gameStorage(), levelId, timeMs);
-      sound(this).play("menuSelect");
-      btn.setText(`Target saved ✓ (${Object.keys(all).length} recorded: see the dev panel)`).setBackgroundColor("#b6f5a8");
-    });
-    panel.add(btn);
   }
 
   /** The live trophies row (and the preview's, on levels that award no eggs). */

@@ -127,6 +127,7 @@ import { BabyNest } from "./systems/BabyNest.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
 import { TrophyBoard } from "./systems/TrophyBoard.js";
+import { TimeBoard } from "./systems/TimeBoard.js";
 import { Furniture } from "./systems/Furniture.js";
 import { HubBabies } from "./systems/HubBabies.js";
 import { Decorations, hubSong } from "./systems/Decorations.js";
@@ -135,7 +136,7 @@ import type { DevSandbox } from "../devTools.js";
 import { NO_RUN_TREATS, catchWithTreat, enterLevel, type RunTreats } from "../treats.js";
 import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
-import { boardSpot, shouldPet } from "../hubLayout.js";
+import { boardSpot, shouldPet, timeBoardSpot } from "../hubLayout.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
@@ -143,7 +144,7 @@ import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL } from "../trophyRow.js";
 import { bestTime, formatTime, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
-import { targetsInPlay } from "../targetRecorder.js";
+import { TARGET_TIMES } from "../targetTimes.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
 import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
@@ -222,7 +223,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBoard?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBoard?: boolean; atTimes?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -279,6 +280,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private babyNest: BabyNest | null = null;
   private shopStall: ShopStall | null = null;
   private trophyBoard: TrophyBoard | null = null;
+  private timeBoard: TimeBoard | null = null;
   private decorations: Decorations | null = null;
   /** Arni 2 preview: what Arni wears and the shop upgrades he owns. */
   private outfit: Outfit | null = null;
@@ -815,6 +817,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.babyNest = null;
     this.shopStall = null;
     this.trophyBoard = null;
+    this.timeBoard = null;
     this.petHeld = true;
     this.lastPetAt = -9999;
     this.decorations = null;
@@ -836,12 +839,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.shopStall.onOpen = () => this.openOverlay("shop");
       this.trophyBoard = new TrophyBoard(this, save);
       this.trophyBoard.onOpen = () => this.openOverlay("board");
+      this.timeBoard = new TimeBoard(this, save);
+      this.timeBoard.onOpen = () => this.openOverlay("times");
       const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -870,7 +875,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
-    const startRow = preview && def ? startMedals(preview, def.id, targetsInPlay()) : null;
+    const startRow = preview && def ? startMedals(preview, def.id, TARGET_TIMES) : null;
     if (startRow) this.showStartTrophies(startRow);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar", preview ? preview.equipped.accessory : null) : null;
@@ -911,7 +916,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     this.startChaseIntro();
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard) this.levelBanner("World Hub", "Welcome home");
+    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard && !data.hub?.atTimes) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
     // The base slam, taught once in the first level where it matters (preview only).
     if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
@@ -1003,6 +1008,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.babyNest && this.babyNest.update(use)) usedElsewhere = true;
     if (!this.dying && this.shopStall && this.shopStall.update(use)) usedElsewhere = true;
     if (!this.dying && this.trophyBoard && this.trophyBoard.update(use)) usedElsewhere = true;
+    if (!this.dying && this.timeBoard && this.timeBoard.update(use)) usedElsewhere = true;
     if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
     if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 
@@ -1303,7 +1309,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Buddy Book (or Nana Tess's guide); at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop" | "board", data?: HatchStartData | BookStartData): void {
+  private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times", data?: HatchStartData | BookStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");

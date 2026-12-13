@@ -3,7 +3,7 @@ import { emptySave, loadSave, recordWin, storeSave, type LevelResult, type SaveD
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
 import { ARNI_LEVEL_IDS, isLevelId } from "../../lib/arni/levelId.js";
 import { TARGET_TIMES } from "../../lib/arni/targetTimes.js";
-import { bestTime, endTimeLine, formatTime, medalRowXs, startMedals, stopwatch, timeSummary, type TargetTimes } from "../../lib/arni/levelTimes.js";
+import { bestTime, bestTimesRows, endTimeLine, formatTime, medalRowXs, shareText, startMedals, stopwatch, timeSummary, type TargetTimes } from "../../lib/arni/levelTimes.js";
 import { levelTrophies, worldTrophyCount } from "../../lib/arni/trophyRow.js";
 import { eggsRescued } from "../../lib/arni/save.js";
 import { earnedEggs } from "../../lib/arni/nest.js";
@@ -182,5 +182,29 @@ describe("the level map's summary line", () => {
   it("says nothing without a best time or a target", () => {
     expect(timeSummary(emptySave("w1-1"), "w1-2", {})).toBeNull();
     expect(timeSummary(emptySave("w1-1"), "w1-2", targets)).toBe("Under 0:50 ✗");
+  });
+});
+
+describe("the hub's Best Times board", () => {
+  const targets: TargetTimes = { "w1-2": 50_000 };
+  const save = (): SaveData => {
+    let s = recordWin(emptySave("w1-1"), "w1-2", win(57_000), "w1-3");
+    s = recordWin(s, "w1-1", win(30_400), "w1-2");
+    // Beaten before best times existed: no time to list.
+    s = recordWin(s, "w1-3", win(undefined), "w1-4");
+    return s;
+  };
+
+  it("lists every level with a best time, in play order, with its stopwatch", () => {
+    const rows = bestTimesRows(save(), targets);
+    expect(rows.map((r) => r.levelId)).toEqual(["w1-1", "w1-2"]);
+    expect(rows[0]).toEqual({ levelId: "w1-1", world: "1", name: "Sunny Start", bestMs: 30_400, stopwatch: null });
+    expect(rows[1].stopwatch).toEqual({ targetMs: 50_000, earned: false });
+    expect(bestTimesRows(emptySave("w1-1"), targets)).toEqual([]);
+  });
+
+  it("shares as a title, then one paste-ready line per level for targetTimes.ts", () => {
+    expect(shareText(save())).toBe(["Arni vs. Rex: my best times", '  "w1-1": 30400, // Sunny Start 0:30', '  "w1-2": 57000, // Branch Hop 0:57'].join("\n"));
+    expect(shareText(emptySave("w1-1"))).toBe("Arni vs. Rex: no best times yet");
   });
 });

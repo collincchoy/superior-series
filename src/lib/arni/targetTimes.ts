@@ -4,14 +4,18 @@
  * stopwatch badge. The badge gives no egg and never counts toward trophies.
  * A level with no entry here has no badge at all.
  *
- * How they get here: play with `?preview=on&dev=record` (or the dev panel's
- * "Record target times" switch) and finish levels: a run faster than the
- * level's target (or its first) is kept by itself, and "Save as target" under
- * the end card keeps a slower one. The dev panel's "Target times" box then holds paste-ready
- * lines; hand them to Claude to paste below and commit.
+ * How they get here: play the levels normally (preview on), then whip the
+ * Best Times board in the World Hub and tap Share. The shared text has one
+ * paste-ready line per level (`"w3-1": 45200, // Snowy Foothills 0:45`, from
+ * levelTimes.shareText): hand it to Claude to paste below and commit.
  *
  * Later (not built): a visible ghost Arni replaying the run that set the
- * target. See targetRecorder.ts for what recording that run would need.
+ * target. Recording it needs LevelScene to sample Arni each physics step or
+ * so (elapsed ms, x, y, facing, pose, baby or full size), delta-encoded and
+ * ending at the win (the seam: LevelScene.win, beside the best time). One run
+ * is far too big for the save, so it would be shared like the times and baked
+ * into its own module per level; a ghost scene would then draw a see-through
+ * Arni following the samples by elapsed time.
  */
 import type { LevelId } from "./levelId.js";
 

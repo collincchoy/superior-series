@@ -1,6 +1,6 @@
 /**
  * The living hub's layout and small rules (Arni 2 preview, Milestone 7.6):
- * where the missing-trophies board and the reserved furniture spots stand, the
+ * where the missing-trophies and Best Times boards and the reserved furniture spots stand, the
  * ground babies roam over, where they can perch, and when a whip pets the
  * buddy. Pure: the scenes (HubBabies, TrophyBoard, Buddy) only draw it.
  */
@@ -26,6 +26,13 @@ export interface HubSpot {
 export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 10.75 * T, width: 128, height: 160, groundTy: 11 };
 
 /**
+ * The Best Times board, beside the trophy board (Home, before door 1): a big
+ * stopwatch on a post. Whip it to see each level's best time, and share them
+ * (TimesScene).
+ */
+export const TIME_BOARD: HubSpot = { id: "timeBoard", x: 13.6875 * T, width: 112, height: 160, groundTy: 11 };
+
+/**
  * Reserved for Milestone 7.6's shop depth (E3): hub furniture the player buys
  * stands on these, and nothing else in the hub may overlap them (the spacing
  * test counts them). On Main Street: under the branch left of World 3's hill,
@@ -39,6 +46,11 @@ export const FURNITURE_SPOTS: readonly HubSpot[] = [
 /** The tile Arni stands on to use the board (and comes back to after closing it). */
 export function boardSpot(): { tx: number; ty: number } {
   return { tx: Math.floor(TROPHY_BOARD.x / T), ty: TROPHY_BOARD.groundTy };
+}
+
+/** The tile Arni stands on to use the Best Times board (and comes back to after closing it). */
+export function timeBoardSpot(): { tx: number; ty: number } {
+  return { tx: Math.floor(TIME_BOARD.x / T), ty: TIME_BOARD.groundTy };
 }
 
 // ── The ground ──────────────────────────────────────────────────────

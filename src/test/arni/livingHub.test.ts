@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DECORATIONS } from "../../lib/arni/decorations";
-import { babyStartX, boardSpot, FURNITURE_SPOTS, PERCH_CHANCE, PET_COOLDOWN_MS, TROPHY_BOARD, perchSpots, roamBounds, roamStep, shouldPet, surfaceRow, unlockedIds } from "../../lib/arni/hubLayout";
+import { babyStartX, boardSpot, FURNITURE_SPOTS, TIME_BOARD, timeBoardSpot, PERCH_CHANCE, PET_COOLDOWN_MS, TROPHY_BOARD, perchSpots, roamBounds, roamStep, shouldPet, surfaceRow, unlockedIds } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
 import { emptySave } from "../../lib/arni/save";
@@ -25,7 +25,7 @@ describe("the hub's ground", () => {
   });
 
   it("every fixed spot's row matches the ground under it", () => {
-    const spots = [TROPHY_BOARD, ...FURNITURE_SPOTS, ...DECORATIONS.filter((d) => !d.hang).map((d) => ({ id: d.id, x: d.x, groundTy: d.groundTy }))];
+    const spots = [TROPHY_BOARD, TIME_BOARD, ...FURNITURE_SPOTS, ...DECORATIONS.filter((d) => !d.hang).map((d) => ({ id: d.id, x: d.x, groundTy: d.groundTy }))];
     for (const s of spots) {
       expect(ground[Math.floor(s.x / T)], s.id).toBe((s.groundTy + 1) * T);
     }
@@ -97,6 +97,7 @@ describe("petting the buddy", () => {
 describe("the board's spot", () => {
   it("is where the board stands, so Arni walks back to it after closing it", () => {
     expect(boardSpot()).toEqual({ tx: Math.floor(TROPHY_BOARD.x / T), ty: TROPHY_BOARD.groundTy });
+    expect(timeBoardSpot()).toEqual({ tx: Math.floor(TIME_BOARD.x / T), ty: TIME_BOARD.groundTy });
   });
 });
 

@@ -31,9 +31,10 @@ export function trophyMedal(scene: Phaser.Scene, x: number, y: number, accolade:
 /**
  * The stopwatch badge (levelTimes.ts), drawn like a trophy medal so it sits
  * beside them: a stopwatch face (crown, dial, hands) on the same ring. It is
- * not a trophy: no egg, no count. Earned: gold ring and a green check.
+ * not a trophy: no egg, no count. Earned: gold ring and a green check (`check`
+ * false: lit without one, as the hub's Best Times board is).
  */
-export function stopwatchMedal(scene: Phaser.Scene, x: number, y: number, earned: boolean, r: number): Phaser.GameObjects.Container {
+export function stopwatchMedal(scene: Phaser.Scene, x: number, y: number, earned: boolean, r: number, check = earned): Phaser.GameObjects.Container {
   const medal = scene.add.container(x, y);
   const ring = Math.max(2, Math.round(r / 7));
   medal.add(scene.add.circle(0, 0, r, earned ? 0x4a3a7a : 0x3a2f66, earned ? 1 : 0.9).setStrokeStyle(ring, earned ? 0xffd36a : 0x8a7cc0));
@@ -57,7 +58,7 @@ export function stopwatchMedal(scene: Phaser.Scene, x: number, y: number, earned
   g.lineStyle(lw, 0x271f40, earned ? 1 : 0.6);
   g.lineBetween(0, 0, face * 0.5, face * 0.12);
   medal.add(g);
-  if (earned) {
+  if (check) {
     const cr = Math.max(6, r * 0.38);
     const cx = r * 0.72;
     const cy = r * 0.72;

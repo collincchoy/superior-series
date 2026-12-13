@@ -12,7 +12,7 @@ import { levelBadges } from "../levelMap.js";
 import { levelTrophies, trophySummary } from "../trophyRow.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import { medalRowXs, stopwatch, timeSummary } from "../levelTimes.js";
-import { targetsInPlay } from "../targetRecorder.js";
+import { TARGET_TIMES } from "../targetTimes.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { LAGOON_ART } from "../lagoonArt.js";
 import { SKY_ART } from "../skyArt.js";
@@ -221,7 +221,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
     const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
     // Its stopwatch badge (a target time to beat) sits beside them: not a trophy, so no egg and no count.
-    const sw = isPreview() ? stopwatch(this.previewSave, def.id, targetsInPlay()) : null;
+    const sw = isPreview() ? stopwatch(this.previewSave, def.id, TARGET_TIMES) : null;
     if (slots) {
       const xs = medalRowXs(slots.length + (sw ? 1 : 0), MEDAL_GAP);
       slots.forEach((t, k) => trophyMedal(this, x + xs[k], y - NODE_R - MEDAL_ABOVE, t.accolade, t.earned, MEDAL_R));
@@ -411,7 +411,7 @@ export class LevelSelectScene extends Phaser.Scene {
     const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
     const trophyLine = slotted ?? (shown ? shown.summary : null);
     // Best time and target ("Best 0:49 · Under 0:45 ✓"), once beaten.
-    const times = trophyLine ? timeSummary(this.previewSave, LEVELS[i].id, targetsInPlay()) : null;
+    const times = trophyLine ? timeSummary(this.previewSave, LEVELS[i].id, TARGET_TIMES) : null;
     const line = trophyLine && times ? `${trophyLine} · ${times}` : trophyLine;
     const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
     if (!this.summary) {

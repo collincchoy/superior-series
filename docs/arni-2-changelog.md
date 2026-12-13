@@ -164,6 +164,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` A tidier end-of-level card: the main button (Next Level) on the right, Map on the left, and under each trophy just a "Tap to hatch!" when there's an egg waiting.
 - `done` Your best time for each level, shown on the end card next to this run's time ("Time: 0:57 · Best: 0:49"), with a "New best!" when you beat it. Time spent paused doesn't count.
 - `done` Stopwatch badges: some levels have a target time to beat. Beat it and a stopwatch badge lights up beside that level's trophies on the end card, the level map and the level start. It's just for bragging: no egg, and it doesn't count toward any trophy totals.
+- `done` A Best Times board in the World Hub, beside the trophy board: whip it to see every level's best time, jump into a level to beat it, or share your times with a friend.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `done` Missed a trophy? Try again right from the end card.
 - `done` The ending unlocks a Hard mode door in the World Hub (coming soon).
