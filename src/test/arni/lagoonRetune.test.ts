@@ -63,6 +63,18 @@ describe("Banana Beach (w4-1) and Coral Drop (w4-2) meet the budget", () => {
     expect(l.tiles[e.ty - 2][e.tx - 1]).toBe("sand");
   });
 
+  it("Coral Drop's last checkpoint is on the route: its shelf drops on the far side from the nest", () => {
+    const l = load("w4-2");
+    const cp = l.spawns.filter((s) => s.kind === "checkpoint").sort((a, b) => b.ty - a.ty)[0];
+    const nest = l.spawns.find((s) => s.kind === "nest")!;
+    const shelf = l.tiles[cp.ty + 1];
+    const gaps = shelf.map((k, tx) => (k === null ? tx : -1)).filter((tx) => tx >= 0);
+    expect(shelf[cp.tx]).toBe("ground");
+    expect(gaps.length).toBeGreaterThan(0);
+    // the only way down is past the checkpoint, away from the nest, so the swim to the gate starts from it
+    for (const g of gaps) expect(Math.sign(g - cp.tx)).toBe(-Math.sign(nest.tx - cp.tx));
+  });
+
   it("Coral Drop is lengthened to hold the band, keeps a drop from the top to a nest at the bottom, and hands out a classic power in the dry stretch", () => {
     const l = load("w4-2");
     expect(l.height).toBeGreaterThan(l.width);
