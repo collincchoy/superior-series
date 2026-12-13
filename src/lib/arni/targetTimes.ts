@@ -5,8 +5,9 @@
  * A level with no entry here has no badge at all.
  *
  * How they get here: play with `?preview=on&dev=record` (or the dev panel's
- * "Record target times" switch), finish a level, and tap "Save as target" on
- * the end card. The dev panel's "Target times" box then holds paste-ready
+ * "Record target times" switch) and finish levels: a run faster than the
+ * level's target (or its first) is kept by itself, and "Save as target" under
+ * the end card keeps a slower one. The dev panel's "Target times" box then holds paste-ready
  * lines; hand them to Claude to paste below and commit.
  *
  * Later (not built): a visible ghost Arni replaying the run that set the

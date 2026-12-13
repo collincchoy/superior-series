@@ -19,7 +19,8 @@ import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import { endTimeLine, formatTime, stopwatch } from "../levelTimes.js";
-import { recordTarget, recordingNow, targetsInPlay } from "../targetRecorder.js";
+import { autoRecordTarget, recordTarget, recordingNow, targetsInPlay } from "../targetRecorder.js";
+import { TARGET_TIMES } from "../targetTimes.js";
 import { isLevelId, type LevelId } from "../levelId.js";
 
 export interface VictoryData {
@@ -102,8 +103,14 @@ export class VictoryScene extends Phaser.Scene {
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
     this.drawTimeRow(panel, data, levelId, lay.timeY);
-    // Recording target times (dev): offer this run's time as the level's target, under the card.
-    if (recordingNow() && levelId !== undefined && isLevelId(levelId)) this.drawRecordButton(panel, levelId, data.timeMs, lay.height / 2 + 30);
+    // Recording target times (dev), under the card: a faster run (or a level's first) is kept as its target by itself
+    // (after the time row, so the badge above is judged against the target this run had to beat); a slower one can be kept on purpose.
+    if (recordingNow() && levelId !== undefined && isLevelId(levelId)) {
+      const auto = autoRecordTarget(gameStorage(), levelId, data.timeMs, TARGET_TIMES);
+      const y = lay.height / 2 + 30;
+      if (auto.saved) this.drawRecordNote(panel, `⏱ New target for ${levelId}: ${formatTime(data.timeMs)}${auto.previousMs !== null ? ` (was ${formatTime(auto.previousMs)})` : ""} ✓`, y);
+      else this.drawRecordButton(panel, levelId, data.timeMs, auto.previousMs, y);
+    }
 
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
@@ -201,10 +208,16 @@ export class VictoryScene extends Phaser.Scene {
     }
   }
 
-  /** Dev (recording target times): "Save 0:52 as target" under the card; a tap keeps it on this device for the dev panel's export. */
-  private drawRecordButton(panel: Phaser.GameObjects.Container, levelId: LevelId, timeMs: number, y: number): void {
+  /** Dev (recording target times): this run was kept as the level's target. */
+  private drawRecordNote(panel: Phaser.GameObjects.Container, text: string, y: number): void {
+    panel.add(this.add.text(0, y, text, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#b6f5a8", padding: { x: 14, y: 8 } }).setOrigin(0.5));
+  }
+
+  /** Dev (recording target times): a run no faster than the target can still be kept, on purpose (to loosen it), with a tap. */
+  private drawRecordButton(panel: Phaser.GameObjects.Container, levelId: LevelId, timeMs: number, currentMs: number | null, y: number): void {
+    const now = currentMs !== null ? ` (now ${formatTime(currentMs)})` : "";
     const btn = this.add
-      .text(0, y, `⏱ Save ${formatTime(timeMs)} as ${levelId}'s target`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#7df9ff", padding: { x: 14, y: 8 } })
+      .text(0, y, `⏱ Save ${formatTime(timeMs)} as ${levelId}'s target${now}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#7df9ff", padding: { x: 14, y: 8 } })
       .setOrigin(0.5)
       .setInteractive({ useHandCursor: true });
     let saved = false;

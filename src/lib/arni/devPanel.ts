@@ -242,7 +242,7 @@ function targetSection(preview: boolean): HTMLElement {
   rec.checked = recordsTargets(location.search, session);
   rec.disabled = !preview;
   rec.addEventListener("change", () => setRecording(session, rec.checked));
-  bits.push(el("label", { class: "dev-check" }, [rec, " Record target times (this visit only): finish a level, then tap “Save as target” under the end card"]));
+  bits.push(el("label", { class: "dev-check" }, [rec, " Record target times (this visit only): faster runs (and each level's first) are kept as targets by themselves; “Save as target” under the end card keeps a slower one"]));
 
   const recorded = loadRecorded(storage);
   const count = Object.keys(recorded).length;

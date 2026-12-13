@@ -3,6 +3,7 @@ import {
   DEV_RECORD_KEY,
   RECORDED_TARGETS_KEY,
   activeTargets,
+  autoRecordTarget,
   clearRecorded,
   exportTargets,
   loadRecorded,
@@ -81,5 +82,25 @@ describe("recorded target times", () => {
     const text = exportTargets({ "w4-2": 71_000, "w3-1": 52_340 });
     expect(text).toBe(['  "w3-1": 52340, // Snowy Foothills 0:52', '  "w4-2": 71000, // Coral Drop 1:11'].join("\n"));
     expect(exportTargets({})).toBe("");
+  });
+});
+
+describe("auto-saving a target while recording", () => {
+  it("saves a run when the level has no target yet", () => {
+    const st = new FakeStorage();
+    expect(autoRecordTarget(st, "w3-1", 52_000, {})).toEqual({ saved: true, previousMs: null });
+    expect(loadRecorded(st)).toEqual({ "w3-1": 52_000 });
+  });
+
+  it("saves only a run faster than the target in force (recorded, else baked)", () => {
+    const st = new FakeStorage();
+    const baked = { "w3-1": 50_000 };
+    expect(autoRecordTarget(st, "w3-1", 55_000, baked)).toEqual({ saved: false, previousMs: 50_000 });
+    expect(loadRecorded(st)).toEqual({});
+    expect(autoRecordTarget(st, "w3-1", 48_000, baked)).toEqual({ saved: true, previousMs: 50_000 });
+    expect(autoRecordTarget(st, "w3-1", 49_000, baked)).toEqual({ saved: false, previousMs: 48_000 });
+    expect(autoRecordTarget(st, "w3-1", 48_000, baked)).toEqual({ saved: false, previousMs: 48_000 });
+    expect(autoRecordTarget(st, "w3-1", 46_500, baked)).toEqual({ saved: true, previousMs: 48_000 });
+    expect(loadRecorded(st)).toEqual({ "w3-1": 46_500 });
   });
 });

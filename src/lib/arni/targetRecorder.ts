@@ -4,9 +4,11 @@
  *
  * 1. Switch recording on: `?preview=on&dev=record`, or the dev panel's "Record
  *    target times" (this visit only, like "Show every decoration").
- * 2. Finish a level: the end card shows "Save 0:52 as target". Tapping it
- *    keeps that time on this device (RECORDED_TARGETS_KEY), apart from both
- *    saves. While recording, recorded times stand in for the baked ones, so
+ * 2. Finish a level: a run faster than the level's target (or the first
+ *    one, when it has none) is kept as the target by itself
+ *    (autoRecordTarget); a slower one can still be kept with "Save 0:52 as
+ *    target" under the end card. Kept times stay on this device
+ *    (RECORDED_TARGETS_KEY), apart from both saves. While recording, recorded times stand in for the baked ones, so
  *    the stopwatch badge can be tried at once.
  * 3. The dev panel's "Target times" box holds paste-ready lines
  *    (exportTargets) with a Copy button: hand them to Claude to commit into
@@ -86,6 +88,28 @@ export function recordTarget(storage: KeyValue, levelId: LevelId, ms: number): T
     // Storage full or blocked: it just won't be kept.
   }
   return next;
+}
+
+export interface AutoRecord {
+  /** This run became the level's recorded target. */
+  saved: boolean;
+  /** The target in force before this run (recorded, else baked), or null when there was none. */
+  previousMs: number | null;
+}
+
+/**
+ * While recording, a finished run becomes the level's target by itself when
+ * the level has none yet or the run beats the one in force (a recorded time,
+ * else the baked one). A slower run leaves it alone: "Save as target" on the
+ * end card still takes it on purpose (to loosen a target).
+ */
+export function autoRecordTarget(storage: KeyValue, levelId: LevelId, runMs: number, baked: TargetTimes): AutoRecord {
+  const current = activeTargets(baked, loadRecorded(storage), true)[levelId];
+  const previousMs = typeof current === "number" ? current : null;
+  const ms = Math.round(runMs);
+  if (previousMs !== null && ms >= previousMs) return { saved: false, previousMs };
+  recordTarget(storage, levelId, ms);
+  return { saved: true, previousMs };
 }
 
 export function clearRecorded(storage: KeyValue): void {
