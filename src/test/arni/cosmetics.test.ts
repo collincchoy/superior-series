@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
-import { ARNI_COLORS, TRAIL_FX, arniTexture, colorFile, hatAnchor, recolorArni, trailAnchor } from "../../lib/arni/cosmetics.js";
+import { ARNI_COLORS, TRAIL_FX, arniTexture, colorFile, hatAnchor, neckAnchor, recolorArni, trailAnchor } from "../../lib/arni/cosmetics.js";
 
 const ASSETS = join(__dirname, "../../../public/arni/assets");
 const base = (pose: string) => readFileSync(join(ASSETS, `arni-${pose}.svg`), "utf8");
@@ -84,5 +84,43 @@ describe("where the trail comes from", () => {
   it("streams out behind him and lingers, rather than puffing up from his bottom", () => {
     expect(TRAIL_FX.lifespanMs).toBeGreaterThanOrEqual(900);
     expect(TRAIL_FX.driftBack).toBeGreaterThan(0);
+  });
+});
+
+describe("where the ice-breath scarf sits", () => {
+  it("is round his neck: in the crouch art it drops to his tucked-in neck, still above his feet", () => {
+    const stand = neckAnchor("stand", 1, 0);
+    const crouch = neckAnchor("crouch", 1, 0);
+    // The crouch art fills the bottom ~44px; his neck is low in it.
+    expect(crouch.y).toBeGreaterThan(stand.y);
+    expect(crouch.y).toBeLessThan(-12);
+    expect(crouch.y).toBeGreaterThan(-40);
+  });
+
+  it("turns with Arni's sprite, so it stays on his neck through a whip spin or a ground pound", () => {
+    for (const pose of ["stand", "crouch"] as const) {
+      const up = neckAnchor(pose, 1, 0);
+      const flipped = neckAnchor(pose, 1, 180);
+      expect(flipped.x).toBeCloseTo(-up.x);
+      expect(flipped.y).toBeCloseTo(-up.y);
+      expect(flipped.angle).toBe(180);
+      const quarter = neckAnchor(pose, 1, 90);
+      expect(quarter.x).toBeCloseTo(-up.y);
+      expect(quarter.y).toBeCloseTo(up.x);
+    }
+  });
+
+  it("mirrors when he faces left", () => {
+    const r = neckAnchor("stand", 1, 0);
+    const l = neckAnchor("stand", -1, 0);
+    expect(l.x).toBe(-r.x);
+    expect(l.y).toBe(r.y);
+    expect(l.flip).toBe(true);
+  });
+
+  it("sits lower on Baby Arni, whose neck is nearer his feet", () => {
+    for (const pose of ["stand", "crouch"] as const) {
+      expect(neckAnchor(pose, 1, 0, true).y).toBeGreaterThan(neckAnchor(pose, 1, 0).y);
+    }
   });
 });

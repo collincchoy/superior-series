@@ -115,11 +115,37 @@ export function hatScale(baby: boolean): number {
  */
 export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number, baby = false): { x: number; y: number; flip: boolean; angle: number } {
   const p = (baby ? BABY_ANCHORS : ANCHORS)[kind][pose];
-  const x = p.x * facing;
+  return turned(p.x * facing, p.y, facing, angleDeg);
+}
+
+/**
+ * Middle of the ice-breath scarf (peaks-extra/arni-icebreath.svg) round Arni's
+ * neck, relative to his feet, facing right, upright: where his head meets his
+ * body in each pose's art.
+ */
+const NECK_ANCHORS: Record<"stand" | "crouch", { x: number; y: number }> = {
+  stand: { x: 4, y: -48 },
+  crouch: { x: 8, y: -21 },
+};
+
+/** Baby Arni's neck: under his big head, near his feet. */
+const BABY_NECK_ANCHORS: Record<"stand" | "crouch", { x: number; y: number }> = {
+  stand: { x: -2, y: -18 },
+  crouch: { x: 0, y: -14 },
+};
+
+/** Where to draw the scarf relative to Arni's feet; turns with the sprite like {@link hatAnchor}. `localY`: extra drop before turning (the scarf's flap). */
+export function neckAnchor(pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number, baby = false, localY = 0): { x: number; y: number; flip: boolean; angle: number } {
+  const p = (baby ? BABY_NECK_ANCHORS : NECK_ANCHORS)[pose];
+  return turned(p.x * facing, p.y + localY, facing, angleDeg);
+}
+
+/** A point on Arni's sprite (feet origin) after the sprite turns by `angleDeg`. */
+function turned(x: number, y: number, facing: 1 | -1, angleDeg: number): { x: number; y: number; flip: boolean; angle: number } {
   const r = (angleDeg * Math.PI) / 180;
   const cos = Math.cos(r);
   const sin = Math.sin(r);
-  return { x: x * cos - p.y * sin, y: x * sin + p.y * cos, flip: facing < 0, angle: angleDeg };
+  return { x: x * cos - y * sin, y: x * sin + y * cos, flip: facing < 0, angle: angleDeg };
 }
 
 // ── Trails ──────────────────────────────────────────────────────────
