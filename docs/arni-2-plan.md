@@ -84,7 +84,7 @@ It's a small walkable level built with the normal `LevelScene` and its physics, 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.
 Babies are for buddies, decorations and 100% completion.
 
-At release, players who have already beaten all 10 levels get the button right away. Whether that's read from their old save depends on the carry-over decision. They get a "Rex escaped!" intro the first time.
+At release, players who have already beaten all 10 levels get the button right away, read from their Arni 1 save (decided 2026-12-12, see "Milestone 9 decisions"). They get a "Rex escaped!" intro the first time.
 
 ## The new worlds
 
@@ -202,7 +202,7 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 - **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 6 perks to tune. Rocco (legendary) keeps his roar beam.
 - **Buddies never interact with levels** (decided 2026-12-08): no buddy-only routes or spots. Perks stay passive and general, so no-gates still holds.
 
-Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Milestone 7.6 (E4, preview): the goat kid is sure-footed (no heart bonus any more; an updraft's lift is not halved, so the climbs still work), the radar follows the missing trophy, and Rocco's beam has a 6 s cooldown shown on SPECIAL, with the minions it beats counting for All baddies (decided 2026-12-10).* Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
+Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Milestone 7.6 (E4, preview): the goat kid is sure-footed (no heart bonus any more; an updraft's lift is not halved, so the climbs still work), the radar follows the missing trophy, and Rocco's beam has a cooldown shown on SPECIAL (6 s as built; cut to 1 s on 2026-12-11 with the facing fix, `ROCCO_COOLDOWN_MS`), with the minions it beats counting for All baddies (decided 2026-12-10).* Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
 
 | Species | Common | Rare | Super-rare |
 | --- | --- | --- | --- |
@@ -215,7 +215,7 @@ Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Mil
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
-The same rule applies on moving in (preview, replacing today's `moveIn` rule of one kept egg per full-clutch v1 level, max 10) and to the v1 save at release (built in Milestone 9). Past progress turns into accolades: **goal** for each level beaten, **clutch** where the v1 best was 3 eggs (v1 keeps the best count *per run*, and the preview save's All Eggs trophy is per run too, so this matches the one-run rule), and **enemies never** (v1 didn't track it). That's at most **20 eggs**, so all 10 enemies eggs, including both worlds' rares and super-rares, are a reason to replay Worlds 1–2. Coins and unlocks are still decided in Milestone 9. The preview dev shortcut `dev=beat10` marks the 10 goal accolades.
+The same rule applies on moving in (preview, replacing today's `moveIn` rule of one kept egg per full-clutch v1 level, max 10) and to the v1 save at release (built in Milestone 9). Past progress turns into accolades: **goal** for each level beaten, **clutch** where the v1 best was 3 eggs (v1 keeps the best count *per run*, and the preview save's All Eggs trophy is per run too, so this matches the one-run rule), and **enemies never** (v1 didn't track it). That's at most **20 eggs**, so all 10 enemies eggs, including both worlds' rares and super-rares, are a reason to replay Worlds 1–2. Coins and unlocks were decided on 2026-12-12 (see "Milestone 9 decisions"). The preview dev shortcut `dev=beat10` marks the 10 goal accolades.
 
 ### The move-in intro
 
@@ -236,8 +236,7 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 
 ## Coins and the shop
 
-- Coins become a **wallet that you spend** (not a best score per level). Existing saves start with the **sum of their best coins** so far, so the kids can shop on day one.
-- *(Whether v1 coins seed the wallet is decided at release, along with the rest of the carry-over.)*
+- Coins become a **wallet that you spend** (not a best score per level). *Decided 2026-12-12:* an Arni 1 save does **not** turn its best coins into wallet coins; every Arni 1 player gets a flat **100-coin welcome gift** instead, so the kids can shop on day one.
 - Every coin collected adds to the wallet, **including on replays**, which gives a reason to replay that v1 lacked.
 - **The 40+ coins trophy is replaced (decided 2026-12-06):** most v1 levels hold only 9–23 coins, so it was out of reach. Arni 2's third per-level trophy is **beat every baddie** (`foes` in the v2 save; Mush splits count). The live game keeps the coin trophy until release.
 
@@ -350,10 +349,10 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 5.5 ✅ | **Egg rescue rework** | Decided 2026-12-08 (see "Eggs → babies → buddies"): 3 accolade eggs per level (goal, clutch in one run, every minion), the hybrid draw (random commons, pinned rares and super-rares), eggs hatch on the end screen, the enemies-left flashes and LAST ONE marker, trophy medals (Clear, 3/3 eggs, All baddies) on the level map, end screen and level start, perks by rarity, the nest keeper and the new move-in intro with a walkthrough. Built before the Lagoon, so new worlds are made with accolades from the start. *Built and merged 2026-12-08 (#75–#83, #86); the real-iPad check is still to do, and so are the user's checks of the keeper's name, the perk numbers and the Skip button size.* Decided while building: on boss levels every placed minion counts, and "N bananas left behind!" flashes before the arena gate closes (LAST ONE! never points past a closed gate or at the boss); the common raptor reaches 3 tiles (192 px); the rare and super bolt-baby point to the nearest off-screen egg with no range limit; a baby is saved at the pop, and Skip or quitting leaves the egg waiting at the nest; the very first baby still becomes the buddy by itself, except in the walkthrough, where Make buddy is required; trophy medals also show on locked levels as a teaser, and the throne keeps its old badges; the 3 egg slots and the level-start banner were swapped for those medals after the first look (too confusing, too wordy); the nest keeper is "Nana Tess" (a placeholder in `NEST_KEEPER_NAME`), her walkthrough lines sit in a bubble pinned to the top of the screen (her own greeting stays hidden until the walkthrough ends), and she stays a dino in goat mode; her art (a triceratops in profile, apron tied at her back, monocle) was signed off after two rounds. |
 | 6 ✅ | **World 4: Lagoon** | Water and tides, swim fins, Baby Arni, 2 minions, 5 levels, Captain Plantain, music. *Mechanics, minions, boss and music merged by #91; the 5 levels (Banana Beach, Coral Drop, Sunken Ship, Tide Pools, and the ship with a new 3-egg dock) built 2026-12-08, the real-iPad check is still to do.* Decided while building: the reachability lint now opens locked doors (it doesn't play the keys; `enoughKeys` checks they exist), a fall's nest may sit at the bottom of a tall level, and Goat Keep's play numbers moved to 21–24 to make room. |
 | 7 ✅ | **World 5: Sky and the ending** | Clouds (wind and the scrolling chase come from Milestone 4), Mega Arni, 2 minions, 5 levels, Sky Rex, ending, credits. *Decided 2026-12-09 (see "World 5: Sky" and "Story"); built 2026-12-09 (#97–#108) on the milestone branch `claude/arni-v2-milestone-7-dbf866` and merged to `main` by #109; the real-iPad check is still to do, and so is a hand playtest of the Sky levels (Storm Tower's updraft floors, the Airship Chase's balloon gauntlet) and filling in the kids' names (`CREDITS_TESTERS` in `ending.ts`).* Decided while building: Sky Rex's split dash is a plain fast dash (capped at 900 px/s, wind-up at least 400 ms); he runs at difficulty 8; the airship deck has its own `airship` theme (its run-up plays the Sky tune); the chase has the storm only, no cannon fire; Goat Keep's play numbers moved to 26–29; Mega Arni is invincible to spikes too (pits and lava still count), smashes only what he runs into (never what he stands on, never transform amber), and a Mega bubble waits for Baby Arni to reach room; a shattered frozen Balloon Bunch pops both balloons; the dropped Bunchling ignores hits for 400 ms; the ending's first viewing can't skip the hatch or the credits, later ones skip with one tap; an interrupted ending plays again when the hub loads; Rocco is a goat kid in goat mode; the Nest Book has a Golden Egg page; Sky Rex's victory card has only "The ending"; a preview save unlocks the level after every beaten one when it loads; bosses can't be carried out of their arena on a long frame. The crumble and thin-ice regrow hitbox bug is fixed in live levels too (#108, it changes v1 play: a regrown tile is solid all the way across again). Left for later: in Cloud Steps (w5-1) the start Bunchling can still reach an idle Arni after about 13 s by dropping cloud to cloud (cols 20–22, then 15–18, then the start floor); `walkersNearStart` in `skyLint.ts` should follow chained drops and drop spawns placed in the air to where they land, and w3-2 should come off its known list (the lint does not flag it). |
-| 7.5 | **Audit fixes and power rules** | The bug pile from the 2026-12-09 audit, the move-in gate, the avalanche start, classic powers that last until a hit, ground pound as a base move, the perk and upgrade rework, boss hard-mode hooks, level tooling, and the replay flow basics. See "Milestones 7.5 and 7.6: the audit follow-up". |
+| 7.5 ✅ | **Audit fixes and power rules** | The bug pile from the 2026-12-09 audit, the move-in gate, the avalanche start, classic powers that last until a hit, ground pound as a base move, the perk and upgrade rework, boss hard-mode hooks, level tooling, and the replay flow basics. See "Milestones 7.5 and 7.6: the audit follow-up". |
 | 7.6 ✅ | **Content rework** | Every level retuned and the flat ones redesigned (Worlds 1–2 too, as preview-only maps), dig claws and ice breath placed, boss reworks with Sky Rex's multi-stage finale, the living hub, shop depth and the buddy perk retune. *Decided 2026-12-10 (see "Milestones 7.5 and 7.6: the audit follow-up"); built 2026-12-10 (#128–#159) straight to `main`, all preview only; vitest went from 3,827 to 4,607. Still to do: the real-iPad check, a hand playtest of the reworked levels (most were checked by teleport, reachability and lint, not played start to exit), and the kids' playtest.* Decided while building: see "Milestone 7.6 as built" below. Left for later: see the same section. |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
-| 9 | **Polish and release** | **Build v1 → v2 carry-over** (the egg rule is decided in 5.5; decide unlocks and coins), balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
+| 9 | **Polish and release** | **Build v1 → v2 carry-over** (eggs decided in 5.5; coins, unlocks and preview saves decided 2026-12-12, see "Milestone 9 decisions"), the release-switch PR, the two must-fix bugs, balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
 
 ### Milestone 5.5 build order
 
@@ -495,7 +494,7 @@ Needs B1–B4 and C0. Each world is its own track, and the tracks can run in par
 Decided while building (beyond the table above):
 - **Budget:** a whole-level density band per world, no per-screen cap, no trimming of World 2; every two checkpoints at least 35 tiles apart on either axis.
 - **Captain Plantain:** only phase 2 gets the crew (at most 2 on deck, 3 from difficulty about 6); they are boss summons.
-- **Rocco's beam:** a 6 s cooldown that starts when the beam ends; baddies it beats already counted for All baddies, so no code was needed.
+- **Rocco's beam:** a 6 s cooldown that starts when the beam ends (cut to 1 s on 2026-12-11); baddies it beats already counted for All baddies, so no code was needed.
 - **Goat kid:** only headwinds are halved (never a tailwind or an updraft), and hazard tiles still pop it off.
 - **Treats:** bought, spent on the next real level entered (not in the hub or a sandbox), win or lose; a retry does not refund them. The feather works after a pterodactyl's catch.
 - **Shop:** the special is 25% off, rounded up, one pool item a day; the three prize hats did not exist, so they were added as hats and made rewards (leaf crown for raptors, earmuffs for woollies, snorkel for plesiosaurs).
@@ -528,6 +527,25 @@ Left for later (known, collected from the PRs):
 
 **Still open:** whether A3's Rex summon fix also goes to the live game; the exact Lucky Amber chance and the treats' prices (Milestone 9).
 
+### Milestone 9 decisions (2026-12-12)
+
+Decided with the user, one question at a time. Milestone 9 goes before Milestone 8 (see "Tasks to add").
+
+| Topic | Decision |
+| --- | --- |
+| Arni 1 coins | Not carried as a sum. Every Arni 1 player (any beaten level) gets a flat **100-coin welcome gift**, once. Prices are retuned in balancing |
+| Arni 1 unlocks | **Kept.** Unlocked levels stay unlocked and beaten levels keep Clear. A kid who beat all 10 gets the "Move into the World Hub" button and the "Rex escaped!" intro straight away; a kid partway through carries on from the level map, on the new Worlds 1–2 maps |
+| Arni 1 eggs | Unchanged from 5.5: goal per beaten level, clutch where All Eggs was won, never enemies, at most 20 |
+| Owned cosmetics | Nothing to carry: the Arni 1 save has no wallet and no shop |
+| Existing preview saves | **Kept as they are.** A device that already has an Arni 2 save carries on and skips the Arni 1 carry-over entirely (no welcome gift there either: it moved in already) |
+| The Arni 1 save | Kept untouched as a backup; never deleted or written by Arni 2 |
+| Release switch | Arni 2 is **on by default**; a hidden dev switch can bring back classic Arni 1. Deleting the classic code paths is a cleanup after release |
+| When it goes live | The flip is **its own PR**; the user merges it when ready. No fixed gate written down |
+| What's new | **The story intro is enough** (the "Rex escaped!" intro and Nana Tess's walkthrough). The changelog stays a doc for the user, not an in-game screen |
+| Names | "Nana Tess" is **final**. The user sends the testers' names for `CREDITS_TESTERS` before release |
+| Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
+| Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
+
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 
 ## Open questions (resolved)
@@ -543,6 +561,9 @@ Even though everything ships at once, try to put Milestone 4 in front of the kid
 All open questions are answered (2026-12-05).
 
 ## Tasks to add
+
+- **Order of the last milestones (decided 2026-12-12):** Milestone 9 (polish and release) goes **first**. Arni 2 ships with the hard mode door still showing "coming soon". Milestone 8's map-independent groundwork (the overlay format, the night colour scheme, boss scaling, gold trophies and their save shape) is built alongside; the 25 overlays are written after the kids' playtest has settled the maps.
+- **Best times and target times (decided 2026-12-12, preview only until release):** built, and changed along the way: times count only for a perfect run, the stopwatch unlocks after a level's three trophies, and targets come from best times shared off the hub's Best Times board rather than a dev recording mode. See the `done` entries below. A visible **ghost Arni** replaying the user's run comes later, on top of the target times.
 
 - `done` **Best time per level** (asked for 2026-12-08). Keep each level's best time locally (in the save, per level id, preview save only until release) and show it on the end card beside this run's time ("Time: 0:57 · Best: 0:49"), with a little "New best!" when you beat it. Only a finished run counts (the goal or the secret exit), and a dev sandbox never records one.
 - `done` **Target times and the stopwatch badge** (decided 2026-12-12, built 2026-12-12). Built as:
