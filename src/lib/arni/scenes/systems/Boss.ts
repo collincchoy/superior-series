@@ -4,7 +4,7 @@ import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
 import { PAN_MS, arenaOfStage, panAt, stageCameraBounds, stageCameraTarget, stageEntry, stageProblems, stageToBegin, strayedFromStage, type StageDef } from "../../bossStages.js";
-import { canAimFrom, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, type RigConfig, type RigState } from "../../rigging.js";
+import { canAimFrom, podMuzzle, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, spreadTargets, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -12,7 +12,11 @@ import { blockedByObstacle } from "../../goats.js";
 import { summonSpots } from "../../bossSummons.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
-import { Cannonballs } from "./Cannonballs.js";
+import { Cannonballs, type CannonStyle } from "./Cannonballs.js";
+import { RexPod } from "./RexPod.js";
+import { SKY_REX_ART } from "../../skyRexArt.js";
+import { PLANTAIN_ART } from "../../plantainArt.js";
+import { LAGOON_ART } from "../../lagoonArt.js";
 import { isPreview } from "../../preview.js";
 import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig } from "../../plantain.js";
@@ -108,6 +112,8 @@ export class Boss {
   private perchArni = { x: 0, top: 0 };
   private perchFeet = { x: 0, bottom: 0 };
   private climbFacing: 1 | -1 = -1;
+  /** The pod he flies in over the rigging (until he hops down onto the deck). */
+  private pod: RexPod | null = null;
   /** After the climb Rex glides from his perch to his spot in the arena (ms into it; -1 when not). */
   private glideMs = -1;
   private glideFrom = { x: 0, y: 0 };
@@ -166,6 +172,7 @@ export class Boss {
     }
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
     scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    if (this.climbing && bossId === "skyRex") this.pod = new RexPod(scene, x, y);
     enemies.extraFireTarget = (r) => this.fireHit(r);
     if (this.boss.icyLake && isPreview()) {
       this.lake = new BananaLake(ctx, blocks, a, tuning, (text) => this.say(text, "#bfeaff", 1400));
@@ -175,7 +182,13 @@ export class Boss {
       this.depth = new DepthBananas(ctx);
       this.swings = new Swings(ctx, enemies);
     }
-    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined);
+    // Sky Rex's balls are his own: smoky, and over the rigging some are bombs.
+    const style: CannonStyle =
+      bossId === "skyRex"
+        ? { ball: SKY_REX_ART.ball, bomb: SKY_REX_ART.bomb, bombLit: SKY_REX_ART.bombLit, shard: SKY_REX_ART.shard, puff: SKY_REX_ART.puff }
+        : // Captain Plantain's: smoke in the air, bubbles in his flood.
+          { ball: PLANTAIN_ART.cannonball, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
+    if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined, style);
 
     this.buildGate(a);
   }
@@ -404,6 +417,7 @@ export class Boss {
     this.syncParts(parts);
     this.view.setPosition(this.body.center.x, this.body.bottom);
     this.view.setFlipX((this.climbing ? this.climbFacing : this.boss.facing()) > 0);
+    this.pod?.place(this.body.center.x, this.body.bottom, this.climbing ? this.climbFacing : this.boss.facing());
     this.view.setTexture(this.boss.texture());
     // Frozen to the lake by ice breath: ice-blue until he's hit or slides again.
     const iced = this.boss.frozen();
@@ -519,20 +533,36 @@ export class Boss {
     feet.x = at.x;
     feet.bottom = arni.bottom;
     const aimable = canAimFrom(p, feet, cfg);
-    for (const e of rigStep(this.rig!, cfg, dtMs, { arniDown: this.arniDown(), aimable })) {
+    const rig = this.rig!;
+    for (const e of rigStep(rig, cfg, dtMs, { arniDown: this.arniDown(), aimable })) {
       if (e === "taunt") this.voice.onEvents(["taunt"], this.voiceApi);
-      else if (e === "aim") this.voice.onEvents(["aim"], this.voiceApi);
-      else {
-        sound(this.ctx.host).play("cannon");
-        this.balls?.fire({ x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 }, { x: centerX(arni), y: arni.top + 24 }, cfg.ballSpeed);
-      }
+      else if (e === "aim") {
+        this.voice.onEvents(["aim"], this.voiceApi);
+        this.pod?.aim();
+        // A bomb fizzes as he lights it.
+        if (rig.shot === "bomb") sound(this.ctx.host).play("fireball");
+      } else this.rigFire(rig, cfg, arni);
     }
     this.balls?.update(dtMs);
+  }
+
+  /** A rigging shot from the pod's cannon (or from his feet, without a pod): a ball, a spread of three, or a bomb. */
+  private rigFire(rig: RigState, cfg: RigConfig, arni: Rect): void {
+    const b = this.body!;
+    const from = this.pod ? podMuzzle({ x: b.center.x, bottom: b.bottom }, this.climbFacing) : { x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 };
+    const to = { x: centerX(arni), y: arni.top + 24 };
+    sound(this.ctx.host).play("cannon");
+    this.pod?.recoil();
+    if (rig.shot === "spread") spreadTargets(to, cfg).forEach((t, i) => this.balls?.fire(from, t, cfg.ballSpeed, i === 0));
+    else if (rig.shot === "bomb") this.balls?.lob(from, { x: to.x, y: arni.top - cfg.bombAbove }, cfg.bombFuseMs, { n: cfg.pellets, speed: cfg.pelletSpeed, lifeMs: cfg.pelletLifeMs });
+    else this.balls?.fire(from, to, cfg.ballSpeed);
   }
 
   /** Rex has landed on his spot: back to normal physics. */
   private endGlide(): void {
     const b = this.body!;
+    this.pod?.flyAway(this.boss.facing());
+    this.pod = null;
     this.glideMs = -1;
     b.checkCollision.none = false;
     b.setAllowGravity(true);

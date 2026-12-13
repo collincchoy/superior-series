@@ -2,7 +2,8 @@ import { describe, it, expect } from "vitest";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { plantainConfig } from "../../lib/arni/plantain.js";
 import { CALM_MS } from "../../lib/arni/level/calmLint.js";
-import { canAimFrom, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, type RigState } from "../../lib/arni/rigging.js";
+import { REX_POD, RIG_SHOTS, canAimFrom, podMuzzle, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, spreadTargets, type RigShot, type RigState } from "../../lib/arni/rigging.js";
+import { CANNON } from "../../lib/arni/cannon.js";
 
 const UP = { arniDown: false, aimable: true };
 
@@ -141,7 +142,7 @@ describe("rigging Rex: a calm respawn", () => {
     const cfg = rigConfig(8);
     for (const lead of [0, 40, 700, 2500]) {
       // a clock part-way through: a ball due in `lead` ms, or already aimed
-      const s: RigState = { taunt: 1000, fire: lead, aimed: lead === 40 };
+      const s: RigState = { taunt: 1000, fire: lead, aimed: lead === 40, shots: 0, shot: "ball" };
       rigRespawn(s, cfg);
       const { out } = run(cfg, 8000, 16, UP, s);
       const fire = out.find((o) => o.e === "fire")!;
@@ -152,13 +153,75 @@ describe("rigging Rex: a calm respawn", () => {
 
   it("never brings a ball forward: a later one stays later, and the beat after is unchanged", () => {
     const cfg = rigConfig(8);
-    const s: RigState = { taunt: 500, fire: 9000, aimed: false };
+    const s: RigState = { taunt: 500, fire: 9000, aimed: false, shots: 0, shot: "ball" };
     rigRespawn(s, cfg);
     expect(s.fire).toBe(9000);
-    const t: RigState = { taunt: 500, fire: 100, aimed: false };
+    const t: RigState = { taunt: 500, fire: 100, aimed: false, shots: 0, shot: "ball" };
     rigRespawn(t, cfg);
     const { out } = run(cfg, 12000, 16, UP, t);
     const fires = out.filter((o) => o.e === "fire");
     expect(fires[1].at - fires[0].at).toBeGreaterThanOrEqual(cfg.fireEveryMs - 20);
+  });
+});
+
+describe("rigging Rex: his shots mix it up", () => {
+  it("cycles a single ball, a fanned spread, then a fused bomb, and the warning already knows which", () => {
+    const cfg = rigConfig(8);
+    const s = rigStart(cfg);
+    const seen: { e: string; shot: RigShot }[] = [];
+    for (let t = 0; t < 40000; t += 16) for (const e of rigStep(s, cfg, 16, UP)) if (e !== "taunt") seen.push({ e, shot: s.shot });
+    const fired = seen.filter((x) => x.e === "fire").map((x) => x.shot);
+    expect(fired.slice(0, 6)).toEqual(["ball", "spread", "bomb", "ball", "spread", "bomb"]);
+    expect(RIG_SHOTS).toEqual(["ball", "spread", "bomb"]);
+    // each aim names the shot it leads into
+    for (let i = 0; i + 1 < seen.length; i += 2) {
+      expect(seen[i].e).toBe("aim");
+      expect(seen[i + 1].shot).toBe(seen[i].shot);
+    }
+  });
+
+  it("a restart starts the cycle over with a plain ball", () => {
+    expect(rigStart(rigConfig(8)).shot).toBe("ball");
+    expect(rigStart(rigConfig(8)).shots).toBe(0);
+  });
+
+  it("a spread fans three balls round Arni with gaps wide enough to stand in", () => {
+    const cfg = rigConfig(8);
+    const ts = spreadTargets({ x: 500, y: 900 }, cfg);
+    expect(ts).toHaveLength(3);
+    expect(ts[1]).toEqual({ x: 500, y: 900 });
+    expect(ts[0].x).toBeLessThan(500);
+    expect(ts[2].x).toBeGreaterThan(500);
+    // a gap between balls is wider than Arni (about 1 tile) plus a ball either side
+    expect(ts[2].x - ts[1].x - CANNON.size).toBeGreaterThan(1.5 * T);
+  });
+
+  it("a bomb bursts a little above Arni's head after a fuse long enough to see coming", () => {
+    for (const d of [1, 8, 15]) {
+      const c = rigConfig(d);
+      expect(c.bombFuseMs).toBeGreaterThanOrEqual(1100);
+      expect(c.bombAbove).toBeGreaterThan(0);
+      expect(c.pellets).toBeGreaterThanOrEqual(4);
+      // the shards don't reach much further than a few tiles
+      expect(c.pelletSpeed * (c.pelletLifeMs / 1000)).toBeLessThanOrEqual(3 * T);
+    }
+  });
+});
+
+describe("Rex's pod", () => {
+  it("the cannon's muzzle hangs below and ahead of his feet, on the side he faces", () => {
+    const feet = { x: 1000, bottom: 500 };
+    const left = podMuzzle(feet, -1);
+    const right = podMuzzle(feet, 1);
+    expect(left.x).toBeLessThan(feet.x);
+    expect(right.x).toBeGreaterThan(feet.x);
+    expect(left.x - feet.x).toBeCloseTo(feet.x - right.x, 5);
+    expect(left.y).toBeGreaterThan(feet.bottom);
+    expect(left.y).toBe(right.y);
+  });
+
+  it("its rim hides his legs and its hull hangs below his feet", () => {
+    expect(REX_POD.rimAboveFeet).toBeGreaterThan(30);
+    expect(REX_POD.height).toBeGreaterThan(REX_POD.rimAboveFeet);
   });
 });

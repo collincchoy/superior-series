@@ -116,6 +116,7 @@ const NON_CREATURE_KEYS: readonly string[] = [
   "lagoon-t-mousehole", "lagoon-seaweed", "lagoon-coral", "lagoon-current-streak", "lagoon-bubble",
   "sky-island", "peaks-powerup-ice-breath", "peaks-x-arni-icebreath", "peaks-x-hud-icebreath",
   "baby-t-mousehole", "rocco-beam",
+  "skyrex-pod", "skyrex-pod-prop", "skyrex-ball", "skyrex-bomb", "skyrex-bomb-lit", "skyrex-shard", "skyrex-puff",
 ];
 
 /** Goat-kid babies are goats already, so they need no goat look (goatArt.babyNeedsGoat). */
