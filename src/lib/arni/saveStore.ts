@@ -14,6 +14,8 @@ export interface WinResult {
   eggsFound: boolean[];
   coins: number;
   trophies: Trophies;
+  /** How long the run took (ms). Arni 2 preview only: it becomes the level's best time when faster. */
+  timeMs?: number;
 }
 
 export interface MapEntry {
@@ -37,7 +39,7 @@ export function saveWin(storage: v2.StorageLike, preview: boolean, levelIndex: n
     return;
   }
   const id = LEVELS[levelIndex].id;
-  const s = v2.recordWin(v2.loadSave(storage, LEVEL_IDS), id, { eggs: result.eggsFound.slice(), coins: result.coins, trophies: result.trophies }, nextLevelId(id));
+  const s = v2.recordWin(v2.loadSave(storage, LEVEL_IDS), id, { eggs: result.eggsFound.slice(), coins: result.coins, trophies: result.trophies, timeMs: result.timeMs }, nextLevelId(id));
   v2.storeSave(storage, s);
 }
 

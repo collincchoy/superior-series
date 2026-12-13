@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DECORATIONS } from "../../lib/arni/decorations";
 import { hubDoors } from "../../lib/arni/hub";
-import { FURNITURE_SPOTS, TROPHY_BOARD } from "../../lib/arni/hubLayout";
+import { FURNITURE_SPOTS, TIME_BOARD, TROPHY_BOARD } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
 
@@ -16,6 +16,7 @@ describe("hub spacing: a tile of air between everything on the ground", () => {
     ...level.spawns.filter((s) => s.kind === "babyNest").map((s) => ({ id: "nest", ty: s.ty, ...span((s.tx + 0.5) * TILE, 256) })),
     ...level.spawns.filter((s) => s.kind === "shop").map((s) => ({ id: "shop", ty: s.ty, ...span((s.tx + 0.5) * TILE, 224) })),
     { id: TROPHY_BOARD.id, ty: TROPHY_BOARD.groundTy, ...span(TROPHY_BOARD.x, TROPHY_BOARD.width) },
+    { id: TIME_BOARD.id, ty: TIME_BOARD.groundTy, ...span(TIME_BOARD.x, TIME_BOARD.width) },
     // Reserved for E3's hub furniture: nothing else may stand on them.
     ...FURNITURE_SPOTS.map((f) => ({ id: f.id, ty: f.groundTy, ...span(f.x, f.width) })),
     ...DECORATIONS.filter((d) => !d.hang && !d.floor).map((d) => ({ id: d.id, ty: d.groundTy, ...span(d.x, d.width) })),

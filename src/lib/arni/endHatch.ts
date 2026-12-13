@@ -48,6 +48,20 @@ export interface EndSlot {
   state: "baby" | "egg" | "missing";
   baby?: Baby;
   hint?: string;
+  /** This very run got it (the goal always; all eggs; every baddie). */
+  thisRun: boolean;
+}
+
+/** How a slot's medal looks: `lit` (gold ring, full colour) when this run got it; `check` when it's ever been earned. */
+export function medalLook(slot: EndSlot): { lit: boolean; check: boolean } {
+  return { lit: slot.thisRun, check: slot.state !== "missing" };
+}
+
+/** Whether this run got an accolade. */
+function gotThisRun(accolade: Accolade, run: RunTally): boolean {
+  if (accolade === "clutch") return run.eggsTotal > 0 && run.eggs >= run.eggsTotal;
+  if (accolade === "enemies") return run.foesLeft === 0;
+  return true;
 }
 
 /** The note under a trophy on the end screen: only an egg still to hatch gets one (no baby names or hints, to keep the card calm). */
@@ -66,10 +80,11 @@ export function endSlots(save: SaveData, levelId: string, run: RunTally): EndSlo
   const earned = rec ? accoladesEarned(rec.trophies) : [];
   return ACCOLADES.map((accolade) => {
     const key = accoladeKey(levelId, accolade);
-    if (earned.indexOf(accolade) < 0) return { accolade, key, state: "missing", hint: slotHint(accolade, run) };
+    const thisRun = gotThisRun(accolade, run);
+    if (earned.indexOf(accolade) < 0) return { accolade, key, state: "missing", hint: slotHint(accolade, run), thisRun };
     const baby = save.hatched[key] ? babyById(save.hatched[key]) : undefined;
-    if (baby) return { accolade, key, state: "baby", baby };
-    return { accolade, key, state: "egg" };
+    if (baby) return { accolade, key, state: "baby", baby, thisRun };
+    return { accolade, key, state: "egg", thisRun };
   });
 }
 

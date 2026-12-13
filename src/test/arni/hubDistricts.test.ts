@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DECORATIONS, type DecorId } from "../../lib/arni/decorations";
 import { hubDoors } from "../../lib/arni/hub";
-import { FURNITURE_SPOTS, TROPHY_BOARD } from "../../lib/arni/hubLayout";
+import { FURNITURE_SPOTS, TIME_BOARD, TROPHY_BOARD } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
 
@@ -21,9 +21,12 @@ const decor = (id: DecorId) => DECORATIONS.filter((d) => d.id === id)[0];
  * shop, the Goat Keep corner), and Nest Park at the far end (the baby rewards).
  */
 describe("hub districts", () => {
-  it("Home holds only the nest, its keeper, the board and the swing: no trophy or reward stands before door 1", () => {
+  it("Home holds only the nest, its keeper, the two boards and the swing: no trophy or reward stands before door 1", () => {
     const door1 = doorX("1");
     expect(TROPHY_BOARD.x).toBeLessThan(door1);
+    // The Best Times board stands beside the trophy board.
+    expect(TIME_BOARD.x).toBeGreaterThan(TROPHY_BOARD.x);
+    expect(TIME_BOARD.x).toBeLessThan(door1);
     for (const d of DECORATIONS) if (!d.hang) expect(d.x, d.id).toBeGreaterThan(door1);
   });
 

@@ -80,6 +80,10 @@ export const ENDCARD = {
   titleToRow: 9,
   rowToTime: 16,
   timeH: 24,
+  /** Between the time row's pieces: "Time: 0:57 · Best: 0:49", "New best!", the stopwatch. */
+  timeGap: 14,
+  /** The stopwatch medal beside the time (preview, levels with a target time). */
+  stopwatchR: 16,
   timeToMedals: 12,
   medalR: 44,
   /** From a trophy medal's centre to the bottom of its note ("Tap to hatch!"), or of its caption when no trophy has a note. */
@@ -139,6 +143,32 @@ export function endCardLayout(c: EndCardContent): EndCardLayout {
   const edge = L.width / 2 - 12;
   const beside = (halfW: number) => Math.min(c.blurbW / 2 + L.artGap + halfW, edge - halfW);
   return { height, titleY, rowY, leftX: -beside(c.leftHalfW), rightX: beside(c.rightHalfW), timeY, trophyY, buttonY };
+}
+
+export interface TimeRowLayout {
+  /** Centre x of each piece; null when it isn't shown. */
+  timeX: number;
+  tagX: number | null;
+  badgeX: number | null;
+}
+
+/**
+ * The time row, left to right: the time line, "New best!" (`tagW`, 0 when not
+ * shown) and the stopwatch badge with its target (`badgeW`, 0 when the level
+ * has no target), `timeGap` apart and centred on the card.
+ */
+export function timeRowLayout(w: { timeW: number; tagW: number; badgeW: number }): TimeRowLayout {
+  const pieces = [w.timeW, w.tagW, w.badgeW];
+  const shown = pieces.filter((p) => p > 0);
+  const total = shown.reduce((a, b) => a + b, 0) + (shown.length - 1) * ENDCARD.timeGap;
+  let x = -total / 2;
+  const centres = pieces.map((p) => {
+    if (p <= 0) return null;
+    const c = x + p / 2;
+    x += p + ENDCARD.timeGap;
+    return c;
+  });
+  return { timeX: centres[0] ?? 0, tagX: centres[1], badgeX: centres[2] };
 }
 
 /** The victory screen's main button after Sky Rex. */

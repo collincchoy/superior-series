@@ -1,11 +1,11 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
+import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, timeRowLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { awardsEggs, type Accolade } from "../accolades.js";
-import { endSlots, nextEgg, slotNote, type EndSlot } from "../endHatch.js";
+import { endSlots, medalLook, nextEgg, slotNote, type EndSlot } from "../endHatch.js";
 import { freshPress } from "../input.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
@@ -17,11 +17,14 @@ import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
-import { trophyMedal } from "./systems/TrophyMedal.js";
+import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
+import { formatTime, medalRowXs, targetCaption, type EndTimes, type StopwatchIntro } from "../levelTimes.js";
 
 export interface VictoryData {
   score: Score;
   timeMs: number;
+  /** Preview: the time row (best, missed, stopwatch) and the one-time stopwatch intro (levelTimes.ts endTimes). */
+  times?: EndTimes;
   trophies: Trophies;
   foes: FoeCount;
   /** Preview: the accolades earned for the first time this run. */
@@ -96,12 +99,8 @@ export class VictoryScene extends Phaser.Scene {
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
-    const secs = Math.round(data.timeMs / 1000);
-    panel.add(
-      this.add
-        .text(0, lay.timeY, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
-        .setOrigin(0.5),
-    );
+    this.drawTimeRow(panel, data, lay.timeY);
+    if (data.times?.intro) this.drawIntro(data.times.intro, cy - lay.height / 2);
 
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
@@ -161,6 +160,48 @@ export class VictoryScene extends Phaser.Scene {
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 450, ease: "Back.out" });
   }
 
+  /**
+   * "Time: 0:57", and in the preview (levelTimes.ts endTimes) "· Best: 0:49"
+   * on a perfect run, with "New best!" when it was beaten. Collin's time is a
+   * medal in the trophy row (drawEggSlots), and what a run missed shows on the
+   * trophy captions.
+   */
+  private drawTimeRow(panel: Phaser.GameObjects.Container, data: VictoryData, y: number): void {
+    const t = data.times ?? { text: `Time: ${formatTime(data.timeMs)}`, newBest: false };
+    const time = this.add.text(0, y, t.text, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" }).setOrigin(0.5);
+    const tag = t.newBest ? this.add.text(0, y, "New best!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5) : null;
+    const row = timeRowLayout({ timeW: time.width, tagW: tag ? tag.width : 0, badgeW: 0 });
+    time.setX(row.timeX);
+    panel.add(time);
+    if (tag && row.tagX !== null) {
+      tag.setX(row.tagX);
+      panel.add(tag);
+      tag.setScale(0);
+      this.tweens.add({ targets: tag, scale: 1, delay: 500, duration: 420, ease: "Back.out" });
+    }
+  }
+
+  /**
+   * The one-time banner explaining Collin's time (levelTimes.ts endTimes), in
+   * the space above the card, dropping in once the medals have popped. It
+   * stays until the card closes.
+   */
+  private drawIntro(intro: StopwatchIntro, cardTop: number): void {
+    const h = Math.min(80, cardTop - 16);
+    const y = (cardTop - 6) / 2;
+    const banner = this.add.container(VIEW_WIDTH / 2, y);
+    const title = this.add.text(0, -h / 2 + 8, intro.title, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5, 0);
+    const line = this.add.text(0, h / 2 - 8, intro.line, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#4b3e74" }).setOrigin(0.5, 1);
+    const w = Math.max(title.width, line.width) + 120;
+    const bg = this.add.rectangle(0, 0, w, h, 0xffd36a).setStrokeStyle(5, 0xffffff);
+    const watch = stopwatchMedal(this, -w / 2 + 40, 0, true, 26, false);
+    banner.add([bg, watch, title, line]);
+    title.setX(20);
+    line.setX(20);
+    banner.setY(-h).setAlpha(0);
+    this.tweens.add({ targets: banner, y, alpha: 1, delay: 1300, duration: 500, ease: "Back.out" });
+  }
+
   /** The live trophies row (and the preview's, on levels that award no eggs). */
   private drawTrophies(panel: Phaser.GameObjects.Container, data: VictoryData, goalTrophy: string, goalIcon: string): void {
     const t = data.trophies;
@@ -195,6 +236,11 @@ export class VictoryScene extends Phaser.Scene {
   /** Preview: goal, clutch and enemies as trophy medals. An egg waits on its medal, wobbling, until it's tapped; it hatches on a HatchScene overlay. */
   private drawEggSlots(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string): void {
     const count = { eggs: data.score.eggs, eggsTotal: data.score.eggsTotal, foesLeft: data.foes.left, foesTotal: data.foes.total };
+    // Collin's time, once unlocked, is a 4th medal: the row tightens to fit it.
+    const sw = data.times?.stopwatch ?? null;
+    const narrow = !!sw;
+    const xs = sw ? medalRowXs(4, 150) : medalRowXs(3, 190);
+    if (sw) this.drawStopwatchSlot(panel, sw, xs[3], !!data.times?.intro);
     const layer = this.add.container(0, 0);
     panel.add(layer);
     const hatch = (slot: EndSlot) => {
@@ -211,7 +257,7 @@ export class VictoryScene extends Phaser.Scene {
     const draw = (popped?: Accolade) => {
       layer.removeAll(true);
       const slots = endSlots(loadPreviewSave(gameStorage()), levelId, count);
-      slots.forEach((slot, i) => this.drawSlot(layer, slot, (i - 1) * 190, endCaption(slot.accolade, count, slot.state !== "missing"), popped === slot.accolade && slot.state === "baby", hatch));
+      slots.forEach((slot, i) => this.drawSlot(layer, slot, xs[i], endCaption(slot.accolade, count, slot.thisRun), popped === slot.accolade && slot.state === "baby", hatch, narrow));
       this.hatchNext = () => {
         const egg = nextEgg(slots);
         if (egg) hatch(egg);
@@ -228,12 +274,33 @@ export class VictoryScene extends Phaser.Scene {
   /** Hatch the first waiting egg on the card; false when none is left. */
   private hatchNext: () => boolean = () => false;
 
-  private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, hatch: (slot: EndSlot) => void): void {
-    const got = slot.state !== "missing";
-    // The level map's trophy medal, bigger.
-    const art = trophyMedal(this, x, this.trophyY, slot.accolade, got, 44);
+  /**
+   * Collin's time as the 4th medal: lit (gold ring, full colour) when this run
+   * beat it, the check once it's ever been beaten, "Collin 0:50" under it. It
+   * pops in when it first shows or lights up, and pulses with the intro banner.
+   */
+  private drawStopwatchSlot(panel: Phaser.GameObjects.Container, sw: NonNullable<EndTimes["stopwatch"]>, x: number, intro: boolean): void {
+    const art = stopwatchMedal(this, x, this.trophyY, sw.thisRun, 44, sw.earned);
     const text = this.add
-      .text(x, this.trophyY + 56, label, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: got ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 175 } })
+      .text(x, this.trophyY + 56, targetCaption(sw.targetMs), { fontFamily: FONT, fontSize: "17px", fontStyle: "bold", color: sw.thisRun ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: 140 } })
+      .setOrigin(0.5, 0);
+    panel.add([art, text]);
+    if (sw.pop) {
+      art.setScale(0);
+      text.setAlpha(0);
+      this.tweens.add({ targets: art, scale: 1, delay: 1000, duration: 450, ease: "Back.out" });
+      this.tweens.add({ targets: text, alpha: 1, delay: 1000, duration: 300 });
+    }
+    if (intro) this.tweens.add({ targets: art, scale: 1.15, delay: 1800, duration: 260, yoyo: true, repeat: 2, ease: "Sine.inOut" });
+  }
+
+  private drawSlot(layer: Phaser.GameObjects.Container, slot: EndSlot, x: number, label: string, pop: boolean, hatch: (slot: EndSlot) => void, narrow: boolean): void {
+    // Lit when this run got it; the check when it's ever been earned (endHatch.ts medalLook).
+    const look = medalLook(slot);
+    // The level map's trophy medal, bigger.
+    const art = trophyMedal(this, x, this.trophyY, slot.accolade, look.lit, 44, look.check);
+    const text = this.add
+      .text(x, this.trophyY + 56, label, { fontFamily: FONT, fontSize: narrow ? "17px" : "19px", fontStyle: "bold", color: look.lit ? "#ffffff" : "#a99fcc", align: "center", wordWrap: { width: narrow ? 140 : 175 } })
       .setOrigin(0.5, 0);
     layer.add([art, text]);
     // Only an egg still to hatch gets a note; no baby names or hints, to keep the card calm.

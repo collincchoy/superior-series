@@ -70,12 +70,12 @@ export interface RunCount {
 }
 
 /**
- * The end screen's caption under a trophy. Earned: its name ("3/3 eggs"), even
- * if this run fell short of it. Missing: how close this run came ("2/3 eggs",
- * "All baddies 12/17").
+ * The end screen's caption under a trophy, about this run: its name ("3/3
+ * eggs") when this run got it, else how close this run came ("2/3 eggs",
+ * "All baddies 12/17"), even if an earlier run earned it.
  */
-export function endCaption(accolade: Accolade, run: RunCount, earned: boolean): string {
-  if (earned) return TROPHY_LABEL[accolade];
+export function endCaption(accolade: Accolade, run: RunCount, thisRun: boolean): string {
+  if (thisRun) return TROPHY_LABEL[accolade];
   if (accolade === "clutch") return `${run.eggs}/${run.eggsTotal} eggs`;
   if (accolade === "enemies") return `${TROPHY_LABEL.enemies} ${run.foesTotal - run.foesLeft}/${run.foesTotal}`;
   return TROPHY_LABEL.goal;

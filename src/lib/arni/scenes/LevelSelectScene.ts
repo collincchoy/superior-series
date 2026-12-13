@@ -10,7 +10,9 @@ import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from 
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
 import { levelTrophies, trophySummary } from "../trophyRow.js";
-import { trophyMedal } from "./systems/TrophyMedal.js";
+import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
+import { medalRowXs, stopwatch, timeSummary } from "../levelTimes.js";
+import { TARGET_TIMES } from "../targetTimes.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { LAGOON_ART } from "../lagoonArt.js";
 import { SKY_ART } from "../skyArt.js";
@@ -218,7 +220,13 @@ export class LevelSelectScene extends Phaser.Scene {
     const entry = this.map[i];
     const slots = isPreview() ? levelTrophies(this.previewSave, def.id) : null;
     const shown = isPreview() && entry && !slots ? levelBadges(def, entry) : null;
-    if (slots) slots.forEach((t, k) => trophyMedal(this, x + (k - 1) * MEDAL_GAP, y - NODE_R - MEDAL_ABOVE, t.accolade, t.earned, MEDAL_R));
+    // Its stopwatch badge (a target time to beat) sits beside them: not a trophy, so no egg and no count.
+    const sw = isPreview() ? stopwatch(this.previewSave, def.id, TARGET_TIMES) : null;
+    if (slots) {
+      const xs = medalRowXs(slots.length + (sw ? 1 : 0), MEDAL_GAP);
+      slots.forEach((t, k) => trophyMedal(this, x + xs[k], y - NODE_R - MEDAL_ABOVE, t.accolade, t.earned, MEDAL_R));
+      if (sw) stopwatchMedal(this, x + xs[xs.length - 1], y - NODE_R - MEDAL_ABOVE, sw.earned, MEDAL_R);
+    }
     if (shown) {
       // One line above the stop: goal badge · eggs · baddies badge.
       const rowY = y - NODE_R - 22;
@@ -237,6 +245,7 @@ export class LevelSelectScene extends Phaser.Scene {
         const icon = this.add.image(bx, rowY, b.icon).setAlpha(b.got ? 1 : 0.35);
         icon.setScale(26 / Math.max(icon.width, icon.height));
       });
+      if (sw) stopwatchMedal(this, x + eggsW / 2 + 24 + 40, rowY, sw.earned, 17);
     }
 
     // Trophies earned: Rex, eggs, then coins (live game)
@@ -400,7 +409,10 @@ export class LevelSelectScene extends Phaser.Scene {
     // Levels with trophies word it from them; the throne keeps its old badges.
     const slotted = trophySummary(this.previewSave, LEVELS[i].id);
     const shown = !slotted && entry ? levelBadges(LEVELS[i], entry) : null;
-    const line = slotted ?? (shown ? shown.summary : null);
+    const trophyLine = slotted ?? (shown ? shown.summary : null);
+    // Best time and target ("Best 0:49 · Under 0:45 ✓"), once beaten.
+    const times = trophyLine ? timeSummary(this.previewSave, LEVELS[i].id, TARGET_TIMES) : null;
+    const line = trophyLine && times ? `${trophyLine} · ${times}` : trophyLine;
     const text = line ? `${LEVELS[i].name}:  ${line}` : entry?.unlocked ? `${LEVELS[i].name}: not beaten yet` : "";
     if (!this.summary) {
       this.summary = this.add
