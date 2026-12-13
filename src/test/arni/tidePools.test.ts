@@ -62,6 +62,19 @@ describe("Tide Pools (w4-4): the redesign", () => {
     for (const s of sharks) expect(s.ty, `${s.tx},${s.ty}`).toBeGreaterThanOrEqual(w.high);
   });
 
+  it("hides one swim fins amber off the main path: in a nook down a beach pit, underwater at every tide", () => {
+    const w = def.water as Extract<typeof def.water, { kind: "tide" }>;
+    const fins = Object.keys(level.amberContents).filter((k) => level.amberContents[k] === "fins").map((k) => k.split(",").map(Number));
+    expect(fins).toHaveLength(1);
+    const [tx, ty] = fins[0];
+    // below the beach and under the low-tide line, so it's a dive, never on the walk along the top
+    expect(ty).toBeGreaterThan(level.playerStart.ty + 1);
+    expect(ty).toBeGreaterThanOrEqual(w.low);
+    // tucked into the pit's wall: ground above it, open water under it to bonk from
+    expect(level.tiles[ty - 1][tx]).toBe("ground");
+    expect(level.tiles[ty + 1][tx]).toBeNull();
+  });
+
   it("everything is reachable at low and at high tide", () => {
     for (const r of rows) expect(unreachableThings(level, jumpReach(), r), `row ${r}`).toEqual([]);
   });
