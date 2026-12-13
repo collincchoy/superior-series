@@ -141,8 +141,10 @@ import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
 import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
-import { TROPHY_LABEL, startTrophies, type Trophy } from "../trophyRow.js";
-import { trophyMedal } from "./systems/TrophyMedal.js";
+import { TROPHY_LABEL } from "../trophyRow.js";
+import { bestTime, formatTime, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
+import { targetsInPlay } from "../targetRecorder.js";
+import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
 import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
@@ -542,17 +544,24 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   /**
    * Arni 2 preview: this level's 3 trophy medals (the level map's), with a
-   * word or two under each, at the top as the level starts. Earned ones are
-   * lit, so it shows what's left. Fades after a few seconds.
+   * word or two under each, at the top as the level starts, and its stopwatch
+   * badge beside them when it has a target time. Earned ones are lit, so it
+   * shows what's left. Fades after a few seconds.
    */
-  private showStartTrophies(row: Trophy[]): void {
-    const gap = 118;
+  private showStartTrophies(row: StartMedals): void {
+    const xs = medalRowXs(row.trophies.length + (row.stopwatch ? 1 : 0), 118);
     const bar = this.add.container(VIEW_WIDTH / 2, 64).setScrollFactor(0).setDepth(41);
-    row.forEach((t, k) => {
-      const x = (k - 1) * gap;
-      bar.add(trophyMedal(this, x, 0, t.accolade, t.earned, 26));
-      bar.add(this.add.text(x, 34, TROPHY_LABEL[t.accolade], { fontFamily: "system-ui, sans-serif", fontSize: "17px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 5 }).setOrigin(0.5, 0));
+    const caption = (x: number, text: string) =>
+      bar.add(this.add.text(x, 34, text, { fontFamily: "system-ui, sans-serif", fontSize: "17px", fontStyle: "bold", color: "#fff6e0", stroke: "#271f40", strokeThickness: 5 }).setOrigin(0.5, 0));
+    row.trophies.forEach((t, k) => {
+      bar.add(trophyMedal(this, xs[k], 0, t.accolade, t.earned, 26));
+      caption(xs[k], TROPHY_LABEL[t.accolade]);
     });
+    if (row.stopwatch) {
+      const x = xs[xs.length - 1];
+      bar.add(stopwatchMedal(this, x, 0, row.stopwatch.earned, 26));
+      caption(x, `Under ${formatTime(row.stopwatch.targetMs)}`);
+    }
     bar.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: bar, scale: 1, alpha: 1, duration: 300, ease: "Back.out" });
     this.tweens.add({ targets: bar, alpha: 0, delay: 3800, duration: 500, onComplete: () => bar.destroy() });
@@ -861,7 +870,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.magnetCheerAt = this.time.now;
       this.buddy?.cheer();
     };
-    const startRow = preview && def ? startTrophies(preview, def.id) : null;
+    const startRow = preview && def ? startMedals(preview, def.id, targetsInPlay()) : null;
     if (startRow) this.showStartTrophies(startRow);
     this.foesLeft = isPreview() && this.goal ? new FoesLeft(this, this.enemies, () => this.gateInfo()) : null;
     this.buddy = buddyBaby ? new Buddy(this, buddyBaby, { x: this.body.center.x, y: this.body.bottom }, this.perks.perk === "radar", preview ? preview.equipped.accessory : null) : null;
@@ -1058,8 +1067,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Preview: which accolades this run earned for the first time (they hatch on the end screen). Read before the win is saved.
     const levelId = this.levelIndex >= 0 ? LEVELS[this.levelIndex].id : undefined;
     const newly = levelId && isPreview() ? newAccolades(loadPreviewSave(gameStorage()).levels[levelId]?.trophies, earned, levelId) : undefined;
+    // Preview: the best time from before this run, for the end card's "Best" and "New best!".
+    const prevBestMs = levelId && isPreview() ? bestTime(loadPreviewSave(gameStorage()), levelId) : null;
+    const timeMs = this.time.now - this.startedAt;
     if (this.levelIndex >= 0) {
-      saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned });
+      saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned, timeMs });
     }
     // Beating Sky Rex in his real level plays the ending (never in a dev sandbox, which has no level).
     const ending = this.levelIndex >= 0 && isPreview() ? endingPlays(LEVELS[this.levelIndex], loadPreviewSave(gameStorage()), true) : null;
@@ -1067,7 +1079,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (to && isPreview()) updatePreviewSave(gameStorage(), findGoatKeep);
     const data: VictoryData = {
       score: { ...this.score },
-      timeMs: this.time.now - this.startedAt,
+      timeMs,
+      prevBestMs,
       trophies: earned,
       foes,
       newAccolades: newly,
@@ -1315,6 +1328,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Called by the pause menu when it closes. */
   resumeFromPause(): void {
     sound(this).duck(false);
+    // Preview (best times): the scene's clock stood still while paused and jumps ahead on resume, so keep the pause out of the level's time.
+    if (isPreview()) this.startedAt += Math.max(0, this.game.loop.time - this.time.now);
     this.input.keyboard?.resetKeys();
     this.scene.resume();
   }

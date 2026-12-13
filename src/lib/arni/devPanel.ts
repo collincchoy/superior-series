@@ -30,6 +30,7 @@ import { isPreview, setPreview } from "./preview.js";
 import { resetSave } from "./save.js";
 import { loadPreviewSave, updatePreviewSave } from "./saveStore.js";
 import { gameStorage, sessionStore } from "./storage.js";
+import { clearRecorded, exportTargets, loadRecorded, recordsTargets, setRecording } from "./targetRecorder.js";
 
 const PANEL_ID = "arni-dev";
 
@@ -211,6 +212,8 @@ function buildPanel(close: () => void): HTMLElement {
   saveBits.push(reset);
   card.appendChild(section("Preview save", saveBits));
 
+  card.appendChild(targetSection(preview));
+
   // The preview flag.
   card.appendChild(
     section("Arni 2 preview", [
@@ -224,6 +227,69 @@ function buildPanel(close: () => void): HTMLElement {
 
   card.appendChild(el("p", { class: "dev-hint" }, ["Open: hold the top-left corner, or press `. Close: Esc or ✕."]));
   return backdrop;
+}
+
+/**
+ * Target times (targetRecorder.ts): switch recording on, then each "Save as
+ * target" on an end card lands here as paste-ready lines to hand to Claude
+ * for targetTimes.ts.
+ */
+function targetSection(preview: boolean): HTMLElement {
+  const storage = gameStorage();
+  const session = sessionStore();
+  const bits: Node[] = [];
+  const rec = el("input", { type: "checkbox" }) as HTMLInputElement;
+  rec.checked = recordsTargets(location.search, session);
+  rec.disabled = !preview;
+  rec.addEventListener("change", () => setRecording(session, rec.checked));
+  bits.push(el("label", { class: "dev-check" }, [rec, " Record target times (this visit only): finish a level, then tap “Save as target” under the end card"]));
+
+  const recorded = loadRecorded(storage);
+  const count = Object.keys(recorded).length;
+  bits.push(el("p", { class: "dev-note" }, [count ? `${count} recorded on this device. Copy them and send them to Claude to bake into the game.` : "Nothing recorded on this device yet."]));
+  const box = el("textarea", { class: "dev-text", rows: "6", readonly: "readonly", "aria-label": "Recorded target times" }) as HTMLTextAreaElement;
+  box.value = exportTargets(recorded);
+  box.addEventListener("focus", () => box.select());
+  bits.push(box);
+
+  const copy = button("Copy", () => {
+    const done = (ok: boolean) => {
+      copy.textContent = ok ? "Copied!" : "Select the text and copy it";
+    };
+    const text = box.value;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => done(true), () => done(copyBySelection(box)));
+    } else {
+      done(copyBySelection(box));
+    }
+  });
+  const clear = button("Clear recorded times", () => {
+    if (clear.getAttribute("data-armed") !== "yes") {
+      clear.setAttribute("data-armed", "yes");
+      clear.textContent = "Tap again to clear";
+      return;
+    }
+    clearRecorded(storage);
+    box.value = "";
+    clear.textContent = "Cleared";
+    clear.disabled = true;
+  }, "dev-danger");
+  copy.disabled = !count;
+  clear.disabled = !count;
+  bits.push(el("div", { class: "dev-grid" }, [copy, clear]));
+  return section("Target times", bits);
+}
+
+/** Older Safari has no async clipboard: select the text and use the old copy command. */
+function copyBySelection(box: HTMLTextAreaElement): boolean {
+  box.focus();
+  box.select();
+  box.setSelectionRange(0, box.value.length);
+  try {
+    return document.execCommand("copy");
+  } catch {
+    return false;
+  }
 }
 
 function statusLine(preview: boolean): string {
@@ -295,6 +361,11 @@ function injectStyles(): void {
 #${PANEL_ID} .dev-danger { margin-top: 8px; border-color: #ff4f7b; }
 #${PANEL_ID} .dev-danger[data-armed="yes"] { background: #ff4f7b; }
 #${PANEL_ID} .dev-check { display: block; margin-top: 8px; font-size: 14px; }
+#${PANEL_ID} .dev-text {
+  display: block; width: 100%; box-sizing: border-box; margin-bottom: 6px; padding: 6px 8px;
+  font: 12px/1.4 Menlo, Consolas, monospace; color: #fff; background: #1b1433;
+  border: 2px solid #6b5fb0; border-radius: 8px; resize: vertical;
+}
 `;
   document.head.appendChild(style);
 }

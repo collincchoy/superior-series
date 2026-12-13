@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import type { Score } from "../pickups.js";
-import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
+import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, timeRowLayout, victoryText, type EndButtonId, type FoeCount, type Trophies } from "../victory.js";
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { awardsEggs, type Accolade } from "../accolades.js";
@@ -17,11 +17,16 @@ import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
-import { trophyMedal } from "./systems/TrophyMedal.js";
+import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
+import { endTimeLine, formatTime, stopwatch } from "../levelTimes.js";
+import { recordTarget, recordingNow, targetsInPlay } from "../targetRecorder.js";
+import { isLevelId, type LevelId } from "../levelId.js";
 
 export interface VictoryData {
   score: Score;
   timeMs: number;
+  /** Preview: the level's best time from before this run (null on a first finish). */
+  prevBestMs?: number | null;
   trophies: Trophies;
   foes: FoeCount;
   /** Preview: the accolades earned for the first time this run. */
@@ -96,12 +101,9 @@ export class VictoryScene extends Phaser.Scene {
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
-    const secs = Math.round(data.timeMs / 1000);
-    panel.add(
-      this.add
-        .text(0, lay.timeY, `Time: ${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}`, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" })
-        .setOrigin(0.5),
-    );
+    this.drawTimeRow(panel, data, levelId, lay.timeY);
+    // Recording target times (dev): offer this run's time as the level's target, under the card.
+    if (recordingNow() && levelId !== undefined && isLevelId(levelId)) this.drawRecordButton(panel, levelId, data.timeMs, lay.height / 2 + 30);
 
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
@@ -159,6 +161,61 @@ export class VictoryScene extends Phaser.Scene {
 
     panel.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: panel, scale: 1, alpha: 1, duration: 450, ease: "Back.out" });
+  }
+
+  /**
+   * "Time: 0:57", and in the preview "· Best: 0:49" (the best from before this
+   * run), a "New best!" when it was beaten, and the stopwatch badge with its
+   * target when the level has one (lit once the best time is under it).
+   */
+  private drawTimeRow(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string | undefined, y: number): void {
+    const preview = isPreview() && levelId !== undefined;
+    const line = preview ? endTimeLine(data.timeMs, data.prevBestMs ?? null) : { text: `Time: ${formatTime(data.timeMs)}`, newBest: false };
+    const time = this.add.text(0, y, line.text, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" }).setOrigin(0.5);
+    const tag = line.newBest ? this.add.text(0, y, "New best!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5) : null;
+    const sw = preview ? stopwatch(loadPreviewSave(gameStorage()), levelId, targetsInPlay()) : null;
+    const R = ENDCARD.stopwatchR;
+    const target = sw ? this.add.text(0, y, `Under ${formatTime(sw.targetMs)}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: sw.earned ? "#ffffff" : "#a99fcc" }).setOrigin(0, 0.5) : null;
+    const badgeW = target ? 2 * R + 6 + target.width : 0;
+    const row = timeRowLayout({ timeW: time.width, tagW: tag ? tag.width : 0, badgeW });
+    time.setX(row.timeX);
+    panel.add(time);
+    if (tag && row.tagX !== null) {
+      tag.setX(row.tagX);
+      panel.add(tag);
+      tag.setScale(0);
+      this.tweens.add({ targets: tag, scale: 1, delay: 500, duration: 420, ease: "Back.out" });
+    }
+    if (sw && target && row.badgeX !== null) {
+      const left = row.badgeX - badgeW / 2;
+      const medal = stopwatchMedal(this, left + R, y, sw.earned, R);
+      target.setX(left + 2 * R + 6);
+      panel.add([medal, target]);
+      // Won on this very run: it pops in.
+      const prevBest = data.prevBestMs ?? null;
+      const wonNow = sw.earned && data.timeMs <= sw.targetMs && (prevBest === null || prevBest > sw.targetMs);
+      if (wonNow) {
+        medal.setScale(0);
+        this.tweens.add({ targets: medal, scale: 1, delay: 900, duration: 450, ease: "Back.out" });
+      }
+    }
+  }
+
+  /** Dev (recording target times): "Save 0:52 as target" under the card; a tap keeps it on this device for the dev panel's export. */
+  private drawRecordButton(panel: Phaser.GameObjects.Container, levelId: LevelId, timeMs: number, y: number): void {
+    const btn = this.add
+      .text(0, y, `⏱ Save ${formatTime(timeMs)} as ${levelId}'s target`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#7df9ff", padding: { x: 14, y: 8 } })
+      .setOrigin(0.5)
+      .setInteractive({ useHandCursor: true });
+    let saved = false;
+    btn.on("pointerdown", () => {
+      if (saved || this.hatchOpen || this.leaving) return;
+      saved = true;
+      const all = recordTarget(gameStorage(), levelId, timeMs);
+      sound(this).play("menuSelect");
+      btn.setText(`Target saved ✓ (${Object.keys(all).length} recorded: see the dev panel)`).setBackgroundColor("#b6f5a8");
+    });
+    panel.add(btn);
   }
 
   /** The live trophies row (and the preview's, on levels that award no eggs). */

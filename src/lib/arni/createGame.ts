@@ -15,6 +15,7 @@ import { WishBookScene } from "./scenes/WishBookScene.js";
 import { gameStorage, sessionStore } from "./storage.js";
 import { installDevPanel } from "./devPanel.js";
 import { takeLevelJump } from "./devTools.js";
+import { recordsTargets, setRecording } from "./targetRecorder.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY } from "./scenes/HudScene.js";
 import { LevelScene } from "./scenes/LevelScene.js";
@@ -35,6 +36,8 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
     // Once only: drop it from the URL so a reload (or "Reset preview save") doesn't redo it.
     history.replaceState(null, "", location.pathname + withoutDevAction(location.search) + location.hash);
   }
+  // ?dev=record: record target times for the rest of this visit (targetRecorder.ts), even after the dev panel reloads without it.
+  if (preview && recordsTargets(location.search, { getItem: () => null })) setRecording(sessionStore(), true);
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
