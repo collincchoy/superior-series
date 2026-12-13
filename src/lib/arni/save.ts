@@ -28,6 +28,8 @@ export interface LevelResult {
   eggs: boolean[];
   coins: number;
   trophies: Trophies;
+  /** How long this run took (ms), from the level's start to its goal or secret exit. */
+  timeMs?: number;
 }
 
 /** Best-ever record for a beaten level. */
@@ -37,6 +39,8 @@ export interface LevelRecord {
   /** Best coins in a single run. */
   coins: number;
   trophies: Trophies;
+  /** Fastest finished run (ms); missing until a win with a time (levelTimes.ts). */
+  bestMs?: number;
 }
 
 export interface Equipped {
@@ -170,10 +174,21 @@ function mergeEggs(a: readonly boolean[], b: readonly boolean[]): boolean[] {
   return out;
 }
 
-/** Combine two records of the same level: every egg found, best coins, any trophy. */
-function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRecord {
-  if (!prev) return { eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } };
-  return {
+/** The faster of two times, either of which may be missing. */
+function fastest(a: number | undefined, b: number | undefined): number | undefined {
+  if (a === undefined) return b;
+  return b === undefined ? a : Math.min(a, b);
+}
+
+/** A record with its best time, only when it has one (old records stay byte for byte). */
+function withBest(r: LevelRecord, bestMs: number | undefined): LevelRecord {
+  return bestMs === undefined ? r : { ...r, bestMs };
+}
+
+/** Combine a record with a run of the same level: every egg found, best coins, any trophy, the fastest time. */
+function mergeRecord(prev: LevelRecord | undefined, next: LevelResult): LevelRecord {
+  if (!prev) return withBest({ eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } }, validTime(next.timeMs));
+  return withBest({
     eggs: mergeEggs(prev.eggs, next.eggs),
     coins: Math.max(prev.coins, next.coins),
     trophies: {
@@ -182,7 +197,7 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelRecord): LevelRec
       coins: prev.trophies.coins || next.trophies.coins,
       foes: prev.trophies.foes || next.trophies.foes,
     },
-  };
+  }, fastest(prev.bestMs, validTime(next.timeMs)));
 }
 
 /**
@@ -213,6 +228,10 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object
 const num = (v: unknown): number => (typeof v === "number" && isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const bool = (v: unknown): boolean => v === true;
+/** A usable time (ms): a positive finite number, else undefined. */
+function validTime(v: unknown): number | undefined {
+  return typeof v === "number" && isFinite(v) && v > 0 ? Math.round(v) : undefined;
+}
 
 function cleanTrophies(v: unknown): Trophies {
   const t = isObj(v) ? v : {};
@@ -225,11 +244,14 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
   for (const id of known) {
     const r = v[id];
     if (!isObj(r)) continue;
-    out[id] = {
-      eggs: Array.isArray(r.eggs) ? r.eggs.map(bool) : [],
-      coins: num(r.coins),
-      trophies: cleanTrophies(r.trophies),
-    };
+    out[id] = withBest(
+      {
+        eggs: Array.isArray(r.eggs) ? r.eggs.map(bool) : [],
+        coins: num(r.coins),
+        trophies: cleanTrophies(r.trophies),
+      },
+      validTime(r.bestMs),
+    );
   }
   return out;
 }

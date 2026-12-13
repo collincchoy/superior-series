@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { endButtons, endCardLayout, ENDCARD } from "../../lib/arni/victory.js";
+import { endButtons, endCardLayout, ENDCARD, timeRowLayout } from "../../lib/arni/victory.js";
 import { slotNote, type EndSlot } from "../../lib/arni/endHatch.js";
 
 describe("the end screen's buttons", () => {
@@ -93,5 +93,32 @@ describe("the note under each end-screen trophy", () => {
   it("says nothing otherwise: no baby name, no hint", () => {
     expect(slotNote(slot("baby"))).toBeUndefined();
     expect(slotNote(slot("missing"))).toBeUndefined();
+  });
+});
+
+describe("the end card's time row (time · best, New best!, stopwatch)", () => {
+  it("is just the time, centred, when there's nothing beside it", () => {
+    expect(timeRowLayout({ timeW: 120, tagW: 0, badgeW: 0 })).toEqual({ timeX: 0, tagX: null, badgeX: null });
+  });
+
+  it("lays the pieces left to right with a gap, the whole row centred", () => {
+    const r = timeRowLayout({ timeW: 240, tagW: 90, badgeW: 80 });
+    const g = ENDCARD.timeGap;
+    expect(r.tagX! - r.timeX).toBe(240 / 2 + g + 90 / 2);
+    expect(r.badgeX! - r.tagX!).toBe(90 / 2 + g + 80 / 2);
+    const left = r.timeX - 120;
+    const right = r.badgeX! + 40;
+    expect(left + right).toBeCloseTo(0);
+    expect(right - left).toBeLessThanOrEqual(ENDCARD.width - 24);
+  });
+
+  it("skips a missing New best! without leaving a hole", () => {
+    const r = timeRowLayout({ timeW: 240, tagW: 0, badgeW: 80 });
+    expect(r.tagX).toBeNull();
+    expect(r.badgeX! - r.timeX).toBe(120 + ENDCARD.timeGap + 40);
+  });
+
+  it("the stopwatch medal fits the time row's height", () => {
+    expect(2 * ENDCARD.stopwatchR).toBeLessThanOrEqual(ENDCARD.timeH + ENDCARD.timeToMedals);
   });
 });
