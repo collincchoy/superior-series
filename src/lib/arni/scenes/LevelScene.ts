@@ -10,6 +10,7 @@ import { ACTIONS, emptyInput, freshPress, inputFromPressed, KEYBOARD_BINDINGS, t
 import { logicDeltaMs } from "../frameTiming.js";
 import { BABY_ART, HOLE_HINT, holeHintDue, popBaby, pushOutOfTight } from "../babyArni.js";
 import { MEGA_ART, babyPickupSpot, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
+import { neckAnchor } from "../cosmetics.js";
 import { fitBodyX } from "../level/bodyFit.js";
 import { climbableWall, rectHitsSolid } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
@@ -1966,12 +1967,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.swordView.setVisible(false);
     this.syncWings();
     this.syncJetPack();
-    this.syncScarf();
     this.syncGlow();
     this.syncFins();
     // Swimming tucks Arni in (the crouch art), nose tilted the way he's heading.
     const pose = p.pose === "stand" && !p.pounding && !p.swimming ? "stand" : "crouch";
     if (this.dying) {
+      this.syncScarf(pose);
       this.outfit?.sync(v, pose, p.facing, false, true, this.isBaby(), this.isMega() ? 2 : 1);
       return;
     }
@@ -2015,6 +2016,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     } else {
       v.clearTint().setTintMode(Phaser.TintModes.MULTIPLY);
     }
+    this.syncScarf(pose);
     this.outfit?.sync(v, pose, p.facing, Math.abs(p.vx) > 60 || !this.body.blocked.down, false, baby, mega ? 2 : 1);
   }
 
@@ -2073,17 +2075,26 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Ice breath: a frosty scarf round Arni's neck, its tail flapping behind him. */
-  private syncScarf(): void {
+  /** Call once Arni's sprite has its pose art and angle for the frame: the scarf follows his neck through crouches, spins and leans. */
+  private syncScarf(pose: "stand" | "crouch"): void {
     const scarf = this.scarfView;
     if (!scarf) return;
     const on = hasPower(this.powers, "iceBreath") && !this.dying;
     scarf.setVisible(on);
     if (!on) return;
     const p = this.player;
+    const v = this.view;
     const g = this.gearScale();
-    const low = p.pose === "stand" ? 0 : 18;
+    // Anchors are in his sprite's own pixels: Baby Arni has his own, Mega Arni is Arni drawn bigger.
+    const size = this.isMega() ? g : 1;
     const flap = Math.abs(p.vx) > 60 ? Math.sin(this.time.now / 70) * 2 : 0;
-    scarf.setPosition(this.body.center.x + p.facing * 4 * g, this.body.top + (30 + low + flap) * g).setFlipX(p.facing < 0).setScale(g);
+    const a = neckAnchor(pose, p.facing, v.angle, this.isBaby(), flap);
+    scarf
+      .setPosition(v.x + a.x * size, v.y + a.y * size)
+      .setFlipX(a.flip)
+      .setAngle(a.angle)
+      .setScale(g)
+      .setAlpha(v.alpha);
   }
 
   /** Jet pack: flames under Arni while he flies, and the fuel gauge over his head until it's full again. */
