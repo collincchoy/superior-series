@@ -58,6 +58,8 @@ export const WINGS_KEY = "arni-wings";
 export const CLAWS_KEY = "arni-claws";
 export const JETPACK_KEY = "arni-jetpack";
 export const FINS_KEY = "arni-fins";
+/** Dig claws' shovel, swooped from its grip (the scene sets the origin). */
+export const SHOVEL_KEY = "arni-shovel";
 
 /** Art for the new powers (preview only; v1's are in the live manifest): pickup/badge icons, and Arni's gear. */
 export function powerAssetList(): PowerAsset[] {
@@ -75,6 +77,7 @@ export function powerAssetList(): PowerAsset[] {
     { key: CLAWS_KEY, file: "arni-claws.svg", width: 36, height: 60 },
     { key: JETPACK_KEY, file: "arni-jetpack.svg", width: 40, height: 58 },
     { key: FINS_KEY, file: "arni-fins.svg", width: 64, height: 40 },
+    { key: SHOVEL_KEY, file: "shovel.svg", width: 32, height: 72 },
   ];
 }
 

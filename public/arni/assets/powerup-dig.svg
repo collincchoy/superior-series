@@ -1,10 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-  <!-- Dig claws power-up: a little shovel over a heap of snow and sand. -->
+  <!-- Dig claws power-up: a little shovel (the same one Arni swings) scooping a heap of snow and sand. -->
   <circle cx="24" cy="24" r="22" fill="#ffe7c2" fill-opacity="0.55" stroke="#ffffff" stroke-width="2.5"/>
   <path d="M7 38 C10 31 16 29 22 31 C27 27 35 28 41 36 C35 41 14 42 7 38 Z" fill="#e8c38a" stroke="#8a5a2b" stroke-width="2.2" stroke-linejoin="round"/>
   <path d="M10 36 C13 33 17 32 21 33" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M33 8 L24 24" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
-  <path d="M30 6 L36 10" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>
-  <path d="M24 21 L18 22 C15 25 15 30 18 32 C21 32 25 30 27 26 L27 23 Z" fill="#c4ccd8" stroke="#3b4252" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M38 6 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
+  <g transform="translate(24 23) rotate(35) scale(0.56) translate(-16 -36)" stroke-linejoin="round">
+    <path d="M7 3 H25 A3 3 0 0 1 25 9 H7 A3 3 0 0 1 7 3 Z" fill="#b97a3e" stroke="#5a3515" stroke-width="3.6"/>
+    <path d="M13 8 H19 V44 H13 Z" fill="#b97a3e" stroke="#5a3515" stroke-width="3.6"/>
+    <path d="M5 43 H27 V53 C27 61 21 66 16 70 C11 66 5 61 5 53 Z" fill="#c4ccd8" stroke="#3b4252" stroke-width="3.6"/>
+    <path d="M12 40 H20 V47 H12 Z" fill="#8b95a6" stroke="#3b4252" stroke-width="3.6"/>
+    <path d="M9.5 50 V55 C9.5 59 12 62 14 64" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <path d="M11 7 l1.5 3.5 l3.5 1.5 l-3.5 1.5 l-1.5 3.5 l-1.5 -3.5 l-3.5 -1.5 l3.5 -1.5 Z" fill="#fff"/>
 </svg>

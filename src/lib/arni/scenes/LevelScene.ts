@@ -37,6 +37,7 @@ import {
   WINGS_KEY,
   CLAWS_KEY,
   JETPACK_KEY,
+  SHOVEL_KEY,
   FINS_KEY,
   grantsUntilHit,
   holdsUntilHit,
@@ -163,6 +164,21 @@ const CHARGE_TINT = 0xfff27a;
 const HURT_TINT = 0xff4f7b;
 const RESPAWN_DELAY_MS = 900;
 const EMBER_COUNT = 4;
+
+/**
+ * Dig claws' shovel swoop. Angles are for facing right (0 = blade hanging down,
+ * -90 = blade pointing ahead); facing left mirrors them.
+ */
+const SHOVEL_SWOOP = {
+  swingMs: 200,
+  /** When the blade reaches the first block, and the gap before each next one. */
+  impactMs: 110,
+  staggerMs: 40,
+  /** Underhand scoop: from low behind him, through the wall ahead, up and out. */
+  aheadAngles: [40, -130],
+  /** Plunge: from pointing ahead, down into the ground under his feet. */
+  downAngles: [-75, 20],
+} as const;
 
 /** Shown when a power-up is picked up — names it and teaches the button. */
 const POWER_UP_LABELS: Record<PowerUpKind, string> = {
@@ -622,10 +638,43 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!input.special || this.specialHeld) return;
     const { powers, dug } = tryDig(this.powers);
     if (!dug) return;
-    if (this.blocks.dig(this.arniRect(), this.player.facing, input.down)) {
-      this.powers = powers;
-      this.squashView(1.15, 0.88, 70);
-    }
+    this.powers = powers;
+    const facing = this.player.facing;
+    const targets = this.blocks.swoopTargets(this.arniRect(), facing, input.down);
+    // With nothing ahead to dig, the swoop goes under him (as digTargets does).
+    const down = input.down || (targets.length > 0 && targets[0].ty === Math.floor((this.body.bottom + 2) / TILE_SIZE));
+    this.swoopShovel(facing, down);
+    this.squashView(1.15, 0.88, 70);
+    // Blocks go as the blade reaches them: low first, then up the swing.
+    targets.forEach((t, i) =>
+      this.time.delayedCall(SHOVEL_SWOOP.impactMs + i * SHOVEL_SWOOP.staggerMs, () => {
+        if (i === 0) sound(this).play("dig");
+        this.blocks.digOut(t);
+      }),
+    );
+  }
+
+  /**
+   * The shovel comes out of Arni's front hand and swoops: an underhand scoop up
+   * through the wall ahead, or (digging down) a plunge into the ground under his feet.
+   */
+  private swoopShovel(facing: 1 | -1, down: boolean): void {
+    const [from, to] = down ? SHOVEL_SWOOP.downAngles : SHOVEL_SWOOP.aheadAngles;
+    const scale = this.gearScale() * 1.15;
+    const shovel = this.add.image(0, 0, SHOVEL_KEY).setOrigin(0.5, 0.08).setDepth(11).setFlipX(facing < 0).setScale(scale * 0.6);
+    const place = () => shovel.setPosition(this.body.center.x + facing * 16 * scale, this.body.center.y + (down ? 6 : 0) * scale);
+    place();
+    shovel.setAngle(from * facing);
+    this.tweens.add({ targets: shovel, scale, duration: SHOVEL_SWOOP.swingMs * 0.4, ease: "Back.out" });
+    this.tweens.add({
+      targets: shovel,
+      angle: to * facing,
+      duration: SHOVEL_SWOOP.swingMs,
+      ease: "Sine.inOut",
+      onUpdate: place,
+      onComplete: () =>
+        this.tweens.add({ targets: shovel, alpha: 0, scale: scale * 0.6, delay: 60, duration: 120, onUpdate: place, onComplete: () => shovel.destroy() }),
+    });
   }
 
   private tryFireRoar(input: PlayerInput): void {
