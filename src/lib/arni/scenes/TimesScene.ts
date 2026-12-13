@@ -57,12 +57,13 @@ export class TimesScene extends Phaser.Scene {
     this.add.rectangle(CX, VIEW_HEIGHT / 2, 1000, 680, 0xf3e3bf).setStrokeStyle(8, 0x8a5a2a);
     this.add.text(CX, 52, "Best Times", { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5);
     const anyTarget = this.rows.some((r) => !!r.stopwatch);
-    const sub = !this.rows.length ? "Finish a level to set your first time!" : anyTarget ? "Beat a target time to light its stopwatch!" : "Pick a level and try to beat your time!";
+    // Only a perfect run (every egg and baddie, one run) sets a time.
+    const sub = !this.rows.length ? "Get every egg and baddie in a level to start racing!" : anyTarget ? "Every egg and baddie in one run, under the stopwatch time!" : "Every egg and baddie in one run sets a time!";
     this.add.text(CX, 112, sub, { fontFamily: FONT, fontSize: "22px", color: "#8a5a2a" }).setOrigin(0.5);
     const back = this.add.text(CX - 470, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5);
     back.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.close());
     this.draw();
-    if (this.rows.length) this.drawShare(shareText(save));
+    if (this.rows.some((r) => r.bestMs !== null)) this.drawShare(shareText(save));
 
     const kb = this.input.keyboard;
     if (kb) {
@@ -89,7 +90,8 @@ export class TimesScene extends Phaser.Scene {
       row.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.start(i));
       box.add(row);
       box.add(this.add.text(CX - 430, y, `${worldLabel(r.world)}  ${r.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5));
-      box.add(this.add.text(CX + 150, y, formatTime(r.bestMs), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(1, 0.5));
+      const time = r.bestMs === null ? this.add.text(CX + 150, y, "Go for it!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#a07a4a" }) : this.add.text(CX + 150, y, formatTime(r.bestMs), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" });
+      box.add(time.setOrigin(1, 0.5));
       if (r.stopwatch) {
         box.add(stopwatchMedal(this, CX + 200, y, r.stopwatch.earned, 22));
         box.add(this.add.text(CX + 232, y, `Under ${formatTime(r.stopwatch.targetMs)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: r.stopwatch.earned ? "#2f7d1a" : "#8a5a2a" }).setOrigin(0, 0.5));
@@ -97,7 +99,7 @@ export class TimesScene extends Phaser.Scene {
     });
     if (first > 0) box.add(this.add.text(CX, LIST_TOP - 50, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
     if (first + ROWS < this.rows.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
-    if (!this.rows.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "No times yet", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
+    if (!this.rows.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "Nothing to race yet", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
   }
 
   /** The Share button. It shares on the tap's release (pointerup), which the browser counts as the player's own action. */

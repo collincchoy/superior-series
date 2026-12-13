@@ -143,7 +143,7 @@ import { endingOwed, endingPlays } from "../ending.js";
 import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL } from "../trophyRow.js";
-import { bestTime, formatTime, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
+import { endTimes, formatTime, isPerfect, markStopwatchIntro, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
 import { TARGET_TIMES } from "../targetTimes.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
@@ -1073,12 +1073,18 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Preview: which accolades this run earned for the first time (they hatch on the end screen). Read before the win is saved.
     const levelId = this.levelIndex >= 0 ? LEVELS[this.levelIndex].id : undefined;
     const newly = levelId && isPreview() ? newAccolades(loadPreviewSave(gameStorage()).levels[levelId]?.trophies, earned, levelId) : undefined;
-    // Preview: the best time from before this run, for the end card's "Best" and "New best!".
-    const prevBestMs = levelId && isPreview() ? bestTime(loadPreviewSave(gameStorage()), levelId) : null;
+    // Preview: the save from before this run, for the end card's times ("Best", "New best!", the stopwatch).
+    const before = levelId && isPreview() ? loadPreviewSave(gameStorage()) : null;
     const timeMs = this.time.now - this.startedAt;
     if (this.levelIndex >= 0) {
-      saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned, timeMs });
+      // Only a perfect run (every egg and baddie, at the goal) keeps its time.
+      const perfect = isPerfect(earned, secret);
+      saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned, timeMs: perfect ? timeMs : undefined });
     }
+    const run = { timeMs, eggs: this.score.eggs, eggsTotal: this.score.eggsTotal, foesLeft: foes.left, foesTotal: foes.total, secret };
+    const times = before && levelId ? endTimes(before, loadPreviewSave(gameStorage()), levelId, run, TARGET_TIMES) : undefined;
+    // The stopwatch challenge is explained once in the whole game.
+    if (times?.intro) updatePreviewSave(gameStorage(), markStopwatchIntro);
     // Beating Sky Rex in his real level plays the ending (never in a dev sandbox, which has no level).
     const ending = this.levelIndex >= 0 && isPreview() ? endingPlays(LEVELS[this.levelIndex], loadPreviewSave(gameStorage()), true) : null;
     const to = secret && this.levelIndex >= 0 ? LEVELS[this.levelIndex].secretExit?.to : undefined;
@@ -1086,7 +1092,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const data: VictoryData = {
       score: { ...this.score },
       timeMs,
-      prevBestMs,
+      times,
       trophies: earned,
       foes,
       newAccolades: newly,

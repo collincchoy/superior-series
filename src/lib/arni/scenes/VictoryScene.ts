@@ -18,14 +18,13 @@ import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
-import { endTimeLine, formatTime, stopwatch } from "../levelTimes.js";
-import { TARGET_TIMES } from "../targetTimes.js";
+import { formatTime, type EndTimes } from "../levelTimes.js";
 
 export interface VictoryData {
   score: Score;
   timeMs: number;
-  /** Preview: the level's best time from before this run (null on a first finish). */
-  prevBestMs?: number | null;
+  /** Preview: the time row (best, missed, stopwatch) and the one-time stopwatch intro (levelTimes.ts endTimes). */
+  times?: EndTimes;
   trophies: Trophies;
   foes: FoeCount;
   /** Preview: the accolades earned for the first time this run. */
@@ -76,8 +75,9 @@ export class VictoryScene extends Phaser.Scene {
     // Arni and the level's picture, each fitted in its box, with the blurb wrapped (and shrunk if it must) between them.
     const arni = this.fitArt(this.add.image(0, 0, "arni-idle"), 1.2);
     const pic = this.fitArt(this.add.image(0, 0, art.texture), art.scale);
+    // The one-time stopwatch intro takes the blurb's place.
     const words = this.add
-      .text(0, 0, blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
+      .text(0, 0, data.times?.intro ?? blurb, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", align: "center", wordWrap: { width: L.blurbW } })
       .setOrigin(0.5);
     for (let size = 24; words.height > L.blurbMaxH && size > 16; size -= 2) words.setFontSize(size);
     // Trophy notes ("Tap to hatch!") only take room when an earned egg waits to hatch.
@@ -100,7 +100,7 @@ export class VictoryScene extends Phaser.Scene {
     if (eggSlots) this.drawEggSlots(panel, data, levelId);
     else this.drawTrophies(panel, data, goalTrophy, goalIcon);
 
-    this.drawTimeRow(panel, data, levelId, lay.timeY);
+    this.drawTimeRow(panel, data, lay.timeY);
 
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
@@ -161,16 +161,16 @@ export class VictoryScene extends Phaser.Scene {
   }
 
   /**
-   * "Time: 0:57", and in the preview "· Best: 0:49" (the best from before this
-   * run), a "New best!" when it was beaten, and the stopwatch badge with its
-   * target when the level has one (lit once the best time is under it).
+   * "Time: 0:57", and in the preview (levelTimes.ts endTimes) "· Best: 0:49"
+   * or "· Missed 1 egg", a "New best!" when it was beaten, and the stopwatch
+   * badge with its target once the level's three trophies are earned. The
+   * stopwatch pops in when it appeared or lit up on this run.
    */
-  private drawTimeRow(panel: Phaser.GameObjects.Container, data: VictoryData, levelId: string | undefined, y: number): void {
-    const preview = isPreview() && levelId !== undefined;
-    const line = preview ? endTimeLine(data.timeMs, data.prevBestMs ?? null) : { text: `Time: ${formatTime(data.timeMs)}`, newBest: false };
-    const time = this.add.text(0, y, line.text, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" }).setOrigin(0.5);
-    const tag = line.newBest ? this.add.text(0, y, "New best!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5) : null;
-    const sw = preview ? stopwatch(loadPreviewSave(gameStorage()), levelId, TARGET_TIMES) : null;
+  private drawTimeRow(panel: Phaser.GameObjects.Container, data: VictoryData, y: number): void {
+    const t = data.times ?? { text: `Time: ${formatTime(data.timeMs)}`, newBest: false, stopwatch: null, intro: null };
+    const time = this.add.text(0, y, t.text, { fontFamily: FONT, fontSize: "22px", color: "#d6ccff" }).setOrigin(0.5);
+    const tag = t.newBest ? this.add.text(0, y, "New best!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5) : null;
+    const sw = t.stopwatch;
     const R = ENDCARD.stopwatchR;
     const target = sw ? this.add.text(0, y, `Under ${formatTime(sw.targetMs)}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: sw.earned ? "#ffffff" : "#a99fcc" }).setOrigin(0, 0.5) : null;
     const badgeW = target ? 2 * R + 6 + target.width : 0;
@@ -188,12 +188,12 @@ export class VictoryScene extends Phaser.Scene {
       const medal = stopwatchMedal(this, left + R, y, sw.earned, R);
       target.setX(left + 2 * R + 6);
       panel.add([medal, target]);
-      // Won on this very run: it pops in.
-      const prevBest = data.prevBestMs ?? null;
-      const wonNow = sw.earned && data.timeMs <= sw.targetMs && (prevBest === null || prevBest > sw.targetMs);
-      if (wonNow) {
+      if (sw.pop) {
+        // After the trophy medals have popped in.
         medal.setScale(0);
-        this.tweens.add({ targets: medal, scale: 1, delay: 900, duration: 450, ease: "Back.out" });
+        target.setAlpha(0);
+        this.tweens.add({ targets: medal, scale: 1, delay: 1100, duration: 450, ease: "Back.out" });
+        this.tweens.add({ targets: target, alpha: 1, delay: 1100, duration: 300 });
       }
     }
   }

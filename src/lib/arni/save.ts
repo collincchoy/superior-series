@@ -28,7 +28,7 @@ export interface LevelResult {
   eggs: boolean[];
   coins: number;
   trophies: Trophies;
-  /** How long this run took (ms), from the level's start to its goal or secret exit. */
+  /** How long this run took (ms). Kept only for a perfect run (levelTimes.ts `isPerfect`); callers leave it out otherwise. */
   timeMs?: number;
 }
 
@@ -39,8 +39,12 @@ export interface LevelRecord {
   /** Best coins in a single run. */
   coins: number;
   trophies: Trophies;
-  /** Fastest finished run (ms); missing until a win with a time (levelTimes.ts). */
-  bestMs?: number;
+  /**
+   * Fastest perfect run (ms): the goal with every egg and every baddie in that
+   * one run (levelTimes.ts). Missing until there is one. (Times saved under
+   * `bestMs`, from before only perfect runs counted, are dropped on load.)
+   */
+  perfectMs?: number;
 }
 
 export interface Equipped {
@@ -87,6 +91,8 @@ export interface SaveData {
   tourDone: boolean;
   /** The one-time base-slam hint has been shown (slamHint.ts). */
   slamHintSeen: boolean;
+  /** The end card has explained the stopwatch challenge once (levelTimes.ts). */
+  stopwatchIntroSeen: boolean;
   /** Moved into the World Hub: the hub is the start screen and the old level map is gone. */
   movedIn: boolean;
   /**
@@ -134,6 +140,7 @@ export function emptySave(firstLevelId: string): SaveData {
     introSeen: false,
     tourDone: false,
     slamHintSeen: false,
+    stopwatchIntroSeen: false,
     movedIn: false,
     hatched: {},
     hardUnlocked: false,
@@ -181,13 +188,19 @@ function fastest(a: number | undefined, b: number | undefined): number | undefin
 }
 
 /** A record with its best time, only when it has one (old records stay byte for byte). */
-function withBest(r: LevelRecord, bestMs: number | undefined): LevelRecord {
-  return bestMs === undefined ? r : { ...r, bestMs };
+function withBest(r: LevelRecord, perfectMs: number | undefined): LevelRecord {
+  return perfectMs === undefined ? r : { ...r, perfectMs };
 }
 
-/** Combine a record with a run of the same level: every egg found, best coins, any trophy, the fastest time. */
+/** A run's time, when its trophies make it a perfect run (the goal, every egg, every baddie). */
+function perfectTime(next: LevelResult): number | undefined {
+  const t = next.trophies;
+  return t.goal && t.eggs && t.foes ? validTime(next.timeMs) : undefined;
+}
+
+/** Combine a record with a run of the same level: every egg found, best coins, any trophy, the fastest perfect run. */
 function mergeRecord(prev: LevelRecord | undefined, next: LevelResult): LevelRecord {
-  if (!prev) return withBest({ eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } }, validTime(next.timeMs));
+  if (!prev) return withBest({ eggs: next.eggs.slice(), coins: next.coins, trophies: { ...next.trophies } }, perfectTime(next));
   return withBest({
     eggs: mergeEggs(prev.eggs, next.eggs),
     coins: Math.max(prev.coins, next.coins),
@@ -197,7 +210,7 @@ function mergeRecord(prev: LevelRecord | undefined, next: LevelResult): LevelRec
       coins: prev.trophies.coins || next.trophies.coins,
       foes: prev.trophies.foes || next.trophies.foes,
     },
-  }, fastest(prev.bestMs, validTime(next.timeMs)));
+  }, fastest(prev.perfectMs, perfectTime(next)));
 }
 
 /**
@@ -250,7 +263,7 @@ function cleanRecords(v: unknown, known: readonly string[]): Record<string, Leve
         coins: num(r.coins),
         trophies: cleanTrophies(r.trophies),
       },
-      validTime(r.bestMs),
+      validTime(r.perfectMs),
     );
   }
   return out;
@@ -359,6 +372,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     introSeen: bool(raw.introSeen),
     tourDone: bool(raw.tourDone),
     slamHintSeen: bool(raw.slamHintSeen),
+    stopwatchIntroSeen: bool(raw.stopwatchIntroSeen),
     movedIn: bool(raw.movedIn),
     hatched,
     hardUnlocked,
