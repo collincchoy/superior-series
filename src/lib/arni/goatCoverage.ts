@@ -103,7 +103,7 @@ const NON_CREATURE_FAMILIES: readonly RegExp[] = [
   /^(powerup|decor|hat|trail|exit|mech|pound|tile|silhouette|shell-egg|shop|buddyacc)-/, // pickups, decor (incl. shop furniture), cosmetics, shop treat icons, buddy accessories, mechanisms, portals
   /^keep-(brick|ledge)/, // Keep terrain
   /^peaks-(ice(-|$)|thin-ice|frozen-block|wind-|avalanche-(front|body))/, // ice terrain and wind
-  /^arni-(wings|claws|jetpack|fins)$/, // Arni's gear
+  /^arni-(wings|claws|jetpack|fins|shovel)$/, // Arni's gear
 ];
 
 /** Single non-creature textures in mixed families (each is one line, so a new sibling is noticed). */

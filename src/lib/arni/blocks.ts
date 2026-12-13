@@ -54,28 +54,31 @@ export function breakTile(level: Level, tx: number, ty: number): Level {
   return withTile(level, tx, ty, null);
 }
 
-/** How far past Arni's front the dig claws reach. */
-const DIG_REACH = 14;
+/** How far past Arni's front the shovel's swoop reaches (about where its blade passes; under a tile, so it never skips one). */
+const DIG_REACH = 44;
 
 /**
- * The block dig claws dig: the one Arni faces (at his feet, then his head),
- * or, holding ↓ or with nothing diggable ahead, the one under him (under his
- * middle, then either foot: he can stand across two tiles and still be held
- * up by the second after the first is dug).
+ * The blocks one swoop of the shovel digs: every snow or sand block in the
+ * column Arni faces, from his feet up to his head (so one swoop opens a
+ * doorway he can walk through), or, holding ↓ or with nothing diggable ahead,
+ * every one under him (his middle and both feet: standing across a seam
+ * scoops both tiles at once).
  */
-export function digTarget(level: Level, arni: Rect, facing: 1 | -1, down: boolean): TileHit | null {
-  const at = (tx: number, ty: number): TileHit | null => {
+export function digTargets(level: Level, arni: Rect, facing: 1 | -1, down: boolean): TileHit[] {
+  const hits: TileHit[] = [];
+  const take = (tx: number, ty: number): void => {
     const kind = level.tiles[ty]?.[tx];
-    return kind && TILE_PROPS[kind].diggable ? { tx, ty, kind } : null;
+    if (kind && TILE_PROPS[kind].diggable && !hits.some((h) => h.tx === tx && h.ty === ty)) hits.push({ tx, ty, kind });
   };
-  const cx = (arni.left + arni.right) / 2;
+  if (!down) {
+    const ahead = Math.floor((facing > 0 ? arni.right + DIG_REACH : arni.left - DIG_REACH) / T);
+    for (let ty = Math.floor((arni.bottom - 8) / T); ty >= Math.floor((arni.top + 10) / T); ty--) take(ahead, ty);
+    if (hits.length > 0) return hits;
+  }
   const ty = Math.floor((arni.bottom + 2) / T);
-  const front = facing > 0 ? arni.right - 1 : arni.left + 1;
-  const back = facing > 0 ? arni.left + 1 : arni.right - 1;
-  const below = at(Math.floor(cx / T), ty) ?? at(Math.floor(front / T), ty) ?? at(Math.floor(back / T), ty);
-  if (down) return below;
-  const ahead = Math.floor((facing > 0 ? arni.right + DIG_REACH : arni.left - DIG_REACH) / T);
-  return at(ahead, Math.floor((arni.bottom - 8) / T)) ?? at(ahead, Math.floor((arni.top + 10) / T)) ?? below;
+  const xs = [arni.left + 1, (arni.left + arni.right) / 2, arni.right - 1].map((x) => Math.floor(x / T));
+  for (const tx of xs.sort((a, b) => a - b)) take(tx, ty);
+  return hits;
 }
 
 export function digTile(level: Level, tx: number, ty: number): Level {

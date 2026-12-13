@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { groundTheme, themed, thinIceTexture, tileTextureKey } from "../../assets.js";
-import { hitAmber, breakTile, bonkTile, digTarget, digTile, slamTargets, whipTargets, withTile, type TileHit } from "../../blocks.js";
+import { hitAmber, breakTile, bonkTile, digTargets, digTile, slamTargets, whipTargets, withTile, type TileHit } from "../../blocks.js";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
@@ -313,19 +313,21 @@ export class Blocks {
     }
   }
 
-  /** Dig claws: clear the snow or sand block ahead (or below, with ↓). False if there's none. */
-  dig(arni: Rect, facing: 1 | -1, down: boolean): boolean {
-    const t = digTarget(this.ctx.level, arni, facing, down);
-    const sprite = t && this.sprites.get(key(t.tx, t.ty));
-    if (!t || !sprite) return false;
+  /** Dig claws: the snow and sand blocks one shovel swoop clears (ahead, or below with ↓). */
+  swoopTargets(arni: Rect, facing: 1 | -1, down: boolean): TileHit[] {
+    return digTargets(this.ctx.level, arni, facing, down).filter((t) => this.sprites.has(key(t.tx, t.ty)));
+  }
+
+  /** The shovel reached a block: scoop it out (if it's still there). */
+  digOut(t: TileHit): void {
+    const sprite = this.sprites.get(key(t.tx, t.ty));
+    if (!sprite || this.ctx.level.tiles[t.ty]?.[t.tx] !== t.kind) return;
     this.ctx.level = digTile(this.ctx.level, t.tx, t.ty);
     this.sprites.delete(key(t.tx, t.ty));
     this.shatter(sprite, t.kind === "snow" ? 0xf4faff : 0xf1cf8a);
     this.ctx.dust(sprite.x, sprite.y, 6);
-    sound(this.ctx.host).play("dig");
     sprite.destroy();
     this.refreshFaces(t.tx, t.ty);
-    return true;
   }
 
   private shatter(sprite: TileSprite, tint: number): void {
