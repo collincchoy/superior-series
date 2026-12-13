@@ -26,7 +26,7 @@ import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 import { BananaLake } from "./BananaLake.js";
-import { thawing } from "../../iceBreath.js";
+import { kickDir, thawing } from "../../iceBreath.js";
 import { hasPhaseEvent, noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, reactAdvance, reactionLine, reactionsFor, reactReset, tryCheer, type LineSource, type ReactionKind, type ReactState } from "../../bossReactions.js";
 import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
 
@@ -64,6 +64,8 @@ export class Boss {
   private lake: BananaLake | null = null;
   /** A half was just frozen: syncIce makes its block. */
   private iceDirty = false;
+  /** The whole boss was drawn ice-blue last frame (frozen mid-slide). */
+  private viewIced = false;
   /** Solid blocks for Banana Split's frozen halves (by part index), so Arni can stand on them. */
   private ice: ({ body: Phaser.Physics.Arcade.StaticBody; collider: Phaser.Physics.Arcade.Collider } | null)[] = [];
   /** Captain Plantain's cannonballs (only in his fight). */
@@ -321,9 +323,12 @@ export class Boss {
         minions: standing,
         homeDx: this.homeX - b.center.x,
         ledgeAt: (dx) => this.ledgeRise(b.center.x + dx),
+        // Where a part's middle is kept inside the arena (partX), relative to the boss's.
+        partBounds: { left: edgeLeft + 50 - b.center.x, right: edgeRight - 50 - b.center.x },
       },
       dtMs,
     );
+    if (out.events.includes("curl") || out.events.includes("curlWall")) this.curled(out.events.includes("curl"));
     // A boss held in the arena never gets carried past a wall, however long the frame (a fast dash tunnelled out through the gate).
     const held = bossHeldInArena(boss.staysInArena, isPreview());
     const kept = held ? keepInArena(b.left, b.width, out.vx, dtMs, edgeLeft, edgeRight) : null;
@@ -400,6 +405,11 @@ export class Boss {
     this.view.setPosition(this.body.center.x, this.body.bottom);
     this.view.setFlipX((this.climbing ? this.climbFacing : this.boss.facing()) > 0);
     this.view.setTexture(this.boss.texture());
+    // Frozen to the lake by ice breath: ice-blue until he's hit or slides again.
+    const iced = this.boss.frozen();
+    if (iced) this.view.setTint(0x9fdcff);
+    else if (this.viewIced) this.view.clearTint();
+    this.viewIced = iced;
     this.syncStreaks();
   }
 
@@ -738,7 +748,17 @@ export class Boss {
       }
       return true;
     }
-    return overlaps(r, this.bossRect());
+    if (!overlaps(r, this.bossRect())) return false;
+    // Mid-slide, the puff freezes him to the lake: he stops right there, dizzy (no crash into the wall).
+    if (this.boss.freeze() === "frozen") {
+      const { host: scene } = this.ctx;
+      const b = this.body;
+      b.setVelocityX(0);
+      sound(scene).play("freeze");
+      this.ctx.sparks(b.center.x, b.center.y, 14);
+      this.say("Brrr! Stuck to the lake!", "#bfeaff", 1000);
+    }
+    return true;
   }
 
   /** Every frame: a frozen half is a solid block Arni can stand on (made when it freezes, gone when it thaws or is hit). */
@@ -748,7 +768,7 @@ export class Boss {
     for (let i = 0; i < n; i++) {
       const p: BossPart | undefined = parts[i];
       const block = this.ice[i] ?? null;
-      if (p && p.frozen) {
+      if (p && p.frozen && !p.sliding) {
         if (!block) {
           const r = this.partRect(p);
           const body = this.ctx.host.physics.add.staticBody(r.left, r.top, r.right - r.left, r.bottom - r.top);
@@ -822,11 +842,15 @@ export class Boss {
       if (p.down) continue;
       const foe = this.partRect(p);
       if (p.frozen) {
-        // A block of ice: Arni stands on it. The tail whip (or Mega Arni's touch) takes it down like a stomp.
-        if ((whip && !this.hitThisSwing && overlaps(whip, foe)) || (this.ctx.isMega() && overlaps(arni, foe))) {
-          this.hitThisSwing = true;
+        // Sliding across the lake: nothing to stand on or hit.
+        if (p.sliding) continue;
+        // A block of ice: Arni stands on it. Mega Arni's touch takes it down like a stomp; the tail whip kicks it sliding (curling).
+        if (this.ctx.isMega() && overlaps(arni, foe)) {
           sound(this.ctx.host).play("icicleShatter");
           this.tryHit(i);
+        } else if (whip && !this.hitThisSwing && overlaps(whip, foe)) {
+          this.hitThisSwing = true;
+          this.kickPart(i, foe, arni);
         }
         continue;
       }
@@ -854,6 +878,41 @@ export class Boss {
       }
     }
     return "none";
+  }
+
+  /** Curling: the whip sends a frozen half sliding away from Arni across the lake. */
+  private kickPart(i: number, foe: Rect, arni: Rect): void {
+    if (this.boss.kickPart(i, kickDir(centerX(foe), centerX(arni), this.ctx.player.facing)) !== "kicked") return;
+    const { host: scene } = this.ctx;
+    this.iceDirty = true;
+    sound(scene).play("icicleShatter");
+    scene.cameras.main.shake(90, 0.004);
+    this.ctx.sparks(centerX(foe), foe.bottom - 20, 10);
+  }
+
+  /** A kicked half met the other one (`both`) or shattered on the wall: the halves it took are down. */
+  private curled(both: boolean): void {
+    const { host: scene } = this.ctx;
+    const hitsLeft = this.boss.hitsLeft();
+    this.iceDirty = true;
+    this.onHits?.(hitsLeft);
+    sound(scene).play("icicleShatter");
+    scene.cameras.main.shake(both ? 260 : 160, both ? 0.014 : 0.008);
+    const b = this.body!;
+    this.boss.parts().forEach((p) => {
+      if (p.down) this.ctx.sparks(this.partX(b.center.x + p.dx), b.bottom + p.dy - p.height / 2, both ? 24 : 14);
+    });
+    if (this.boss.defeated()) {
+      this.defeat();
+      return;
+    }
+    sound(scene).play(this.voice.hitSound);
+    if (both) this.say("STRIKE! Both of me?!", "#bfeaff", 1100);
+    else {
+      this.sayAs = "hit";
+      this.voice.onHit(hitsLeft, this.voiceApi);
+      this.sayAs = "announce";
+    }
   }
 
   /** Hit the boss, or one of its parts. */

@@ -36,6 +36,8 @@ export interface BossSense {
   homeDx?: number;
   /** How far above the boss's floor a ledge stands `dx` px from its middle, in px (0: no ledge there). */
   ledgeAt?: (dx: number) => number;
+  /** How far a part can go either way from the boss's middle before it meets the arena's walls (px; a kicked half shatters there). */
+  partBounds?: { left: number; right: number };
 }
 
 /** Where a boss's summoned minions appear (bossSummons.ts summonSpots). */
@@ -85,6 +87,8 @@ export interface BossPart {
   frozen?: boolean;
   /** While frozen: how long until it thaws (ms). */
   frozenLeftMs?: number;
+  /** Kicked: a frozen part sliding across the floor (can't be stood on or hit). */
+  sliding?: boolean;
 }
 
 export interface BossStep<S> {
@@ -142,6 +146,12 @@ export interface BossDef<S> {
   hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
   /** Ice breath on a part (Banana Split's halves): frozen for `ms`, or immune. */
   freezePart?(s: S, i: number, ms?: number): { state: S; result: "frozen" | "immune" };
+  /** A whip on a frozen part kicks it sliding `dir` (Banana Split's curling), or it's immune. */
+  kickPart?(s: S, i: number, dir: 1 | -1): { state: S; result: "kicked" | "immune" };
+  /** Ice breath on the whole boss (Banana Split mid-slide: frozen to the lake, dizzy), or immune. */
+  freeze?(s: S): { state: S; result: "frozen" | "immune" };
+  /** Frozen solid by ice breath right now (drawn ice-blue). Default: never. */
+  frozen?(s: S): boolean;
   /** Which round of the fight this is, from 0 (a boss that fights in rounds; default 0). */
   round?(s: S): number;
 }
@@ -210,6 +220,9 @@ export interface BossInstance {
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
   freezePart(i: number, ms?: number): "frozen" | "immune";
+  kickPart(i: number, dir: 1 | -1): "kicked" | "immune";
+  freeze(): "frozen" | "immune";
+  frozen(): boolean;
   /** Which round of the fight this is, from 0. */
   round(): number;
 }
@@ -270,6 +283,19 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
       state = out.state;
       return out.result;
     },
+    kickPart(i, dir) {
+      if (!def.kickPart) return "immune";
+      const out = def.kickPart(state, i, dir);
+      state = out.state;
+      return out.result;
+    },
+    freeze() {
+      if (!def.freeze) return "immune";
+      const out = def.freeze(state);
+      state = out.state;
+      return out.result;
+    },
+    frozen: () => (def.frozen ? def.frozen(state) : false),
     round: () => (def.round ? def.round(state) : 0),
   };
 }

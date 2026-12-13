@@ -31,7 +31,7 @@ import {
 } from "../../enemyAi.js";
 import { groundAhead, rectHitsSolid, wallAhead } from "../../level/collision.js";
 import { POWER } from "../../powerups.js";
-import { BREATH, frozenBlockRect, thawing } from "../../iceBreath.js";
+import { BREATH, frozenBlockRect, kickDir, startKick, stepKick, thawing, type KickedBlock } from "../../iceBreath.js";
 import { lagoonAssetList } from "../../lagoonArt.js";
 import { crowdAhead, pirateTexture } from "../../crew.js";
 import { PLANTAIN_ART, plantainAssetList } from "../../plantainArt.js";
@@ -135,6 +135,9 @@ interface Frozen {
   ms: number;
   block: Phaser.Physics.Arcade.Image;
   collider: Phaser.Physics.Arcade.Collider;
+  /** Kicked by the whip: sliding (it doesn't thaw meanwhile), and the minions it has already run into. */
+  kick: KickedBlock | null;
+  bowled: Set<Minion> | null;
 }
 
 interface RollingSnowball {
@@ -587,12 +590,13 @@ export class Enemies {
     for (const m of this.minions) {
       if (m.gone || m.enemy.defeated || !m.active) continue;
       if (m.frozen) {
-        // A block of ice: harmless, and the tail whip shatters it (so does Mega Arni's touch).
+        // A block of ice: harmless. Mega Arni's touch smashes it; the tail whip kicks it sliding (it bowls over what it meets).
+        if (m.frozen.kick) continue;
         const block = frozenBlockRect(m.body.center.x, m.body.bottom);
         if (mega && overlaps(arni, block)) this.megaSmash(m);
         else if (whip && !this.swingHits.has(m) && overlaps(whip, block)) {
           this.swingHits.add(m);
-          this.hit(m, "whip", m.enemy.hp);
+          this.kick(m, kickDir(m.body.center.x, centerX(arni), this.ctx.player.facing));
         }
         continue;
       }
@@ -842,15 +846,61 @@ export class Enemies {
     m.view.setTint(0x9fdcff).setPosition(m.body.center.x, m.body.bottom);
     const block = scene.physics.add.staticImage((r.left + r.right) / 2, (r.top + r.bottom) / 2, PEAKS_ART.frozenBlock).setDepth(9).setAlpha(0.8);
     const collider = scene.physics.add.collider(arniBody, block);
-    m.frozen = { ms: this.ctx.freezeMs, block, collider };
+    m.frozen = { ms: this.ctx.freezeMs, block, collider, kick: null, bowled: null };
     scene.tweens.add({ targets: block, scale: { from: 0.6, to: 1 }, duration: 160, ease: "Back.out" });
     sound(scene).play("freeze");
     this.ctx.sparks(m.body.center.x, m.body.center.y, 6);
   }
 
+  /** The whip kicks a frozen minion's block sliding `dir`: nothing to stand on now, and it doesn't thaw on the way. */
+  private kick(m: Minion, dir: 1 | -1): void {
+    const f = m.frozen;
+    if (!f || f.kick) return;
+    f.kick = startKick(m.body.center.x, m.body.bottom, dir);
+    f.bowled = new Set([m]);
+    f.collider.active = false;
+    f.block.setAlpha(0.9).setX(m.body.center.x);
+    const scene = this.ctx.host;
+    sound(scene).play("icicleShatter");
+    scene.cameras.main.shake(70, 0.003);
+    this.ctx.sparks(m.body.center.x, m.body.bottom - TILE_SIZE / 2, 6);
+  }
+
+  /** A kicked block slides on, flattening each minion it meets, until it shatters (a wall, its full slide, a pit, an armoured ram). */
+  private updateKick(m: Minion, f: Frozen, k: KickedBlock, dtMs: number): void {
+    const level = this.ctx.level;
+    const out = stepKick(k, dtMs, (l, t, r, b) => rectHitsSolid(level, l, t, r, b), level.height * TILE_SIZE);
+    const kb = out.block;
+    f.kick = kb;
+    m.body.reset(kb.x - m.body.width / 2, kb.feetY - m.body.height);
+    m.view.setPosition(kb.x, kb.feetY);
+    f.block.setPosition(kb.x, kb.feetY - TILE_SIZE / 2);
+    if (Math.floor(kb.travelled / 48) !== Math.floor(k.travelled / 48) && kb.vy === 0) this.ctx.dust(kb.x - kb.dir * 20, kb.feetY - 4, 2);
+    let end = out.end !== null;
+    const box = frozenBlockRect(kb.x, kb.feetY);
+    const bowled = f.bowled ?? new Set<Minion>();
+    for (const o of this.minions) {
+      if (o.gone || o.enemy.defeated || !o.active || bowled.has(o)) continue;
+      if (!overlaps(box, o.frozen ? frozenBlockRect(o.body.center.x, o.body.bottom) : bodyRect(o.body))) continue;
+      bowled.add(o);
+      if (o.kind === "fainter") this.startle(o);
+      else if (!o.frozen && goatArmored(o.kind, o.ai.mode)) {
+        // Horns down: the ram stands firm, and the ice breaks on him.
+        this.clang(o);
+        end = true;
+      } else this.hit(o, "pound", o.enemy.hp);
+    }
+    // Shattered: the minion inside goes with it.
+    if (end) this.hit(m, "whip", m.enemy.hp);
+  }
+
   private updateFrozen(m: Minion, dtMs: number): void {
     const f = m.frozen;
     if (!f) return;
+    if (f.kick) {
+      this.updateKick(m, f, f.kick, dtMs);
+      return;
+    }
     f.ms -= dtMs;
     if (f.ms <= 0) {
       this.unfreeze(m);
