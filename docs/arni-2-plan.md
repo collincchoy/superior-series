@@ -84,7 +84,7 @@ It's a small walkable level built with the normal `LevelScene` and its physics, 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.
 Babies are for buddies, decorations and 100% completion.
 
-At release, players who have already beaten all 10 levels get the button right away. Whether that's read from their old save depends on the carry-over decision. They get a "Rex escaped!" intro the first time.
+At release, players who have already beaten all 10 levels get the button right away, read from their Arni 1 save (decided 2026-12-12, see "Milestone 9 decisions"). They get a "Rex escaped!" intro the first time.
 
 ## The new worlds
 
@@ -215,7 +215,7 @@ Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Mil
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
-The same rule applies on moving in (preview, replacing today's `moveIn` rule of one kept egg per full-clutch v1 level, max 10) and to the v1 save at release (built in Milestone 9). Past progress turns into accolades: **goal** for each level beaten, **clutch** where the v1 best was 3 eggs (v1 keeps the best count *per run*, and the preview save's All Eggs trophy is per run too, so this matches the one-run rule), and **enemies never** (v1 didn't track it). That's at most **20 eggs**, so all 10 enemies eggs, including both worlds' rares and super-rares, are a reason to replay Worlds 1–2. Coins and unlocks are still decided in Milestone 9. The preview dev shortcut `dev=beat10` marks the 10 goal accolades.
+The same rule applies on moving in (preview, replacing today's `moveIn` rule of one kept egg per full-clutch v1 level, max 10) and to the v1 save at release (built in Milestone 9). Past progress turns into accolades: **goal** for each level beaten, **clutch** where the v1 best was 3 eggs (v1 keeps the best count *per run*, and the preview save's All Eggs trophy is per run too, so this matches the one-run rule), and **enemies never** (v1 didn't track it). That's at most **20 eggs**, so all 10 enemies eggs, including both worlds' rares and super-rares, are a reason to replay Worlds 1–2. Coins and unlocks were decided on 2026-12-12 (see "Milestone 9 decisions"). The preview dev shortcut `dev=beat10` marks the 10 goal accolades.
 
 ### The move-in intro
 
@@ -236,8 +236,7 @@ The same rule applies on moving in (preview, replacing today's `moveIn` rule of 
 
 ## Coins and the shop
 
-- Coins become a **wallet that you spend** (not a best score per level). Existing saves start with the **sum of their best coins** so far, so the kids can shop on day one.
-- *(Whether v1 coins seed the wallet is decided at release, along with the rest of the carry-over.)*
+- Coins become a **wallet that you spend** (not a best score per level). *Decided 2026-12-12:* an Arni 1 save does **not** turn its best coins into wallet coins; every Arni 1 player gets a flat **100-coin welcome gift** instead, so the kids can shop on day one.
 - Every coin collected adds to the wallet, **including on replays**, which gives a reason to replay that v1 lacked.
 - **The 40+ coins trophy is replaced (decided 2026-12-06):** most v1 levels hold only 9–23 coins, so it was out of reach. Arni 2's third per-level trophy is **beat every baddie** (`foes` in the v2 save; Mush splits count). The live game keeps the coin trophy until release.
 
@@ -353,7 +352,7 @@ Each milestone merges to `main` behind the **preview flag** (`src/lib/arni/previ
 | 7.5 ✅ | **Audit fixes and power rules** | The bug pile from the 2026-12-09 audit, the move-in gate, the avalanche start, classic powers that last until a hit, ground pound as a base move, the perk and upgrade rework, boss hard-mode hooks, level tooling, and the replay flow basics. See "Milestones 7.5 and 7.6: the audit follow-up". |
 | 7.6 ✅ | **Content rework** | Every level retuned and the flat ones redesigned (Worlds 1–2 too, as preview-only maps), dig claws and ice breath placed, boss reworks with Sky Rex's multi-stage finale, the living hub, shop depth and the buddy perk retune. *Decided 2026-12-10 (see "Milestones 7.5 and 7.6: the audit follow-up"); built 2026-12-10 (#128–#159) straight to `main`, all preview only; vitest went from 3,827 to 4,607. Still to do: the real-iPad check, a hand playtest of the reworked levels (most were checked by teleport, reachability and lint, not played start to exit), and the kids' playtest.* Decided while building: see "Milestone 7.6 as built" below. Left for later: see the same section. |
 | 8 | **Hard mode** | Overlay format, 25 overlays, night color scheme, boss scaling, gold trophies and rewards |
-| 9 | **Polish and release** | **Build v1 → v2 carry-over** (the egg rule is decided in 5.5; decide unlocks and coins), balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
+| 9 | **Polish and release** | **Build v1 → v2 carry-over** (eggs decided in 5.5; coins, unlocks and preview saves decided 2026-12-12, see "Milestone 9 decisions"), the release-switch PR, the two must-fix bugs, balancing (prices, difficulty), performance pass on the old iPad, PWA cache bump, update `arni-design.md`, release |
 
 ### Milestone 5.5 build order
 
@@ -527,6 +526,25 @@ Left for later (known, collected from the PRs):
 **Rough size:** 7.5 is about 17 PRs (mostly small); 7.6 is about 30, so it's the bigger half, at roughly Milestone 7's scale twice over. If it needs trimming, cut in this order: C6 (Worlds 1–2 vertical), D5, E3's furniture and accessory tabs, then C4b.
 
 **Still open:** whether A3's Rex summon fix also goes to the live game; the exact Lucky Amber chance and the treats' prices (Milestone 9).
+
+### Milestone 9 decisions (2026-12-12)
+
+Decided with the user, one question at a time. Milestone 9 goes before Milestone 8 (see "Tasks to add").
+
+| Topic | Decision |
+| --- | --- |
+| Arni 1 coins | Not carried as a sum. Every Arni 1 player (any beaten level) gets a flat **100-coin welcome gift**, once. Prices are retuned in balancing |
+| Arni 1 unlocks | **Kept.** Unlocked levels stay unlocked and beaten levels keep Clear. A kid who beat all 10 gets the "Move into the World Hub" button and the "Rex escaped!" intro straight away; a kid partway through carries on from the level map, on the new Worlds 1–2 maps |
+| Arni 1 eggs | Unchanged from 5.5: goal per beaten level, clutch where All Eggs was won, never enemies, at most 20 |
+| Owned cosmetics | Nothing to carry: the Arni 1 save has no wallet and no shop |
+| Existing preview saves | **Kept as they are.** A device that already has an Arni 2 save carries on and skips the Arni 1 carry-over entirely (no welcome gift there either: it moved in already) |
+| The Arni 1 save | Kept untouched as a backup; never deleted or written by Arni 2 |
+| Release switch | Arni 2 is **on by default**; a hidden dev switch can bring back classic Arni 1. Deleting the classic code paths is a cleanup after release |
+| When it goes live | The flip is **its own PR**; the user merges it when ready. No fixed gate written down |
+| What's new | **The story intro is enough** (the "Rex escaped!" intro and Nana Tess's walkthrough). The changelog stays a doc for the user, not an in-game screen |
+| Names | "Nana Tess" is **final**. The user sends the testers' names for `CREDITS_TESTERS` before release |
+| Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
+| Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

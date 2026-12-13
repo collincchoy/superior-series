@@ -140,7 +140,8 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` More to buy from Barnaby: a special of the day, accessories for your buddy, furniture for the World Hub, one-run treats like a feather that catches one fall, and a golden nest for the richest dinos.
 - `done` New perks and upgrades: the Plesiosaur's **Tough powers** let your power survive a hit (two for a rare one; a super-rare one's comes back at each checkpoint), **Sticky Powers** keeps your power through a game over, and with **Lucky Amber** a beaten baddie sometimes drops a power bubble.
 - `done` Buddies with clearer powers: the goat kid keeps you sure-footed, the bolt-baby sniffs out whatever trophy you're still missing, and the Plesiosaur keeps your power through a hit.
-- `planned (decide at release)` Your coins from Arni 1 carry over.
+- `planned` Played Arni 1? You start Arni 2 with a 100-coin welcome gift to spend at Barnaby's.
+- `planned` Your Arni 1 progress carries over: the levels you unlocked stay unlocked, and if you beat all 10 you can move into the World Hub straight away.
 - `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
 - `done` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
 - `done` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
