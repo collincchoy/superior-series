@@ -29,6 +29,15 @@ export const SKY_REX_ART = {
   dizzy: "skyrex-dizzy",
   hurt: "skyrex-hurt",
   defeated: "skyrex-defeated",
+  /** His sky pod over the rigging (rigging.ts REX_POD: 168×104, faces left) and its propeller (120×24). */
+  pod: "skyrex-pod",
+  podProp: "skyrex-pod-prop",
+  /** His cannonballs (32×32), his bomb and its blink (44×44), a burst bomb's shard (16×16), cannon smoke (40×40). */
+  ball: "skyrex-ball",
+  bomb: "skyrex-bomb",
+  bombLit: "skyrex-bomb-lit",
+  shard: "skyrex-shard",
+  puff: "skyrex-puff",
   bgSky: "skyrex-bg-sky",
   bgClouds: "skyrex-bg-clouds",
 } as const;
@@ -53,6 +62,8 @@ export function skyRexAssetList(): SkyRexAsset[] {
     t(T.deckTop), t(T.deckTopLeft), t(T.deckTopRight), t(T.deckTopSolo), t(T.deckFill),
     t(T.plankMid), t(T.plankLeft), t(T.plankRight), t(T.plankSolo),
     a(A.idle, 128, 160), a(A.dash, 128, 160), a(A.fire, 128, 160), a(A.dizzy, 128, 160), a(A.hurt, 128, 160), a(A.defeated, 128, 160),
+    a(A.pod, 168, 104), a(A.podProp, 120, 24),
+    a(A.ball, 32, 32), a(A.bomb, 44, 44), a(A.bombLit, 44, 44), a(A.shard, 16, 16), a(A.puff, 40, 40),
     a(A.bgSky, 1280, 720),
     a(A.bgClouds, 1280, 420),
   ];

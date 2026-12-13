@@ -98,3 +98,19 @@ describe("Sky Rex art", () => {
     }
   });
 });
+
+describe("Sky Rex's pod and ammunition art", () => {
+  it("the pod and its propeller are drawn at the size the rigging places them by", async () => {
+    const { REX_POD } = await import("../../lib/arni/rigging.js");
+    const pod = list.find((a) => a.key === SKY_REX_ART.pod)!;
+    const prop = list.find((a) => a.key === SKY_REX_ART.podProp)!;
+    expect([pod.width, pod.height]).toEqual([REX_POD.width, REX_POD.height]);
+    expect([prop.width, prop.height]).toEqual([REX_POD.prop.width, REX_POD.prop.height]);
+  });
+
+  it("the shard art matches its hitbox", async () => {
+    const { SHARD_SIZE } = await import("../../lib/arni/cannon.js");
+    const shard = list.find((a) => a.key === SKY_REX_ART.shard)!;
+    expect(shard.width).toBe(SHARD_SIZE);
+  });
+});

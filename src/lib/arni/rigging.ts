@@ -38,6 +38,14 @@ export interface RigConfig {
   /** A shot must come from at least this far above Arni (px) and no further sideways than `rangeX`. */
   minDrop: number;
   rangeX: number;
+  /** A spread's side balls land this far either side of Arni (px). */
+  spreadGap: number;
+  /** A bomb's fuse (ms), how far above Arni's head it bursts (px), and its shards: how many, how fast (px/s), how long they last (ms). */
+  bombFuseMs: number;
+  bombAbove: number;
+  pellets: number;
+  pelletSpeed: number;
+  pelletLifeMs: number;
 }
 
 /** Rigging Rex for a level of the given difficulty (1–15) and hard flag. */
@@ -60,8 +68,22 @@ export function rigConfig(tuning: TuningInput): RigConfig {
     maxSpeed: 700,
     minDrop: 2 * TILE_SIZE,
     rangeX: 12 * TILE_SIZE,
+    spreadGap: 2.6 * TILE_SIZE,
+    bombFuseMs: Math.round(Math.max(1100, 1450 - 25 * d)),
+    bombAbove: 1.5 * TILE_SIZE,
+    pellets: 6,
+    pelletSpeed: 240,
+    pelletLifeMs: 620,
   };
 }
+
+/**
+ * What kind of shot comes next. Decision: they take turns, so the climb never settles into one dodge:
+ * a single ball, then a spread of three (stand in a gap), then a bomb with a fuse that bursts into
+ * shards just above Arni (get clear of it).
+ */
+export type RigShot = "ball" | "spread" | "bomb";
+export const RIG_SHOTS: readonly RigShot[] = ["ball", "spread", "bomb"];
 
 export interface RigState {
   /** Ms until the next line and the next ball. */
@@ -69,10 +91,41 @@ export interface RigState {
   fire: number;
   /** The warning for the coming ball has been given. */
   aimed: boolean;
+  /** Shots fired so far, and the one being aimed (or last fired, just after a "fire"). */
+  shots: number;
+  shot: RigShot;
 }
 
 export function rigStart(cfg: RigConfig): RigState {
-  return { taunt: cfg.firstTauntMs, fire: cfg.firstFireMs, aimed: false };
+  return { taunt: cfg.firstTauntMs, fire: cfg.firstFireMs, aimed: false, shots: 0, shot: RIG_SHOTS[0] };
+}
+
+/** A spread's three landing points: one at Arni, one either side. */
+export function spreadTargets(to: { x: number; y: number }, cfg: RigConfig): { x: number; y: number }[] {
+  return [
+    { x: to.x - cfg.spreadGap, y: to.y },
+    { x: to.x, y: to.y },
+    { x: to.x + cfg.spreadGap, y: to.y },
+  ];
+}
+
+/**
+ * Rex's pod (the little propeller tub he flies in over the rigging): its art is `REX_POD.width` x
+ * `height`, faces left like him, and hangs with its rim `rimAboveFeet` above his feet (so it hides
+ * his legs). The cannon's muzzle is `muzzle` from his feet (facing left; mirrored facing right).
+ */
+export const REX_POD = {
+  width: 168,
+  height: 104,
+  rimAboveFeet: 46,
+  muzzle: { dx: -74, dy: 42 },
+  /** The propeller under the hull: its art size and how far below his feet its middle is. */
+  prop: { width: 120, height: 24, belowFeet: 64 },
+} as const;
+
+/** Where a ball leaves the pod's cannon. */
+export function podMuzzle(feet: { x: number; bottom: number }, facing: 1 | -1): { x: number; y: number } {
+  return { x: feet.x - facing * REX_POD.muzzle.dx, y: feet.bottom + REX_POD.muzzle.dy };
 }
 
 /**
@@ -118,10 +171,12 @@ export function rigStep(s: RigState, cfg: RigConfig, dtMs: number, sense: { arni
     } else if (!s.aimed) {
       s.aimed = true;
       s.fire = cfg.aimMs;
+      s.shot = RIG_SHOTS[s.shots % RIG_SHOTS.length];
       step = "aim";
     } else {
       s.aimed = false;
       s.fire = cfg.fireEveryMs;
+      s.shots += 1;
       step = "fire";
     }
   }

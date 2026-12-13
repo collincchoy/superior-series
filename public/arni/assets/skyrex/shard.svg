@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- A hot shard of a burst bomb. -->
+  <path d="M8 1 L10 6 L15 8 L10 10 L8 15 L6 10 L1 8 L6 6 Z" fill="#ffb02e" stroke="#a83a10" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle cx="8" cy="8" r="2" fill="#fff6c0"/>
+</svg>

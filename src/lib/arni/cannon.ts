@@ -31,6 +31,11 @@ export interface Ball {
   reflected: boolean;
   sunk: boolean;
   ageMs: number;
+  /** Sky Rex's bomb: it bursts into shards this long after launch. */
+  fuseMs?: number;
+  /** A shard of a burst bomb: its box side (px, default CANNON.size) and how long it lasts (default CANNON.maxAgeMs). */
+  size?: number;
+  maxAgeMs?: number;
 }
 
 interface Pt {
@@ -78,7 +83,7 @@ export function stepBall(b: Ball, dtMs: number, wet: boolean): Ball {
 }
 
 export function ballRect(b: Ball): Rect {
-  const h = CANNON.size / 2;
+  const h = (b.size ?? CANNON.size) / 2;
   return { left: b.x - h, right: b.x + h, top: b.y - h, bottom: b.y + h };
 }
 
@@ -87,9 +92,9 @@ export function ballDangerous(b: Ball): boolean {
   return !b.reflected && !b.sunk;
 }
 
-/** Can Arni whip it back? A live ball of the Captain's, in air or water. */
+/** Can Arni whip it back? A live plain ball, in air or water (not a bomb or a shard). */
 export function canReflect(b: Ball): boolean {
-  return !b.reflected && !b.sunk;
+  return !b.reflected && !b.sunk && b.fuseMs === undefined && b.size === undefined;
 }
 
 export function reflectBall(b: Ball, target: Pt): Ball {
@@ -97,10 +102,71 @@ export function reflectBall(b: Ball, target: Pt): Ball {
 }
 
 export function ballExpired(b: Ball): boolean {
-  return b.ageMs >= CANNON.maxAgeMs;
+  return b.ageMs >= (b.maxAgeMs ?? CANNON.maxAgeMs);
 }
+
+/** The fuse's last stretch, when a bomb blinks (ms), and how fast it blinks at the start and the end of it. */
+const BOMB_WARN_MS = 450;
+
+/**
+ * Sky Rex's bomb, lobbed so that (flying dry) it is exactly at `to` when its fuse runs out: an exact
+ * ballistic arc, so it reads as a lob, not a shot.
+ */
+export function lobBomb(from: Pt, to: Pt, fuseMs: number): Ball {
+  const t = fuseMs / 1000;
+  const vx = (to.x - from.x) / t;
+  const vy = (to.y - from.y) / t - 0.5 * CANNON.gravity * t;
+  return { x: from.x, y: from.y, vx, vy, reflected: false, sunk: false, ageMs: 0, fuseMs };
+}
+
+/** Has the bomb's fuse run out (time to burst)? Never for a plain ball. */
+export function bombDue(b: Ball): boolean {
+  return b.fuseMs !== undefined && b.ageMs >= b.fuseMs;
+}
+
+/** Is the bomb lit up this frame? It blinks over its fuse's last stretch, quicker toward the end. */
+export function bombWarning(b: Ball): boolean {
+  if (b.fuseMs === undefined) return false;
+  const left = b.fuseMs - b.ageMs;
+  if (left > BOMB_WARN_MS || left < 0) return false;
+  const period = left > BOMB_WARN_MS / 2 ? 120 : 60;
+  return Math.floor(left / period) % 2 === 0;
+}
+
+/** The bomb's shards: `n` of them evenly round a circle (half a step off straight down), at `speed`, gone after `lifeMs`. */
+export function burstBomb(b: Ball, n: number, speed: number, lifeMs: number): Ball[] {
+  const out: Ball[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) / n) * Math.PI * 2 + Math.PI / 2;
+    out.push({ x: b.x, y: b.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, reflected: false, sunk: false, ageMs: 0, size: SHARD_SIZE, maxAgeMs: lifeMs });
+  }
+  return out;
+}
+
+/** A shard's box side (px). */
+export const SHARD_SIZE = 16;
 
 /** How far (px) a ball fired at `speed` gets through water before it sinks. */
 export function underwaterRange(speed: number): number {
   return Math.max(0, (speed - CANNON.sinkBelowSpeed) / CANNON.wetDrag);
+}
+
+/** What a ball leaves behind it: smoke in the air, bubbles underwater. */
+export type TrailKind = "smoke" | "bubbles";
+
+/**
+ * Its trail now, or null. A sunk ball (a dud) and a bomb's shard leave none. A whipped ball leaves
+ * bubbles underwater but no smoke in the air: the smoke marks a ball still coming at Arni.
+ */
+export function ballTrail(b: Ball, wet: boolean): TrailKind | null {
+  if (b.sunk || b.size !== undefined) return null;
+  if (wet) return "bubbles";
+  return b.reflected ? null : "smoke";
+}
+
+/** How often (ms) it puffs: smoke on a steady beat; bubbles thinner as the ball slows toward sinking. */
+export function trailEveryMs(b: Ball, kind: TrailKind): number {
+  if (kind === "smoke") return 70;
+  const speed = Math.max(CANNON.sinkBelowSpeed, Math.hypot(b.vx, b.vy));
+  return Math.round(Math.min(400, Math.max(40, (60 * 400) / speed)));
 }
