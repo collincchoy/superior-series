@@ -544,4 +544,7 @@ All open questions are answered (2026-12-05).
 
 ## Tasks to add
 
+- **Order of the last milestones (decided 2026-12-12):** Milestone 9 (polish and release) goes **first**. Arni 2 ships with the hard mode door still showing "coming soon". Milestone 8's map-independent groundwork (the overlay format, the night colour scheme, boss scaling, gold trophies and their save shape) is built alongside; the 25 overlays are written after the kids' playtest has settled the maps.
+- **Best times and target times (decided 2026-12-12, preview only until release):** keep each level's best finished time in the preview save and show it on the end card. The user can record a **target time** per level in a dev recording mode; targets are baked into the game. Beating a level's target wins a **stopwatch badge**: no egg, and it doesn't count in the missing-trophies board or the door trophy counts. A visible **ghost Arni** replaying the user's run comes later, on top of the target times.
+
 - **Best time per level** (asked for 2026-12-08). Keep each level's best time locally (in the save, per level id, preview save only until release) and show it on the end card beside this run's time ("Time: 0:57 · Best: 0:49"), with a little "New best!" when you beat it. Only a finished run counts (the goal or the secret exit), and a dev sandbox never records one.
