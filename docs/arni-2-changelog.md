@@ -27,6 +27,8 @@ Status: `planned` → `building` → `done`
 - `planned` More decorations: the other sets' toys, and a night sky after hard mode.
 - `done` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
 - `done` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
+- `done` A roomier World Hub in three parts: Home (the nest, Nana Tess and the board), Main Street (every door with its boss's trophy beside it, the shop, the Goat Keep corner and the hard mode door) and Nest Park (the baby rewards). Decorations you haven't earned yet show as a faint outline, with their caption only when you walk up.
+- `done` Barnaby's Wish Book: a sticker book of every hub decoration (open it from the shop). The ones you have are in colour, the rest are silhouettes that say how to get them, and secrets you haven't found stay "???".
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.
@@ -34,6 +36,8 @@ Status: `planned` → `building` → `done`
 - `done` Fresh layouts and a tougher climb: Worlds 3 to 5 get more baddies and hazards, Icicle Caverns, Avalanche Pass, Sunken Ship and Tide Pools are rebuilt to go up, down and back, and a few Worlds 1–2 levels grow a tower, a cave, a lift shaft or a sewer.
 - `done` Dig through snow and sand with dig claws, and freeze Frostlings into steps with ice breath, in the Peaks and the Lagoon.
 - `done` Avalanche Pass and the Airship Chase wait for you to start running, and you hear and see the avalanche coming.
+- `done` Chases open with a short intro you can skip: the camera looks back as the avalanche or storm surges in, Arni turns, and the chase begins. The storm in the Airship Chase is redrawn with rain and forked lightning, and the chase rumble is a soft low roar that swells as it gets close.
+- `done` Clearer hazards and doors: thorns, brambles and coral look dangerous, locked doors are one tall gate with a single lock, the underside of a floating bramble just bonks you, and full-size Arni at a mouse hole is told "Only Baby Arni fits!".
 - `done` Boss: Banana Split, a giant frozen banana on an icy lake with thin-ice patches that break under you and freeze over again. It splits into two halves you fight at once, then joins back together, faster. Climb onto a ledge above him and both halves hop up after you!
 - `done` World 4, Lagoon: five new levels in the sea. Stroll Banana Beach, drop down the reef in Coral Drop, find the keys in the flooded Sunken Ship, and ride the tide through Tide Pools, then face Captain Plantain on his ship. (Still to check on the real iPad.)
 - `done` World 5, Sky: five levels in the clouds. Hop up Cloud Steps, fall through Skyfall, find the keys in Storm Tower, race Rex's airship in The Airship Chase, then the final showdown on Rex's Airship. (Still to check on the real iPad.)
@@ -77,7 +81,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Barnaby's shop has seven tabs: a special of the day (25% off, changes with the date), a line for every item, hats priced by tier, buddy accessories (bow tie, halo, hero cape), hub furniture (banana lamp, picnic parasol), the Golden Nest (600 coins), and one-run treats.
 - `done` One-run treats: a Magic Feather (catches one fall) and a Heart Snack (+1 heart). You buy them in the shop and they are used on the next level you enter, win or lose. You can hold at most one of each.
 - `done` Prize hats are rewards, not buys: the leaf crown (raptors), earmuffs (woollies) and snorkel (plesiosaurs) arrive once you've hatched every baby of that kind.
-- `done` Buddy retune: the goat kid is sure-footed (no knockback; headwinds and screams push half as hard; no bonus heart). The bolt-baby's radar points at what you're still missing: clutch eggs, then the last baddie, then the exit. Rocco's beam has a 6 second cooldown shown on SPECIAL, and baddies it beats count for All baddies.
+- `done` Buddy retune: the goat kid is sure-footed (no knockback; headwinds and screams push half as hard; no bonus heart). The bolt-baby's radar points at what you're still missing: clutch eggs, then the last baddie, then the exit. Rocco's beam has a short cooldown shown on SPECIAL (1 second), and baddies it beats count for All baddies.
 - `done` Goat mode covers snowballs, icicles, cannonballs and the ice breath puff.
 - `done` Small fixes: the "Move into the World Hub" button no longer covers the map subtitle; Sky Rex's dash lines show against the pale sky; a one-time hint teaches the ground pound; a level-long power replacing a held fire no longer fizzles; tall levels sit Arni lower on screen.
 
@@ -89,7 +93,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - Minions are budgeted per screen of level length, a band per world (W1 0.7–1.4, W2 1.5–3.5, W3 and W4 1.5–2.5, W5 2.0–3.5, Keep 1.5–3.0), with no per-screen cap. World 2 is not trimmed, and later levels may be made longer to fit.
 - Two checkpoints must be at least 35 tiles apart on either axis (so a square level like the Screaming Tower can keep one before a pit).
 - Plantain's crew swings in during phase 2; they are boss summons.
-- Rocco's beam kills count for All baddies; the beam has a 6 second cooldown.
+- Rocco's beam kills count for All baddies; the beam has a cooldown (6 seconds as built in 7.6, cut to 1 second on 2026-12-11).
 - Goat them all: snowballs, icicles, cannonballs and the ice puff are goats too.
 - Treats are bought, then spent on the next level entered, with at most one of each held.
 - The missing-trophies board starts the level straight away.
@@ -104,7 +108,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Wings: hold jump to glide.
 - `done` Claws: grab a wall, climb it, slide down, and jump to kick off.
 - `done` Jet pack: hold SPECIAL to blast upward. The fuel gauge refills when you land.
-- `done` Dig claws: press SPECIAL to dig through snow and sand (hold ↓ to dig down).
+- `done` Dig claws: press SPECIAL to swing a shovel and scoop through snow and sand (hold ↓ to dig down). One scoop clears a whole doorway ahead of you, or everything under your feet.
 - `done` Wings, claws, the jet pack and dig claws last until the end of the level, even if you lose all your hearts.
 - `done` Ice breath: freeze minions into blocks you can stand on (they thaw after a few seconds).
 - `done` Swim fins: zoom around underwater in any direction with the arrows. They last until the end of the level, even if you lose all your hearts, and do nothing on dry land. Find them in the Lagoon.
@@ -117,7 +121,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 ## Buddies & rewards
 - `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
 - `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
-- `done` Hunting the last bananas? "10 left!" and "5 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
+- `done` Hunting the last bananas? "10 left!" and "3 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
 - `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
 - `done` Rarer buddies have stronger powers: a super-rare raptor pulls in coins from further away, a rare woolly blocks two hits, and so on.
 - `done` The Nest Book: a page for every world's babies, with a card for each one you've rescued. The ones still out there show as mystery silhouettes, framed by how rare they are.
@@ -131,7 +135,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
   - Woolly blocks a hit.
   - Plesiosaur makes power-ups last longer.
   - Pterodactyl catches you when you fall (into a pit or lava), once per level.
-  - Goat kid gives you a bonus heart.
+  - Goat kid keeps you sure-footed (no knockback, and headwinds and screams push half as hard).
 - `done` Coins now add up between levels. Spend them on hats, colors and upgrades.
 - `done` More to buy from Barnaby: a special of the day, accessories for your buddy, furniture for the World Hub, one-run treats like a feather that catches one fall, and a golden nest for the richest dinos.
 - `done` New perks and upgrades: the Plesiosaur's **Tough powers** let your power survive a hit (two for a rare one; a super-rare one's comes back at each checkpoint), **Sticky Powers** keeps your power through a game over, and with **Lucky Amber** a beaten baddie sometimes drops a power bubble.
@@ -144,7 +148,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Hatch every baby in a world to complete the set and unlock a surprise in the nest.
 - `done` Pick any baby you've hatched as your buddy. It keeps its own look and habits.
 - `done` Beat Rex at the end to hatch the Golden Egg and meet Rocco, a legendary (and very huggable) baby T. rex.
-- `done` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. Use it as often as you like (unless you're carrying a jet pack, dig claws or ice breath, which keep the SPECIAL button for that level).
+- `done` Take Rocco along as your buddy and press SPECIAL: his three tummy lights flash, he ROARS, and he fires a mega beam across the screen. He needs a second to recharge between roars. A jet pack, dig claws or ice breath keep the SPECIAL button for that level, so he can't roar while you carry one.
 
 ## Goats 🐐
 - `done` A secret goat dungeon is hidden somewhere in Frozen Peaks… listen for bleating near the end of Avalanche Pass, then follow Cutie and the coins up a hidden climb to a cave high on the mountain.
@@ -158,6 +162,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Leave the Keep after beating the Goat King and you come out by the golden goat statue, which wakes up with a "BAAAAAH. HIT ME IF YOU DARE." Give it a whack to see what happens.
 - `done` Goat mode: turn everything into a goat. Everything. Whip the goat statue in the World Hub to switch it on and off.
 - `done` Goat Arni still wears your hat.
+- `done` The baby goats (goat buddies, Cutie and the kid goats in the Keep) are redrawn as chibi kids: big round heads, floppy ears and horn nubs.
 - `done` In goat mode every sound is a bleat: a little "meh" when you jump, an indignant "MEHH" when you're hurt, and a deep bellow from the boss.
 
 ## Replay
