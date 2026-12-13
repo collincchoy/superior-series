@@ -1,0 +1,326 @@
+---
+// Dev inventory of every Arni SVG sprite under public/arni/assets/.
+// Read from disk at build time, so new sprites show up with no code change.
+import { readdirSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const assetsRoot = join(process.cwd(), "public", "arni", "assets");
+const base = import.meta.env.BASE_URL;
+const TOP = "(top level)";
+
+function walk(dir: string, out: Map<string, string[]>): void {
+  const entries = readdirSync(dir, { withFileTypes: true }).sort((a, b) =>
+    a.name.localeCompare(b.name),
+  );
+  for (const entry of entries) {
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      walk(full, out);
+    } else if (entry.name.endsWith(".svg")) {
+      const folder = relative(assetsRoot, dir) || TOP;
+      const list = out.get(folder) ?? [];
+      list.push(entry.name);
+      out.set(folder, list);
+    }
+  }
+}
+
+const byFolder = new Map<string, string[]>();
+walk(assetsRoot, byFolder);
+const groups = [...byFolder.entries()].sort(([a], [b]) =>
+  a === TOP ? -1 : b === TOP ? 1 : a.localeCompare(b),
+);
+const total = groups.reduce((n, [, files]) => n + files.length, 0);
+const srcFor = (folder: string, file: string) =>
+  `${base}arni/assets/${folder === TOP ? "" : `${folder}/`}${file}`;
+const slug = (folder: string) => `g-${folder.replace(/[^a-z0-9]+/gi, "-")}`;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Arni sprite inventory</title>
+    <style>
+      body {
+        font: 14px system-ui, sans-serif;
+        margin: 0;
+        background: #f4f3ef;
+        color: #222;
+      }
+      header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 16px;
+        background: #fff;
+        border-bottom: 1px solid #ddd;
+      }
+      header input[type="search"] {
+        padding: 6px 10px;
+        font-size: 14px;
+        width: 240px;
+      }
+      nav {
+        padding: 10px 16px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 10px;
+        font-size: 12px;
+      }
+      nav a {
+        color: #36c;
+        white-space: nowrap;
+      }
+      h2 {
+        scroll-margin-top: 140px;
+        margin: 24px 16px 8px;
+        font-size: 16px;
+      }
+      h2 small {
+        color: #888;
+        font-weight: normal;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 10px;
+        padding: 0 16px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        padding: 6px;
+        text-align: center;
+      }
+      .frame {
+        height: 100px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 4px;
+        background: repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px;
+      }
+      .frame img {
+        max-width: 100%;
+        max-height: 100px;
+      }
+      .name {
+        display: block;
+        margin-top: 4px;
+        font-size: 11px;
+        word-break: break-all;
+        color: inherit;
+        text-decoration: none;
+      }
+      body.dark {
+        background: #222;
+        color: #eee;
+      }
+      body.dark header {
+        background: #2a2a2a;
+        border-color: #444;
+      }
+      body.dark .card {
+        background: #333;
+        border-color: #444;
+      }
+      body.dark .frame {
+        background: repeating-conic-gradient(#3a3a3a 0 25%, #444 0 50%) 0 0 / 16px 16px;
+      }
+      .card {
+        position: relative;
+      }
+      .card.picked {
+        outline: 2px solid #36c;
+        outline-offset: -1px;
+      }
+      .pick {
+        position: absolute;
+        top: 4px;
+        left: 4px;
+        z-index: 1;
+      }
+      .dl {
+        display: inline-block;
+        margin-top: 4px;
+        font-size: 11px;
+        color: #36c;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      button {
+        font: inherit;
+        font-size: 12px;
+        padding: 4px 8px;
+        cursor: pointer;
+      }
+      h2 button {
+        margin-left: 8px;
+        font-weight: normal;
+      }
+      #status {
+        font-size: 12px;
+        color: #888;
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b>Arni sprites: {total} SVGs in {groups.length} folders</b>
+      <input id="filter" type="search" placeholder="Filter by name…" />
+      <label><input id="dark" type="checkbox" /> Dark background</label>
+      <span class="actions">
+        <button type="button" id="select-visible">Select all shown</button>
+        <button type="button" id="clear">Clear selection</button>
+        <button type="button" id="zip-selected" disabled>Download selected (<span id="count">0</span>)</button>
+        <button type="button" id="zip-all">Download all (.zip)</button>
+        <span id="status" aria-live="polite"></span>
+      </span>
+    </header>
+    <nav>
+      {groups.map(([folder, files]) => <a href={`#${slug(folder)}`}>{folder} ({files.length})</a>)}
+    </nav>
+    <main>
+      {
+        groups.map(([folder, files]) => (
+          <section data-section>
+            <h2 id={slug(folder)}>
+              {folder} <small>{files.length}</small>
+              <button type="button" data-select-folder>Select folder</button>
+              <button type="button" data-zip-folder={folder}>Download folder (.zip)</button>
+            </h2>
+            <div class="grid">
+              {files.map((file) => (
+                <div
+                  class="card"
+                  data-name={`${folder}/${file}`.toLowerCase()}
+                  data-path={folder === TOP ? file : `${folder}/${file}`}
+                  data-src={srcFor(folder, file)}
+                >
+                  <label class="pick">
+                    <input type="checkbox" data-pick aria-label={`Select ${file}`} />
+                  </label>
+                  <div class="frame">
+                    <img loading="lazy" src={srcFor(folder, file)} alt={file} />
+                  </div>
+                  <a class="name" href={srcFor(folder, file)} target="_blank">
+                    {file}
+                  </a>
+                  <a class="dl" href={srcFor(folder, file)} download={file}>
+                    Download
+                  </a>
+                </div>
+              ))}
+            </div>
+          </section>
+        ))
+      }
+    </main>
+    <script>
+      import { makeStoredZip, type ZipEntry } from "../lib/storedZip";
+
+      const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+      const filter = byId<HTMLInputElement>("filter");
+      const dark = byId<HTMLInputElement>("dark");
+      const zipSelected = byId<HTMLButtonElement>("zip-selected");
+      const count = byId<HTMLSpanElement>("count");
+      const status = byId<HTMLSpanElement>("status");
+      const cards = () => [...document.querySelectorAll<HTMLElement>(".card")];
+      const pickOf = (card: HTMLElement) => card.querySelector<HTMLInputElement>("[data-pick]")!;
+
+      function refresh(): void {
+        let n = 0;
+        for (const card of cards()) {
+          const on = pickOf(card).checked;
+          card.classList.toggle("picked", on);
+          if (on) n++;
+        }
+        count.textContent = String(n);
+        zipSelected.disabled = n === 0;
+      }
+
+      function setPicked(list: HTMLElement[], on: boolean): void {
+        for (const card of list) pickOf(card).checked = on;
+        refresh();
+      }
+
+      async function downloadZip(list: HTMLElement[], zipName: string): Promise<void> {
+        if (list.length === 0) return;
+        try {
+          const entries: ZipEntry[] = [];
+          for (const [i, card] of list.entries()) {
+            status.textContent = `Fetching ${i + 1}/${list.length}…`;
+            const res = await fetch(card.dataset.src!);
+            if (!res.ok) throw new Error(`${res.status} for ${card.dataset.path}`);
+            entries.push({ name: card.dataset.path!, data: new Uint8Array(await res.arrayBuffer()) });
+          }
+          const zip = makeStoredZip(entries);
+          const url = URL.createObjectURL(new Blob([zip as BlobPart], { type: "application/zip" }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = zipName;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          status.textContent = `Saved ${list.length} files as ${zipName}`;
+        } catch (err) {
+          status.textContent = `Download failed: ${err instanceof Error ? err.message : String(err)}`;
+        }
+      }
+
+      filter.addEventListener("input", () => {
+        const q = filter.value.trim().toLowerCase();
+        document.querySelectorAll<HTMLElement>("[data-section]").forEach((section) => {
+          let any = false;
+          section.querySelectorAll<HTMLElement>(".card").forEach((card) => {
+            const show = (card.dataset.name ?? "").includes(q);
+            card.hidden = !show;
+            if (show) any = true;
+          });
+          section.hidden = !any;
+        });
+      });
+      dark.addEventListener("change", () => document.body.classList.toggle("dark", dark.checked));
+      document.addEventListener("change", (e) => {
+        if ((e.target as HTMLElement).matches("[data-pick]")) refresh();
+      });
+
+      byId("select-visible").addEventListener("click", () =>
+        setPicked(cards().filter((c) => !c.hidden), true),
+      );
+      byId("clear").addEventListener("click", () => setPicked(cards(), false));
+      zipSelected.addEventListener("click", () =>
+        downloadZip(cards().filter((c) => pickOf(c).checked), "arni-sprites-selected.zip"),
+      );
+      byId("zip-all").addEventListener("click", () => downloadZip(cards(), "arni-sprites-all.zip"));
+
+      document.querySelectorAll<HTMLElement>("[data-section]").forEach((section) => {
+        const inFolder = () => [...section.querySelectorAll<HTMLElement>(".card")];
+        section.querySelector("[data-select-folder]")!.addEventListener("click", () => {
+          const list = inFolder();
+          setPicked(list, !list.every((c) => pickOf(c).checked));
+        });
+        const zipBtn = section.querySelector<HTMLElement>("[data-zip-folder]")!;
+        zipBtn.addEventListener("click", () => {
+          const folder = zipBtn.dataset.zipFolder!;
+          const name = folder.startsWith("(") ? "top-level" : folder.replace(/\//g, "-");
+          downloadZip(inFolder(), `arni-sprites-${name}.zip`);
+        });
+      });
+    </script>
+  </body>
+</html>
