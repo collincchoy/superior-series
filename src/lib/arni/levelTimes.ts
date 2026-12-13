@@ -80,33 +80,42 @@ export interface EndRun {
   secret: boolean;
 }
 
-/** "Missed 1 egg, 2 baddies", or null when the run got everything. */
-export function missedText(run: EndRun): string | null {
-  const parts: string[] = [];
-  const eggs = Math.max(0, run.eggsTotal - run.eggs);
-  if (eggs) parts.push(`${eggs} egg${eggs === 1 ? "" : "s"}`);
-  if (run.foesLeft > 0) parts.push(`${run.foesLeft} badd${run.foesLeft === 1 ? "ie" : "ies"}`);
-  return parts.length ? `Missed ${parts.join(", ")}` : null;
+/** Who set the target times (targetTimes.ts): the stopwatch is "Collin's time". */
+export const TARGET_SETTER = "Collin";
+
+/** The caption under a stopwatch medal: "Collin 0:50". */
+export function targetCaption(targetMs: number): string {
+  return `${TARGET_SETTER} ${formatTime(targetMs)}`;
+}
+
+/** The one-time banner above the end card that explains Collin's time. */
+export interface StopwatchIntro {
+  title: string;
+  line: string;
 }
 
 export interface EndTimes {
-  /** "Time: 0:45 · Best: 0:49", or "Time: 0:41 · Missed 1 egg". */
+  /** "Time: 0:45 · Best: 0:49" (the best only on a perfect run). */
   text: string;
   newBest: boolean;
-  /** The stopwatch beside the time; `pop` when it appeared or lit up on this run. */
-  stopwatch: (Stopwatch & { pop: boolean }) | null;
-  /** The one-time explanation, shown in place of the card's blurb. */
-  intro: string | null;
+  /**
+   * The stopwatch, as the trophy row's 4th medal. `thisRun`: this run was
+   * perfect and at or under Collin's time (lit). `earned`: ever beaten (the
+   * check). `pop`: it appeared or lit up on this run.
+   */
+  stopwatch: (Stopwatch & { thisRun: boolean; pop: boolean }) | null;
+  /** The one-time banner above the card. */
+  intro: StopwatchIntro | null;
 }
 
 /**
- * Everything the end card's time row shows, from the save before and after
- * this run was recorded. The layout is the card's usual one: the time, a
- * "New best!" tag, and the stopwatch with its target.
+ * The end card's times, from the save before and after this run was recorded:
+ * the time row ("Time", "Best", "New best!"), the stopwatch medal beside the
+ * trophies, and the one-time banner. What a run missed shows on the trophy
+ * medals' captions, not here.
  */
 export function endTimes(before: SaveData, after: SaveData, levelId: string, run: EndRun, targets: TargetTimes): EndTimes {
   const time = `Time: ${formatTime(run.timeMs)}`;
-  const wasUnlocked = stopwatchUnlocked(before, levelId);
   const perfect = !run.secret && run.eggsTotal > 0 && run.eggs >= run.eggsTotal && run.foesTotal > 0 && run.foesLeft === 0;
   let text = time;
   let newBest = false;
@@ -114,17 +123,14 @@ export function endTimes(before: SaveData, after: SaveData, levelId: string, run
     const line = endTimeLine(run.timeMs, bestTime(before, levelId));
     text = line.text;
     newBest = line.newBest;
-  } else if (wasUnlocked && !run.secret) {
-    const missed = missedText(run);
-    if (missed) text = `${time} · ${missed}`;
   }
   const was = stopwatch(before, levelId, targets);
   const now = stopwatch(after, levelId, targets);
-  const sw = now ? { ...now, pop: !was || (now.earned && !was.earned) } : null;
+  const thisRun = !!now && perfect && run.timeMs <= now.targetMs;
+  const sw = now ? { ...now, thisRun, pop: !was || thisRun } : null;
+  const rule = now ? `Every egg and every baddie in one run, under ${formatTime(now.targetMs)}` : "";
   const intro =
-    now && !was && !before.stopwatchIntroSeen
-      ? `New challenge! Every egg and baddie in one run, under ${formatTime(now.targetMs)}${now.earned ? "… and you did it!" : ""}`
-      : null;
+    now && !was && !before.stopwatchIntroSeen ? { title: `New: Beat ${TARGET_SETTER}'s time!`, line: now.earned ? `${rule}. You already did it!` : rule } : null;
   return { text, newBest, stopwatch: sw, intro };
 }
 
@@ -162,13 +168,13 @@ export function medalRowXs(count: number, gap: number): number[] {
   return xs;
 }
 
-/** The level map's words for a level's times: "Best 0:49 · Under 0:45 ✓". Null with neither. */
+/** The level map's words for a level's times: "Best 0:49 · Collin's time 0:45 ✓". Null with neither. */
 export function timeSummary(save: SaveData, levelId: string, targets: TargetTimes): string | null {
   const parts: string[] = [];
   const best = bestTime(save, levelId);
   if (best !== null) parts.push(`Best ${formatTime(best)}`);
   const sw = stopwatch(save, levelId, targets);
-  if (sw) parts.push(`Under ${formatTime(sw.targetMs)} ${sw.earned ? "✓" : "✗"}`);
+  if (sw) parts.push(`${TARGET_SETTER}'s time ${formatTime(sw.targetMs)} ${sw.earned ? "✓" : "✗"}`);
   return parts.length ? parts.join(" · ") : null;
 }
 

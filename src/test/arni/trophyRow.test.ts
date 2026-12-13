@@ -91,12 +91,12 @@ describe("the level map's summary line", () => {
 
 describe("the end screen's caption under each trophy", () => {
   const run = { eggs: 2, eggsTotal: 3, foesLeft: 5, foesTotal: 17 };
-  it("an earned trophy keeps its name, even when this run fell short (earned on an earlier run)", () => {
+  it("a trophy this run got shows its name", () => {
     expect(endCaption("goal", run, true)).toBe("Clear");
     expect(endCaption("clutch", run, true)).toBe("3/3 eggs");
     expect(endCaption("enemies", run, true)).toBe("All baddies");
   });
-  it("a missing one shows how close this run came", () => {
+  it("one this run didn't get shows how close it came, even when an earlier run earned it", () => {
     expect(endCaption("clutch", run, false)).toBe("2/3 eggs");
     expect(endCaption("enemies", run, false)).toBe("All baddies 12/17");
   });

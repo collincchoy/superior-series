@@ -143,7 +143,7 @@ import { endingOwed, endingPlays } from "../ending.js";
 import { ENDING_SONG } from "../decorations.js";
 import { FoesLeft } from "./systems/FoesLeft.js";
 import { TROPHY_LABEL } from "../trophyRow.js";
-import { endTimes, formatTime, isPerfect, markStopwatchIntro, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
+import { endTimes, isPerfect, targetCaption, markStopwatchIntro, medalRowXs, startMedals, type StartMedals } from "../levelTimes.js";
 import { TARGET_TIMES } from "../targetTimes.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
@@ -562,7 +562,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (row.stopwatch) {
       const x = xs[xs.length - 1];
       bar.add(stopwatchMedal(this, x, 0, row.stopwatch.earned, 26));
-      caption(x, `Under ${formatTime(row.stopwatch.targetMs)}`);
+      caption(x, targetCaption(row.stopwatch.targetMs));
     }
     bar.setScale(0.6).setAlpha(0);
     this.tweens.add({ targets: bar, scale: 1, alpha: 1, duration: 300, ease: "Back.out" });

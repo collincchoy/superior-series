@@ -3,7 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { boardWindow } from "../hubLines.js";
 import { freshPress } from "../input.js";
 import { LEVELS, worldLabel } from "../level/levels/index.js";
-import { bestTimesRows, formatTime, shareText, type BestTimeRow } from "../levelTimes.js";
+import { bestTimesRows, formatTime, shareText, TARGET_SETTER, type BestTimeRow } from "../levelTimes.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import { TARGET_TIMES } from "../targetTimes.js";
@@ -17,6 +17,8 @@ const CX = VIEW_WIDTH / 2;
 const ROWS = 6;
 const ROW_H = 70;
 const LIST_TOP = 190;
+/** The column headers: Level · You · Collin. */
+const HEAD_Y = 146;
 const SHARE_Y = 640;
 
 const SHARE_NOTE: Record<ShareResult, string> = {
@@ -28,7 +30,7 @@ const SHARE_NOTE: Record<ShareResult, string> = {
 
 /**
  * The Best Times board's screen (Arni 2 preview), opened at the board in the
- * World Hub: each level's best time, its stopwatch badge when it has a target,
+ * World Hub: each level's best time beside Collin's time (its stopwatch, lit once beaten),
  * and a Share button (the share sheet, else the clipboard) whose text can be
  * pasted into targetTimes.ts. ↑ ↓ choose, Enter or a tap plays that level to
  * beat its time, Esc goes back to the hub.
@@ -58,8 +60,14 @@ export class TimesScene extends Phaser.Scene {
     this.add.text(CX, 52, "Best Times", { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5);
     const anyTarget = this.rows.some((r) => !!r.stopwatch);
     // Only a perfect run (every egg and baddie, one run) sets a time.
-    const sub = !this.rows.length ? "Get every egg and baddie in a level to start racing!" : anyTarget ? "Every egg and baddie in one run, under the stopwatch time!" : "Every egg and baddie in one run sets a time!";
-    this.add.text(CX, 112, sub, { fontFamily: FONT, fontSize: "22px", color: "#8a5a2a" }).setOrigin(0.5);
+    const sub = !this.rows.length ? "Get every egg and baddie in a level to start racing!" : anyTarget ? `Every egg and baddie in one run. Can you beat ${TARGET_SETTER}?` : "Every egg and baddie in one run sets a time!";
+    if (this.rows.length) {
+      const head = { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#a07a4a" };
+      this.add.text(CX - 430, HEAD_Y, "Level", head).setOrigin(0, 0.5);
+      this.add.text(CX + 150, HEAD_Y, "Your time", head).setOrigin(1, 0.5);
+      this.add.text(CX + 178, HEAD_Y, `${TARGET_SETTER}'s time`, head).setOrigin(0, 0.5);
+    }
+    this.add.text(CX, 100, sub, { fontFamily: FONT, fontSize: "22px", color: "#8a5a2a" }).setOrigin(0.5);
     const back = this.add.text(CX - 470, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5);
     back.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.close());
     this.draw();
@@ -92,12 +100,15 @@ export class TimesScene extends Phaser.Scene {
       box.add(this.add.text(CX - 430, y, `${worldLabel(r.world)}  ${r.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5));
       const time = r.bestMs === null ? this.add.text(CX + 150, y, "Go for it!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#a07a4a" }) : this.add.text(CX + 150, y, formatTime(r.bestMs), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" });
       box.add(time.setOrigin(1, 0.5));
+      // Collin's time: the stopwatch, lit once beaten; a dash where he set none.
       if (r.stopwatch) {
         box.add(stopwatchMedal(this, CX + 200, y, r.stopwatch.earned, 22));
-        box.add(this.add.text(CX + 232, y, `Under ${formatTime(r.stopwatch.targetMs)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: r.stopwatch.earned ? "#2f7d1a" : "#8a5a2a" }).setOrigin(0, 0.5));
+        box.add(this.add.text(CX + 232, y, formatTime(r.stopwatch.targetMs), { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: r.stopwatch.earned ? "#2f7d1a" : "#8a5a2a" }).setOrigin(0, 0.5));
+      } else {
+        box.add(this.add.text(CX + 232, y, "–", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#c8a76a" }).setOrigin(0, 0.5));
       }
     });
-    if (first > 0) box.add(this.add.text(CX, LIST_TOP - 50, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
+    if (first > 0) box.add(this.add.text(CX + 420, HEAD_Y, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
     if (first + ROWS < this.rows.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
     if (!this.rows.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "Nothing to race yet", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
   }

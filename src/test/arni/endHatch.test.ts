@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { endSlots, hatchMode, hatchQueue, newAccolades, nextEgg, slotHint } from "../../lib/arni/endHatch.js";
+import { endSlots, hatchMode, hatchQueue, medalLook, newAccolades, nextEgg, slotHint } from "../../lib/arni/endHatch.js";
 import { hatchEgg, hatchNext, waitingEggs } from "../../lib/arni/nest.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { pinnedBaby } from "../../lib/arni/pinned.js";
@@ -83,6 +83,24 @@ describe("the three end-screen slots", () => {
     const slots = endSlots(s, "w1-1", { eggs: 3, eggsTotal: 3, foesLeft: 0 });
     expect(slots[0].state).toBe("egg");
     expect(slots[1].state).toBe("egg");
+  });
+});
+
+describe("each slot shows this run, not just the record", () => {
+  it("knows which trophies this very run got", () => {
+    const s = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true, foes: true }), null);
+    expect(endSlots(s, "w1-1", { eggs: 1, eggsTotal: 3, foesLeft: 2 }).map((x) => x.thisRun)).toEqual([true, false, false]);
+    expect(endSlots(s, "w1-1", { eggs: 3, eggsTotal: 3, foesLeft: 0 }).map((x) => x.thisRun)).toEqual([true, true, true]);
+  });
+
+  it("won this run: full colour, gold ring and check; had it before but not this run: just the check; never had it: greyed", () => {
+    const had = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true }), null);
+    const slots = endSlots(had, "w1-1", { eggs: 1, eggsTotal: 3, foesLeft: 2 });
+    expect(slots.map(medalLook)).toEqual([
+      { lit: true, check: true },
+      { lit: false, check: true },
+      { lit: false, check: false },
+    ]);
   });
 });
 

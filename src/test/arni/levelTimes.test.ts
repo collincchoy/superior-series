@@ -3,7 +3,7 @@ import { emptySave, loadSave, recordWin, storeSave, type LevelResult, type SaveD
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
 import { ARNI_LEVEL_IDS, isLevelId } from "../../lib/arni/levelId.js";
 import { TARGET_TIMES } from "../../lib/arni/targetTimes.js";
-import { bestTime, bestTimesRows, endTimeLine, endTimes, formatTime, isPerfect, markStopwatchIntro, medalRowXs, missedText, shareText, startMedals, stopwatch, stopwatchUnlocked, timeSummary, type TargetTimes } from "../../lib/arni/levelTimes.js";
+import { bestTime, bestTimesRows, endTimeLine, endTimes, formatTime, isPerfect, markStopwatchIntro, medalRowXs, shareText, TARGET_SETTER, targetCaption, startMedals, stopwatch, stopwatchUnlocked, timeSummary, type TargetTimes } from "../../lib/arni/levelTimes.js";
 import { levelTrophies, worldTrophyCount } from "../../lib/arni/trophyRow.js";
 import { eggsRescued } from "../../lib/arni/save.js";
 import { earnedEggs } from "../../lib/arni/nest.js";
@@ -216,8 +216,8 @@ describe("a centred row of medals", () => {
 describe("the level map's summary line", () => {
   const targets: TargetTimes = { "w1-2": 50_000 };
   it("adds the best time, and the target with a tick once won", () => {
-    expect(timeSummary(beaten(57_000), "w1-2", targets)).toBe("Best 0:57 · Under 0:50 ✗");
-    expect(timeSummary(beaten(42_000), "w1-2", targets)).toBe("Best 0:42 · Under 0:50 ✓");
+    expect(timeSummary(beaten(57_000), "w1-2", targets)).toBe("Best 0:57 · Collin's time 0:50 ✗");
+    expect(timeSummary(beaten(42_000), "w1-2", targets)).toBe("Best 0:42 · Collin's time 0:50 ✓");
     expect(timeSummary(beaten(57_000), "w1-2", {})).toBe("Best 0:57");
   });
   it("says nothing before the stopwatch unlocks", () => {
@@ -259,11 +259,9 @@ describe("the end card's times", () => {
   const run = (timeMs: number, eggs = 3, foesLeft = 0, secret = false) => ({ timeMs, eggs, eggsTotal: 3, foesLeft, foesTotal: 12, secret });
   const two = (): SaveData => recordWin(emptySave("w1-1"), "w1-2", { ...sloppy(), trophies: { goal: true, eggs: true, coins: false, foes: false } }, "w1-3");
 
-  it("says what a run missed, in kid words", () => {
-    expect(missedText(run(1, 2, 0))).toBe("Missed 1 egg");
-    expect(missedText(run(1, 1, 2))).toBe("Missed 2 eggs, 2 baddies");
-    expect(missedText(run(1, 3, 1))).toBe("Missed 1 baddie");
-    expect(missedText(run(1, 3, 0))).toBeNull();
+  it("the target is Collin's time", () => {
+    expect(TARGET_SETTER).toBe("Collin");
+    expect(targetCaption(50_000)).toBe("Collin 0:50");
   });
 
   it("before the stopwatch unlocks: just the time, no stopwatch", () => {
@@ -272,56 +270,56 @@ describe("the end card's times", () => {
     expect(endTimes(before, after, "w1-2", run(41_000, 1, 3), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: null, intro: null });
   });
 
-  it("the first time ever all three are earned: the reveal, with the stopwatch popping in", () => {
+  it("the first time ever all three are earned: the banner, and the stopwatch popping in", () => {
     const before = two();
     const after = recordWin(before, "w1-2", { ...sloppy(55_000), trophies: { goal: true, eggs: false, coins: false, foes: true } }, "w1-3");
     const t = endTimes(before, after, "w1-2", run(55_000, 1, 0), targets);
-    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: false, pop: true });
-    expect(t.intro).toBe("New challenge! Every egg and baddie in one run, under 0:50");
+    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: false, thisRun: false, pop: true });
+    expect(t.intro).toEqual({ title: "New: Beat Collin's time!", line: "Every egg and every baddie in one run, under 0:50" });
     expect(t.text).toBe("Time: 0:55");
   });
 
-  it("all four in one run: the reveal says it is done already, and the stopwatch pops in lit", () => {
+  it("all four in one run: the banner says it is done already, and the stopwatch pops in lit", () => {
     const before = emptySave("w1-1");
     const after = recordWin(before, "w1-2", win(45_000), "w1-3");
     const t = endTimes(before, after, "w1-2", run(45_000), targets);
-    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: true, pop: true });
-    expect(t.intro).toBe("New challenge! Every egg and baddie in one run, under 0:50… and you did it!");
+    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: true, thisRun: true, pop: true });
+    expect(t.intro).toEqual({ title: "New: Beat Collin's time!", line: "Every egg and every baddie in one run, under 0:50. You already did it!" });
   });
 
-  it("the reveal plays once in the whole game; later levels just pop their stopwatch in", () => {
+  it("the banner shows once in the whole game; later levels just pop their stopwatch in", () => {
     const before = markStopwatchIntro(two());
     const after = recordWin(before, "w1-2", win(55_000), "w1-3");
     const t = endTimes(before, after, "w1-2", run(55_000), targets);
     expect(t.intro).toBeNull();
-    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: false, pop: true });
+    expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: false, thisRun: false, pop: true });
   });
 
-  it("the reveal waits for a level with a target", () => {
+  it("the banner waits for a level with a target", () => {
     const before = recordWin(emptySave("w1-1"), "w1-4", { ...sloppy(), trophies: { goal: true, eggs: true, coins: false, foes: false } }, "w1-5");
     const after = recordWin(before, "w1-4", win(20_000), "w1-5");
     expect(endTimes(before, after, "w1-4", run(20_000), targets)).toEqual({ text: "Time: 0:20", newBest: false, stopwatch: null, intro: null });
   });
 
-  it("after unlocking, a run that isn't perfect says what it missed", () => {
-    const before = beaten(57_000);
+  it("after unlocking, a run that isn't perfect keeps the time row short; the medals show what it missed", () => {
+    const before = beaten(45_000);
     const after = recordWin(before, "w1-2", sloppy(41_000), "w1-3");
-    const t = endTimes(before, after, "w1-2", run(41_000, 1, 2), targets);
-    expect(t).toEqual({ text: "Time: 0:41 · Missed 2 eggs, 2 baddies", newBest: false, stopwatch: { targetMs: 50_000, earned: false, pop: false }, intro: null });
+    expect(endTimes(before, after, "w1-2", run(41_000, 1, 2), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: { targetMs: 50_000, earned: true, thisRun: false, pop: false }, intro: null });
   });
 
-  it("a secret exit after unlocking shows just the time", () => {
+  it("a secret exit after unlocking shows just the time, and never beats Collin", () => {
     const before = beaten(57_000);
     const t = endTimes(before, before, "w1-2", run(41_000, 3, 0, true), targets);
     expect(t.text).toBe("Time: 0:41");
+    expect(t.stopwatch!.thisRun).toBe(false);
   });
 
-  it("a perfect run shows the best it raced, New best!, and the stopwatch lighting up", () => {
+  it("a perfect run shows the best it raced and New best!; beating Collin this run lights the stopwatch", () => {
     const before = beaten(57_000);
     const after = recordWin(before, "w1-2", win(45_000), "w1-3");
-    expect(endTimes(before, after, "w1-2", run(45_000), targets)).toEqual({ text: "Time: 0:45 · Best: 0:57", newBest: true, stopwatch: { targetMs: 50_000, earned: true, pop: true }, intro: null });
-    const slower = recordWin(after, "w1-2", win(48_000), "w1-3");
-    expect(endTimes(after, slower, "w1-2", run(48_000), targets)).toEqual({ text: "Time: 0:48 · Best: 0:45", newBest: false, stopwatch: { targetMs: 50_000, earned: true, pop: false }, intro: null });
+    expect(endTimes(before, after, "w1-2", run(45_000), targets)).toEqual({ text: "Time: 0:45 · Best: 0:57", newBest: true, stopwatch: { targetMs: 50_000, earned: true, thisRun: true, pop: true }, intro: null });
+    const slower = recordWin(after, "w1-2", win(52_000), "w1-3");
+    expect(endTimes(after, slower, "w1-2", run(52_000), targets)).toEqual({ text: "Time: 0:52 · Best: 0:45", newBest: false, stopwatch: { targetMs: 50_000, earned: true, thisRun: false, pop: false }, intro: null });
   });
 
   it("the intro flag survives a store and load", () => {
