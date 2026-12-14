@@ -8,6 +8,11 @@ export function defaultTouchStyle(): TouchStyle {
   return "pad";
 }
 
+/** A stored or registry value as a style. Anything unknown means the live game's buttons, never the preview pad. */
+export function touchStyleFrom(value: unknown): TouchStyle {
+  return value === "pad" ? "pad" : "buttons";
+}
+
 export function otherTouchStyle(s: TouchStyle): TouchStyle {
   return s === "pad" ? "buttons" : "pad";
 }

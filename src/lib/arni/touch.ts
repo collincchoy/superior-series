@@ -91,9 +91,15 @@ export interface TouchPoint {
 
 export type PadDir = "none" | "left" | "right" | "down" | "downLeft" | "downRight";
 
-/** The pad while a thumb holds it: which finger, the centre it pushes from, and its current direction. */
+/**
+ * The pad while a thumb holds it: which finger (its pointer slot, and where that touch landed),
+ * the centre it pushes from, and its current direction.
+ */
 export interface PadState {
   pointerId: number;
+  /** Where this touch landed. Phaser reuses pointer slots, so a new touch in the same slot shows up as a new down point. */
+  downX: number;
+  downY: number;
   ax: number;
   ay: number;
   dir: PadDir;
@@ -157,10 +163,10 @@ const inPadZone = (p: TouchPoint) => p.downX <= PAD.zoneMaxX && p.downY >= PAD.z
 
 /** Advance the pad one frame from the fingers on screen: keep its finger, or take a new one that landed in its zone. */
 export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): PadState | null {
-  const held = prev ? points.find((p) => p.id === prev.pointerId) : undefined;
+  const held = prev ? points.find((p) => p.id === prev.pointerId && p.downX === prev.downX && p.downY === prev.downY) : undefined;
   const f = held ?? points.find(inPadZone);
   if (!f) return null;
-  const pad: PadState = held && prev ? { ...prev } : { pointerId: f.id, ax: f.downX, ay: f.downY, dir: "none" };
+  const pad: PadState = held && prev ? { ...prev } : { pointerId: f.id, downX: f.downX, downY: f.downY, ax: f.downX, ay: f.downY, dir: "none" };
   let dx = f.x - pad.ax;
   let dy = f.y - pad.ay;
   let dist = Math.hypot(dx, dy);

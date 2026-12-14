@@ -7,6 +7,7 @@ import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
 import { showsRing } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
+import { touchStyleFrom } from "../touchSettings.js";
 import { PAD, TOUCH_BUTTONS, touchFrame, type PadState, type TouchButton, type TouchStyle } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
@@ -45,11 +46,11 @@ export function isTouchMode(registry: Phaser.Data.DataManager): boolean {
   return registry.get(TOUCH_MODE_KEY) === true;
 }
 
-/** Registry key: the left thumb's controls, "pad" (default) or "buttons" (set from touchSettings at boot, switched in the pause menu). */
+/** Registry key: the left thumb's controls, "pad" (preview) or "buttons" (set by bootTouchStyle at boot, switched in the pause menu). */
 export const TOUCH_STYLE_KEY = "touchStyle";
 
 export function touchStyle(registry: Phaser.Data.DataManager): TouchStyle {
-  return registry.get(TOUCH_STYLE_KEY) === "buttons" ? "buttons" : "pad";
+  return touchStyleFrom(registry.get(TOUCH_STYLE_KEY));
 }
 
 /** The ◀ ▶ ▼ buttons, which the move pad replaces. */

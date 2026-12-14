@@ -15,6 +15,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "../../lib/arni/constants.js";
 import {
   bootTouchStyle,
   canChooseTouchStyle,
+  touchStyleFrom,
   defaultTouchStyle,
   loadTouchStyle,
   otherTouchStyle,
@@ -114,7 +115,7 @@ describe("padInput", () => {
 describe("stepPad", () => {
   it("a finger landing in the left zone takes the pad, centred where it landed", () => {
     const p = stepPad(null, [finger(3, 200, 500)]);
-    expect(p).toEqual({ pointerId: 3, ax: 200, ay: 500, dir: "none" });
+    expect(p).toEqual({ pointerId: 3, downX: 200, downY: 500, ax: 200, ay: 500, dir: "none" });
   });
 
   it("a finger landing elsewhere doesn't (the right side, or up by the hearts)", () => {
@@ -127,6 +128,13 @@ describe("stepPad", () => {
     const b = stepPad(a, [finger(1, 200, 500, 260, 500), finger(2, 150, 450)]);
     expect(b?.pointerId).toBe(1);
     expect(b?.dir).toBe("right");
+  });
+
+  it("a quick retap that reuses the same pointer slot starts fresh, not from the old centre", () => {
+    // Phaser's pointer ids are reused slots: lift and land again between two frames → same id, new touch.
+    const a = stepPad(null, [finger(1, 200, 500)]);
+    const b = stepPad(a, [finger(1, 260, 500)]);
+    expect(b).toEqual({ pointerId: 1, downX: 260, downY: 500, ax: 260, ay: 500, dir: "none" });
   });
 
   it("lets go when that finger lifts", () => {
@@ -226,5 +234,18 @@ describe("touch style behind the Arni 2 preview", () => {
     expect(canChooseTouchStyle(false, true)).toBe(false);
     expect(canChooseTouchStyle(true, false)).toBe(false);
     expect(canChooseTouchStyle(false, false)).toBe(false);
+  });
+});
+
+describe("touchStyleFrom (the HUD reading the registry)", () => {
+  it("reads pad and buttons", () => {
+    expect(touchStyleFrom("pad")).toBe("pad");
+    expect(touchStyleFrom("buttons")).toBe("buttons");
+  });
+
+  it("anything else falls back to the live game's buttons, never the preview pad", () => {
+    expect(touchStyleFrom(undefined)).toBe("buttons");
+    expect(touchStyleFrom(null)).toBe("buttons");
+    expect(touchStyleFrom("joystick")).toBe("buttons");
   });
 });
