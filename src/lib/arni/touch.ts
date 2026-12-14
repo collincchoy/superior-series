@@ -7,7 +7,7 @@
  * touched), so a thumb sliding from ◀ to ▶ switches direction naturally.
  *
  * Two styles for the left thumb (a pause-menu switch, see touchSettings.ts):
- * - "pad" (default): one move pad. The thumb lands anywhere on the left and
+ * - "pad" (the default with the Arni 2 preview on; off, it's always "buttons"): one move pad. The thumb lands anywhere on the left and
  *   pushes; the angle picks left / right / down, and the diagonals press both,
  *   so slide (running + down) and a super jump with a heading (crawl-charge +
  *   JUMP) are one thumb roll instead of two buttons under one thumb.
@@ -166,7 +166,13 @@ export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): P
   const held = prev ? points.find((p) => p.id === prev.pointerId && p.downX === prev.downX && p.downY === prev.downY) : undefined;
   const f = held ?? points.find(inPadZone);
   if (!f) return null;
-  const pad: PadState = held && prev ? { ...prev } : { pointerId: f.id, downX: f.downX, downY: f.downY, ax: f.downX, ay: f.downY, dir: "none" };
+  // A fresh touch pushes from where it landed. A finger that was already resting there when the
+  // pad's thumb lifted takes over from where it is now, so its drift since landing isn't a push.
+  const takeover = !!prev && !held;
+  const pad: PadState =
+    held && prev
+      ? { ...prev }
+      : { pointerId: f.id, downX: f.downX, downY: f.downY, ax: takeover ? f.x : f.downX, ay: takeover ? f.y : f.downY, dir: "none" };
   let dx = f.x - pad.ax;
   let dy = f.y - pad.ay;
   let dist = Math.hypot(dx, dy);
@@ -187,6 +193,11 @@ const PAD_BUTTON_IDS: readonly TouchButton["id"][] = ["jump", "attack", "special
 /** The buttons shown beside the pad (the right thumb's: JUMP, WHIP, SPECIAL). */
 export function padButtons(): readonly TouchButton[] {
   return TOUCH_BUTTONS.filter((b) => PAD_BUTTON_IDS.indexOf(b.id) >= 0);
+}
+
+/** Whether a button is drawn in this style: all of them with buttons, only those beside the pad (the ones touchFrame reads) with the pad. */
+export function buttonShownInStyle(id: TouchButton["id"], style: TouchStyle): boolean {
+  return style === "buttons" || PAD_BUTTON_IDS.indexOf(id) >= 0;
 }
 
 /** One frame of touch input, in either style. Pass back the returned `pad` next frame. */

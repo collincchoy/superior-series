@@ -4,6 +4,7 @@ import type { TouchStyle } from "./touch.js";
 
 const KEY = "arni-touch-style";
 
+/** With the Arni 2 preview on, before a choice is saved. Preview off ignores this: see bootTouchStyle. */
 export function defaultTouchStyle(): TouchStyle {
   return "pad";
 }

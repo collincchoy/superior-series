@@ -8,7 +8,7 @@ import { isPreview } from "../preview.js";
 import { showsRing } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
 import { touchStyleFrom } from "../touchSettings.js";
-import { PAD, TOUCH_BUTTONS, touchFrame, type PadState, type TouchButton, type TouchStyle } from "../touch.js";
+import { buttonShownInStyle, PAD, TOUCH_BUTTONS, touchFrame, type PadState, type TouchButton, type TouchStyle } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
 export const HUD_KEYS = {
@@ -53,8 +53,6 @@ export function touchStyle(registry: Phaser.Data.DataManager): TouchStyle {
   return touchStyleFrom(registry.get(TOUCH_STYLE_KEY));
 }
 
-/** The ◀ ▶ ▼ buttons, which the move pad replaces. */
-const MOVE_BUTTON_IDS: readonly TouchButton["id"][] = ["left", "right", "down"];
 
 /** Rocco's 192 px sprite on the SPECIAL button, about the size of a power-up icon. */
 const ROCCO_ICON_SCALE = 0.3;
@@ -224,7 +222,7 @@ export class HudScene extends Phaser.Scene {
   private setTouchVisible(on: boolean): void {
     const pad = touchStyle(this.registry) === "pad";
     for (const b of this.touchButtons) {
-      const show = on && !(pad && MOVE_BUTTON_IDS.indexOf(b.def.id) >= 0);
+      const show = on && buttonShownInStyle(b.def.id, pad ? "pad" : "buttons");
       b.ring.setVisible(show);
       b.label.setVisible(show);
       b.icon?.setVisible(show);
@@ -249,7 +247,7 @@ export class HudScene extends Phaser.Scene {
     Object.assign(shared, frame.input);
     for (const b of this.touchButtons) {
       const isSpecial = b.def.id === "special";
-      const shown = (!isSpecial || !!face) && !(style === "pad" && MOVE_BUTTON_IDS.indexOf(b.def.id) >= 0);
+      const shown = (!isSpecial || !!face) && buttonShownInStyle(b.def.id, style);
       b.ring.setVisible(shown);
       b.label.setVisible(shown);
       b.icon?.setVisible(shown && !!face);

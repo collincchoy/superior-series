@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   PAD,
   TOUCH_BUTTONS,
+  buttonShownInStyle,
   padButtons,
   padDirection,
   padInput,
@@ -137,6 +138,14 @@ describe("stepPad", () => {
     expect(b).toEqual({ pointerId: 1, downX: 260, downY: 500, ax: 260, ay: 500, dir: "none" });
   });
 
+  it("a finger already resting on the left takes over from where it is now, not where it landed", () => {
+    const a = stepPad(null, [finger(1, 200, 500), finger(2, 150, 450)]);
+    expect(a?.pointerId).toBe(1);
+    // Finger 2 drifted 40 px while finger 1 drove; finger 1 lifts.
+    const b = stepPad(a, [finger(2, 150, 450, 190, 450)]);
+    expect(b).toMatchObject({ pointerId: 2, ax: 190, ay: 450, dir: "none" });
+  });
+
   it("lets go when that finger lifts", () => {
     const a = stepPad(null, [finger(1, 200, 500)]);
     expect(stepPad(a, [])).toBeNull();
@@ -156,6 +165,17 @@ describe("stepPad", () => {
     const a = stepPad(null, [finger(1, 400, 500)]);
     const b = stepPad(a, [finger(1, 400, 500, PAD.zoneMaxX + 80, 500)]);
     expect(b?.dir).toBe("right");
+  });
+});
+
+describe("buttonShownInStyle", () => {
+  it("buttons style shows every button", () => {
+    for (const b of TOUCH_BUTTONS) expect(buttonShownInStyle(b.id, "buttons"), b.id).toBe(true);
+  });
+
+  it("pad style shows exactly the buttons touchFrame reads beside the pad", () => {
+    const active = padButtons().map((b) => b.id);
+    for (const b of TOUCH_BUTTONS) expect(buttonShownInStyle(b.id, "pad"), b.id).toBe(active.indexOf(b.id) >= 0);
   });
 });
 
