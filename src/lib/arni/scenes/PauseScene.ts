@@ -8,6 +8,8 @@ import { moveSelection, pauseOptions, type PauseOptionId } from "../menu.js";
 import type { LevelScene } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
+import { isTouchMode, touchStyle, TOUCH_STYLE_KEY } from "./HudScene.js";
+import { canChooseTouchStyle, otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
 
 const BUTTON_W = 440;
 const BUTTON_H = 60;
@@ -42,7 +44,7 @@ export class PauseScene extends Phaser.Scene {
 
     const level = this.scene.get("level") as LevelScene;
     const hasBabies = !!save && Object.keys(save.hatched).length > 0;
-    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies }).filter((o) => !TOGGLES.includes(o.id));
+    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, controls: canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
     // The panel fits the buttons (World Hub's menu is shorter).
     const panelTop = top - 130 - line;
     const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;
@@ -56,7 +58,7 @@ export class PauseScene extends Phaser.Scene {
         .setDepth(1);
       this.add.image(t.x - t.width / 2 - 18, top - 50, perkIcon(buddy.species)).setDisplaySize(28, 28).setDepth(1);
     }
-    main.forEach((opt, i) => this.addButton(opt.id, cx, top + i * (BUTTON_H + GAP), BUTTON_W, opt.label));
+    main.forEach((opt, i) => this.addButton(opt.id, cx, top + i * (BUTTON_H + GAP), BUTTON_W, opt.id === "controls" ? this.controlsLabel() : opt.label));
     // Music / Sounds switches side by side under the main buttons.
     const rowY = top + main.length * (BUTTON_H + GAP) + 10;
     const half = (BUTTON_W - GAP) / 2;
@@ -85,6 +87,10 @@ export class PauseScene extends Phaser.Scene {
     const settings = soundBank(this)?.settings;
     const on = id === "music" ? settings?.music !== false : settings?.sfx !== false;
     return `${id === "music" ? "♪ Music" : "Sounds"}: ${on ? "On" : "Off"}`;
+  }
+
+  private controlsLabel(): string {
+    return `Controls: ${touchStyle(this.registry) === "pad" ? "Pad" : "Buttons"}`;
   }
 
   private addButton(id: PauseOptionId, x: number, y: number, w: number, text: string): void {
@@ -116,6 +122,14 @@ export class PauseScene extends Phaser.Scene {
       sound(this).play("menuSelect");
       const b = this.buttons.find((x) => x.id === id);
       b?.label.setText(this.toggleLabel(id));
+      return;
+    }
+    if (id === "controls") {
+      const next = otherTouchStyle(touchStyle(this.registry));
+      this.registry.set(TOUCH_STYLE_KEY, next);
+      storeTouchStyle(gameStorage(), next);
+      sound(this).play("menuSelect");
+      this.buttons.find((x) => x.id === "controls")?.label.setText(this.controlsLabel());
       return;
     }
     sound(this).play("menuSelect");
