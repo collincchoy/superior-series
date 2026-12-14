@@ -9,7 +9,7 @@ import type { LevelScene } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
 import { isTouchMode, touchStyle, TOUCH_STYLE_KEY } from "./HudScene.js";
-import { otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
+import { canChooseTouchStyle, otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
 
 const BUTTON_W = 440;
 const BUTTON_H = 60;
@@ -44,7 +44,7 @@ export class PauseScene extends Phaser.Scene {
 
     const level = this.scene.get("level") as LevelScene;
     const hasBabies = !!save && Object.keys(save.hatched).length > 0;
-    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, controls: isTouchMode(this.registry) }).filter((o) => !TOGGLES.includes(o.id));
+    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, controls: canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
     // The panel fits the buttons (World Hub's menu is shorter).
     const panelTop = top - 130 - line;
     const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;

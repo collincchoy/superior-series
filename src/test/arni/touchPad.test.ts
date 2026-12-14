@@ -12,7 +12,14 @@ import {
 } from "../../lib/arni/touch.js";
 import { emptyInput } from "../../lib/arni/input.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../../lib/arni/constants.js";
-import { defaultTouchStyle, loadTouchStyle, otherTouchStyle, storeTouchStyle } from "../../lib/arni/touchSettings.js";
+import {
+  bootTouchStyle,
+  canChooseTouchStyle,
+  defaultTouchStyle,
+  loadTouchStyle,
+  otherTouchStyle,
+  storeTouchStyle,
+} from "../../lib/arni/touchSettings.js";
 
 /** A finger that landed at (downX, downY) and is now at (x, y). */
 const finger = (id: number, downX: number, downY: number, x = downX, y = downY): TouchPoint => ({ id, x, y, downX, downY });
@@ -21,6 +28,11 @@ const finger = (id: number, downX: number, downY: number, x = downX, y = downY):
 const push = (deg: number, dist = 60, id = 1): TouchPoint => {
   const r = (deg * Math.PI) / 180;
   return finger(id, PAD.restX, PAD.restY, PAD.restX + Math.cos(r) * dist, PAD.restY + Math.sin(r) * dist);
+};
+
+const mem = () => {
+  const d: Record<string, string> = {};
+  return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => void (d[k] = v), removeItem: (k: string) => void delete d[k] };
 };
 
 const dirAt = (deg: number, dist = 60) => stepPad(null, [push(deg, dist)])?.dir;
@@ -171,11 +183,6 @@ describe("touchFrame", () => {
 });
 
 describe("touch style setting", () => {
-  const mem = () => {
-    const d: Record<string, string> = {};
-    return { getItem: (k: string) => d[k] ?? null, setItem: (k: string, v: string) => void (d[k] = v), removeItem: (k: string) => void delete d[k] };
-  };
-
   it("defaults to the pad", () => {
     expect(defaultTouchStyle()).toBe("pad");
     expect(loadTouchStyle(mem())).toBe("pad");
@@ -196,5 +203,28 @@ describe("touch style setting", () => {
   it("toggles between the two", () => {
     expect(otherTouchStyle("pad")).toBe("buttons");
     expect(otherTouchStyle("buttons")).toBe("pad");
+  });
+});
+
+describe("touch style behind the Arni 2 preview", () => {
+  it("preview off: always the ◀ ▶ ▼ buttons, whatever was saved", () => {
+    const s = mem();
+    expect(bootTouchStyle(s, false)).toBe("buttons");
+    storeTouchStyle(s, "pad");
+    expect(bootTouchStyle(s, false)).toBe("buttons");
+  });
+
+  it("preview on: the saved choice, else the pad", () => {
+    const s = mem();
+    expect(bootTouchStyle(s, true)).toBe("pad");
+    storeTouchStyle(s, "buttons");
+    expect(bootTouchStyle(s, true)).toBe("buttons");
+  });
+
+  it("the pause menu offers Controls only on touch screens with the preview on", () => {
+    expect(canChooseTouchStyle(true, true)).toBe(true);
+    expect(canChooseTouchStyle(false, true)).toBe(false);
+    expect(canChooseTouchStyle(true, false)).toBe(false);
+    expect(canChooseTouchStyle(false, false)).toBe(false);
   });
 });

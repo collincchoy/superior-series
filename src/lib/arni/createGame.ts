@@ -18,7 +18,7 @@ import { installDevPanel } from "./devPanel.js";
 import { takeLevelJump } from "./devTools.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY, TOUCH_STYLE_KEY } from "./scenes/HudScene.js";
-import { loadTouchStyle } from "./touchSettings.js";
+import { bootTouchStyle } from "./touchSettings.js";
 import { LevelScene } from "./scenes/LevelScene.js";
 import { LevelSelectScene } from "./scenes/LevelSelectScene.js";
 import { PauseScene } from "./scenes/PauseScene.js";
@@ -69,8 +69,8 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   // Touch devices (phones/tablets) get on-screen controls from the start;
   // anything else switches them on at its first real touch (see HudScene).
   game.registry.set(TOUCH_MODE_KEY, window.matchMedia?.("(pointer: coarse)").matches ?? false);
-  // Move pad or ◀ ▶ ▼ buttons for the left thumb (pause menu → Controls).
-  game.registry.set(TOUCH_STYLE_KEY, loadTouchStyle(gameStorage()));
+  // Move pad or ◀ ▶ ▼ buttons for the left thumb (pause menu → Controls). The pad is preview only.
+  game.registry.set(TOUCH_STYLE_KEY, bootTouchStyle(gameStorage(), preview));
 
   // Our own synthesized audio (Phaser's is off). Closed with the game.
   const sounds = new SoundBank(gameStorage());

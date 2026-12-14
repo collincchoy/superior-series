@@ -21,6 +21,16 @@ export function loadTouchStyle(storage: StorageLike): TouchStyle {
   }
 }
 
+/** At boot: the move pad is Arni 2 preview only, so with the preview off it's always the ◀ ▶ ▼ buttons. */
+export function bootTouchStyle(storage: StorageLike, preview: boolean): TouchStyle {
+  return preview ? loadTouchStyle(storage) : "buttons";
+}
+
+/** The pause menu's Controls switch: touch screens with the preview on. */
+export function canChooseTouchStyle(preview: boolean, touch: boolean): boolean {
+  return preview && touch;
+}
+
 export function storeTouchStyle(storage: StorageLike, s: TouchStyle): void {
   try {
     storage.setItem(KEY, s);
