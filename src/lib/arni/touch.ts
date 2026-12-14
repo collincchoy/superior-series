@@ -5,6 +5,13 @@
  *
  * Each frame we look at where every finger is *now* (not where it first
  * touched), so a thumb sliding from ◀ to ▶ switches direction naturally.
+ *
+ * Two styles for the left thumb (a pause-menu switch, see touchSettings.ts):
+ * - "pad" (default): one move pad. The thumb lands anywhere on the left and
+ *   pushes; the angle picks left / right / down, and the diagonals press both,
+ *   so slide (running + down) and a super jump with a heading (crawl-charge +
+ *   JUMP) are one thumb roll instead of two buttons under one thumb.
+ * - "buttons": the original ◀ ▶ ▼ buttons.
  */
 import { emptyInput, type Action, type PlayerInput } from "./input.js";
 
@@ -40,8 +47,8 @@ export const TOUCH_BUTTONS: readonly TouchButton[] = [
   button("special", "SPECIAL", 1010, 450, 56),
 ];
 
-export function touchButtonAt(x: number, y: number): TouchButton | null {
-  for (const b of TOUCH_BUTTONS) {
+export function touchButtonAt(x: number, y: number, buttons: readonly TouchButton[] = TOUCH_BUTTONS): TouchButton | null {
+  for (const b of buttons) {
     if (Math.hypot(x - b.x, y - b.y) <= b.hitR) return b;
   }
   return null;
@@ -67,4 +74,131 @@ export function mergeInputs(a: PlayerInput, b: PlayerInput): PlayerInput {
   const out = emptyInput();
   for (const k of Object.keys(out) as Action[]) out[k] = a[k] || b[k];
   return out;
+}
+
+// ── Move pad ────────────────────────────────────────────────────
+
+export type TouchStyle = "pad" | "buttons";
+
+/** One finger: where it is now, and where it first touched down. */
+export interface TouchPoint {
+  id: number;
+  x: number;
+  y: number;
+  downX: number;
+  downY: number;
+}
+
+export type PadDir = "none" | "left" | "right" | "down" | "downLeft" | "downRight";
+
+/** The pad while a thumb holds it: which finger, the centre it pushes from, and its current direction. */
+export interface PadState {
+  pointerId: number;
+  ax: number;
+  ay: number;
+  dir: PadDir;
+}
+
+export const PAD = {
+  /** Where the pad is drawn while no thumb holds it. */
+  restX: 200,
+  restY: 560,
+  /** Drawn radius of the base, and of the knob under the thumb. */
+  r: 105,
+  knobR: 46,
+  /** Push this far from the centre to start moving… */
+  deadIn: 22,
+  /** …and come back this close to stop (a little stickier, so a resting thumb doesn't stutter). */
+  deadOut: 14,
+  /** Dragged further than this, the centre follows the thumb, so turning back is a short push. */
+  follow: 90,
+  /** A finger that lands in this area takes the pad (left of the action buttons, below the hearts). */
+  zoneMaxX: 560,
+  zoneMinY: 170,
+  /** How many degrees a held direction keeps past its edge before the next one takes over. */
+  stickyDeg: 10,
+} as const;
+
+/**
+ * Direction arcs, in degrees from pointing right, with screen y down (90 = straight down).
+ * The diagonals are as wide as straight down, so a slide is as easy to hit as a crouch.
+ * The arc straight up does nothing: the pad never jumps (JUMP is its own button).
+ */
+const ARCS: readonly { dir: Exclude<PadDir, "none">; from: number; to: number }[] = [
+  { dir: "right", from: -75, to: 22.5 },
+  { dir: "downRight", from: 22.5, to: 67.5 },
+  { dir: "down", from: 67.5, to: 112.5 },
+  { dir: "downLeft", from: 112.5, to: 157.5 },
+  { dir: "left", from: 157.5, to: 255 },
+];
+
+const mod360 = (a: number) => ((a % 360) + 360) % 360;
+const inArc = (deg: number, from: number, to: number) => mod360(deg - from) < mod360(to - from);
+
+/** The direction for a push of `dist` px at `deg`, given the direction held last frame (for stickiness). */
+export function padDirection(deg: number, dist: number, prev: PadDir): PadDir {
+  if (dist < (prev === "none" ? PAD.deadIn : PAD.deadOut)) return "none";
+  if (prev !== "none") {
+    const held = ARCS.find((a) => a.dir === prev);
+    if (held && inArc(deg, held.from - PAD.stickyDeg, held.to + PAD.stickyDeg)) return prev;
+  }
+  return ARCS.find((a) => inArc(deg, a.from, a.to))?.dir ?? "none";
+}
+
+export function padInput(dir: PadDir): PlayerInput {
+  const input = emptyInput();
+  input.left = dir === "left" || dir === "downLeft";
+  input.right = dir === "right" || dir === "downRight";
+  input.down = dir === "down" || dir === "downLeft" || dir === "downRight";
+  return input;
+}
+
+const inPadZone = (p: TouchPoint) => p.downX <= PAD.zoneMaxX && p.downY >= PAD.zoneMinY;
+
+/** Advance the pad one frame from the fingers on screen: keep its finger, or take a new one that landed in its zone. */
+export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): PadState | null {
+  const held = prev ? points.find((p) => p.id === prev.pointerId) : undefined;
+  const f = held ?? points.find(inPadZone);
+  if (!f) return null;
+  const pad: PadState = held && prev ? { ...prev } : { pointerId: f.id, ax: f.downX, ay: f.downY, dir: "none" };
+  let dx = f.x - pad.ax;
+  let dy = f.y - pad.ay;
+  let dist = Math.hypot(dx, dy);
+  if (dist > PAD.follow) {
+    const k = (dist - PAD.follow) / dist;
+    pad.ax += dx * k;
+    pad.ay += dy * k;
+    dx = f.x - pad.ax;
+    dy = f.y - pad.ay;
+    dist = PAD.follow;
+  }
+  pad.dir = padDirection((Math.atan2(dy, dx) * 180) / Math.PI, dist, pad.dir);
+  return pad;
+}
+
+const PAD_BUTTON_IDS: readonly TouchButton["id"][] = ["jump", "attack", "special"];
+
+/** The buttons shown beside the pad (the right thumb's: JUMP, WHIP, SPECIAL). */
+export function padButtons(): readonly TouchButton[] {
+  return TOUCH_BUTTONS.filter((b) => PAD_BUTTON_IDS.indexOf(b.id) >= 0);
+}
+
+/** One frame of touch input, in either style. Pass back the returned `pad` next frame. */
+export function touchFrame(
+  style: TouchStyle,
+  points: readonly TouchPoint[],
+  prevPad: PadState | null,
+  opts: { specialEnabled?: boolean } = {},
+): { input: PlayerInput; pad: PadState | null } {
+  if (style === "buttons") return { input: inputFromTouches(points, opts), pad: null };
+  const pad = stepPad(prevPad, points);
+  const input = padInput(pad?.dir ?? "none");
+  const buttons = padButtons();
+  for (const p of points) {
+    if (pad && p.id === pad.pointerId) continue;
+    const b = touchButtonAt(p.x, p.y, buttons);
+    if (!b || (b.id === "special" && !opts.specialEnabled)) continue;
+    input[b.id] = true;
+  }
+  return { input, pad };
 }

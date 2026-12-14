@@ -7,7 +7,7 @@ import { specialFaceWithRocco } from "../roccoBeam.js";
 import { isPreview } from "../preview.js";
 import { showsRing } from "../powerHud.js";
 import { MEGA } from "../tuning.js";
-import { inputFromTouches, TOUCH_BUTTONS, type TouchButton } from "../touch.js";
+import { PAD, TOUCH_BUTTONS, touchFrame, type PadState, type TouchButton, type TouchStyle } from "../touch.js";
 
 /** Registry keys the level writes and the HUD reads. */
 export const HUD_KEYS = {
@@ -44,6 +44,16 @@ export const TOUCH_MODE_KEY = "touchMode";
 export function isTouchMode(registry: Phaser.Data.DataManager): boolean {
   return registry.get(TOUCH_MODE_KEY) === true;
 }
+
+/** Registry key: the left thumb's controls, "pad" (default) or "buttons" (set from touchSettings at boot, switched in the pause menu). */
+export const TOUCH_STYLE_KEY = "touchStyle";
+
+export function touchStyle(registry: Phaser.Data.DataManager): TouchStyle {
+  return registry.get(TOUCH_STYLE_KEY) === "buttons" ? "buttons" : "pad";
+}
+
+/** The ◀ ▶ ▼ buttons, which the move pad replaces. */
+const MOVE_BUTTON_IDS: readonly TouchButton["id"][] = ["left", "right", "down"];
 
 /** Rocco's 192 px sprite on the SPECIAL button, about the size of a power-up icon. */
 const ROCCO_ICON_SCALE = 0.3;
@@ -85,6 +95,7 @@ export class HudScene extends Phaser.Scene {
     this.bossPips = [];
     this.bossShown = -1;
     this.touchButtons = [];
+    this.padState = null;
     this.renderHearts();
     this.createTouchControls();
 
@@ -153,6 +164,10 @@ export class HudScene extends Phaser.Scene {
 
   // ── Touch controls ────────────────────────────────────────────
 
+  private pad: { container: Phaser.GameObjects.Container; base: Phaser.GameObjects.Arc; knob: Phaser.GameObjects.Arc } | null = null;
+  /** The move pad's thumb, carried frame to frame (touch.ts stepPad). */
+  private padState: PadState | null = null;
+
   private touchButtons: { def: TouchButton; ring: Phaser.GameObjects.Arc; label: Phaser.GameObjects.Text; icon: Phaser.GameObjects.Image | null }[] = [];
 
   private createTouchControls(): void {
@@ -179,6 +194,7 @@ export class HudScene extends Phaser.Scene {
       }
       this.touchButtons.push({ def, ring, label, icon });
     }
+    this.createPad();
     this.setTouchVisible(isTouchMode(this.registry));
     // A real touch anywhere switches the controls on (e.g. a laptop with a touchscreen).
     this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
@@ -189,28 +205,53 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
+  /** The move pad: a base with ◀ ▶ ▼ marks, and a knob that follows the thumb. */
+  private createPad(): void {
+    const base = this.add.circle(0, 0, PAD.r, 0xffffff, 0.12).setStrokeStyle(5, 0xffffff, 0.5);
+    const mark = (text: string, x: number, y: number) =>
+      this.add
+        .text(x, y, text, { fontFamily: "system-ui, sans-serif", fontSize: "30px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
+        .setOrigin(0.5)
+        .setAlpha(0.8);
+    const edge = PAD.r - 26;
+    const marks = [mark("◀", -edge, 0), mark("▶", edge, 0), mark("▼", 0, edge)];
+    const container = this.add.container(PAD.restX, PAD.restY, [base, ...marks]).setDepth(50);
+    const knob = this.add.circle(PAD.restX, PAD.restY, PAD.knobR, 0xffffff, 0.35).setStrokeStyle(4, 0xffffff, 0.7).setDepth(51);
+    this.pad = { container, base, knob };
+  }
+
   private setTouchVisible(on: boolean): void {
+    const pad = touchStyle(this.registry) === "pad";
     for (const b of this.touchButtons) {
-      b.ring.setVisible(on);
-      b.label.setVisible(on);
-      b.icon?.setVisible(on);
+      const show = on && !(pad && MOVE_BUTTON_IDS.indexOf(b.def.id) >= 0);
+      b.ring.setVisible(show);
+      b.label.setVisible(show);
+      b.icon?.setVisible(show);
     }
+    this.pad?.container.setVisible(on && pad);
+    this.pad?.knob.setVisible(on && pad);
   }
 
   /** Read every finger on the screen and publish the pressed buttons for the level. */
   private updateTouch(): void {
     const shared = this.registry.get(HUD_KEYS.touchInput) as PlayerInput | undefined;
     if (!shared || !isTouchMode(this.registry)) return;
+    const style = touchStyle(this.registry);
     const timers = this.registry.get(HUD_KEYS.powers) as Record<TimedPower, number> | undefined;
     const cooldown = ((this.registry.get(HUD_KEYS.roccoCooldown) as number | undefined) ?? 0) * 1000;
     const face = specialFaceWithRocco(timers, this.registry.get(HUD_KEYS.roccoReady) === true, cooldown);
-    const points = this.input.manager.pointers.filter((p) => p.isDown && p.wasTouch).map((p) => ({ x: p.x, y: p.y }));
-    Object.assign(shared, inputFromTouches(points, { specialEnabled: !!face }));
+    const points = this.input.manager.pointers
+      .filter((p) => p.isDown && p.wasTouch)
+      .map((p) => ({ id: p.id, x: p.x, y: p.y, downX: p.downX, downY: p.downY }));
+    const frame = touchFrame(style, points, this.padState, { specialEnabled: !!face });
+    this.padState = frame.pad;
+    Object.assign(shared, frame.input);
     for (const b of this.touchButtons) {
       const isSpecial = b.def.id === "special";
-      b.ring.setVisible(!isSpecial || !!face);
-      b.label.setVisible(!isSpecial || !!face);
-      b.icon?.setVisible(!!face);
+      const shown = (!isSpecial || !!face) && !(style === "pad" && MOVE_BUTTON_IDS.indexOf(b.def.id) >= 0);
+      b.ring.setVisible(shown);
+      b.label.setVisible(shown);
+      b.icon?.setVisible(shown && !!face);
       if (isSpecial && face) {
         if (b.label.text !== face.label) b.label.setText(face.label);
         if (b.icon && b.icon.texture.key !== face.icon) b.icon.setTexture(face.icon);
@@ -222,6 +263,31 @@ export class HudScene extends Phaser.Scene {
       b.ring.setScale(pressed ? 0.92 : 1);
       b.icon?.setScale(pressed ? 0.92 * base : base);
     }
+    this.renderPad(style === "pad", points);
+  }
+
+  /** Base where the thumb landed (or at rest), knob under the thumb, kept inside the base. */
+  private renderPad(on: boolean, points: readonly { id: number; x: number; y: number }[]): void {
+    const pad = this.pad;
+    if (!pad) return;
+    pad.container.setVisible(on);
+    pad.knob.setVisible(on);
+    if (!on) return;
+    const s = this.padState;
+    const f = s && points.find((p) => p.id === s.pointerId);
+    if (!s || !f) {
+      pad.container.setPosition(PAD.restX, PAD.restY);
+      pad.knob.setPosition(PAD.restX, PAD.restY);
+      pad.base.setFillStyle(0xffffff, 0.12);
+      return;
+    }
+    pad.container.setPosition(s.ax, s.ay);
+    const dx = f.x - s.ax;
+    const dy = f.y - s.ay;
+    const d = Math.hypot(dx, dy);
+    const k = d > PAD.r - PAD.knobR / 2 ? (PAD.r - PAD.knobR / 2) / d : 1;
+    pad.knob.setPosition(s.ax + dx * k, s.ay + dy * k);
+    pad.base.setFillStyle(0xffffff, s.dir === "none" ? 0.18 : 0.26);
   }
 
   // ── Rex's health bar ──────────────────────────────────────────

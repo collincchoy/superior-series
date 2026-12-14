@@ -16,6 +16,12 @@ describe("pause menu", () => {
     expect(pauseOptions("level", { buddies: true })).toEqual(PAUSE_OPTIONS);
   });
 
+  it("on touch screens, a Controls switch (pad / buttons) sits just above the music & sound toggles", () => {
+    expect(pauseOptions("level", { controls: true }).map((o) => o.id)).toEqual(["resume", "checkpoint", "restart", "levels", "controls", "music", "sfx"]);
+    expect(pauseOptions("hub", { controls: true, buddies: true }).map((o) => o.id)).toEqual(["resume", "buddies", "controls", "music", "sfx"]);
+    expect(pauseOptions("level").map((o) => o.id)).not.toContain("controls");
+  });
+
   it("moves selection and wraps around", () => {
     expect(moveSelection(0, 1, 3)).toBe(1);
     expect(moveSelection(2, 1, 3)).toBe(0);
