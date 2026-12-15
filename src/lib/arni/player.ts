@@ -37,6 +37,8 @@ export interface PlayerState {
   /** Slamming down in a ground pound. */
   pounding: boolean;
   downHeld: boolean;
+  /** ↓ held in a way that can pound (with `straightDownPounds`, only straight ↓): its press starts a pound. */
+  poundDownHeld: boolean;
   /** Wings: falling slowly with JUMP held. */
   gliding: boolean;
   /** Claws: holding the wall on this side (-1 left, 1 right), or 0. */
@@ -75,6 +77,8 @@ export interface PlayerEnv {
   baseSlam?: boolean;
   /** Preview: Arni holds the pound power (it slams at any height; the base slam needs `airBelow`). */
   poundPower?: boolean;
+  /** Preview move pad: a diagonal ↓ in the air only steers; only a straight ↓ pounds. Keyboard and buttons leave it off. */
+  straightDownPounds?: boolean;
   /** Preview: px of open air under his feet (only measured on the frame ↓ is pressed). Unset = plenty. */
   airBelow?: number;
   /** Has wings: hold JUMP while falling to glide. */
@@ -185,6 +189,7 @@ export function initialPlayer(): PlayerState {
     stunMs: 0,
     pounding: false,
     downHeld: false,
+    poundDownHeld: false,
     gliding: false,
     clinging: 0,
     climbMs: 0,
@@ -417,8 +422,10 @@ export function stepPlayer(
   }
 
   // Ground pound (power-up): Down in mid-air slams straight down until landing.
-  const downPressed = input.down && !prev.downHeld;
+  const poundDown = input.down && !(env.straightDownPounds && (input.left || input.right));
+  const downPressed = poundDown && !prev.poundDownHeld;
   s.downHeld = input.down;
+  s.poundDownHeld = poundDown;
   // Swimming (water.ts): enters at `enterFraction` under, and stays until under `leaveFraction`.
   const under = env.water ? env.water.submerged : 0;
   // `wet` is whether he's in the water (it fires the splashes); thrust only turns the swim physics off.

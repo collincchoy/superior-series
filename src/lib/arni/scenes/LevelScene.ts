@@ -116,7 +116,7 @@ import { songForLevel } from "../audio/music.js";
 import { mergeInputs } from "../touch.js";
 import { BABY, MEGA, TUNING } from "../tuning.js";
 import { bodyRectInto, centerX, type LevelContext } from "./context.js";
-import { HUD_EVENTS, HUD_KEYS, isTouchMode } from "./HudScene.js";
+import { HUD_EVENTS, HUD_KEYS, isTouchMode, touchStyle } from "./HudScene.js";
 import { emberAt, groundRingAt, powerCue, powerHint, type EmberOut, type RingOut } from "../powerHud.js";
 import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
@@ -1520,6 +1520,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canPound: canSlam(isPreview(), hasPower(this.powers, "pound"), this.isBaby()),
         baseSlam: isPreview(),
         poundPower: hasPower(this.powers, "pound"),
+        straightDownPounds: isTouchMode(this.registry) && touchStyle(this.registry) === "pad",
         airBelow: isPreview() && input.down ? airBelowFeet(this.level, this.arniRect(), SLAM_MIN_AIR_PX) : undefined,
         thrust: input.special && canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
