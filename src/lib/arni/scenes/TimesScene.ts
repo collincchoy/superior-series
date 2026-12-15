@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { boardWindow } from "../hubLines.js";
 import { freshPress } from "../input.js";
+import { clampTop, followTop } from "../listScroll.js";
 import { LEVELS, worldLabel } from "../level/levels/index.js";
 import { bestTimesRows, formatTime, shareText, TARGET_SETTER, type BestTimeRow } from "../levelTimes.js";
 import { loadPreviewSave } from "../saveStore.js";
@@ -9,6 +9,7 @@ import { gameStorage } from "../storage.js";
 import { TARGET_TIMES } from "../targetTimes.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
+import { wireDragList } from "./systems/DragList.js";
 import { shareOut, type ShareResult } from "./systems/share.js";
 import { stopwatchMedal } from "./systems/TrophyMedal.js";
 
@@ -38,6 +39,8 @@ const SHARE_NOTE: Record<ShareResult, string> = {
 export class TimesScene extends Phaser.Scene {
   private rows: BestTimeRow[] = [];
   private selected = 0;
+  /** The first list row shown. */
+  private top = 0;
   private list: Phaser.GameObjects.Container | null = null;
   private note: Phaser.GameObjects.Text | null = null;
   private leaving = false;
@@ -52,6 +55,7 @@ export class TimesScene extends Phaser.Scene {
     this.sharing = false;
     this.list = null;
     this.selected = 0;
+    this.top = 0;
     const save = loadPreviewSave(gameStorage());
     this.rows = bestTimesRows(save, TARGET_TIMES);
 
@@ -71,6 +75,17 @@ export class TimesScene extends Phaser.Scene {
     const back = this.add.text(CX - 470, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5);
     back.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.close());
     this.draw();
+    wireDragList(this, {
+      cx: CX,
+      width: 900,
+      listTop: LIST_TOP,
+      rowH: ROW_H,
+      rows: ROWS,
+      count: () => this.rows.length,
+      getTop: () => this.top,
+      setTop: (t) => this.scrollTo(t),
+      onTap: (i) => this.start(i),
+    });
     if (this.rows.some((r) => r.bestMs !== null)) this.drawShare(shareText(save));
 
     const kb = this.input.keyboard;
@@ -89,13 +104,14 @@ export class TimesScene extends Phaser.Scene {
     this.list?.destroy();
     const box = this.add.container(0, 0);
     this.list = box;
-    const first = boardWindow(this.selected, this.rows.length, ROWS);
+    const first = this.top;
     this.rows.slice(first, first + ROWS).forEach((r, k) => {
       const i = first + k;
       const y = LIST_TOP + k * ROW_H;
       const on = i === this.selected;
       const row = this.add.rectangle(CX, y, 900, ROW_H - 8, on ? 0xffd36a : 0xfff6e0).setStrokeStyle(on ? 5 : 3, on ? 0x5c3a1a : 0xc8a76a);
-      row.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.start(i));
+      // A tap starts the level via wireDragList, which tells a tap from a scroll.
+      row.setInteractive({ useHandCursor: true });
       box.add(row);
       box.add(this.add.text(CX - 430, y, `${worldLabel(r.world)}  ${r.name}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5));
       const time = r.bestMs === null ? this.add.text(CX + 150, y, "Go for it!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#a07a4a" }) : this.add.text(CX + 150, y, formatTime(r.bestMs), { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#5c3a1a" });
@@ -108,8 +124,8 @@ export class TimesScene extends Phaser.Scene {
         box.add(this.add.text(CX + 232, y, "–", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#c8a76a" }).setOrigin(0, 0.5));
       }
     });
-    if (first > 0) box.add(this.add.text(CX + 420, HEAD_Y, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
-    if (first + ROWS < this.rows.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5));
+    if (first > 0) box.add(this.add.text(CX + 420, HEAD_Y, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top - ROWS)));
+    if (first + ROWS < this.rows.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top + ROWS)));
     if (!this.rows.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "Nothing to race yet", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
   }
 
@@ -134,7 +150,17 @@ export class TimesScene extends Phaser.Scene {
   private select(i: number): void {
     if (i < 0 || i >= this.rows.length || i === this.selected) return;
     this.selected = i;
+    this.top = followTop(this.top, i, this.rows.length, ROWS);
     sound(this).play("menuMove");
+    this.draw();
+  }
+
+  /** Scroll the list (drag, wheel, ▲ ▼), carrying the selection along so it stays on screen for the keys. */
+  private scrollTo(t: number): void {
+    const top = clampTop(t, this.rows.length, ROWS);
+    if (top === this.top) return;
+    this.top = top;
+    this.selected = Math.min(top + ROWS - 1, Math.max(top, this.selected));
     this.draw();
   }
 
