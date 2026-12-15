@@ -96,9 +96,3 @@ export function shopkeeperLine(s: SaveData): string {
   }
   return "Take a look at my wares. A little something for everyone!";
 }
-
-/** The first row of a long list to show, keeping `selected` on screen (`rows` rows fit). */
-export function boardWindow(selected: number, count: number, rows: number): number {
-  const last = Math.max(0, count - rows);
-  return Math.min(last, Math.max(0, selected - rows + 1));
-}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardEntries, boardWindow, hubNudge, keeperLine, shopkeeperLine, type BoardEntry } from "../../lib/arni/hubLines";
+import { boardEntries, hubNudge, keeperLine, shopkeeperLine, type BoardEntry } from "../../lib/arni/hubLines";
 import { keeperGreeting } from "../../lib/arni/nestKeeper";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save";
 import { markV1Beaten } from "../../lib/arni/hub";
@@ -143,22 +143,5 @@ describe("boardEntries: levels with a missing trophy", () => {
     let done = allV1Full();
     for (const l of LEVELS) if (l.world !== "3b") done = win(done, l.id, full);
     expect(boardEntries(done)).toEqual([]);
-  });
-});
-
-describe("boardWindow: which rows of a long board list show", () => {
-  it("shows everything when it fits", () => {
-    expect(boardWindow(0, 4, 7)).toBe(0);
-    expect(boardWindow(3, 7, 7)).toBe(0);
-  });
-  it("scrolls just enough to keep the selection on screen", () => {
-    expect(boardWindow(6, 20, 7)).toBe(0);
-    expect(boardWindow(7, 20, 7)).toBe(1);
-    expect(boardWindow(19, 20, 7)).toBe(13);
-  });
-  it("never starts before the first row or leaves blank rows at the end", () => {
-    expect(boardWindow(0, 20, 7)).toBe(0);
-    expect(boardWindow(18, 20, 7)).toBeLessThanOrEqual(13);
-    expect(boardWindow(-3, 20, 7)).toBe(0);
   });
 });
