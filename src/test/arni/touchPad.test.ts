@@ -178,14 +178,27 @@ describe("the pad's leash (it floats, but only around its corner)", () => {
     expect(s.ay).toBeLessThanOrEqual(PAD.homeMaxY);
   };
 
-  it("the home area holds the rest spot, and the drawn pad stays on screen anywhere in it", () => {
+  it("the home area holds the rest spot, keeps the drawn pad on screen at the left, and reaches the bottom edge", () => {
     expect(PAD.restX).toBeGreaterThanOrEqual(PAD.homeMinX);
     expect(PAD.restX).toBeLessThanOrEqual(PAD.homeMaxX);
     expect(PAD.restY).toBeGreaterThanOrEqual(PAD.homeMinY);
     expect(PAD.restY).toBeLessThanOrEqual(PAD.homeMaxY);
     expect(PAD.homeMinX - PAD.r).toBeGreaterThanOrEqual(0);
-    expect(PAD.homeMaxY + PAD.r).toBeLessThanOrEqual(VIEW_HEIGHT);
+    expect(PAD.homeMaxY).toBe(VIEW_HEIGHT);
     expect(PAD.homeMinY).toBeGreaterThanOrEqual(PAD.zoneMinY);
+  });
+
+  it("a thumb that lands low, near the bottom edge, starts neutral: the centre sinks to it rather than reading ↓", () => {
+    for (const y of [PAD.restY + 60, 680, VIEW_HEIGHT - 4]) {
+      const p = stepPad(null, [finger(1, PAD.restX, y)]);
+      expect(p).toMatchObject({ ay: y, dir: "none" });
+    }
+  });
+
+  it("from a low landing, a push right reads right, not down-right", () => {
+    const a = stepPad(null, [finger(1, PAD.restX, 690)]);
+    const b = stepPad(a, [finger(1, PAD.restX, 690, PAD.restX + 50, 695)]);
+    expect(b?.dir).toBe("right");
   });
 
   it("a touch inside the home area centres the pad right there (neutral start)", () => {

@@ -13,6 +13,7 @@
  *   JUMP) are one thumb roll instead of two buttons under one thumb.
  * - "buttons": the original ◀ ▶ ▼ buttons.
  */
+import { VIEW_HEIGHT } from "./constants.js";
 import { emptyInput, type Action, type PlayerInput } from "./input.js";
 
 export interface TouchButton {
@@ -121,12 +122,14 @@ export const PAD = {
   /**
    * The leash: the centre floats (to where the thumb lands, and after a long drag) but only inside
    * this home area around the rest spot, so lifting and replanting can't walk the pad over Arni.
-   * Left and bottom keep the drawn pad on screen; right and top are about a pad-width from rest.
+   * Left keeps the drawn pad on screen; right and top are about a pad-width from rest. The bottom is
+   * the screen's edge: a thumb resting low sinks the pad partly off screen rather than landing pushed
+   * ↓ (a fresh ↓ in the air is a ground pound).
    */
   homeMinX: 105,
   homeMaxX: 310,
   homeMinY: 450,
-  homeMaxY: 615,
+  homeMaxY: VIEW_HEIGHT,
   /** A finger that lands in this area takes the pad (left of the action buttons, below the hearts). */
   zoneMaxX: 560,
   zoneMinY: 170,

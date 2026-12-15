@@ -200,7 +200,7 @@ describe("player: the base slam (strict gates)", () => {
   });
 
   it("a held ↓ from before the jump (a super jump) never slams", () => {
-    const held = { ...falling(), downHeld: true };
+    const held = { ...falling(), downHeld: true, poundDownHeld: true };
     const r = stepPlayer(held, { ...emptyInput(), down: true }, air(), 16);
     expect(r.events).not.toContain("poundStart");
   });
@@ -209,6 +209,49 @@ describe("player: the base slam (strict gates)", () => {
     const base = { ...falling(), coyoteMs: 80 };
     const r = stepPlayer(base, { ...emptyInput(), down: true }, { ...air(), baseSlam: undefined }, 1);
     expect(r.events).toContain("poundStart");
+  });
+});
+
+describe("player: on the move pad, only a straight ↓ pounds in the air", () => {
+  const air = (over: Partial<PlayerEnv> = {}): PlayerEnv => ({ grounded: false, canStand: true, canPound: true, baseSlam: true, vx: 0, vy: 0, ...over });
+  const pad = (over: Partial<PlayerEnv> = {}) => air({ straightDownPounds: true, ...over });
+  const falling = () => stepPlayer({ ...initialPlayer(), grounded: false, downHeld: false, coyoteMs: 0 }, emptyInput(), air(), 16).state;
+  const downRight = { ...emptyInput(), down: true, right: true };
+  const downLeft = { ...emptyInput(), down: true, left: true };
+
+  it("a diagonal ↓ in the air just steers: no pound", () => {
+    for (const input of [downRight, downLeft]) {
+      const r = stepPlayer(falling(), input, pad(), 16);
+      expect(r.events).not.toContain("poundStart");
+      expect(r.state.pounding).toBe(false);
+    }
+    expect(stepPlayer(falling(), downRight, pad(), 16).state.vx).toBeGreaterThan(0);
+  });
+
+  it("a straight ↓ in the air still pounds", () => {
+    expect(stepPlayer(falling(), { ...emptyInput(), down: true }, pad(), 16).events).toContain("poundStart");
+  });
+
+  it("rolling a held diagonal round to straight ↓ pounds", () => {
+    const a = stepPlayer(falling(), downRight, pad(), 16);
+    expect(a.events).not.toContain("poundStart");
+    const b = stepPlayer(a.state, { ...emptyInput(), down: true }, pad(), 16);
+    expect(b.events).toContain("poundStart");
+  });
+
+  it("a straight ↓ held since the ground (a super jump) still never pounds", () => {
+    const held = stepPlayer(falling(), { ...emptyInput(), down: true }, pad({ canPound: false }), 16).state;
+    expect(stepPlayer(held, { ...emptyInput(), down: true }, pad(), 16).events).not.toContain("poundStart");
+  });
+
+  it("a diagonal ↓ on the ground still crouches", () => {
+    const r = stepPlayer({ ...initialPlayer(), grounded: true }, downRight, pad({ grounded: true }), 16);
+    expect(r.state.downHeld).toBe(true);
+    expect(r.state.pose).not.toBe("stand");
+  });
+
+  it("keyboard and buttons (no flag) are unchanged: → + ↓ in the air pounds", () => {
+    expect(stepPlayer(falling(), downRight, air(), 16).events).toContain("poundStart");
   });
 });
 
