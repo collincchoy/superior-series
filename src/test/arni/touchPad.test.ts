@@ -168,6 +168,64 @@ describe("stepPad", () => {
   });
 });
 
+describe("the pad's leash (it floats, but only around its corner)", () => {
+  const inHome = (p: PadState | null) => {
+    expect(p).not.toBeNull();
+    const s = p as PadState;
+    expect(s.ax).toBeGreaterThanOrEqual(PAD.homeMinX);
+    expect(s.ax).toBeLessThanOrEqual(PAD.homeMaxX);
+    expect(s.ay).toBeGreaterThanOrEqual(PAD.homeMinY);
+    expect(s.ay).toBeLessThanOrEqual(PAD.homeMaxY);
+  };
+
+  it("the home area holds the rest spot, and the drawn pad stays on screen anywhere in it", () => {
+    expect(PAD.restX).toBeGreaterThanOrEqual(PAD.homeMinX);
+    expect(PAD.restX).toBeLessThanOrEqual(PAD.homeMaxX);
+    expect(PAD.restY).toBeGreaterThanOrEqual(PAD.homeMinY);
+    expect(PAD.restY).toBeLessThanOrEqual(PAD.homeMaxY);
+    expect(PAD.homeMinX - PAD.r).toBeGreaterThanOrEqual(0);
+    expect(PAD.homeMaxY + PAD.r).toBeLessThanOrEqual(VIEW_HEIGHT);
+    expect(PAD.homeMinY).toBeGreaterThanOrEqual(PAD.zoneMinY);
+  });
+
+  it("a touch inside the home area centres the pad right there (neutral start)", () => {
+    const p = stepPad(null, [finger(1, PAD.homeMaxX - 10, PAD.homeMinY + 10)]);
+    expect(p).toMatchObject({ ax: PAD.homeMaxX - 10, ay: PAD.homeMinY + 10, dir: "none" });
+  });
+
+  it("a touch that misses to the right still grabs it, centred at the home edge, moving toward the thumb", () => {
+    const p = stepPad(null, [finger(1, PAD.zoneMaxX - 10, PAD.restY)]);
+    inHome(p);
+    expect(p?.ax).toBe(PAD.homeMaxX);
+    expect(p?.dir).toBe("right");
+  });
+
+  it("dragged far right, the centre follows only to the edge of home", () => {
+    const a = stepPad(null, [finger(1, PAD.restX, PAD.restY)]);
+    const far = stepPad(a, [finger(1, PAD.restX, PAD.restY, VIEW_WIDTH - 200, PAD.restY)]);
+    inHome(far);
+    expect(far?.ax).toBe(PAD.homeMaxX);
+    expect(far?.dir).toBe("right");
+  });
+
+  it("lift, replant further right, drag again, many times: the pad never creeps out of its corner", () => {
+    let x: number = PAD.restX;
+    for (let i = 0; i < 8; i++) {
+      const a = stepPad(null, [finger(i, x, PAD.restY)]);
+      inHome(a);
+      const b = stepPad(a, [finger(i, x, PAD.restY, x + 200, PAD.restY)]);
+      inHome(b);
+      x = Math.min(PAD.zoneMaxX, (b as PadState).ax + 60);
+    }
+  });
+
+  it("a resting finger taking over is held in home too", () => {
+    const a = stepPad(null, [finger(1, 200, 500), finger(2, 150, 650)]);
+    const b = stepPad(a, [finger(2, 150, 650, 140, 700)]);
+    inHome(b);
+  });
+});
+
 describe("buttonShownInStyle", () => {
   it("buttons style shows every button", () => {
     for (const b of TOUCH_BUTTONS) expect(buttonShownInStyle(b.id, "buttons"), b.id).toBe(true);

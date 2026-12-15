@@ -8,7 +8,7 @@
  *
  * Two styles for the left thumb (a pause-menu switch, see touchSettings.ts):
  * - "pad" (the default with the Arni 2 preview on; off, it's always "buttons"): one move pad. The thumb lands anywhere on the left and
- *   pushes; the angle picks left / right / down, and the diagonals press both,
+ *   pushes (the pad floats to it, but stays leashed to its corner); the angle picks left / right / down, and the diagonals press both,
  *   so slide (running + down) and a super jump with a heading (crawl-charge +
  *   JUMP) are one thumb roll instead of two buttons under one thumb.
  * - "buttons": the original ◀ ▶ ▼ buttons.
@@ -118,6 +118,15 @@ export const PAD = {
   deadOut: 14,
   /** Dragged further than this, the centre follows the thumb, so turning back is a short push. */
   follow: 90,
+  /**
+   * The leash: the centre floats (to where the thumb lands, and after a long drag) but only inside
+   * this home area around the rest spot, so lifting and replanting can't walk the pad over Arni.
+   * Left and bottom keep the drawn pad on screen; right and top are about a pad-width from rest.
+   */
+  homeMinX: 105,
+  homeMaxX: 310,
+  homeMinY: 450,
+  homeMaxY: 615,
   /** A finger that lands in this area takes the pad (left of the action buttons, below the hearts). */
   zoneMaxX: 560,
   zoneMinY: 170,
@@ -159,6 +168,12 @@ export function padInput(dir: PadDir): PlayerInput {
   return input;
 }
 
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+const leash = (pad: PadState) => {
+  pad.ax = clamp(pad.ax, PAD.homeMinX, PAD.homeMaxX);
+  pad.ay = clamp(pad.ay, PAD.homeMinY, PAD.homeMaxY);
+};
+
 const inPadZone = (p: TouchPoint) => p.downX <= PAD.zoneMaxX && p.downY >= PAD.zoneMinY;
 
 /** Advance the pad one frame from the fingers on screen: keep its finger, or take a new one that landed in its zone. */
@@ -173,6 +188,7 @@ export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): P
     held && prev
       ? { ...prev }
       : { pointerId: f.id, downX: f.downX, downY: f.downY, ax: takeover ? f.x : f.downX, ay: takeover ? f.y : f.downY, dir: "none" };
+  leash(pad);
   let dx = f.x - pad.ax;
   let dy = f.y - pad.ay;
   let dist = Math.hypot(dx, dy);
@@ -180,9 +196,10 @@ export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): P
     const k = (dist - PAD.follow) / dist;
     pad.ax += dx * k;
     pad.ay += dy * k;
+    leash(pad);
     dx = f.x - pad.ax;
     dy = f.y - pad.ay;
-    dist = PAD.follow;
+    dist = Math.hypot(dx, dy);
   }
   pad.dir = padDirection((Math.atan2(dy, dx) * 180) / Math.PI, dist, pad.dir);
   return pad;
