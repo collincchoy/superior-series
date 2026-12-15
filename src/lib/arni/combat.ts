@@ -34,11 +34,13 @@ export interface ContactInput {
   arniVy: number;
   whip: Rect | null;
   enemy: Rect;
+  /** Arni just stomped this foe and is bouncing off it: touching it doesn't count (T.stompGraceMs). */
+  stompGrace?: boolean;
 }
 
 export function resolveEnemyContact(c: ContactInput): ContactResult {
   if (c.whip && overlaps(c.whip, c.enemy)) return "whip";
-  if (!overlaps(c.arni, c.enemy)) return "none";
+  if (!overlaps(c.arni, c.enemy) || c.stompGrace) return "none";
   if (c.arniVy > 0 && c.arniPrevBottom <= c.enemy.top + T.stompTolerance) return "stomp";
   return "hurt";
 }

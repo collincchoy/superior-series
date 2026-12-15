@@ -53,6 +53,8 @@ export const TUNING = {
   stompBounceHigh: 900,
   /** How far below an enemy's top Arni's feet can be (last frame) and still count as a stomp. */
   stompTolerance: 14,
+  /** After a stomp, a foe that survived it (a Bruiser, a Billy Ram) can't hurt Arni for this long: he's still inside its head on the bounce. */
+  stompGraceMs: 250,
 
   // Ground pound (power-up)
   poundSpeed: 1300,

@@ -1,4 +1,5 @@
 import { soleFoe } from "../../foesLeft.js";
+import { TUNING } from "../../tuning.js";
 import { foeWeight, placedMinions } from "../../accolades.js";
 import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
@@ -116,6 +117,8 @@ interface Minion {
   homeY: number;
   /** A Bunchling just freed from balloons: hits do nothing for this many ms (skyMinions.ts DROP_IMMUNITY_MS). */
   immuneMs: number;
+  /** Arni just stomped it: its touch can't hurt him while he bounces off (TUNING.stompGraceMs). */
+  stompGraceMs: number;
   /** Where the level map placed it (tile), with its start phase: a calm respawn puts it back there. Null for summons and splits. */
   home: { tx: number; ty: number; phaseMs: number } | null;
 }
@@ -365,6 +368,7 @@ export class Enemies {
       homeX: x,
       homeY: feetY,
       immuneMs: 0,
+      stompGraceMs: 0,
       home: null,
     };
     this.minions.push(m);
@@ -397,6 +401,7 @@ export class Enemies {
       }
       if (m.enemy.defeated) continue;
       if (m.immuneMs > 0) m.immuneMs -= dtMs;
+      if (m.stompGraceMs > 0) m.stompGraceMs -= dtMs;
       if (m.frozen) {
         this.updateFrozen(m, dtMs);
         continue;
@@ -612,6 +617,7 @@ export class Enemies {
         arniVy: this.ctx.arniBody.velocity.y,
         whip: whip && !this.swingHits.has(m) ? whip : null,
         enemy: enemyRect,
+        stompGrace: m.stompGraceMs > 0,
       });
       // A fainting goat that's already stiff or down is just scenery (and its platform).
       if (m.kind === "fainter" && m.ai.mode !== "walk") continue;
@@ -624,7 +630,10 @@ export class Enemies {
         if (stomp.effect === "startle") this.startle(m);
         else if (stomp.effect === "hit" && outcome === "none") this.hit(m, "stomp");
         else if (stomp.effect === "hurt") this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1);
-        if (stomp.bounce) outcome = "stomp";
+        if (stomp.bounce) {
+          outcome = "stomp";
+          m.stompGraceMs = TUNING.stompGraceMs;
+        }
       } else if (result === "hurt" && contactHurts(m.kind, m.ai.mode)) {
         this.ctx.hurtArni((Math.sign(centerX(enemyRect) - centerX(arni)) || 1) as -1 | 1, contactKnock(m.kind, m.ai.mode));
       }

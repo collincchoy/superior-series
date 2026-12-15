@@ -88,6 +88,39 @@ describe("resolveEnemyContact", () => {
     ).toBe("whip");
   });
 
+  it("the frame after a stomp bounce, still overlapping a foe that survived it (a Bruiser), doesn't hurt", () => {
+    // Bounced: rising now, feet still a few px inside the Bruiser's head.
+    const arni = rect(190, 228, 44, 78); // bottom 306
+    expect(
+      resolveEnemyContact({ arni, arniPrevBottom: 314, arniVy: -600, whip: null, enemy, stompGrace: true }),
+    ).toBe("none");
+  });
+
+  it("stomp grace doesn't stop a whip", () => {
+    const arni = rect(190, 228, 44, 78);
+    expect(
+      resolveEnemyContact({ arni, arniPrevBottom: 314, arniVy: -600, whip: whipHitbox(arni), enemy, stompGrace: true }),
+    ).toBe("whip");
+  });
+
+  it("without stomp grace, the same rising overlap hurts", () => {
+    const arni = rect(190, 228, 44, 78);
+    expect(
+      resolveEnemyContact({ arni, arniPrevBottom: 314, arniVy: -600, whip: null, enemy }),
+    ).toBe("hurt");
+  });
+
+  it("stomp grace outlasts the bounce: Arni is clear of the head before it runs out", () => {
+    // Rising at the softest bounce under gravity for the grace window covers more than the deepest stomp overlap (tolerance + a fall step).
+    const t = T.stompGraceMs / 1000;
+    const rise = T.stompBounce * t - 0.5 * T.gravity * t * t;
+    expect(rise).toBeGreaterThan(T.stompTolerance + T.maxFallSpeed / 30);
+    // Baby Arni: floatier (gravity 1000), launches scaled by √(gravity ratio).
+    const g = 1000;
+    const babyRise = T.stompBounce * Math.sqrt(g / T.gravity) * t - 0.5 * g * t * t;
+    expect(babyRise).toBeGreaterThan(T.stompTolerance + T.maxFallSpeed / 30);
+  });
+
   it("no contact at all is none", () => {
     const arni = rect(0, 292, 44, 78);
     expect(
