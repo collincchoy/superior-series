@@ -90,7 +90,9 @@ describe("the Goat King at difficulty 15 / hard", () => {
     expect(c.pawMs).toBeGreaterThanOrEqual(500);
     expect(c.screamWindupMs).toBeGreaterThanOrEqual(600);
     expect(c.dizzyMs).toBeGreaterThanOrEqual(2000);
-    expect(c.breathMs).toBeGreaterThanOrEqual(2000);
+    expect(c.breathMs).toBeGreaterThanOrEqual(3200);
+    expect(c.dizzyShortMs).toBeGreaterThanOrEqual(1500);
+    expect(c.kneelMs).toBe(c.dizzyMs + 1500);
     expect(c.herdSize).toBeLessThanOrEqual(6);
   });
 });

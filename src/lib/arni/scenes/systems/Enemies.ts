@@ -108,6 +108,8 @@ interface Minion {
   herd: number;
   /** Knocked aside (the Goat King's charge): its AI doesn't steer until it lands. */
   tossed: boolean;
+  /** A fainting goat dropped in already startled (the King's lesson goat): it keels over the moment it lands. */
+  faintOnLand: boolean;
   /** Placed in the level map (or split from one that was): counts for the enemies accolade. Summons don't. */
   placed: boolean;
   /** Goats: ms until it baas again (goatBaas.ts). */
@@ -363,6 +365,7 @@ export class Enemies {
       fainted: null,
       herd,
       tossed: false,
+      faintOnLand: false,
       placed,
       baaMs: nextBaaMs(Math.random()) * 0.5,
       homeX: x,
@@ -441,6 +444,12 @@ export class Enemies {
       m.ai = out.state;
       // Knocked aside by the Goat King's charge: flying until it lands.
       if (m.tossed && b.blocked.down && b.velocity.y >= 0) m.tossed = false;
+      if (m.faintOnLand && b.blocked.down && m.ai.mode === "walk") {
+        // Startled the moment it lands, with no stiff wait: it topples on the next step.
+        m.faintOnLand = false;
+        this.startle(m);
+        m.ai = { ...m.ai, timerMs: 0 }; // (a walker that couldn't be startled has no timer to clear either way)
+      }
       if (!m.tossed) b.setVelocityX(out.vx);
       if (m.kind === "peelShark") {
         // A swimmer drifts level under the water; stranded, gravity takes it and it flops.
@@ -1060,9 +1069,10 @@ export class Enemies {
     this.peels.push({ owner, img, body, age: 0, dead: false });
   }
 
-  /** Bring a minion into play (Rex's Minion Call, the Goat King's goats). `phaseMs`: a kid's wait before its first hop, so a herd ripples. */
-  summon(kind: MinionKind, x: number, feetY: number, facing: Facing, phaseMs = 0, kick = -300): void {
+  /** Bring a minion into play (Rex's Minion Call, the Goat King's goats). `phaseMs`: a kid's wait before its first hop, so a herd ripples. `fainted`: a fainting goat keels over as it lands. */
+  summon(kind: MinionKind, x: number, feetY: number, facing: Facing, phaseMs = 0, kick = -300, fainted = false): void {
     const m = this.spawn(kind, x, feetY, facing, true, phaseMs);
+    m.faintOnLand = fainted && kind === "fainter";
     m.body.setVelocityY(kick);
     this.ctx.sparks(x, feetY - 30, 16);
   }

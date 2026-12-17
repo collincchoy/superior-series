@@ -56,6 +56,7 @@ function floorRow(arena: Arena, n: number): SummonPoint[] {
  * - `throne`: dropped onto the floor before the throne;
  * - `scaffolds`: on the arena's scaffolds, plus the floor by the throne;
  * - `row`: in a row across the floor;
+ * - `middle`: one spot in the middle of the arena floor (the Goat King's lesson goat);
  * - `right`: side by side, coming in from the right wall (a kid herd).
  */
 export function summonSpots(level: Level, arena: Arena, at: SummonSpot, count: number, preview = false): SummonPoint[] {
@@ -76,6 +77,8 @@ export function summonSpots(level: Level, arena: Arena, at: SummonSpot, count: n
     case "throne":
       for (let i = 0; i < count; i++) out.push({ x: (Math.max(arena.leftTx + 1, arena.rex.tx - 2 - 2 * i) + 0.5) * T, landY: floor, facing: -1 });
       return out;
+    case "middle":
+      return [{ x: (Math.round((arena.leftTx + arena.rightTx + 1) / 2) + 0.5) * T, landY: floor, facing: -1 }];
     case "right":
       for (let i = 0; i < count; i++) out.push({ x: (Math.max(arena.leftTx, arena.rightTx - i) + 0.5) * T, landY: floor, facing: -1 });
       return out;

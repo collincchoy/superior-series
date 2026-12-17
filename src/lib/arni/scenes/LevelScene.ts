@@ -1736,6 +1736,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.resizeBody(this.player.pose);
     this.body.setVelocity(this.player.vx, this.player.vy);
     if (!braced) this.squashView(1.2, 0.85);
+    else this.dust(this.body.center.x, this.body.bottom, 6); // braced against the ring: a puff at his feet, so it reads as working
   }
 
   moveArni(cx: number, bottom: number): void {

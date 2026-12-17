@@ -32,3 +32,22 @@ describe("Rex's hit lines", () => {
     for (const d of [3, 4, 6, 10]) expect(rexSummons(bossConfig(d)), `d=${d}`).toBe(true);
   });
 });
+
+describe("the Goat King's hint", () => {
+  it("says 'no goat to stop me' after his first wall crash only, once", () => {
+    const { api, said } = recorder();
+    const v = BOSS_VOICES.goatKing();
+    v.onEvents(["crash", "goatCrash"], api);
+    expect(said).toEqual(["Oof! A goat?!"]);
+    v.onEvents(["crash", "wallCrash"], api);
+    expect(said).toEqual(["Oof! A goat?!", "Ha! No goat to stop me!"]);
+    v.onEvents(["crash", "wallCrash"], api);
+    expect(said).toHaveLength(2);
+  });
+
+  it("says Stomp my crown while he kneels", () => {
+    const { api, said } = recorder();
+    BOSS_VOICES.goatKing().onImmune("kneel", api);
+    expect(said).toEqual(["Stomp my crown!"]);
+  });
+});

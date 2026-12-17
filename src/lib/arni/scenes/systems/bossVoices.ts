@@ -143,13 +143,15 @@ const KING_TAUNTS = ["Who dares climb to my throne?", "A dino? In MY keep?", "Bl
 /** The Goat King: grand, loud, and very fond of his crown. */
 function goatKingVoice(): BossVoice {
   let tauntIndex = 0;
+  // After his first wall crash he gives the goat trick away, once.
+  let hinted = false;
   return {
     hitSound: "rexHit",
     defeatSound: "rexDefeat",
     defeatLine: "My crown! Bleh…",
     music: "goatKing",
     onImmune(mode, v) {
-      if (mode === "dizzy" || mode === "breath") v.say("Stomp my crown!", "#ffd36a", 900);
+      if (mode === "dizzy" || mode === "kneel" || mode === "breath") v.say("Stomp my crown!", "#ffd36a", 900);
       else if (mode !== "hurt" && mode !== "rise" && mode !== "throne") v.say("Ha! A king's crown is up HIGH!", "#ffd36a", 900);
     },
     onHit(hitsLeft, v) {
@@ -190,7 +192,14 @@ function goatKingVoice(): BossVoice {
           case "goatCrash":
             v.say("Oof! A goat?!", "#ffffff", 900);
             break;
+          case "wallCrash":
+            if (!hinted) {
+              hinted = true;
+              v.say("Ha! No goat to stop me!", "#ffd36a", 1500);
+            }
+            break;
           case "dizzy":
+          case "kneel":
             v.wobble();
             break;
           case "screamWindup":

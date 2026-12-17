@@ -9,6 +9,7 @@ import { applyShove, initialPlayer } from "../../lib/arni/player.js";
 const G = GOAT_KING;
 const D = 8;
 const cfg = goatKingConfig(D);
+const bodyHeight = (s: KingState): number => G.bodyHeight?.(s) ?? G.height;
 
 /** Arni to the King's left; two fainters already about, no kids. */
 const sense = (over: Partial<BossSense> = {}): BossSense => ({
@@ -134,9 +135,30 @@ describe("the Goat King: the throne", () => {
     expect(r.events).toContain("rise");
     expect(r.events).toContain("stamp");
     const f = summons(r.actions, "fainter");
-    expect(f.length).toBeGreaterThan(0);
-    expect(f[0].count).toBe(2);
-    expect(f[0].at).toBe("throne");
+    // Two fainters in all: one at the throne, one already fainted in the middle of the floor.
+    expect(f.reduce((n, a) => n + a.count, 0)).toBe(2);
+    expect(f.some((a) => a.at === "throne" && !a.fainted)).toBe(true);
+  });
+
+  it("drops the first stamp's second goat already fainted in the middle, in his first charge's path (the lesson)", () => {
+    const up = G.guardsBeaten(G.initial(D, { throne: true }));
+    const r = until(up, "paw", sense({ minions: { fainter: 0, kid: 0 } }));
+    const taught = summons(r.actions, "fainter").filter((a) => a.fainted);
+    expect(taught).toHaveLength(1);
+    expect(taught[0].count).toBe(1);
+    expect(taught[0].at).toBe("middle");
+  });
+
+  it("only the very first stamp of the fight teaches: later stamps drop ordinary goats", () => {
+    let s = dizzyAtWall(fighting());
+    s = G.hit(s, "stomp").state;
+    const r = until(s, "paw", sense({ minions: { fainter: 2, kid: 0 } }));
+    expect(summons(r.actions, "fainter").some((a) => a.fainted)).toBe(false);
+  });
+
+  it("with the arena already holding goats, the lesson goat still comes (up to the cap)", () => {
+    const r = until(G.guardsBeaten(G.initial(D, { throne: true })), "paw", sense({ minions: { fainter: 5, kid: 0 } }));
+    expect(summons(r.actions, "fainter").reduce((n, a) => n + a.count, 0)).toBe(1);
   });
 });
 
@@ -155,27 +177,66 @@ describe("the Goat King: phase 1, The Charge", () => {
     expect(G.hit(out.state, "stomp").result).toBe("immune");
   });
 
-  it("crashes into the arena wall and is dizzy for about 2.4 s", () => {
+  it("crashes into the arena wall and is dizzy, standing, for a short while (60% of a full dizzy, at least 1.5 s)", () => {
     let s = until(fighting(), "charge").s;
     const out = G.step(s, sense({ wallAhead: true }), 16);
     expect(out.events).toContain("crash");
+    expect(out.events).toContain("wallCrash");
+    expect(out.events).not.toContain("goatCrash");
     s = out.state;
     expect(G.mode(s)).toBe("dizzy");
     expect(G.vulnerable(s)).toBe(true);
     expect(G.harmless(s)).toBe(true);
     expect(G.texture(s)).toBe(KEEP_ART.goatKingDizzy);
-    expect(cfg.dizzyMs).toBeGreaterThanOrEqual(2000);
-    expect(cfg.dizzyMs).toBeLessThanOrEqual(2800);
-    expect(G.mode(run(s, cfg.dizzyMs - 100).s)).toBe("dizzy");
-    expect(G.mode(run(s, cfg.dizzyMs + 100).s)).not.toBe("dizzy");
+    expect(cfg.dizzyShortMs).toBe(Math.max(1500, Math.round(cfg.dizzyMs * 0.6)));
+    expect(cfg.dizzyShortMs).toBeGreaterThanOrEqual(1500);
+    expect(cfg.dizzyShortMs).toBeLessThan(cfg.dizzyMs);
+    expect(bodyHeight(s)).toBe(G.height);
+    expect(G.mode(run(s, cfg.dizzyShortMs - 100).s)).toBe("dizzy");
+    expect(G.mode(run(s, cfg.dizzyShortMs + 100).s)).not.toBe("dizzy");
   });
 
-  it("is stopped early by a fainted goat in his path (rule (b), like a ram), right next to a perfect step", () => {
+  it("a charge that times out leaves him standing dizzy for the short while too", () => {
+    const s = until(fighting(), "charge").s;
+    const r = until(s, "dizzy");
+    expect(r.events).not.toContain("crash");
+    expect(r.s.t).toBe(cfg.dizzyShortMs);
+  });
+
+  it("is knocked to his knees by a fainted goat in his path (rule (b), like a ram): open longer, and low enough to stomp from the floor", () => {
     const s = until(fighting(), "charge").s;
     const out = G.step(s, sense({ obstacleAhead: true }), 16);
-    expect(G.mode(out.state)).toBe("dizzy");
+    expect(G.mode(out.state)).toBe("kneel");
     expect(out.events).toContain("goatCrash");
+    expect(out.events).toContain("crash");
+    expect(out.events).not.toContain("wallCrash");
     expect(out.vx).toBe(0);
+    const k = out.state;
+    expect(G.vulnerable(k)).toBe(true);
+    expect(G.harmless(k)).toBe(true);
+    expect(G.texture(k)).toBe(KEEP_ART.goatKingDizzy);
+    expect(cfg.kneelMs).toBe(cfg.dizzyMs + 1500);
+    expect(G.mode(run(k, cfg.kneelMs - 100).s)).toBe("kneel");
+    expect(G.mode(run(k, cfg.kneelMs + 100).s)).not.toBe("kneel");
+    expect(G.hit(k, "whip").result).toBe("immune");
+    expect(G.hit(k, "stomp").result).toBe("hit");
+  });
+
+  it("kneeling lowers his crown into reach of a normal jump (standing, it is not)", () => {
+    const g = TUNING.gravity;
+    const rise = (v: number) => (v * v) / (2 * g);
+    const crownAt = (h: number) => h - BOSS_HIT_INSET.top - TUNING.stompTolerance;
+    const kneeling = G.step(until(fighting(), "charge").s, sense({ obstacleAhead: true }), 16).state;
+    expect(bodyHeight(kneeling)).toBeLessThan(G.height);
+    expect(bodyHeight(kneeling)).toBeGreaterThan(80);
+    expect(rise(TUNING.jumpVelocity)).toBeGreaterThan(crownAt(bodyHeight(kneeling)) + 20);
+    expect(rise(TUNING.jumpVelocity)).toBeLessThan(crownAt(G.height) - 10);
+  });
+
+  it("stands back up (full height) when the kneel ends or a stomp lands", () => {
+    const kneeling = G.step(until(fighting(), "charge").s, sense({ obstacleAhead: true }), 16).state;
+    expect(bodyHeight(G.hit(kneeling, "stomp").state)).toBe(G.height);
+    expect(bodyHeight(run(kneeling, cfg.kneelMs + 100).s)).toBe(G.height);
   });
 
   it("barges through standing fainters while charging (they're knocked aside, not crashed into)", () => {
@@ -252,6 +313,7 @@ describe("the Goat King: phase 2, The Scream", () => {
 
   it("calls a kid herd of 4–6 between screams, never more than 6 kids at once", () => {
     const r = until(until(phase2(), "scream").s, "screamWindup", sense({ minions: { fainter: 2, kid: 0 } }));
+    expect(r.events).toContain("herd");
     const kids = summons(r.actions, "kid");
     expect(kids).toHaveLength(1);
     expect(kids[0].count).toBeGreaterThanOrEqual(4);
@@ -265,19 +327,39 @@ describe("the Goat King: phase 2, The Scream", () => {
     expect(none).toEqual([]);
   });
 
-  it("is out of breath (head down, open) after every second scream", () => {
+  it("is out of breath (head down, open) after EVERY scream, for at least 3.2 s", () => {
     let s = phase2();
-    const r1 = until(s, "scream");
-    s = until(r1.s, "screamWindup").s; // first scream: no break
-    const r2 = until(s, "breath");
-    expect(r2.events.filter((e) => e === "scream")).toHaveLength(1);
-    expect(r2.events).toContain("breath");
-    s = r2.s;
-    expect(G.vulnerable(s)).toBe(true);
-    expect(G.harmless(s)).toBe(true);
-    expect(G.texture(s)).toBe(KEEP_ART.goatKingDizzy);
-    expect(cfg.breathMs).toBeGreaterThanOrEqual(2000);
-    expect(G.mode(run(s, cfg.breathMs + 100).s)).not.toBe("breath");
+    for (let i = 0; i < 3; i++) {
+      const r = until(s, "breath");
+      expect(r.events.filter((e) => e === "scream")).toHaveLength(1);
+      expect(r.events).toContain("breath");
+      s = r.s;
+      expect(G.vulnerable(s)).toBe(true);
+      expect(G.harmless(s)).toBe(true);
+      expect(G.texture(s)).toBe(KEEP_ART.goatKingDizzy);
+      expect(cfg.breathMs).toBeGreaterThanOrEqual(3200);
+      expect(G.mode(run(s, cfg.breathMs - 100).s)).toBe("breath");
+      s = run(s, cfg.breathMs + 100).s;
+      expect(G.mode(s)).not.toBe("breath");
+    }
+  });
+
+  it("orders phase 2 as windup, scream, breath, herd, windup: the herd comes after the window", () => {
+    const seen: string[] = [];
+    let s = phase2();
+    for (let t = 0; t < 30000 && seen.filter((m) => m === "scream").length < 3; t += 16) {
+      s = G.step(s, sense({ minions: { fainter: 2, kid: 0 } }), 16).state;
+      const m = G.mode(s);
+      if (m !== seen[seen.length - 1]) seen.push(m);
+    }
+    const i = seen.indexOf("screamWindup");
+    expect(seen.slice(i, i + 5)).toEqual(["screamWindup", "scream", "breath", "herd", "screamWindup"]);
+  });
+
+  it("a crown hit in phase 2 sends him back to his dais (the high-beam route still works)", () => {
+    const hit = G.hit(outOfBreath(phase2()), "stomp");
+    expect(hit.result).toBe("hit");
+    expect(G.mode(until(hit.state, "toDais").s)).toBe("toDais");
   });
 
   it("summons his fainters onto the scaffolds and the floor", () => {
@@ -287,6 +369,16 @@ describe("the Goat King: phase 2, The Scream", () => {
 });
 
 describe("the Goat King: phase 3, The King's Rage", () => {
+  it("is still out of breath only after every second scream", () => {
+    let s = beatPhase1(fighting());
+    for (let i = 0; i < 2; i++) s = G.hit(outOfBreath(s), "stomp").state;
+    const r = run(s, 60000, (x) => sense({ wallAhead: G.mode(x) === "charge" }));
+    const screams = r.events.filter((e) => e === "scream").length;
+    const breaths = r.events.filter((e) => e === "breath").length;
+    expect(screams).toBeGreaterThan(4);
+    expect(breaths).toBe(Math.floor(screams / 2));
+  });
+
   const phase3 = () => {
     let s = beatPhase1(fighting());
     for (let i = 0; i < 2; i++) s = G.hit(outOfBreath(s), "stomp").state;

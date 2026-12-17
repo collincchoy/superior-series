@@ -35,6 +35,16 @@ describe("summon spots (shared by every boss)", () => {
     expect(summonSpots(level, a, "spread", 0)).toEqual([]);
   });
 
+  it("'middle' is one spot in the middle of the arena floor, between the walls", () => {
+    const [p] = summonSpots(level, a, "middle", 1);
+    expect(summonSpots(level, a, "middle", 1)).toHaveLength(1);
+    expect(p.landY).toBe((a.floorTy + 1) * T);
+    expect(p.x).toBeGreaterThan((a.leftTx + 3) * T);
+    expect(p.x).toBeLessThan((a.rightTx - 2) * T);
+    expect(Math.abs(p.x / T - (a.leftTx + a.rightTx + 1) / 2)).toBeLessThanOrEqual(1.5);
+    expect(summonSpots(level, a, "middle", 0)).toEqual([]);
+  });
+
   it("'spread' with the preview off is pinned to the old spots for every count (golden)", () => {
     const left = a.leftTx + 2;
     const step = a.rightTx - a.leftTx - 4;
