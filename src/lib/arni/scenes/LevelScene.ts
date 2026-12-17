@@ -1076,12 +1076,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Preview: the save from before this run, for the end card's times ("Best", "New best!", the stopwatch).
     const before = levelId && isPreview() ? loadPreviewSave(gameStorage()) : null;
     const timeMs = this.time.now - this.startedAt;
+    // Only a perfect run (every egg and baddie, out either exit) keeps its time.
+    const perfect = isPerfect(earned);
     if (this.levelIndex >= 0) {
-      // Only a perfect run (every egg and baddie, at the goal) keeps its time.
-      const perfect = isPerfect(earned, secret);
       saveWin(gameStorage(), isPreview(), this.levelIndex, { eggsFound: this.score.eggsFound.slice(), coins: this.score.coins, trophies: earned, timeMs: perfect ? timeMs : undefined });
     }
-    const run = { timeMs, eggs: this.score.eggs, eggsTotal: this.score.eggsTotal, foesLeft: foes.left, foesTotal: foes.total, secret };
+    const run = { timeMs, perfect };
     const times = before && levelId ? endTimes(before, loadPreviewSave(gameStorage()), levelId, run, TARGET_TIMES) : undefined;
     // The stopwatch challenge is explained once in the whole game.
     if (times?.intro) updatePreviewSave(gameStorage(), markStopwatchIntro);

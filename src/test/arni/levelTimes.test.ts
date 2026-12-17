@@ -47,11 +47,10 @@ describe("level ids", () => {
 
 describe("a perfect run", () => {
   const t = (goal: boolean, eggs: boolean, foes: boolean) => ({ goal, eggs, coins: false, foes });
-  it("is the goal with every egg and every baddie in one run, never through the secret exit", () => {
-    expect(isPerfect(t(true, true, true), false)).toBe(true);
-    expect(isPerfect(t(true, true, false), false)).toBe(false);
-    expect(isPerfect(t(true, false, true), false)).toBe(false);
-    expect(isPerfect(t(true, true, true), true)).toBe(false);
+  it("is the goal (either exit) with every egg and every baddie in one run", () => {
+    expect(isPerfect(t(true, true, true))).toBe(true);
+    expect(isPerfect(t(true, true, false))).toBe(false);
+    expect(isPerfect(t(true, false, true))).toBe(false);
   });
 
   it("only a perfect run's time is kept as the best", () => {
@@ -256,7 +255,7 @@ describe("the hub's Best Times board", () => {
 
 describe("the end card's times", () => {
   const targets: TargetTimes = { "w1-2": 50_000, "w1-3": 40_000 };
-  const run = (timeMs: number, eggs = 3, foesLeft = 0, secret = false) => ({ timeMs, eggs, eggsTotal: 3, foesLeft, foesTotal: 12, secret });
+  const run = (timeMs: number, perfect = true) => ({ timeMs, perfect });
   const two = (): SaveData => recordWin(emptySave("w1-1"), "w1-2", { ...sloppy(), trophies: { goal: true, eggs: true, coins: false, foes: false } }, "w1-3");
 
   it("the target is Collin's time", () => {
@@ -267,13 +266,13 @@ describe("the end card's times", () => {
   it("before the stopwatch unlocks: just the time, no stopwatch", () => {
     const before = emptySave("w1-1");
     const after = recordWin(before, "w1-2", sloppy(41_000), "w1-3");
-    expect(endTimes(before, after, "w1-2", run(41_000, 1, 3), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: null, intro: null });
+    expect(endTimes(before, after, "w1-2", run(41_000, false), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: null, intro: null });
   });
 
   it("the first time ever all three are earned: the banner, and the stopwatch popping in", () => {
     const before = two();
     const after = recordWin(before, "w1-2", { ...sloppy(55_000), trophies: { goal: true, eggs: false, coins: false, foes: true } }, "w1-3");
-    const t = endTimes(before, after, "w1-2", run(55_000, 1, 0), targets);
+    const t = endTimes(before, after, "w1-2", run(55_000, false), targets);
     expect(t.stopwatch).toEqual({ targetMs: 50_000, earned: false, thisRun: false, pop: true });
     expect(t.intro).toEqual({ title: "New: Beat Collin's time!", line: "Every egg and every baddie in one run, under 0:50" });
     expect(t.text).toBe("Time: 0:55");
@@ -304,14 +303,7 @@ describe("the end card's times", () => {
   it("after unlocking, a run that isn't perfect keeps the time row short; the medals show what it missed", () => {
     const before = beaten(45_000);
     const after = recordWin(before, "w1-2", sloppy(41_000), "w1-3");
-    expect(endTimes(before, after, "w1-2", run(41_000, 1, 2), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: { targetMs: 50_000, earned: true, thisRun: false, pop: false }, intro: null });
-  });
-
-  it("a secret exit after unlocking shows just the time, and never beats Collin", () => {
-    const before = beaten(57_000);
-    const t = endTimes(before, before, "w1-2", run(41_000, 3, 0, true), targets);
-    expect(t.text).toBe("Time: 0:41");
-    expect(t.stopwatch!.thisRun).toBe(false);
+    expect(endTimes(before, after, "w1-2", run(41_000, false), targets)).toEqual({ text: "Time: 0:41", newBest: false, stopwatch: { targetMs: 50_000, earned: true, thisRun: false, pop: false }, intro: null });
   });
 
   it("a perfect run shows the best it raced and New best!; beating Collin this run lights the stopwatch", () => {

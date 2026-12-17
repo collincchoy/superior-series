@@ -2,7 +2,7 @@
  * Best times and the stopwatch badge (Arni 2 preview). Pure: the scenes only
  * draw what these return.
  *
- * - Only a **perfect run** counts for time: the goal (never the secret exit)
+ * - Only a **perfect run** counts for time: the goal (or the secret exit)
  *   with every egg and every baddie, all in that one run. A level's **best
  *   time** is its fastest perfect run, kept in the preview save's level record
  *   (`LevelRecord.perfectMs`). A dev sandbox or a failed run never records one.
@@ -36,9 +36,9 @@ export function bestTime(save: SaveData, levelId: string): number | null {
   return typeof ms === "number" ? ms : null;
 }
 
-/** The goal, every egg and every baddie in this one run; never out through the secret exit. */
-export function isPerfect(t: Trophies, secret: boolean): boolean {
-  return !secret && t.goal && t.eggs && t.foes;
+/** The goal, every egg and every baddie in this one run. */
+export function isPerfect(t: Trophies): boolean {
+  return t.goal && t.eggs && t.foes;
 }
 
 /** All three of a level's trophies are earned (over any runs), so its stopwatch shows. */
@@ -72,12 +72,8 @@ export function endTimeLine(timeMs: number, prevBestMs: number | null): TimeLine
 /** One run, as the end card counts it. */
 export interface EndRun {
   timeMs: number;
-  eggs: number;
-  eggsTotal: number;
-  foesLeft: number;
-  foesTotal: number;
-  /** Out through the secret exit, which never counts for time. */
-  secret: boolean;
+  /** Every egg and every baddie in this run (`isPerfect`). */
+  perfect: boolean;
 }
 
 /** Who set the target times (targetTimes.ts): the stopwatch is "Collin's time". */
@@ -116,7 +112,7 @@ export interface EndTimes {
  */
 export function endTimes(before: SaveData, after: SaveData, levelId: string, run: EndRun, targets: TargetTimes): EndTimes {
   const time = `Time: ${formatTime(run.timeMs)}`;
-  const perfect = !run.secret && run.eggsTotal > 0 && run.eggs >= run.eggsTotal && run.foesTotal > 0 && run.foesLeft === 0;
+  const { perfect } = run;
   let text = time;
   let newBest = false;
   if (perfect) {
