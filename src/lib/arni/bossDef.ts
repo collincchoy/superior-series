@@ -58,8 +58,14 @@ export type BossAction =
   | { kind: "scream"; power: number; reachTiles: number; startleAll: boolean }
   /** Charging: standing fainting goats in the way are knocked aside. */
   | { kind: "barge" }
-  /** Fire a cannonball at a point relative to the boss's feet (Captain Plantain). */
-  | { kind: "cannon"; dx: number; dy: number; speed: number }
+  /**
+   * Fire a cannonball at a point relative to the boss's feet (Captain Plantain). `shot`: a roller
+   * set rolling along the deck toward `dx`'s side, or a skipper aimed at the water's surface `dx` away
+   * (both ignore `dy`); without it, a plain ball.
+   */
+  | { kind: "cannon"; dx: number; dy: number; speed: number; shot?: "roll" | "skip" }
+  /** Swing on a rope `dx` px sideways (over the hold), taking `ms`, the arc lifting him `arc` px at its middle. */
+  | { kind: "ropeSwing"; dx: number; ms: number; arc: number }
   /** The flood: the surface starts pulsing (`warn`), or the water moves on to its next step (`advance`). */
   | { kind: "flood"; step: "warn" | "advance" }
   /** Move to a perch `dx` px sideways and `rise` px up from where he stands now (the crow's nest). */

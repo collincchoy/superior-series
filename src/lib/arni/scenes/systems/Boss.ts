@@ -19,7 +19,7 @@ import { PLANTAIN_ART } from "../../plantainArt.js";
 import { LAGOON_ART } from "../../lagoonArt.js";
 import { isPreview } from "../../preview.js";
 import type { BossTuning } from "../../bossTuning.js";
-import { plantainConfig } from "../../plantain.js";
+import { plantainConfig, PLANTAIN, swingOffset } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
 import { DepthBananas } from "./DepthBananas.js";
 import { Swings } from "./Swings.js";
@@ -121,6 +121,8 @@ export class Boss {
   private pod: RexPod | null = null;
   /** After the climb Rex glides from his perch to his spot in the arena (ms into it; -1 when not). */
   private glideMs = -1;
+  /** Captain Plantain's rope swing across the hold, while he's on the rope. */
+  private rope: { fromX: number; fromY: number; dx: number; arc: number; ms: number; t: number; pivotX: number; pivotY: number; img: Phaser.GameObjects.Image } | null = null;
   private glideFrom = { x: 0, y: 0 };
   private glideTo = { x: 0, y: 0 };
   private glidePos = { x: 0, y: 0 };
@@ -195,6 +197,7 @@ export class Boss {
         : // Captain Plantain's: smoke in the air, bubbles in his flood.
           { ball: PLANTAIN_ART.cannonball, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined, style);
+    if (this.balls) this.balls.rollBounds = { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE };
 
     this.buildGate(a);
   }
@@ -302,6 +305,7 @@ export class Boss {
       // Balls still in the air pop (they would otherwise hang frozen through the victory).
       this.balls?.clear();
       this.depth?.clear();
+      this.endRope();
       this.crewOverboard();
       this.lake?.clear();
       this.brace?.clear();
@@ -375,8 +379,14 @@ export class Boss {
       } else if (act.kind === "barge") {
         this.enemies.barge(this.bossRect(), boss.facing());
       } else if (act.kind === "cannon") {
+        const muzzle = { x: b.center.x + boss.facing() * 60, y: b.bottom - 44 };
+        // A roller drops from low on his cannon and rolls along the deck; a skipper is aimed at the water.
+        if (act.shot === "roll") this.balls?.roll({ x: muzzle.x, y: b.bottom - 24 }, act.dx < 0 ? -1 : 1, act.speed);
+        else if (act.shot === "skip") this.balls?.skip(muzzle, { x: b.center.x + act.dx, y: this.water ? this.water.surfaceY() : b.bottom }, act.speed, PLANTAIN.skips);
         // From his cannon, at Arni's middle (relative to his feet).
-        this.balls?.fire({ x: b.center.x + boss.facing() * 60, y: b.bottom - 44 }, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
+        else this.balls?.fire(muzzle, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
+      } else if (act.kind === "ropeSwing") {
+        this.startRope(act.dx, act.arc, act.ms);
       } else if (act.kind === "flood") {
         if (act.step === "warn") this.water?.warn();
         else this.water?.advance();
@@ -417,6 +427,7 @@ export class Boss {
         this.syncIce();
       }
     }
+    if (this.rope) this.stepRope(dtMs);
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
     this.swings?.update(dtMs);
@@ -436,6 +447,45 @@ export class Boss {
     if (low) this.idle?.pause();
     else this.idle?.resume();
     this.view?.setScale(low ? artScale * 1.08 : artScale, artScale * (h / this.boss.height));
+  }
+
+  /** Captain Plantain grabs a rope from the rigging and swings `dx` px across (over the hold). */
+  private startRope(dx: number, arc: number, ms: number): void {
+    const b = this.body!;
+    this.endRope();
+    // The rope hangs from the rigging over the middle of the swing, well above his hands.
+    const pivotX = b.center.x + dx / 2;
+    const pivotY = b.top - 4 * TILE_SIZE;
+    const img = this.ctx.host.add.image(pivotX, pivotY, PLANTAIN_ART.rope).setOrigin(0.5, 0).setDepth(7);
+    this.rope = { fromX: b.x, fromY: b.y, dx, arc, ms, t: 0, pivotX, pivotY, img };
+    b.setAllowGravity(false);
+    sound(this.ctx.host).play("ropeSwing");
+    this.stepRope(0);
+  }
+
+  /** Along the rope's arc; at the end he lets go on the far deck. */
+  private stepRope(dtMs: number): void {
+    const r = this.rope!;
+    const b = this.body!;
+    r.t += dtMs;
+    const o = swingOffset(r.dx, r.arc, r.t / r.ms);
+    b.reset(r.fromX + o.dx, r.fromY - o.lift);
+    b.setVelocity(0, 0);
+    // The rope runs from its pivot to his hands (the art's 64 px stretched to fit, turned to point at them).
+    const hx = b.center.x - this.boss.facing() * 18;
+    const hy = b.top + 26;
+    const len = Math.max(8, Math.hypot(hx - r.pivotX, hy - r.pivotY));
+    r.img.setScale(1, len / 64).setRotation(Math.atan2(-(hx - r.pivotX), hy - r.pivotY));
+    if (r.t >= r.ms) this.endRope();
+  }
+
+  private endRope(): void {
+    const r = this.rope;
+    if (!r) return;
+    this.rope = null;
+    this.body?.setAllowGravity(true);
+    const img = r.img;
+    this.ctx.host.tweens.add({ targets: img, y: img.y - 160, alpha: 0, duration: 320, ease: "Quad.out", onComplete: () => img.destroy() });
   }
 
   syncView(): void {

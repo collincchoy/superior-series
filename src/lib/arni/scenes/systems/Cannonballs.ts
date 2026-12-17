@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { ballDangerous, ballExpired, ballRect, ballTrail, trailEveryMs, bombDue, bombWarning, burstBomb, canReflect, launchBall, lobBomb, reflectBall, stepBall, type Ball } from "../../cannon.js";
+import { ballDangerous, ballExpired, ballRect, ballTrail, trailEveryMs, bombDue, bombWarning, burstBomb, canReflect, CANNON, launchBall, lobBomb, reflectBall, rollBall, skipBall, stepBall, type Ball } from "../../cannon.js";
 import { isSolidTile } from "../../level/collision.js";
 import { PLANTAIN_ART } from "../../plantainArt.js";
 import { centerX, centerY, type LevelContext } from "../context.js";
@@ -49,6 +49,8 @@ export interface CannonStyle {
  */
 export class Cannonballs {
   private live: Live[] = [];
+  /** A roller that leaves these x bounds (the arena's walls, px) breaks there. */
+  rollBounds: { left: number; right: number } | null = null;
 
   constructor(
     private ctx: LevelContext,
@@ -64,6 +66,25 @@ export class Cannonballs {
   fire(from: { x: number; y: number }, to: { x: number; y: number }, speed: number, muzzleSmoke = true): void {
     this.add(launchBall(from, to, speed), this.style.ball);
     if (muzzleSmoke) this.smoke(from.x, from.y, 0.9, 420);
+  }
+
+  /** A roller, set rolling along the floor toward `dir` (Captain Plantain's dry deck). */
+  roll(from: { x: number; y: number }, dir: -1 | 1, speed: number): void {
+    this.add(rollBall(from, dir, speed), this.style.ball);
+    this.smoke(from.x, from.y, 0.9, 420);
+  }
+
+  /** A skipper, fired at the water's surface at `to`: it skips off it `skips` times (Captain Plantain's flood). */
+  skip(from: { x: number; y: number }, to: { x: number; y: number }, speed: number, skips: number): void {
+    this.add(skipBall(from, to, speed, skips), this.style.ball);
+    this.smoke(from.x, from.y, 0.9, 420);
+  }
+
+  /** The top of the solid floor right under a roller (px), or null over a gap. */
+  private floorUnder(b: Ball): number | null {
+    if (!b.roll) return null;
+    const ty = Math.floor((b.y + CANNON.size / 2 + 1) / TILE_SIZE);
+    return isSolidTile(this.ctx.level, Math.floor(b.x / TILE_SIZE), ty) ? ty * TILE_SIZE : null;
   }
 
   /** A bomb (in a style that has one), lobbed to burst at `at` when its fuse runs out. */
@@ -138,8 +159,15 @@ export class Cannonballs {
     const kept = before.filter((l) => {
       const wasSunk = l.ball.sunk;
       const wet = this.ctx.waterAt(ballRect(l.ball)).inWater;
-      let b = stepBall(l.ball, dtMs, wet);
+      const skipsBefore = l.ball.skips;
+      let b = stepBall(l.ball, dtMs, wet, this.floorUnder(l.ball));
       l.ball = b;
+      // A skip off the water: a splash and a plip.
+      if (skipsBefore !== undefined && b.skips !== undefined && b.skips < skipsBefore) {
+        this.bubble(b.x, b.y + 8);
+        this.bubble(b.x, b.y + 8);
+        sound(this.ctx.host).play("plunk");
+      }
       l.img.setPosition(b.x, b.y).setAngle(b.ageMs * (b.size !== undefined ? 1.2 : 0.4));
       const gone = () => {
         l.img.destroy();
@@ -178,7 +206,8 @@ export class Cannonballs {
           return gone();
         }
       }
-      if (ballExpired(b) || isSolidTile(this.ctx.level, Math.floor(b.x / TILE_SIZE), Math.floor(b.y / TILE_SIZE))) {
+      const outOfBounds = b.roll === true && this.rollBounds !== null && (b.x < this.rollBounds.left || b.x > this.rollBounds.right);
+      if (outOfBounds || ballExpired(b) || isSolidTile(this.ctx.level, Math.floor(b.x / TILE_SIZE), Math.floor(b.y / TILE_SIZE))) {
         this.ctx.sparks(b.x, b.y, 6);
         if (!b.reflected && !b.sunk) this.note?.spent();
         return gone();

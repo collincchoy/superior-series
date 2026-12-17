@@ -21,6 +21,14 @@ export const CANNON = {
   sinkBelowSpeed: 70,
   reflectSpeed: 560,
   maxAgeMs: 7000,
+  /** A skipper is pulled down this many times harder than a plain ball, so its hops off the water are low and quick. */
+  skipGravityMult: 3,
+  /** Off the water a skipper keeps this share of its fall as its bounce, held between these (px/s). */
+  skipKeep: 0.55,
+  skipMinVy: 170,
+  skipMaxVy: 240,
+  /** And this share of its forward speed. */
+  skipKeepVx: 0.93,
 } as const;
 
 export interface Ball {
@@ -36,6 +44,10 @@ export interface Ball {
   /** A shard of a burst bomb: its box side (px, default CANNON.size) and how long it lasts (default CANNON.maxAgeMs). */
   size?: number;
   maxAgeMs?: number;
+  /** Captain Plantain's roller: it rolls along the floor at a steady speed and can't be whipped back. */
+  roll?: boolean;
+  /** Captain Plantain's skipper: bounces left off the water's surface (it skips like a stone). */
+  skips?: number;
 }
 
 interface Pt {
@@ -62,12 +74,41 @@ export function launchBall(from: Pt, to: Pt, speed: number): Ball {
   return { x: from.x, y: from.y, ...v, reflected: false, sunk: false, ageMs: 0 };
 }
 
-export function stepBall(b: Ball, dtMs: number, wet: boolean): Ball {
+/** A roller, set off from `from` along the floor toward `dir` (it drops to the floor first). */
+export function rollBall(from: Pt, dir: -1 | 1, speed: number): Ball {
+  return { x: from.x, y: from.y, vx: dir * speed, vy: 0, reflected: false, sunk: false, ageMs: 0, roll: true };
+}
+
+/** A skipper, fired at a point on the water's surface: it skips off it `skips` times, then sinks. */
+export function skipBall(from: Pt, to: Pt, speed: number, skips: number): Ball {
+  return { ...aimed(from, to, speed), x: from.x, y: from.y, reflected: false, sunk: false, ageMs: 0, skips };
+}
+
+/**
+ * One step of flight. `wet`: the ball is in water. `floorTop`: for a roller, the top of the floor
+ * under it (px), or null over a gap (other balls ignore it).
+ */
+export function stepBall(b: Ball, dtMs: number, wet: boolean, floorTop: number | null = null): Ball {
   const dt = dtMs / 1000;
   let { vx, vy } = b;
   let sunk = b.sunk;
+  let skips = b.skips;
+  // A skipper on its way up out of the water, or still with skips left, isn't slowed by it.
+  const skipping = skips !== undefined && !b.reflected && !sunk && wet && (vy <= 0 || skips > 0);
   if (b.reflected) {
     // Straight and fast, water or not.
+  } else if (skipping) {
+    if (vy > 0 && skips !== undefined && skips > 0) {
+      vy = -Math.min(CANNON.skipMaxVy, Math.max(CANNON.skipMinVy, vy * CANNON.skipKeep));
+      vx *= CANNON.skipKeepVx;
+      skips -= 1;
+    } else vy += CANNON.gravity * CANNON.skipGravityMult * dt;
+  } else if (b.roll && !wet && !sunk) {
+    vy += CANNON.gravity * dt;
+    const half = (b.size ?? CANNON.size) / 2;
+    if (floorTop !== null && vy >= 0 && b.y + half + vy * dt >= floorTop) {
+      return { ...b, x: b.x + vx * dt, y: floorTop - half, vx, vy: 0, ageMs: b.ageMs + dtMs };
+    }
   } else if (wet) {
     const f = Math.exp(-CANNON.wetDrag * dt);
     vx *= f;
@@ -77,9 +118,9 @@ export function stepBall(b: Ball, dtMs: number, wet: boolean): Ball {
     vx = 0;
     vy += CANNON.gravity * dt;
   } else {
-    vy += CANNON.gravity * dt;
+    vy += CANNON.gravity * (skips !== undefined ? CANNON.skipGravityMult : 1) * dt;
   }
-  return { ...b, x: b.x + vx * dt, y: b.y + vy * dt, vx, vy, sunk, ageMs: b.ageMs + dtMs };
+  return { ...b, x: b.x + vx * dt, y: b.y + vy * dt, vx, vy, sunk, ageMs: b.ageMs + dtMs, ...(skips !== undefined ? { skips } : {}) };
 }
 
 export function ballRect(b: Ball): Rect {
@@ -92,9 +133,9 @@ export function ballDangerous(b: Ball): boolean {
   return !b.reflected && !b.sunk;
 }
 
-/** Can Arni whip it back? A live plain ball, in air or water (not a bomb or a shard). */
+/** Can Arni whip it back? A live plain ball or skipper, in air or water (not a roller, a bomb or a shard). */
 export function canReflect(b: Ball): boolean {
-  return !b.reflected && !b.sunk && b.fuseMs === undefined && b.size === undefined;
+  return !b.reflected && !b.sunk && !b.roll && b.fuseMs === undefined && b.size === undefined;
 }
 
 export function reflectBall(b: Ball, target: Pt): Ball {
