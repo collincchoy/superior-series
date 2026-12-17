@@ -30,6 +30,7 @@ import type { Blocks } from "./Blocks.js";
 import type { Enemies } from "./Enemies.js";
 import { BOSS_VOICES, type BossVoice, type VoiceApi } from "./bossVoices.js";
 import { BananaLake } from "./BananaLake.js";
+import { BraceHint } from "./BraceHint.js";
 import { kickDir, thawing } from "../../iceBreath.js";
 import { hasPhaseEvent, noteArniHurt, noteBossEvent, noteBossHit, noteCannonSpent, noteLine, reactAdvance, reactionLine, reactionsFor, reactReset, tryCheer, type LineSource, type ReactionKind, type ReactState } from "../../bossReactions.js";
 import { STAGE_HOOKS, type StageApi, type StageHook } from "./stageHooks.js";
@@ -55,6 +56,10 @@ export class Boss {
   private started = false;
   private body?: Phaser.Physics.Arcade.Body;
   private view?: Phaser.GameObjects.Image;
+  /** The breathing wobble of his art (paused while his body is resized, so the squash holds). */
+  private idle?: Phaser.Tweens.Tween;
+  /** The Goat King's "Brace!" prompt (phase 2 on). */
+  private brace: BraceHint | null = null;
   private gate: Phaser.GameObjects.Image[] = [];
   private gateBodies: Phaser.Physics.Arcade.StaticBody[] = [];
   private hitThisSwing = false;
@@ -171,7 +176,8 @@ export class Boss {
       scene.add.image(x + (own ? own.dx : 6), y, own ? own.texture : "throne").setOrigin(0.5, 1).setDepth(7);
     }
     this.view = scene.add.image(x, y, this.boss.texture()).setOrigin(0.5, 1).setDepth(8).setScale(artScale);
-    scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.idle = scene.tweens.add({ targets: this.view, scaleY: 0.96 * artScale, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    if (this.boss.bracePrompt && isPreview()) this.brace = new BraceHint(ctx);
     if (this.climbing && bossId === "skyRex") this.pod = new RexPod(scene, x, y);
     enemies.extraFireTarget = (r) => this.fireHit(r);
     if (this.boss.icyLake && isPreview()) {
@@ -298,6 +304,7 @@ export class Boss {
       this.depth?.clear();
       this.crewOverboard();
       this.lake?.clear();
+      this.brace?.clear();
       return;
     }
 
@@ -348,6 +355,7 @@ export class Boss {
     if (kept) b.x = kept.left;
     b.setVelocityX(kept ? kept.vx : out.vx);
     if (out.jump) b.setVelocityY(out.jump);
+    this.fitBody();
     // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
     if (held) {
       if (b.left < edgeLeft) b.x = edgeLeft;
@@ -388,7 +396,7 @@ export class Boss {
       } else {
         // Minions dropped in where the boss calls them (a kid herd comes in side by side, rippling).
         summonSpots(this.ctx.level, a, act.at, act.count, isPreview()).forEach((p, i) => {
-          this.enemies.summon(act.enemy, p.x, p.landY - act.dropTiles * TILE_SIZE, p.facing, act.enemy === "kid" ? i * AI.kid.waveStepMs : 0);
+          this.enemies.summon(act.enemy, p.x, p.landY - act.dropTiles * TILE_SIZE, p.facing, act.enemy === "kid" ? i * AI.kid.waveStepMs : 0, undefined, act.fainted);
         });
       }
     }
@@ -396,6 +404,10 @@ export class Boss {
     this.sayAs = this.reactions && hasPhaseEvent(out.events) ? "phase" : "announce";
     this.voice.onEvents(out.events, this.voiceApi);
     this.sayAs = "announce";
+    if (this.brace) {
+      this.brace.onEvents(out.events);
+      this.brace.update(dtMs, boss.mode());
+    }
     if (this.reactions && !this.arniDown()) this.reactStep(out.events, dtMs);
     if (this.lake) {
       this.lake.update(dtMs, out.events, boss.round(), boss.facing());
@@ -408,6 +420,22 @@ export class Boss {
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
     this.swings?.update(dtMs);
+  }
+
+  /** His body as tall as the boss says it is now (on his knees: shorter), feet planted. Same width, so never into a wall. */
+  private fitBody(): void {
+    const b = this.body!;
+    const h = this.boss.bodyHeight();
+    if (b.height === h) return;
+    const bottom = b.bottom;
+    b.setSize(b.width, h);
+    b.y = bottom - h;
+    // Squash the art to match (the breathing wobble rests while he's low).
+    const { artScale } = this.boss;
+    const low = h < this.boss.height;
+    if (low) this.idle?.pause();
+    else this.idle?.resume();
+    this.view?.setScale(low ? artScale * 1.08 : artScale, artScale * (h / this.boss.height));
   }
 
   syncView(): void {

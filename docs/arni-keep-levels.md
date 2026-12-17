@@ -555,14 +555,15 @@ So **the fainters he summons are the intended way up to his head.**
 
 1. **"The Charge."**
    - He paws (the same tell as a Billy Ram, but bigger) and charges the length of the arena. Charge-jump over him, or onto a scaffold.
-   - He **crashes into the arena wall** and is dizzy for about 2.4 s.
+   - He **crashes into the arena wall** and is dizzy, standing, for a short while (60% of a full dizzy, at least 1.5 s). His crown is still high.
    - At the start of the phase, and after each hit, he stamps and **2 fainters drop in** from the throne.
-   - **The trick:** faint a goat in the middle of the floor, and his next charge **hits it and stops early**. He's dizzy right there, next to a perfect step. The kid finds out that the K2 Low Hall lesson works on the boss.
+   - **The trick:** faint a goat in the middle of the floor, and his next charge **hits it and knocks him to his knees**: open for a full dizzy plus 1.5 s, with his crown low enough for a normal jump. The kid finds out that the K2 Low Hall lesson works on the boss.
+   - **Taught, not hidden:** the fight's very first stamp drops one of its goats already fainted in the middle of the floor, so the first charge crashes into it ("Oof! A goat?!"). After his first wall crash he gives the trick away once: "Ha! No goat to stop me!"
 2. **"The Scream."**
-   - He goes back to the throne dais and **screams**: big rings across the arena, with a strong push that can knock you off a scaffold, but no damage. Crouching braces, as with any Screamer.
-   - Between screams he **calls a kid herd** that hops in from the right in a wave of 4–6.
+   - He goes back to the throne dais and **screams**: big rings across the arena, with a strong push that can knock you off a scaffold, but no damage. Crouching braces, as with any Screamer; each scream windup shows a "⬇ Brace!" prompt over Arni until he has braced once, and a braced hit puffs dust at his feet.
+   - After each scream and his breath he **calls a kid herd** that hops in from the right in a wave of 4–6: windup, scream, breath, herd, windup.
    - His scream also **faints every goat in the arena**. He summons them **onto the scaffolds and the floor**, so each scream builds a 4-second stair up toward the high beam.
-   - After every second scream he's **out of breath**: about 2 s, head down, panting. Drop off the high beam's right end onto his crown, or step off a fainted goat by the dais.
+   - After **every** scream he's **out of breath**: at least 3.2 s, head down, panting (phase 3: after every second scream). Drop off the high beam's right end onto his crown, or step off a fainted goat by the dais.
 3. **"The King's Rage."**
    - He mixes everything, faster: charge, scream and herd in a random order, with shorter tells.
    - The fainters arrive in a row across the floor. His charge knocks *standing* fainters aside but crashes into *fainted* ones.

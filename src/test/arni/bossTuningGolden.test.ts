@@ -88,7 +88,7 @@ describe("golden: Sky Rex at difficulty 8", () => {
 
 describe("golden: the Goat King at difficulty 8", () => {
   it("config", () => {
-    expect(goatKingConfig(8)).toEqual({ hitsPerPhase: 2, "throneTauntMs": 4000, "riseMs": 1300, "stampMs": 800, "pawMs": 760, "chargeSpeed": 580, "chargeMaxMs": 4500, "dizzyMs": 2400, "hurtMs": 1200, "hopSpeed": 240, "hopVelocity": -600, "walkSpeed": 180, "screamWindupMs": 860, "screamMs": 700, "herdGapMs": 1600, "breathMs": 2600, "herdSize": 6, "screamPower": 1.6, "screamReachTiles": 16, "resummonMs": 1500, "rage": {"tell": 0.65, "speed": 1.15}});
+    expect(goatKingConfig(8)).toEqual({ hitsPerPhase: 2, "throneTauntMs": 4000, "riseMs": 1300, "stampMs": 800, "pawMs": 760, "chargeSpeed": 580, "chargeMaxMs": 4500, "dizzyMs": 2400, "dizzyShortMs": 1500, "kneelMs": 3900, "hurtMs": 1200, "hopSpeed": 240, "hopVelocity": -600, "walkSpeed": 180, "screamWindupMs": 860, "screamMs": 700, "herdGapMs": 1600, "breathMs": 3400, "herdSize": 6, "screamPower": 1.6, "screamReachTiles": 16, "resummonMs": 1500, "rage": {"tell": 0.65, "speed": 1.15}});
     expect(goatKingConfig({ difficulty: 8, hard: false })).toEqual(goatKingConfig(8));
   });
   it("two hits a phase at every difficulty 1-10, six in all", () => {

@@ -41,7 +41,7 @@ export interface BossSense {
 }
 
 /** Where a boss's summoned minions appear (bossSummons.ts summonSpots). */
-export type SummonSpot = "spread" | "throne" | "scaffolds" | "row" | "right";
+export type SummonSpot = "spread" | "throne" | "scaffolds" | "row" | "right" | "middle";
 
 /** What landed the blow. */
 export type HitHow = "stomp" | "whip" | "fire" | "pound" | "reflect";
@@ -53,7 +53,7 @@ export type BossAction =
   /** Throw a projectile in an arc at a point relative to the boss. */
   | { kind: "lob"; dx: number; dy: number }
   /** Call in minions: where they appear, dropped in from `dropTiles` above where they land. */
-  | { kind: "summon"; enemy: MinionKind; count: number; at: SummonSpot; dropTiles: number }
+  | { kind: "summon"; enemy: MinionKind; count: number; at: SummonSpot; dropTiles: number; fainted?: boolean }
   /** A huge scream: shockwave rings that shove (`power` × a Screamer's) out to `reachTiles`; with `startleAll`, every fainting goat in the arena. */
   | { kind: "scream"; power: number; reachTiles: number; startleAll: boolean }
   /** Charging: standing fainting goats in the way are knocked aside. */
@@ -113,6 +113,8 @@ export interface BossDef<S> {
   artScale?: number;
   /** Its own throne art (else Rex's golden throne), `dx` px from its feet. */
   throne?: { texture: string; dx: number };
+  /** Its scream shoves, and crouching braces: the runtime prompts "Brace!" on each scream windup until Arni has (braceHint.ts). Default false. */
+  bracePrompt?: boolean;
   /** Fights on a frozen lake: ice breath freezes its parts, and later rounds thin the ice and drop icicles (preview). Default false. */
   icyLake?: boolean;
   /** Fires cannonballs Arni can whip back (the runtime gives it a Cannonballs system). Default false. */
@@ -134,6 +136,8 @@ export interface BossDef<S> {
   /** Short mode name, for the voice (e.g. why a hit was shrugged off). */
   mode(s: S): string;
   texture(s: S): string;
+  /** How tall its body is right now, feet planted (the Goat King on his knees). Default: `height`. */
+  bodyHeight?(s: S): number;
   /**
    * The state a later stage of a staged fight opens with, from the one the previous stage ended in
    * (health and phase kept; what he was in the middle of is dropped). Default: the state as it is.
@@ -198,6 +202,7 @@ export interface BossInstance {
   readonly artScale: number;
   readonly throne?: { texture: string; dx: number };
   readonly cannonballs: boolean;
+  readonly bracePrompt: boolean;
   readonly icyLake: boolean;
   /** Advance one frame; returns what the boss wants to do. */
   step(sense: BossSense, dtMs: number): Omit<BossStep<unknown>, "state">;
@@ -216,6 +221,8 @@ export interface BossInstance {
   facing(): 1 | -1;
   mode(): string;
   texture(): string;
+  /** Its body's height right now (see `BossDef.bodyHeight`). */
+  bodyHeight(): number;
   speedLines(): boolean;
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
@@ -239,6 +246,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     artScale: def.artScale ?? 1,
     throne: def.throne,
     cannonballs: def.cannonballs ?? false,
+    bracePrompt: def.bracePrompt ?? false,
     icyLake: def.icyLake ?? false,
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
@@ -269,6 +277,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     facing: () => def.facing(state),
     mode: () => def.mode(state),
     texture: () => def.texture(state),
+    bodyHeight: () => (def.bodyHeight ? def.bodyHeight(state) : def.height),
     speedLines: () => (def.speedLines ? def.speedLines(state) : false),
     parts: () => (def.parts ? def.parts(state) : []),
     hitPart(i) {
