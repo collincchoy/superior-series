@@ -92,7 +92,7 @@ export function beamRect(mouth: { x: number; y: number }, facing: 1 | -1, view: 
  * May SPECIAL start a roar? Only with Rocco as the buddy (the "roar" perk),
  * when one isn't already running, and when no timed power-up that uses SPECIAL
  * is on. A timed power-up takes priority and so does a level-long one (dig,
- * ice breath, jetpack): while either is active the beam stays blocked, and it
+ * ice breath): while either is active the beam stays blocked, and it
  * comes back when the timed one runs out (a level-long one lasts the level).
  */
 export function canRoar(perk: string | null, specialPower: TimedPower | null, running: boolean, cooldownMs = 0): boolean {

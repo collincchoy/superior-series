@@ -213,26 +213,28 @@ describe("doggy-paddling (no fins)", () => {
   });
 });
 
-describe("jet thrust under water", () => {
-  it("turns swim physics off but doesn't splash while he stays deep", () => {
+describe("the jet pack and water", () => {
+  it("swimming, JUMP still swims up: the jet pack doesn't fire under water", () => {
     const p = new Pool(300);
     p.step({}, 5);
     expect(p.state.swimming).toBe(true);
-    p.events = [];
-    p.step({}, 3, { thrust: true });
-    expect(p.state.swimming).toBe(false);
-    p.step({}, 3);
+    p.step({ jump: true }, 3, { canJet: true });
     expect(p.state.swimming).toBe(true);
-    expect(p.events.filter((e) => e === "splashIn" || e === "splashOut")).toEqual([]);
+    expect(p.state.jetting).toBe(false);
   });
 
-  it("still splashes when thrust carries him out of the water", () => {
-    const p = new Pool(BODY * 0.6);
-    p.step({}, 2);
+  it("flying down into the water keeps flying (no swim) and splashes", () => {
+    const p = new Pool(0);
+    p.wet = false;
+    p.step({ jump: true }, 1, { canJet: true });
+    expect(p.state.jetting).toBe(true);
+    p.wet = true;
+    p.feet = BODY * 0.8;
     p.events = [];
-    p.feet = BODY * 0.1;
-    p.step({}, 1, { thrust: true });
-    expect(p.events).toContain("splashOut");
+    p.step({ jump: true }, 1, { canJet: true });
+    expect(p.state.jetting).toBe(true);
+    expect(p.state.swimming).toBe(false);
+    expect(p.events).toContain("splashIn");
   });
 });
 
@@ -377,7 +379,8 @@ describe("flag off: Arni's dry physics are unchanged", () => {
    * stun) with no water in the env, boiled down to a fingerprint: a
    * position-weighted sum, the sum of |vx|+|vy|, and a hash of the event log
    * (so offsetting differences can't cancel). The numbers were taken from
-   * stepPlayer at the merge base, before swimming existed.
+   * stepPlayer at the merge base, before swimming existed, and re-pinned when
+   * the jet pack moved from SPECIAL to JUMP (its stretch now holds JUMP).
    */
   function fingerprint(extraEnv: Partial<PlayerEnv>): { sum: number; abs: number; events: string; hash: number; kinds: string } {
     let state = initialPlayer();
@@ -398,12 +401,13 @@ describe("flag off: Arni's dry physics are unchanged", () => {
       if (n % 400 === 100) state = { ...state, stunMs: 400 };
       if (n % 300 >= 230 && n % 300 < 236) held = input({ right: true, jump: false });
       if (n % 300 === 236) held = input({ right: true, jump: true });
-      const thrust = n % 500 >= 300 && n % 500 < 340;
+      const canJet = n % 500 >= 300 && n % 500 < 340;
+      const step = canJet ? { ...held, jump: true } : held; // the jet pack flies on JUMP held in the air
       const grounded = y <= 0;
       const r = stepPlayer(
         state,
-        held,
-        { grounded, canStand: true, canPound: true, canGlide: true, canClimb: n % 300 > 200, wallLeft: n % 90 < 30, wallRight: n % 70 < 20 || (n % 300 >= 230 && n % 300 < 240), thrust, vx: state.vx, vy: state.vy, ...extraEnv },
+        step,
+        { grounded, canStand: true, canPound: true, canGlide: true, canClimb: n % 300 > 200, wallLeft: n % 90 < 30, wallRight: n % 70 < 20 || (n % 300 >= 230 && n % 300 < 240), canJet, vx: state.vx, vy: state.vy, ...extraEnv },
         DT,
       );
       state = r.state;
@@ -439,7 +443,7 @@ describe("flag off: Arni's dry physics are unchanged", () => {
   });
 });
 
-const PINNED = {sum: 1513595, abs: 1097080.33, events: "1138:153", hash: 27816, kinds: "chargeReady=7,chargedJump=1,cling=12,crouch=11,glideEnd=5,glideStart=5,jetEnd=5,jetStart=5,jump=19,land=22,ledgePop=5,poundLand=9,poundStart=9,slideEnd=4,slideStart=8,stand=9,wallKick=3,whip=14"};
+const PINNED = {sum: 1547213.22, abs: 1072517.67, events: "1125:150", hash: 149977, kinds: "chargeReady=6,chargedJump=1,cling=13,crouch=10,glideEnd=7,glideStart=7,jetEnd=3,jetStart=3,jump=19,land=21,ledgePop=6,poundLand=8,poundStart=8,slideEnd=5,slideStart=9,stand=8,wallKick=3,whip=13"};
 
 describe("the swim fins power", () => {
   it("is a contextual, level-long movement power that survives losing your last heart", () => {

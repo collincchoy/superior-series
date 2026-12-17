@@ -165,7 +165,9 @@ describe("player: the base slam (strict gates)", () => {
   });
 
   it("does not slam while the jet pack thrusts", () => {
-    expect(press(air({ thrust: true })).events).not.toContain("poundStart");
+    const r = stepPlayer(falling(), { ...emptyInput(), down: true, jump: true }, air({ canJet: true }), 16);
+    expect(r.state.jetting).toBe(true);
+    expect(r.events).not.toContain("poundStart");
   });
 
   it("does not slam when touching water: ↓ stays a swim down", () => {

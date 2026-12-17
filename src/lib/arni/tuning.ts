@@ -80,7 +80,7 @@ export const TUNING = {
   /** Climbing over the top of a wall hops Arni up onto the ledge. */
   ledgePop: 560,
 
-  // Jet pack (power-up): hold SPECIAL for thrust
+  // Jet pack (power-up): hold JUMP in the air for thrust
   jetAccel: 3800,
   /** Top climbing speed under thrust. */
   jetMaxRise: 520,

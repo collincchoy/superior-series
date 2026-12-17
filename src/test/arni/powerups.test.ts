@@ -73,36 +73,39 @@ describe("the SPECIAL slot", () => {
 
   it("holds only one power: a new SPECIAL power replaces the old one", () => {
     let p = grantPower(initialPowers(), "fire");
-    p = grantPower(p, "jetpack");
-    expect(hasPower(p, "fire")).toBe(false);
-    expect(specialPower(p)).toBe("jetpack");
     p = grantPower(p, "dig");
-    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(hasPower(p, "fire")).toBe(false);
     expect(specialPower(p)).toBe("dig");
+    p = grantPower(p, "iceBreath");
+    expect(hasPower(p, "dig")).toBe(false);
+    expect(specialPower(p)).toBe("iceBreath");
   });
 
   it("contextual powers stack with each other and with the SPECIAL power", () => {
     let p = grantPower(initialPowers(), "fire");
-    for (const k of ["pound", "sword", "wings", "claws"] as const) p = grantPower(p, k);
-    for (const k of ["fire", "pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
-    p = grantPower(p, "jetpack");
-    for (const k of ["pound", "sword", "wings", "claws"] as const) expect(hasPower(p, k), k).toBe(true);
+    for (const k of ["pound", "sword", "wings", "claws", "jetpack"] as const) p = grantPower(p, k);
+    for (const k of ["fire", "pound", "sword", "wings", "claws", "jetpack"] as const) expect(hasPower(p, k), k).toBe(true);
+    p = grantPower(p, "dig");
+    for (const k of ["pound", "sword", "wings", "claws", "jetpack"] as const) expect(hasPower(p, k), k).toBe(true);
   });
 
   it("the button shows the current power's icon, short label and colour", () => {
     expect(specialButtonFace(undefined)).toBeNull();
     expect(specialButtonFace(initialPowers().timers)).toBeNull();
-    const face = specialButtonFace(grantPower(initialPowers(), "jetpack").timers);
-    expect(face).toEqual({ power: "jetpack", icon: "powerup-jetpack", label: POWER_INFO.jetpack.button!.label, color: POWER_INFO.jetpack.button!.color });
+    const face = specialButtonFace(grantPower(initialPowers(), "dig").timers);
+    expect(face).toEqual({ power: "dig", icon: "powerup-dig", label: POWER_INFO.dig.button!.label, color: POWER_INFO.dig.button!.color });
+    // The jet pack flies on JUMP: no SPECIAL button for it.
+    expect(specialButtonFace(grantPower(initialPowers(), "jetpack").timers)).toBeNull();
     expect(specialButtonFace(grantPower(initialPowers(), "fire").timers)!.label).toBe("FIRE");
   });
 });
 
 describe("Arni 2 movement powers", () => {
-  it("wings and claws ride the buttons Arni has; jet pack and dig use SPECIAL", () => {
+  it("wings, claws and the jet pack ride the buttons Arni has; dig uses SPECIAL", () => {
     expect(POWER_INFO.wings.slot).toBe("contextual");
     expect(POWER_INFO.claws.slot).toBe("contextual");
-    expect(POWER_INFO.jetpack.slot).toBe("special");
+    expect(POWER_INFO.jetpack.slot).toBe("contextual");
+    expect(POWER_INFO.jetpack.button).toBeUndefined();
     expect(POWER_INFO.dig.slot).toBe("special");
   });
 
@@ -247,26 +250,27 @@ describe("movement powers last the whole level", () => {
   });
 
   it("a timed SPECIAL (a fire roar from lucky amber) sits on top of a level-long one, then hands it back", () => {
-    let p = grantPower(initialPowers(), "jetpack");
+    let p = grantPower(initialPowers(), "dig");
     p = grantPower(p, "fire");
     expect(specialPower(p)).toBe("fire");
-    expect(hasPower(p, "jetpack")).toBe(true);
+    expect(hasPower(p, "dig")).toBe(true);
     p = tickPowers(p, POWER.durationMs);
-    expect(specialPower(p)).toBe("jetpack");
-  });
-
-  it("while a fire roar is on top, SPECIAL roars and doesn't also fire the jet pack", () => {
-    const p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
-    expect(canThrust(p)).toBe(false);
-    expect(canThrust(tickPowers(p, POWER.durationMs))).toBe(true);
-  });
-
-  it("a new level-long SPECIAL still replaces the old one (and any fire roar)", () => {
-    let p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
-    p = grantPower(p, "dig");
     expect(specialPower(p)).toBe("dig");
-    expect(hasPower(p, "jetpack")).toBe(false);
+  });
+
+  it("a fire roar and the jet pack go together: SPECIAL roars and JUMP still flies", () => {
+    const p = grantPower(grantPower(initialPowers(), "jetpack"), "fire");
+    expect(specialPower(p)).toBe("fire");
+    expect(canThrust(p)).toBe(true);
+  });
+
+  it("a new level-long SPECIAL still replaces the old one (and any fire roar), never the jet pack", () => {
+    let p = grantPower(grantPower(grantPower(initialPowers(), "dig"), "jetpack"), "fire");
+    p = grantPower(p, "iceBreath");
+    expect(specialPower(p)).toBe("iceBreath");
+    expect(hasPower(p, "dig")).toBe(false);
     expect(hasPower(p, "fire")).toBe(false);
+    expect(hasPower(p, "jetpack")).toBe(true);
   });
 
   it("the HUD badge's ring is full for a level-long power and drains for a timed one", () => {
@@ -279,20 +283,16 @@ describe("movement powers last the whole level", () => {
 
 
 describe("level-long SPECIAL stacking (Milestone 7.5 B3)", () => {
-  it("holdsLevelLongSpecial: jet pack, dig claws and ice breath only", () => {
+  it("holdsLevelLongSpecial: dig claws and ice breath only", () => {
     expect(holdsLevelLongSpecial(initialPowers())).toBe(false);
-    for (const k of ["jetpack", "dig", "iceBreath"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(true);
-    for (const k of ["fire", "pound", "sword"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(false);
+    for (const k of ["dig", "iceBreath"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(true);
+    for (const k of ["fire", "pound", "sword", "jetpack"] as const) expect(holdsLevelLongSpecial(grantPower(initialPowers(), k))).toBe(false);
   });
 
-  it("documents today's stacking: a fire amber after a jet pack takes SPECIAL until it wears off", () => {
-    const jet = grantPower(initialPowers(), "jetpack");
-    const both = grantPower(jet, "fire");
+  it("documents today's stacking: a fire amber after dig claws takes SPECIAL until it wears off", () => {
+    const both = grantPower(grantPower(initialPowers(), "dig"), "fire");
     expect(specialPower(both)).toBe("fire");
-    expect(canThrust(both)).toBe(false);
-    const after = tickPowers(both, POWER.durationMs + 1);
-    expect(specialPower(after)).toBe("jetpack");
-    expect(canThrust(after)).toBe(true);
+    expect(specialPower(tickPowers(both, POWER.durationMs + 1))).toBe("dig");
   });
 });
 
@@ -361,23 +361,25 @@ describe("until-hit classic powers (preview)", () => {
   });
 
   it("a new until-hit fire still sits under a level-long special rule like a timed fire", () => {
-    const jet = grantPower(initialPowers(), "jetpack");
-    const p = grantPower(jet, "fire", 20000, true);
+    const dig = grantPower(initialPowers(), "dig");
+    const p = grantPower(dig, "fire", 20000, true);
     expect(specialPower(p)).toBe("fire");
-    expect(hasPower(loseHitPowers(p), "jetpack")).toBe(true);
-    expect(specialPower(loseHitPowers(p))).toBe("jetpack");
+    expect(hasPower(loseHitPowers(p), "dig")).toBe(true);
+    expect(specialPower(loseHitPowers(p))).toBe("dig");
   });
 });
 
 describe("grantsUntilHit: a fire picked up over a level-long SPECIAL stays timed", () => {
-  it("is until-hit in preview, except fire while a jet pack, claws or ice breath is held", async () => {
+  it("is until-hit in preview, except fire while dig claws or ice breath is held", async () => {
     const { grantsUntilHit, grantPower, initialPowers } = await import("../../lib/arni/powerups.js");
     const none = initialPowers();
     expect(grantsUntilHit(none, "fire", true)).toBe(true);
     expect(grantsUntilHit(none, "sword", true)).toBe(true);
     expect(grantsUntilHit(none, "fire", false)).toBe(false);
-    const jet = grantPower(none, "jetpack", Infinity);
-    expect(grantsUntilHit(jet, "fire", true)).toBe(false);
-    expect(grantsUntilHit(jet, "sword", true)).toBe(true);
+    const dig = grantPower(none, "dig", Infinity);
+    expect(grantsUntilHit(dig, "fire", true)).toBe(false);
+    expect(grantsUntilHit(dig, "sword", true)).toBe(true);
+    // The jet pack isn't a SPECIAL power any more: fire over it lasts until a hit.
+    expect(grantsUntilHit(grantPower(none, "jetpack", Infinity), "fire", true)).toBe(true);
   });
 });

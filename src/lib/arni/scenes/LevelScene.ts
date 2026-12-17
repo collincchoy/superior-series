@@ -191,7 +191,7 @@ const POWER_UP_LABELS: Record<PowerUpKind, string> = {
   sword: "Sword!\nX swings it",
   wings: "Wings!\nHold JUMP to glide",
   claws: "Claws!\nPush into a wall to climb",
-  jetpack: "Jet Pack!\nHold K to fly",
+  jetpack: "Jet Pack!\nHold JUMP to fly",
   dig: "Dig Claws!\nPress K to dig",
   iceBreath: "Ice Breath!\nPress K to freeze a minion",
   fins: "Swim Fins!\nUse the arrows to swim fast",
@@ -617,7 +617,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
   }
 
-  /** SPECIAL does whatever the current SPECIAL power does (the jet pack's thrust is in updateArni). */
+  /** SPECIAL does whatever the current SPECIAL power does. */
   private useSpecial(input: PlayerInput): void {
     const power = specialPower(this.powers);
     if (power === "fire") this.tryFireRoar(input);
@@ -1522,7 +1522,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         poundPower: hasPower(this.powers, "pound"),
         straightDownPounds: isTouchMode(this.registry) && touchStyle(this.registry) === "pad",
         airBelow: isPreview() && input.down ? airBelowFeet(this.level, this.arniRect(), SLAM_MIN_AIR_PX) : undefined,
-        thrust: input.special && canThrust(this.powers),
+        canJet: canThrust(this.powers),
         canGlide: hasPower(this.powers, "wings"),
         canSwim: hasPower(this.powers, "fins"),
         baby: this.isBaby(),

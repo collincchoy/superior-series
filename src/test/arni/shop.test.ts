@@ -180,7 +180,7 @@ describe("upgrades", () => {
   });
 
   it("the Power Pack's fire is skipped while a level-long SPECIAL is held", () => {
-    const jet = grantPower(initialPowers(), "jetpack");
+    const jet = grantPower(initialPowers(), "dig");
     const got = grantStartPower(jet, "fire", POWER.durationMs);
     expect(got).toBe(jet);
     expect(hasPower(got, "fire")).toBe(false);

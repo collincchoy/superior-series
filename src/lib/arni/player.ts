@@ -88,8 +88,8 @@ export interface PlayerEnv {
   /** A climbable wall right beside Arni on that side. */
   wallLeft?: boolean;
   wallRight?: boolean;
-  /** Jet pack thrust this frame (SPECIAL held, with fuel). */
-  thrust?: boolean;
+  /** Has the jet pack with fuel left: hold JUMP in the air to fly (see `jetFires`). */
+  canJet?: boolean;
   /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
   wind?: { x: number; y: number };
   /** Has swim fins: fast swimming in any direction. */
@@ -371,9 +371,20 @@ function swimStep(
 }
 
 /** The base slam's extra gates (preview): the coyote window is over, no thrust, and no water touching him. */
-function slamAirborne(s: PlayerState, env: PlayerEnv): boolean {
+function slamAirborne(s: PlayerState, env: PlayerEnv, jet: boolean): boolean {
   if (env.airBelow !== undefined && !env.poundPower && env.airBelow < SLAM_MIN_AIR_PX) return false;
-  return s.coyoteMs <= 0 && !env.thrust && !(env.water && env.water.submerged > 0);
+  return s.coyoteMs <= 0 && !jet && !(env.water && env.water.submerged > 0);
+}
+
+/**
+ * Jet pack: JUMP held in the air flies. Not while a jump is still rising (a tap stays a hop; holding
+ * it takes off at the top), nor faster up than the jet climbs (a spring's launch isn't cut short),
+ * nor in the coyote window (that's a jump), on a wall (JUMP kicks off) or swimming (JUMP swims up).
+ */
+function jetFires(prev: PlayerState, s: PlayerState, env: PlayerEnv, jumpNow: boolean, stunned: boolean, tune: Tuning): boolean {
+  if (!env.canJet || !jumpNow || stunned || s.grounded) return false;
+  if (prev.rising || s.vy < -tune.jetMaxRise || s.coyoteMs > 0) return false;
+  return prev.clinging === 0 && !prev.swimming;
 }
 
 export function stepPlayer(
@@ -430,7 +441,8 @@ export function stepPlayer(
   const under = env.water ? env.water.submerged : 0;
   // `wet` is whether he's in the water (it fires the splashes); thrust only turns the swim physics off.
   const wet = under >= (prev.wet ? SWIM.leaveFraction : SWIM.enterFraction);
-  const swimming = wet && !env.thrust;
+  const jet = jetFires(prev, s, env, jumpNow, stunned, tune);
+  const swimming = wet && !jet;
   if (wet && !prev.wet) events.push("splashIn");
   else if (!wet && prev.wet) events.push("splashOut");
   s.wet = wet;
@@ -439,7 +451,7 @@ export function stepPlayer(
   if (prev.pounding && s.grounded && !swimming) {
     s.pounding = false;
     events.push("poundLand");
-  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0 && (!env.baseSlam || slamAirborne(s, env))) {
+  } else if (!s.pounding && !s.grounded && !swimming && downPressed && env.canPound && !stunned && s.clinging === 0 && (!env.baseSlam || slamAirborne(s, env, jet))) {
     s.pounding = true;
     s.rising = false;
     s.chargeMs = 0;
@@ -456,8 +468,6 @@ export function stepPlayer(
 
   const dir = stunned ? 0 : (input.right ? 1 : 0) - (input.left ? 1 : 0);
   if (stunned || swimming) s.clinging = 0;
-  const jet = !!env.thrust && !stunned;
-  if (jet) s.clinging = 0; // thrust pulls Arni off a wall
 
   // Claws (power-up): cling to a wall, climb, slide down, or kick off.
   const wallOn = (side: Facing): boolean => (side < 0 ? !!env.wallLeft : !!env.wallRight);

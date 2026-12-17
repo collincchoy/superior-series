@@ -27,7 +27,7 @@ const HINTS: Record<PowerUpKind, HintWords> = {
   sword: { name: "Sword!", touch: `Tap ${WHIP_BTN} to swing it`, key: `${WHIP_KEYS} swings it` },
   wings: { name: "Wings!", touch: "Hold JUMP to glide", key: "Hold JUMP to glide" },
   claws: { name: "Claws!", touch: "Push into a wall to climb", key: "Push into a wall to climb" },
-  jetpack: { name: "Jet Pack!", touch: `Hold ${SPECIAL_BTN} to fly`, key: `Hold ${SPECIAL_KEY} to fly` },
+  jetpack: { name: "Jet Pack!", touch: "Hold JUMP to fly", key: "Hold JUMP to fly" },
   dig: { name: "Dig Claws!", touch: `Tap ${SPECIAL_BTN} to dig`, key: `Press ${SPECIAL_KEY} to dig` },
   iceBreath: { name: "Ice Breath!", touch: `Tap ${SPECIAL_BTN} to freeze a minion`, key: `Press ${SPECIAL_KEY} to freeze a minion` },
   fins: { name: "Swim Fins!", touch: "Use the arrows to swim fast", key: "Use the arrows to swim fast" },
@@ -45,7 +45,7 @@ export function powerHint(kind: PowerUpKind, touch: boolean): string {
 /**
  * Badge slot groups. The HUD packs active badges left in order, so these are
  * only used to tell which powers can never be held together: powers that can never be held together share a slot
- * (the three level-long SPECIAL powers; Baby and Mega).
+ * (the two level-long SPECIAL powers; Baby and Mega).
  */
 const SLOT_GROUPS: readonly (readonly TimedPower[])[] = [
   ["fire"],
@@ -54,7 +54,8 @@ const SLOT_GROUPS: readonly (readonly TimedPower[])[] = [
   ["wings"],
   ["claws"],
   ["fins"],
-  ["jetpack", "dig", "iceBreath"],
+  ["jetpack"],
+  ["dig", "iceBreath"],
   ["baby", "mega"],
 ];
 export const BADGE_SLOT_COUNT = SLOT_GROUPS.length;

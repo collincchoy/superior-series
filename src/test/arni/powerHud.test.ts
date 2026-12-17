@@ -57,7 +57,8 @@ describe("powerHint", () => {
   });
   it("touch wording names the on-screen buttons, never keys", () => {
     expect(powerHint("fire", true)).toContain(`Tap ${touchName("special")}`);
-    expect(powerHint("jetpack", true)).toContain(touchName("special"));
+    expect(powerHint("jetpack", true)).toContain("Hold JUMP to fly");
+    expect(powerHint("jetpack", true)).not.toContain(touchName("special"));
     expect(powerHint("dig", true)).toContain(`Tap ${touchName("special")}`);
     expect(powerHint("iceBreath", true)).toContain(`Tap ${touchName("special")}`);
     expect(powerHint("sword", true)).toContain(touchName("attack"));
@@ -69,7 +70,7 @@ describe("powerHint", () => {
     expect(KEYBOARD_BINDINGS.attack).toContain("J");
     expect(KEYBOARD_BINDINGS.attack).toContain("X");
     expect(powerHint("fire", false)).toContain("K");
-    expect(powerHint("jetpack", false)).toContain("K");
+    expect(powerHint("jetpack", false)).toContain("Hold JUMP to fly");
     expect(powerHint("sword", false)).toMatch(/J.*X|X.*J/);
     expect(powerHint("pound", false)).toContain("↓");
     for (const kind of POWER_UP_KINDS) expect(powerHint(kind, false), kind).not.toContain("Tap");
@@ -157,15 +158,15 @@ describe("until-hit powers in the HUD", () => {
     expect(powerCue(timersWith({ fire: 9000 }), timersWith({ fire: 0 }), 16)).toBeNull();
   });
   it("does not fizzle when a level-long SPECIAL replaces a held fire", () => {
-    for (const k of ["jetpack", "dig", "iceBreath"] as const)
+    for (const k of ["dig", "iceBreath"] as const)
       expect(powerCue(timersWith({ fire: INF }), timersWith({ fire: 0, [k]: INF }), 16), k).toBeNull();
   });
   it("still fizzles for a held power in another slot taken in the same frame a level-long SPECIAL arrives", () => {
-    expect(powerCue(timersWith({ sword: INF }), timersWith({ sword: 0, jetpack: INF }), 16)).toBe("fizzle");
+    expect(powerCue(timersWith({ sword: INF }), timersWith({ sword: 0, dig: INF }), 16)).toBe("fizzle");
     expect(powerCue(timersWith({ pound: INF, fire: INF }), timersWith({ pound: 0, dig: INF }), 16)).toBe("fizzle");
   });
   it("still fizzles when a hit takes a held fire while a level-long SPECIAL is already on", () => {
-    expect(powerCue(timersWith({ fire: INF, jetpack: INF }), timersWith({ fire: 0, jetpack: INF }), 16)).toBe("fizzle");
+    expect(powerCue(timersWith({ fire: INF, dig: INF }), timersWith({ fire: 0, dig: INF }), 16)).toBe("fizzle");
   });
 });
 

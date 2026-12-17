@@ -1,6 +1,6 @@
 /**
  * Dev sandbox for the SPECIAL powers (`?preview=on&level=special`).
- * Bonk the jet pack amber (t) and hold SPECIAL (K) to fly up the cliff (the
+ * Bonk the jet pack amber (t) and hold JUMP in the air to fly up the cliff (the
  * fuel refills whenever you land). Up top, bonk the dig claws amber (d), dig
  * through the snow wall (*) with K, then hold ↓ and press K to dig down
  * through the sand (:) into the cave with an egg and the goal nest.

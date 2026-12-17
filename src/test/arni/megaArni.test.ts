@@ -371,15 +371,15 @@ describe("flag off: the live game is unchanged", () => {
   });
 
   it("grantPower still ends only same-slot, same-lifetime powers for the old kinds", () => {
-    // v1: a fire roar over a jet pack keeps the jet pack; a second transform rule only touches transforms.
-    let p = grantPower(initialPowers(), "jetpack");
+    // v1: a fire roar over dig claws keeps the claws; a second transform rule only touches transforms.
+    let p = grantPower(initialPowers(), "dig");
     p = grantPower(p, "fire");
-    expect(hasPower(p, "jetpack")).toBe(true);
-    expect(hasPower(p, "fire")).toBe(true);
-    p = grantPower(p, "dig"); // a level-long SPECIAL replaces everything in the SPECIAL slot, as before
-    expect(hasPower(p, "jetpack")).toBe(false);
-    expect(hasPower(p, "fire")).toBe(false);
     expect(hasPower(p, "dig")).toBe(true);
+    expect(hasPower(p, "fire")).toBe(true);
+    p = grantPower(p, "iceBreath"); // a level-long SPECIAL replaces everything in the SPECIAL slot, as before
+    expect(hasPower(p, "dig")).toBe(false);
+    expect(hasPower(p, "fire")).toBe(false);
+    expect(hasPower(p, "iceBreath")).toBe(true);
   });
 });
 

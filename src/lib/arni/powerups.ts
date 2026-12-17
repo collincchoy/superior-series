@@ -38,7 +38,7 @@ export const POWER_INFO: Record<TimedPower, PowerInfo> = {
   sword: { slot: "contextual" },
   wings: { slot: "contextual" }, // hold JUMP while falling to glide
   claws: { slot: "contextual" }, // push into a wall to cling and climb; JUMP kicks off
-  jetpack: { slot: "special", button: { label: "JET", color: 0x5fd0ff } },
+  jetpack: { slot: "contextual" }, // hold JUMP in the air to fly
   dig: { slot: "special", button: { label: "DIG", color: 0xc98a4a } },
   iceBreath: { slot: "special", button: { label: "ICE", color: 0x8fe3ff } },
   fins: { slot: "contextual" }, // swim fast in any direction with the arrows; does nothing out of water
@@ -182,7 +182,7 @@ export function initialPowers(): Powers {
  * Arni holds one SPECIAL power and one transform at a time: a new one
  * replaces the old. Contextual powers stack. The exception: a timed SPECIAL
  * (a fire roar) sits on top of a level-long one, which comes back when it
- * wears off, so a lucky-amber fire roar never takes away the jet pack a
+ * wears off, so a lucky-amber fire roar never takes away the dig claws a
  * level needs.
  * `untilHit` (preview): a classic power (fire, pound, sword) lasts until Arni takes a hit instead of
  * `durationMs`. Its timer is `Infinity`, like a level-long power's, so every `> 0` check and `tickPowers`
@@ -206,7 +206,7 @@ export function grantPower(
   return { ...p, timers, grantedMs, jetFuelMs: kind === "jetpack" ? POWER.jetFuelMs : p.jetFuelMs };
 }
 
-/** Is a level-long SPECIAL (jet pack, dig claws, ice breath) held? A classic fire must never sit on top of it. */
+/** Is a level-long SPECIAL (dig claws, ice breath) held? A classic fire must never sit on top of it. */
 export function holdsLevelLongSpecial(p: Powers): boolean {
   for (const k of TIMED_POWERS) if (POWER_INFO[k].slot === "special" && lastsWholeLevel(k) && p.timers[k] > 0) return true;
   return false;
@@ -254,9 +254,9 @@ export function tryFire(p: Powers): { powers: Powers; fired: boolean } {
   return { powers: { ...p, fireCooldownMs: POWER.fireCooldownMs }, fired: true };
 }
 
-/** Jet pack: is there thrust to give (it's what SPECIAL does right now, and the tank isn't empty)? */
+/** Jet pack: is there thrust to give (it's held and the tank isn't empty)? JUMP in the air flies. */
 export function canThrust(p: Powers): boolean {
-  return specialPower(p) === "jetpack" && p.jetFuelMs > 0;
+  return hasPower(p, "jetpack") && p.jetFuelMs > 0;
 }
 
 /** Thrusting burns fuel; standing on the ground refills it. */
@@ -313,7 +313,7 @@ export function specialButtonFace(timers: Record<TimedPower, number> | undefined
 
 /**
  * Whether a classic power picked up now lasts until a hit (preview). Fire over a held level-long
- * SPECIAL (jet pack, dig claws, ice breath) stays timed, so it can't hide that power until a hit.
+ * SPECIAL (dig claws, ice breath) stays timed, so it can't hide that power until a hit.
  */
 export function grantsUntilHit(p: Powers, kind: TimedPower, preview: boolean): boolean {
   return preview && !(kind === "fire" && holdsLevelLongSpecial(p));

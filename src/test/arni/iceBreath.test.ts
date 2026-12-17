@@ -38,9 +38,9 @@ describe("the ice breath power", () => {
   });
 
   it("takes the SPECIAL slot from another level-long power (one at a time)", () => {
-    let p = grantPower(initialPowers(), "jetpack");
+    let p = grantPower(initialPowers(), "dig");
     p = grantPower(p, "iceBreath");
-    expect(hasPower(p, "jetpack")).toBe(false);
+    expect(hasPower(p, "dig")).toBe(false);
     expect(specialPower(p)).toBe("iceBreath");
     // A fire roar sits on top of it, and ice breath comes back after.
     p = grantPower(p, "fire", 1000);
