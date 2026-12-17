@@ -10,7 +10,10 @@ import type { WaterDef } from "../../water.js";
  * phase; nothing needs them), a second checkpoint 36 columns on, then the gang
  * plank (the gate `|`) onto the ship: 6 minions over the 3.2-screen run-up
  * (level/budget.ts). Captain Plantain (K) fires banana
- * cannonballs from the stern: whip one back at him to stun him, then stomp or whip him.
+ * cannonballs: whip one back at him to stun him, then stomp or whip him. He paces
+ * his post and swings across the hold on a rope to the bow deck (cols 64–69) and
+ * back every second shot; on the dry deck every third shot is a roller (jump it:
+ * the dry hold swallows it), once the hold floods a skipper hops across the water.
  * In phase 2 his crew (banana pirates, a boss summon: crew.ts) swings in on ropes
  * and lands on the deck on Arni's side of the hold while he keeps firing; whip or
  * stomp them. The flood to phase 3 washes any left overboard.

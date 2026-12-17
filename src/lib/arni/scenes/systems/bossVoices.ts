@@ -233,7 +233,14 @@ function plantainVoice(): BossVoice {
       for (const e of events) {
         switch (e) {
           case "aim":
-            v.say("Fire!", "#ffd36a", 600);
+            // A roller can't be whipped back, so he shouts it out: jump it.
+            if (events.indexOf("aimRoll") >= 0) v.say("Roll 'em! Jump, landlubber!", "#ff7a2e", 900);
+            else if (events.indexOf("aimSkip") >= 0) v.say("Skip 'em across the waves!", "#ffd36a", 900);
+            else if (events.indexOf("aimRake") >= 0) v.say("Rake the waves!", "#ff7a2e", 900);
+            else v.say("Fire!", "#ffd36a", 600);
+            break;
+          case "swing":
+            v.say("Yo ho, away!", "#ffd36a", 800);
             break;
           case "fire":
             v.play("cannon");
