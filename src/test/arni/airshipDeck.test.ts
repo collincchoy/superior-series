@@ -61,10 +61,10 @@ describe("the deck stage (D4c)", () => {
     expect(rex.hitsLeft()).toBe(full - 1);
   });
 
-  it("phases 1 and 2 behave as today: the schedules and phase thresholds are pinned (golden)", () => {
+  it("phases 1 and 2 are pinned: the schedules and phase thresholds are pinned (golden)", () => {
     expect(SKY_REX_SCHEDULE[1]).toEqual(["jump", "charge", "dash", "jump", "dash"]);
-    expect(SKY_REX_SCHEDULE[2]).toEqual(["cannon", "charge", "jump", "cannon", "dash", "jump"]);
-    expect(SKY_REX_SCHEDULE[3]).toEqual(["fireDash", "jump", "cannon", "charge", "fireDash", "dash"]);
+    expect(SKY_REX_SCHEDULE[2]).toEqual(["cannon", "charge", "roller", "jump", "cannon", "dash", "roller", "jump"]);
+    expect(SKY_REX_SCHEDULE[3]).toEqual(["bombRun", "dive", "cannon", "dive"]);
     expect([0, 1, 2, 3, 4, 5, 6].map((h) => skyRexPhase(h, 2))).toEqual([1, 1, 2, 2, 3, 3, 3]);
     expect([0, 1, 2, 3, 4, 5, 6].map((s) => moveAt(1, s))).toEqual(["jump", "charge", "dash", "jump", "dash", "jump", "charge"]);
     expect([SKY_REX.introMs, SKY_REX.tauntEvery, SKY_REX.dashWindupMs, SKY_REX.dashMaxSpeed]).toEqual([1500, 4, 480, 900]);

@@ -1723,6 +1723,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
   }
 
+  hasJetPack(): boolean {
+    return hasPower(this.powers, "jetpack");
+  }
+
   /** How much of a Screamer's shove (and the wind's push) reaches Arni: half with a sure-footed goat kid buddy, else 1. */
   pushScale(): number {
     return pushScale(this.perks.perk, this.buddyRarity);

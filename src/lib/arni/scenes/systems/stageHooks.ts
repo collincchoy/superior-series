@@ -9,7 +9,7 @@ import { PAN_MS, type StageDef } from "../../bossStages.js";
 import { DECK_HOOK } from "../../airshipDeck.js";
 import { isPreview } from "../../preview.js";
 import type { LevelContext } from "../context.js";
-import { ROOF_HOOK } from "../../airshipRoof.js";
+import { ROOF_HOOK, JET_SIGN, jetSignSpot } from "../../airshipRoof.js";
 import { DeckDressing } from "./DeckDressing.js";
 import { RoofDressing } from "./RoofDressing.js";
 
@@ -74,7 +74,7 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
   },
   /**
    * The finale's balloon roof (stage 3): the balloon's crown behind the fight, fabric on the floor and the
-   * clouds rushing past (airshipRoof.ts). Phase 3's moves are Sky Rex's own. It is built as the camera
+   * clouds rushing past (airshipRoof.ts). Phase 3 is the sky duel (skyRex.ts), and a sign points out Arni's jet pack. It is built as the camera
    * starts to rise (`approach`) and ensured again as the stage opens; a game over keeps it (no rebuild,
    * so no duplicates); the last blow pops the balloon.
    */
@@ -91,9 +91,17 @@ export const STAGE_HOOKS: Record<string, StageHook> = {
       // The deck is behind us now.
       dressings.get(ctx.host)?.destroy();
       dressings.delete(ctx.host);
-      roofOf(ctx, arena, true);
+      const roof = roofOf(ctx, arena, true);
+      if (!roof || ctx.hasJetPack()) return;
+      const at = jetSignSpot(ctx.level, arena);
+      if (at) roof.showSign(at, JET_SIGN);
     },
-    update: ({ ctx }, dtMs) => roofs.get(ctx.host)?.update(dtMs),
+    update: ({ ctx }, dtMs) => {
+      const roof = roofs.get(ctx.host);
+      if (!roof) return;
+      if (ctx.hasJetPack()) roof.hideSign();
+      roof.update(dtMs);
+    },
     cheer: ({ ctx }) => roofs.get(ctx.host)?.cheer(false),
     defeat: ({ ctx }) => {
       const roof = roofs.get(ctx.host);

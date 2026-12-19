@@ -36,6 +36,8 @@ export interface BossSense {
   homeDx?: number;
   /** How far above the boss's floor a ledge stands `dx` px from its middle, in px (0: no ledge there). */
   ledgeAt?: (dx: number) => number;
+  /** How high the boss's feet are over the arena's floor (px). */
+  altitude?: number;
   /** How far a part can go either way from the boss's middle before it meets the arena's walls (px; a kicked half shatters there). */
   partBounds?: { left: number; right: number };
 }
@@ -70,6 +72,8 @@ export type BossAction =
   | { kind: "flood"; step: "warn" | "advance" }
   /** Move to a perch `dx` px sideways and `rise` px up from where he stands now (the crow's nest). */
   | { kind: "perch"; dx: number; rise: number }
+  /** Drop a bomb from where he flies: it bursts on the floor below `fuseMs` later, into `n` shards (Sky Rex's bomb run). */
+  | { kind: "bomb"; fuseMs: number; n: number; speed: number; lifeMs: number }
   /** Drop a slow, sinking banana into the water (Captain Plantain, phase 3). */
   | { kind: "depthBanana" }
   /** His crew swings in on ropes: `count` banana pirates land on the deck (Captain Plantain, phase 2). */
@@ -102,9 +106,21 @@ export interface BossStep<S> {
   vx: number;
   /** Upward launch velocity this frame (negative), or 0. */
   jump: number;
+  /** Flying: he moves at exactly `vx` and this (px/s, down is positive), through ledges and without gravity. Left out: he's on his feet. */
+  fly?: { vy: number };
   actions: BossAction[];
   /** Named moments for the boss's voice (lines, sounds, shakes). */
   events: string[];
+}
+
+/** How a boss on a rocket pack is drawn (Sky Rex on the roof). */
+export interface BossFlight {
+  /** The pack is burning. */
+  thrust: boolean;
+  /** Stuck in the floor head first. */
+  upsideDown: boolean;
+  /** Mark the floor under him: he's about to come straight down. */
+  mark: boolean;
 }
 
 export interface BossDef<S> {
@@ -151,6 +167,8 @@ export interface BossDef<S> {
   carry?(s: S): S;
   /** Draw speed lines behind the boss right now (Sky Rex's split dash). Default: never. */
   speedLines?(s: S): boolean;
+  /** Wearing a rocket pack right now, and how (Sky Rex on the roof). Default: null, never. */
+  flight?(s: S): BossFlight | null;
   /** Pieces fighting on their own instead of the whole boss (none for most bosses). */
   parts?(s: S): BossPart[];
   hitPart?(s: S, i: number): { state: S; result: "hit" | "immune" | "defeated" };
@@ -230,6 +248,7 @@ export interface BossInstance {
   /** Its body's height right now (see `BossDef.bodyHeight`). */
   bodyHeight(): number;
   speedLines(): boolean;
+  flight(): BossFlight | null;
   parts(): BossPart[];
   hitPart(i: number): "hit" | "immune" | "defeated";
   freezePart(i: number, ms?: number): "frozen" | "immune";
@@ -257,7 +276,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     step(sense, dtMs) {
       const out = def.step(state, sense, dtMs);
       state = out.state;
-      return { vx: out.vx, jump: out.jump, actions: out.actions, events: out.events };
+      return { vx: out.vx, jump: out.jump, fly: out.fly, actions: out.actions, events: out.events };
     },
     hit(how) {
       const out = def.hit(state, how);
@@ -285,6 +304,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     texture: () => def.texture(state),
     bodyHeight: () => (def.bodyHeight ? def.bodyHeight(state) : def.height),
     speedLines: () => (def.speedLines ? def.speedLines(state) : false),
+    flight: () => (def.flight ? def.flight(state) : null),
     parts: () => (def.parts ? def.parts(state) : []),
     hitPart(i) {
       if (!def.hitPart) return "immune";

@@ -32,32 +32,6 @@ function takeHit(rex: BossInstance): void {
   expect(rex.hit("whip")).toBe("hit");
 }
 
-/** Pins phase 3 as it plays from the deck's hand-over (after `carry()`, which opens in the phase-opening hit's hurt hop): a fixed clock, a whip at each dizzy spell on every third move, modes, actions and events. Recorded in this PR; the moves are those of skyRex.ts, untouched. */
-const GOLDEN_PHASE3: string[] = ["hurt", "!hop", "pause", "!phase3", "aim", "!aim", "windup", "cannon", "cannon", "!fire", "!dashWindup", "dash", "!dash", "dizzy", "!crash", "!dizzy", "pause", "!recover", "jump", "!jump", "pause", "!land", "aim", "!aim"];
-
-function phase3Moves(difficulty: number): { moves: string[]; max: number } {
-  const rex = BOSSES.skyRex({ difficulty, hard: false }, {});
-  const per = rex.maxHits() / 3;
-  // the hit that opens phase 3 (4 of 6) is the last; carry comes right after it, as in the game
-  for (let hits = 0; hits < 2 * per; hits++) takeHit(rex);
-  rex.carry();
-  const moves: string[] = [];
-  let last = "";
-  for (let t = 0; t < 120_000 && moves.length < 24; t += 16) {
-    const arniDx = -200 - (((t / 1000) | 0) % 5) * 20;
-    const out = rex.step({ arniDx, arniDy: 0, wallAhead: t % 3000 > 2500, grounded: true }, 16);
-    const m = rex.mode();
-    if (m !== last) {
-      moves.push(m);
-      last = m;
-    }
-    for (const a of out.actions) moves.push(a.kind);
-    for (const e of out.events) moves.push(`!${e}`);
-    if (m === "dizzy" && moves.length % 3 === 0) rex.hit("whip");
-  }
-  return { moves, max: rex.maxHits() };
-}
-
 describe("the finale's stages (D4d)", () => {
   it("are the rigging, the deck and the roof, in that order, and the roof hook exists", () => {
     expect(FINALE_STAGES.map((s) => s.id)).toEqual(["rigging", "deck", "roof"]);
@@ -91,16 +65,11 @@ describe("the finale's stages (D4d)", () => {
   });
 });
 
-describe("phase 3 plays as it always has (golden), only on the roof", () => {
+describe("phase 3 on the roof is the sky duel (its moves: skyRexDuel.test.ts)", () => {
   it("the schedule and phase thresholds are pinned", () => {
-    expect(SKY_REX_SCHEDULE[3]).toEqual(["fireDash", "jump", "cannon", "charge", "fireDash", "dash"]);
-    expect([0, 1, 2, 3, 4, 5, 6].map((s) => moveAt(3, s))).toEqual(["fireDash", "jump", "cannon", "charge", "fireDash", "dash", "fireDash"]);
+    expect(SKY_REX_SCHEDULE[3]).toEqual(["bombRun", "dive", "cannon", "dive"]);
+    expect([0, 1, 2, 3, 4].map((s) => moveAt(3, s))).toEqual(["bombRun", "dive", "cannon", "dive", "bombRun"]);
     expect([3, 4, 5, 6, 8].map((h) => skyRexPhase(h, 3))).toEqual([2, 2, 2, 3, 3]);
-  });
-
-  it("a fixed-clock run from the hand-over to the roof is pinned, at both hit counts", () => {
-    expect(phase3Moves(3)).toEqual({ moves: GOLDEN_PHASE3, max: 6 });
-    expect(phase3Moves(8)).toEqual({ moves: GOLDEN_PHASE3, max: 9 });
   });
 
   it("opens with his phase-3 shout (and its hurt hop) on the roof, not lost in the hand-over", () => {
@@ -114,7 +83,7 @@ describe("phase 3 plays as it always has (golden), only on the roof", () => {
     for (let i = 0; i < 100; i++) events.push(...rex.step({ arniDx: -300, arniDy: 0, wallAhead: false, grounded: true }, 16).events);
     expect(events).toContain("hop");
     expect(events.filter((e) => e === "phase3")).toHaveLength(1);
-    expect(rex.mode()).toBe("pause");
+    expect(rex.mode()).toBe("takeoff");
     // a stage that ended without opening a phase opens ready and waiting
     const calm = BOSSES.skyRex({ difficulty: 3, hard: false }, {});
     takeHit(calm);
@@ -279,13 +248,6 @@ describe("the jet pack amber", () => {
       return level.tiles[ty + 1][tx] === null && level.tiles[s][tx] === null && below != null && TILE_PROPS[below].standable;
     });
     expect(stands.length).toBeGreaterThan(0);
-  });
-
-  it("is out of Rex's way: his tallest jump never reaches its underside", () => {
-    const { ty } = ambers[0];
-    const above = (roof.floorTy + 1 - (ty + 1)) * T; // underside height over the floor
-    const REX_JUMP = (700 * 700) / (2 * 1800); // hopVelocity over gravity (boss.ts, Boss.ts)
-    expect(above).toBeGreaterThan(148 + REX_JUMP);
   });
 
   it("no fire amber anywhere in the level (the B3 lint, a jet pack is level-long)", () => {

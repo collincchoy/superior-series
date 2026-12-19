@@ -5,11 +5,13 @@
  *
  * The roof is the second arena of w5-5, high above the deck: one screen wide, so the camera move up to
  * it (bossStages.ts `stageCameraTarget`) shows the whole dome. Its floor is a solid slab three tiles
- * thick, so there is no edge to fall off and onto the deck. Phase 3's moves are Sky Rex's own (skyRex.ts);
- * only the place is new. The last blow (his defeat) pops the balloon, then the ending plays as it always has.
+ * thick, so there is no edge to fall off and onto the deck. Phase 3 is the sky duel (skyRex.ts): Rex on
+ * a rocket pack, and a jet pack for Arni over the spot where he lands. On the last blow Rex's pack cuts out,
+ * he crashes into the balloon and pops it, then the ending plays as it always has.
  */
 import type { Arena } from "./arena.js";
 import { TILE_SIZE } from "./constants.js";
+import type { Level } from "./level/parseLevel.js";
 
 /** The stage hook that dresses the roof (a key of STAGE_HOOKS). */
 export const ROOF_HOOK = "roof";
@@ -94,4 +96,17 @@ export function roofCrewSpots(a: Arena, babies: number): CrewSpot[] {
   const fractions = [0.3, 0.7, 0.4, 0.6];
   for (let i = 0; i < Math.min(babies, MAX_CHEER_BABIES); i++) out.push({ kind: "baby", x: at(fractions[i]), bottom });
   return out;
+}
+
+/** The sign over the roof's jet pack amber, until Arni has the pack. */
+export const JET_SIGN = "You can fly too!\nBump it! ⬇";
+
+/** Where that sign goes: centred over the arena's jet pack amber, its bottom edge at `bottom` (px); null if there is none. */
+export function jetSignSpot(level: Pick<Level, "amberContents">, a: Arena): { x: number; bottom: number } | null {
+  for (const key of Object.keys(level.amberContents)) {
+    const [tx, ty] = key.split(",").map(Number);
+    if (level.amberContents[key] !== "jetpack" || tx < a.leftTx || tx > a.rightTx || ty > a.floorTy) continue;
+    return { x: (tx + 0.5) * TILE_SIZE, bottom: ty * TILE_SIZE - 14 };
+  }
+  return null;
 }
