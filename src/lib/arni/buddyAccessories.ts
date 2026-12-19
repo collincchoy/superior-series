@@ -53,6 +53,9 @@ const SPOTS: Record<BabySpecies, Record<AccessoryAnchor, Pt>> = {
   golden: { neck: { x: 40, y: 37 }, above: { x: 44, y: 1 }, back: { x: 24, y: 36 } },
 };
 
+/** The baby sprites are 64×64 art shown at 64 px. */
+const ART = 64;
+
 /** A long-necked plesiosaur's head is 7 px higher than the usual (the art's `long` option). */
 const LONG_NECK_LIFT = 7;
 
@@ -64,15 +67,16 @@ export function accessorySpecies(species: BabySpecies, goatSkin: boolean): BabyS
   return goatSkin ? "goat" : species;
 }
 
-/** Where an accessory's anchor point is in this species' 64×64 art. `feature`: the baby's art feature words. */
-export function accessoryAnchor(species: BabySpecies, anchor: AccessoryAnchor, feature?: string): Pt {
+/**
+ * Where an accessory's anchor point is in this species' 64×64 art. `feature`: the baby's art feature words;
+ * `size`: the art's own size (a small baby is drawn smaller from its feet up, so its spots move in with it).
+ */
+export function accessoryAnchor(species: BabySpecies, anchor: AccessoryAnchor, feature?: string, size = 1): Pt {
   const p = SPOTS[species][anchor];
   const long = species === "plesio" && !!feature && feature.split(" ").indexOf("long") >= 0;
-  return long && anchor !== "back" ? { x: p.x, y: p.y - LONG_NECK_LIFT } : { x: p.x, y: p.y };
+  const y = long && anchor !== "back" ? p.y - LONG_NECK_LIFT : p.y;
+  return { x: ART / 2 + (p.x - ART / 2) * size, y: ART + (y - ART) * size };
 }
-
-/** The baby sprites are 64×64 art shown at 64 px. */
-const ART = 64;
 
 export interface BuddyView {
   /** Feet position (the sprite's bottom centre). */

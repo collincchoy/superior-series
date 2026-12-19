@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="50" viewBox="0 0 56 50">
+  <!-- Snorkel mask from the front, for the two-eyed heads: one clear lens over both eyes (the origin, 31 32, is between them), the strap and the tube up the near side. -->
+  <path d="M13 31 L8 31" stroke="#2a4a7a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M14 46 Q7.5 45 7.5 38 L7.5 9" fill="none" stroke="#a07800" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M14 46 Q7.5 45 7.5 38 L7.5 9" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="4" y="3" width="7" height="8" rx="2.5" fill="#ff8a3d" stroke="#a04a10" stroke-width="1.5"/>
+  <path d="M20 22.5 L42 22.5 Q48 22.5 48 29 Q48 41 40 41 Q35 41 33.5 38.5 Q31 36 28.5 38.5 Q27 41 22 41 Q14 41 14 29 Q14 22.5 20 22.5 Z" fill="#bfefff" fill-opacity="0.35" stroke="#a07800" stroke-width="5.5" stroke-linejoin="round"/>
+  <path d="M20 22.5 L42 22.5 Q48 22.5 48 29 Q48 41 40 41 Q35 41 33.5 38.5 Q31 36 28.5 38.5 Q27 41 22 41 Q14 41 14 29 Q14 22.5 20 22.5 Z" fill="none" stroke="#ffd23f" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M18 28 L21.5 26" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
+</svg>

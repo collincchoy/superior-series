@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="22" viewBox="0 0 44 22">
+  <!-- Cool shades from the front, for the two-eyed heads: a lens over each eye, 14 apart; the origin is the bridge. -->
+  <path d="M3 5 L41 5" stroke="#1b1b1b" stroke-width="3.5" stroke-linecap="round"/>
+  <path d="M7 3 L21.5 3 Q22.5 19.5 14.5 19.5 Q6 19.5 7 3 Z M22.5 3 L37 3 Q38 19.5 29.5 19.5 Q21.5 19.5 22.5 3 Z" fill="#1b1b1b"/>
+  <path d="M10 7 L14 7 M25.5 7 L29.5 7" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+</svg>

@@ -56,7 +56,7 @@ export class Buddy {
     if (withRadar) this.radar = scene.add.graphics().setDepth(31);
     const def = accessoryById(accessoryId);
     if (def && scene.textures.exists(accessoryKey(def.id))) {
-      const at = accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(scene)), def.anchor, baby.art.feature);
+      const at = accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(scene)), def.anchor, baby.art.feature, baby.art.size);
       const img = scene.add.image(0, 0, accessoryKey(def.id)).setOrigin(def.originX, def.originY).setDepth(def.behind ? 8.9 : 9.1);
       this.acc = { def, img, at };
       this.syncAccessory();
@@ -92,12 +92,13 @@ export class Buddy {
     const a = this.acc;
     if (!a) return;
     const img = this.img;
+    const size = this.baby.art.size ?? 1;
     const p = accessoryPlacement(a.at, { x: img.x, y: img.y, flip: img.flipX, angle: img.angle, sx: Math.abs(img.scaleX) / SCALE, sy: Math.abs(img.scaleY) / SCALE });
     a.img
       .setPosition(p.x, p.y)
       .setFlipX(p.flip)
       .setAngle(p.angle)
-      .setScale(p.sx / ACCESSORY_LOAD_SCALE, p.sy / ACCESSORY_LOAD_SCALE)
+      .setScale((p.sx * size) / ACCESSORY_LOAD_SCALE, (p.sy * size) / ACCESSORY_LOAD_SCALE)
       .setVisible(img.visible && !this.posed);
   }
 

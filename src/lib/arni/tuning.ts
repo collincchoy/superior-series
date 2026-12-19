@@ -191,9 +191,9 @@ export const BABY = {
   popInvulnMs: 800,
   /** How far (px) a pop looks to find room for normal Arni. */
   pushOutMaxPx: 10 * 64,
-  /** Gear (wings, jet pack, fins…) and hats are drawn at this size on him. */
+  /** Gear (wings, jet pack, fins…) is drawn at this size on him; hats are bigger, because his head is nearly as wide as Arni's. */
   gearScale: 0.62,
-  hatScale: 0.7,
+  hatScale: 0.85,
 } as const;
 
 /**

@@ -7,7 +7,7 @@ import { BLEAT_VOICE, bleatFor } from "../../lib/arni/audio/bleats.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { renderSfx } from "../../lib/arni/audio/synth.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
-import { hatAnchor, hatScale, HATS, trailAnchor } from "../../lib/arni/cosmetics.js";
+import { hatAnchor, trailAnchor } from "../../lib/arni/cosmetics.js";
 import { GOAT_ART, GOAT_SKINS, goatAssetList } from "../../lib/arni/goatArt.js";
 import { initialHealth } from "../../lib/arni/health.js";
 import { emptyInput, type PlayerInput } from "../../lib/arni/input.js";
@@ -645,19 +645,18 @@ describe("art, hats, sounds and goat mode", () => {
     for (const kind of ["head", "face"] as const) {
       for (const pose of ["stand", "crouch"] as const) {
         const n = hatAnchor(kind, pose, 1, 0);
-        const b = hatAnchor(kind, pose, 1, 0, true);
+        const b = hatAnchor(kind, pose, 1, 0, "baby");
         expect(b.y, `${kind} ${pose}`).toBeGreaterThan(n.y); // lower on screen (y grows downward)
         expect(b.y, `${kind} ${pose}`).toBeLessThan(0);
         expect(b.y, `${kind} ${pose}`).toBeGreaterThan(-96);
         expect(b.x, `${kind} ${pose}`).toBeGreaterThan(0);
         // On a baby facing left it mirrors
-        expect(hatAnchor(kind, pose, -1, 0, true).x).toBe(-b.x);
+        expect(hatAnchor(kind, pose, -1, 0, "baby").x).toBe(-b.x);
       }
     }
-    expect(hatScale(false)).toBe(1);
-    expect(hatScale(true)).toBeLessThan(1);
-    expect(hatScale(true)).toBeGreaterThan(0.4);
-    expect(HATS.length).toBeGreaterThan(0);
+    const scale = hatAnchor("head", "stand", 1, 0, "baby").scale;
+    expect(scale).toBeLessThan(hatAnchor("head", "stand", 1, 0).scale);
+    expect(scale).toBeGreaterThan(0.4);
   });
 
   it("the baby's head top matches his head anchor (the hat sits on it, in the standing art)", () => {
@@ -665,13 +664,13 @@ describe("art, hats, sounds and goat mode", () => {
     const svg = readFileSync(join(ASSET_DIR, "baby-arni/idle.svg"), "utf8");
     const top = /head top at \((\d+),\s*(\d+)\)/i.exec(svg);
     expect(top).not.toBeNull();
-    const a = hatAnchor("head", "stand", 1, 0, true);
+    const a = hatAnchor("head", "stand", 1, 0, "baby");
     expect(a.x).toBeCloseTo(Number(top![1]) - 48, 5);
     expect(a.y).toBeCloseTo(Number(top![2]) - 96, 5);
     const crouch = readFileSync(join(ASSET_DIR, "baby-arni/crouch.svg"), "utf8");
     const ct = /head top at \((\d+),\s*(\d+)\)/i.exec(crouch);
     expect(ct).not.toBeNull();
-    const ca = hatAnchor("head", "crouch", 1, 0, true);
+    const ca = hatAnchor("head", "crouch", 1, 0, "baby");
     expect(ca.x).toBeCloseTo(Number(ct![1]) - 48, 5);
     expect(ca.y).toBeCloseTo(Number(ct![2]) - 96, 5);
   });

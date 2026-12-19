@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="44" height="36" viewBox="0 0 44 36">
-  <!-- Snorkel mask in profile: the lens sits over Arni's eye (the origin), the strap runs back and a tube rises behind (the plesiosaur set prize) -->
-  <path d="M2 24 L16 22" stroke="#2a4a7a" stroke-width="3.5" stroke-linecap="round"/>
-  <path d="M10 22 L8 6 Q8 2 12 2 L16 2" fill="none" stroke="#ffd23f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="14" y="0" width="6" height="5" rx="2" fill="#ff8a3d" stroke="#a04a10" stroke-width="1.5"/>
-  <path d="M16 18 Q16 14 22 14 L38 14 Q42 14 42 20 Q42 32 30 32 Q16 32 16 18 Z" fill="#ffd23f" stroke="#a07800" stroke-width="2.5" stroke-linejoin="round"/>
-  <path d="M21 18 Q22 17 26 17 L37 17 Q38 24 31 28 Q22 28 21 18 Z" fill="#bfefff" stroke="#2a4a7a" stroke-width="1.5"/>
-  <path d="M25 20 L30 19" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="50" viewBox="0 0 44 50">
+  <!-- Snorkel mask in profile: a clear lens over the eye (the origin, 28 32), the strap runs round the back of the head, and the tube clips to it (the plesiosaur set prize). -->
+  <path d="M18 31 L9 33" stroke="#2a4a7a" stroke-width="4" stroke-linecap="round"/>
+  <path d="M19 46 Q12.5 46 12.5 39 L12.5 8" fill="none" stroke="#a07800" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 46 Q12.5 46 12.5 39 L12.5 8" fill="none" stroke="#ffd23f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="9" y="2" width="7" height="8" rx="2.5" fill="#ff8a3d" stroke="#a04a10" stroke-width="1.5"/>
+  <rect x="10" y="30" width="5" height="5" rx="1.5" fill="#2a4a7a"/>
+  <rect x="18.5" y="22.5" width="20" height="19" rx="7" fill="#bfefff" fill-opacity="0.4" stroke="#a07800" stroke-width="6"/>
+  <rect x="18.5" y="22.5" width="20" height="19" rx="7" fill="none" stroke="#ffd23f" stroke-width="3"/>
+  <path d="M22.5 27.5 L26 25.5" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity="0.9"/>
 </svg>

@@ -24,6 +24,8 @@ import { dressedArni, lookOf, type Look } from "./systems/Outfit.js";
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
 const CARD_Y = 300;
+/** Cards narrower than this use the small text. */
+const NARROW_CELL = 130;
 const TABS = SHOP_TABS;
 const POWER_NAME: Record<ClassicPower, string> = { fire: "Fire Roar", pound: "Ground Pound", sword: "Sword" };
 const UPGRADE_ICON: Record<string, string> = { "up-heart": "heart-full", "up-powers": "powerup-pound", "up-lucky": tileTextureKey("amber", "single"), "up-start-power": "powerup-fire", "treat-feather": "shop-treat-feather", "treat-heart": "shop-treat-heart" };
@@ -125,6 +127,8 @@ export class ShopScene extends Phaser.Scene {
     const look = lookOf(this.save, goatSkinLoaded(this));
     const layout = shopCardLayout(items.length, CX);
     const CELL_W = layout.cellW;
+    // A full shelf (all nine hats) has narrow cards: smaller words, and Arni a little smaller so his hat stays in the frame.
+    const narrow = CELL_W < NARROW_CELL;
     items.forEach((item, i) => {
       const x = layout.xs[i];
       const frame = this.add.rectangle(x, CARD_Y, CELL_W - 16, 230, 0xfff8ea).setStrokeStyle(5, 0xd9a066);
@@ -133,14 +137,14 @@ export class ShopScene extends Phaser.Scene {
       frame.on("pointerdown", () => this.select(i));
       this.frames.push(frame);
       box.add(frame);
-      box.add(this.preview(item, look, x, CARD_Y + 30));
-      box.add(this.add.text(x, CARD_Y + 50, item.name, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#5c3a1a", align: "center", wordWrap: { width: CELL_W - 30 } }).setOrigin(0.5, 0));
+      box.add(this.preview(item, look, x, CARD_Y + 30, narrow ? 0.85 : 1));
+      box.add(this.add.text(x, CARD_Y + 50, item.name, { fontFamily: FONT, fontSize: narrow ? "15px" : "18px", fontStyle: "bold", color: "#5c3a1a", align: "center", wordWrap: { width: CELL_W - 30 } }).setOrigin(0.5, 0));
       const slot = wornSlot(item);
       const worn = !!slot && this.save.equipped[slot] === item.id;
       const have = owns(this.save, item.id);
       const deal = item.id === this.special && !have;
       const tag = have ? (worn ? "Wearing ✓" : slot ? "Owned" : item.kind === "treat" ? "Packed ✓" : item.kind === "furniture" ? "In the hub ✓" : "Owned ✓") : `${priceOf(item, this.special)}`;
-      const tagText = this.add.text(x, CARD_Y + 96, tag, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: have ? "#3f8a2a" : deal ? "#c0182e" : "#7a3510" }).setOrigin(0.5);
+      const tagText = this.add.text(x, CARD_Y + 96, tag, { fontFamily: FONT, fontSize: narrow ? "17px" : "20px", fontStyle: "bold", color: have ? "#3f8a2a" : deal ? "#c0182e" : "#7a3510" }).setOrigin(0.5);
       box.add(tagText);
       if (!have) {
         tagText.setX(x + 12);
@@ -163,15 +167,17 @@ export class ShopScene extends Phaser.Scene {
   }
 
   /** The card's picture: Arni trying it on, the trail's sparkle, or the upgrade's icon. */
-  private preview(item: ShopItem, look: Look, x: number, y: number): Phaser.GameObjects.GameObject {
+  private preview(item: ShopItem, look: Look, x: number, y: number, scale: number): Phaser.GameObjects.GameObject {
     const id = cosmeticId(item);
-    if (item.kind === "hat") return dressedArni(this, x, y, { ...look, hat: id }, 1);
+    if (item.kind === "hat") return dressedArni(this, x, y, { ...look, hat: id }, scale);
     // Goat mode: goat Arni has his own colours, so the cards show each colour on the dino.
-    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, 1, goatSkinLoaded(this));
+    if (item.kind === "color") return dressedArni(this, x, y, { ...look, color: id }, scale, goatSkinLoaded(this));
     if (item.kind === "trail") {
       const t = TRAILS.filter((tr) => tr.id === id)[0];
       const c = this.add.container(x, y - 50);
-      [-36, 0, 36].forEach((dx, j) => c.add(this.add.image(dx, (j % 2) * 16 - 8, trailKey(t.id)).setScale(1.8 - j * 0.3).setTint(t.tints[j % t.tints.length])));
+      // White ones show up in a level, not on the cream card.
+      const tints = t.tints.filter((tint) => tint !== 0xffffff);
+      [-36, 0, 36].forEach((dx, j) => c.add(this.add.image(dx, (j % 2) * 16 - 8, trailKey(t.id)).setScale(1.8 - j * 0.3).setTint(tints[j % tints.length])));
       return c;
     }
     if (item.kind === "accessory") return this.accessoryPreview(item, x, y);
@@ -196,8 +202,8 @@ export class ShopScene extends Phaser.Scene {
     if (!acc || !baby) return box;
     const k = 1.6;
     const body = this.add.image(0, 0, babyKey(baby.id)).setOrigin(0.5, 1).setDisplaySize(64 * k, 64 * k);
-    const a = accessoryPlacement(accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(this)), acc.anchor, baby.art.feature), { x: 0, y: 0, flip: false, angle: 0, sx: k, sy: k });
-    const art = this.add.image(a.x, a.y, accessoryKey(acc.id)).setOrigin(acc.originX, acc.originY).setScale(k / ACCESSORY_LOAD_SCALE);
+    const a = accessoryPlacement(accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(this)), acc.anchor, baby.art.feature, baby.art.size), { x: 0, y: 0, flip: false, angle: 0, sx: k, sy: k });
+    const art = this.add.image(a.x, a.y, accessoryKey(acc.id)).setOrigin(acc.originX, acc.originY).setScale((k * (baby.art.size ?? 1)) / ACCESSORY_LOAD_SCALE);
     box.add(acc.behind ? [art, body] : [body, art]);
     return box;
   }
