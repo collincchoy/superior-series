@@ -1,9 +1,9 @@
 /**
  * Arni's cosmetics from the shop (Arni 2, preview only): colours, hats and
  * trails. Colours are generated SVG variants of Arni's two pose sprites
- * (scripts/arni/build-arni-colors.ts); hats are one sprite each, drawn as a
- * layer at a fixed anchor on Arni's head (or face), so one hat works in every
- * pose. All of it loads only with the preview on (cosmeticAssetList).
+ * (scripts/arni/build-arni-colors.ts); a hat is one sprite (two for the ones
+ * that go over the eyes or ears), drawn as a layer at an anchor measured off
+ * each head and pose. All of it loads only with the preview on (cosmeticAssetList).
  */
 import { BABY } from "./tuning.js";
 
@@ -58,12 +58,23 @@ export function arniTexture(colorId: string | null, pose: "stand" | "crouch"): s
 
 // ── Hats ────────────────────────────────────────────────────────────
 
-/** Where a hat sits: on top of the head, or over the eyes (sunglasses). */
-export type HatAnchor = "head" | "face";
+/**
+ * Where a hat sits: on top of the head, over the eyes (shades, snorkel), or on
+ * the near ear (earmuffs).
+ */
+export type HatAnchor = "head" | "face" | "ear";
 
-export interface Hat {
-  id: string;
-  name: string;
+/**
+ * The heads a hat has to fit. Arni is drawn in profile, with one eye; the goat
+ * and the two babies face us, with two.
+ */
+export type HeadKind = "arni" | "goat" | "baby" | "goatBaby";
+
+export function headKind(goat: boolean, baby: boolean): HeadKind {
+  return goat ? (baby ? "goatBaby" : "goat") : baby ? "baby" : "arni";
+}
+
+export interface HatArt {
   anchor: HatAnchor;
   /** Sprite size (px) and the point that sits on the anchor (0..1). */
   width: number;
@@ -72,50 +83,108 @@ export interface Hat {
   originY: number;
 }
 
+export interface Hat extends HatArt {
+  id: string;
+  name: string;
+  /** Its own drawing for the two-eyed heads, for things that go over the eyes or ears (file hat-<id>-front.svg). */
+  front?: HatArt;
+}
+
+/**
+ * Head hats have an arched brim that follows the curve of the head; their
+ * origin is the top of that arch (the middle of the brow).
+ */
 export const HATS: readonly Hat[] = [
-  { id: "party", name: "Party Hat", anchor: "head", width: 40, height: 48, originX: 0.5, originY: 0.92 },
-  { id: "crown", name: "Crown", anchor: "head", width: 48, height: 36, originX: 0.5, originY: 0.9 },
-  { id: "viking", name: "Viking Helmet", anchor: "head", width: 64, height: 40, originX: 0.5, originY: 0.78 },
-  { id: "propeller", name: "Propeller Cap", anchor: "head", width: 48, height: 40, originX: 0.5, originY: 0.88 },
-  { id: "shades", name: "Cool Shades", anchor: "face", width: 40, height: 20, originX: 0.65, originY: 0.5 },
+  { id: "party", name: "Party Hat", anchor: "head", width: 40, height: 48, originX: 0.5, originY: 41 / 48 },
+  { id: "crown", name: "Crown", anchor: "head", width: 48, height: 36, originX: 0.5, originY: 27 / 36 },
+  { id: "viking", name: "Viking Helmet", anchor: "head", width: 64, height: 40, originX: 0.5, originY: 30 / 40 },
+  { id: "propeller", name: "Propeller Cap", anchor: "head", width: 52, height: 40, originX: 24 / 52, originY: 30 / 40 },
+  {
+    id: "shades",
+    name: "Cool Shades",
+    anchor: "face",
+    width: 36,
+    height: 22,
+    originX: 22 / 36,
+    originY: 0.5,
+    front: { anchor: "face", width: 44, height: 22, originX: 0.5, originY: 0.5 },
+  },
   // Unlocked by the Goat King (shop.ts needs): big golden curly horns on a headband.
-  { id: "goat-horns", name: "Goat Horns", anchor: "head", width: 64, height: 44, originX: 0.5, originY: 0.82 },
+  { id: "goat-horns", name: "Goat Horns", anchor: "head", width: 64, height: 44, originX: 0.5, originY: 34 / 44 },
   // Set-complete prizes (shop.ts `prize`): given when every baby of a species has hatched, never sold.
-  { id: "leaf-crown", name: "Leaf Crown", anchor: "head", width: 52, height: 32, originX: 0.5, originY: 0.85 },
-  { id: "earmuffs", name: "Fluffy Earmuffs", anchor: "head", width: 48, height: 40, originX: 0.5, originY: 0.1 },
-  { id: "snorkel", name: "Snorkel Mask", anchor: "face", width: 44, height: 36, originX: 0.66, originY: 0.64 },
+  { id: "leaf-crown", name: "Leaf Crown", anchor: "head", width: 56, height: 36, originX: 0.5, originY: 27 / 36 },
+  {
+    id: "earmuffs",
+    name: "Fluffy Earmuffs",
+    anchor: "ear",
+    width: 40,
+    height: 38,
+    originX: 12 / 40,
+    originY: 24 / 38,
+    front: { anchor: "head", width: 70, height: 40, originX: 0.5, originY: 9 / 40 },
+  },
+  {
+    id: "snorkel",
+    name: "Snorkel Mask",
+    anchor: "face",
+    width: 44,
+    height: 50,
+    originX: 28 / 44,
+    originY: 32 / 50,
+    front: { anchor: "face", width: 56, height: 50, originX: 31 / 56, originY: 32 / 50 },
+  },
 ];
 
-/**
- * Anchor points in Arni's 96×96 sprites, relative to his feet (the sprite's
- * origin: bottom centre), facing right, upright.
- */
-const ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: number }>> = {
-  head: { stand: { x: 26, y: -79 }, crouch: { x: 30, y: -37 } },
-  face: { stand: { x: 28, y: -69 }, crouch: { x: 32, y: -30 } },
+interface Fit {
+  /** The anchor in the 96×96 sprite, relative to the feet (its origin: bottom centre), facing right, upright. */
+  x: number;
+  y: number;
+  /** Hat size on this head, and how far it tips (degrees, clockwise when he faces right). */
+  scale: number;
+  tilt: number;
+}
+
+type PoseFits = Record<"stand" | "crouch", Fit>;
+const fit = (x: number, y: number, scale = 1, tilt = 0): Fit => ({ x, y, scale, tilt });
+
+/** Measured off each head's art: the top of the skull, the eye (or the middle of both), and the near ear. */
+const FITS: Record<HeadKind, Record<HatAnchor, PoseFits>> = {
+  arni: {
+    head: { stand: fit(24, -79, 1, -5), crouch: fit(27, -37, 0.9, -3) },
+    face: { stand: fit(28, -69), crouch: fit(32, -30, 0.86) },
+    ear: { stand: fit(11, -65), crouch: fit(16, -23, 0.9) },
+  },
+  goat: {
+    head: { stand: fit(24, -79, 0.92), crouch: fit(29, -36, 0.76) },
+    face: { stand: fit(24.5, -67.5, 0.88), crouch: fit(30, -27.5, 0.72) },
+    ear: { stand: fit(2, -63), crouch: fit(13, -24, 0.8) },
+  },
+  baby: {
+    head: { stand: fit(8, -49, BABY.hatScale), crouch: fit(16, -36, BABY.hatScale) },
+    face: { stand: fit(12, -31, 0.97), crouch: fit(17, -20, 1) },
+    ear: { stand: fit(-12, -31, BABY.hatScale), crouch: fit(-5, -19, BABY.hatScale) },
+  },
+  goatBaby: {
+    head: { stand: fit(8, -49, BABY.hatScale), crouch: fit(16, -36, BABY.hatScale) },
+    face: { stand: fit(10.5, -32.5, 0.97), crouch: fit(16, -21, 1) },
+    ear: { stand: fit(-12, -31, BABY.hatScale), crouch: fit(-5, -19, BABY.hatScale) },
+  },
 };
 
-/**
- * The same anchors on Baby Arni (and the baby goat kid, drawn on the same
- * head spots): his head top and eyes in baby-arni/idle.svg and crouch.svg.
- */
-const BABY_ANCHORS: Record<HatAnchor, Record<"stand" | "crouch", { x: number; y: number }>> = {
-  head: { stand: { x: 8, y: -49 }, crouch: { x: 16, y: -36 } },
-  face: { stand: { x: 12, y: -31 }, crouch: { x: 17, y: -20 } },
-};
-
-/** Hats are drawn smaller on Baby Arni (he has a smaller head). */
-export function hatScale(baby: boolean): number {
-  return baby ? BABY.hatScale : 1;
+/** The drawing of a hat for this head: its front view on a two-eyed head, if it has one. */
+export function hatArt(hat: Hat, head: HeadKind): HatArt & { key: string } {
+  const front = head === "arni" ? undefined : hat.front;
+  return { ...(front ?? hat), key: front ? hatFrontKey(hat.id) : hatKey(hat.id) };
 }
 
 /**
  * Where to draw a hat relative to Arni's feet, given his pose, facing and the
- * sprite's angle (degrees, as Phaser's `angle`: clockwise, y down). `baby`: on Baby Arni.
+ * sprite's angle (degrees, as Phaser's `angle`: clockwise, y down), and how big.
  */
-export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number, baby = false): { x: number; y: number; flip: boolean; angle: number } {
-  const p = (baby ? BABY_ANCHORS : ANCHORS)[kind][pose];
-  return turned(p.x * facing, p.y, facing, angleDeg);
+export function hatAnchor(kind: HatAnchor, pose: "stand" | "crouch", facing: 1 | -1, angleDeg: number, head: HeadKind = "arni"): { x: number; y: number; flip: boolean; angle: number; scale: number } {
+  const p = FITS[head][kind][pose];
+  const at = turned(p.x * facing, p.y, facing, angleDeg);
+  return { ...at, angle: at.angle + p.tilt * facing, scale: p.scale };
 }
 
 /**
@@ -168,8 +237,8 @@ export function trailAnchor(pose: "stand" | "crouch", facing: 1 | -1, baby = fal
   return { x: p.x * facing, y: p.y };
 }
 
-/** How the trail moves: it lingers and drifts back from Arni (px/s²), streaming out behind him. */
-export const TRAIL_FX = { lifespanMs: 1000, driftBack: 140 } as const;
+/** The trail's pieces stay in the world where Arni dropped them, so it's as long as he ran in this time. */
+export const TRAIL_FX = { lifespanMs: 1000 } as const;
 
 export interface Trail {
   id: string;
@@ -185,6 +254,7 @@ export const TRAILS: readonly Trail[] = [
 ];
 
 export const hatKey = (id: string): string => `hat-${id}`;
+export const hatFrontKey = (id: string): string => `${hatKey(id)}-front`;
 export const trailKey = (id: string): string => `trail-${id}`;
 
 export interface CosmeticAsset {
@@ -200,7 +270,10 @@ export function cosmeticAssetList(): CosmeticAsset[] {
   for (const c of ARNI_COLORS) {
     for (const pose of ["idle", "crouch"] as const) out.push({ key: `arni-${c.id}-${pose}`, file: colorFile(c.id, pose), width: 96, height: 96 });
   }
-  for (const h of HATS) out.push({ key: hatKey(h.id), file: `cosmetics/hat-${h.id}.svg`, width: h.width, height: h.height });
+  for (const h of HATS) {
+    out.push({ key: hatKey(h.id), file: `cosmetics/${hatKey(h.id)}.svg`, width: h.width, height: h.height });
+    if (h.front) out.push({ key: hatFrontKey(h.id), file: `cosmetics/${hatFrontKey(h.id)}.svg`, width: h.front.width, height: h.front.height });
+  }
   for (const t of TRAILS) out.push({ key: trailKey(t.id), file: `cosmetics/trail-${t.id}.svg`, width: 20, height: 20 });
   return out;
 }

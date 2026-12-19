@@ -1,15 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
-  <!-- Fluffy earmuffs in profile: the band over the head and one big muff on the near ear (the woolly set prize) -->
-  <path d="M8 24 Q8 4 28 4 Q40 4 42 18" fill="none" stroke="#7a2a3a" stroke-width="4" stroke-linecap="round"/>
-  <g stroke="#a02a40" stroke-width="2.5">
-    <circle cx="26" cy="26" r="12" fill="#e84a5f"/>
-  </g>
-  <g fill="#ff8a9a">
-    <circle cx="20" cy="20" r="3.5"/>
-    <circle cx="28" cy="18" r="3.5"/>
-    <circle cx="33" cy="25" r="3.5"/>
-    <circle cx="21" cy="30" r="3.5"/>
-    <circle cx="29" cy="33" r="3.5"/>
-  </g>
-  <circle cx="26" cy="26" r="4" fill="#ffd0d8"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="38" viewBox="0 0 40 38">
+  <!-- Fluffy earmuffs in profile: the muff sits on the near ear (the origin, 12 24), and the band comes out of it and follows the top of the head (the woolly set prize). -->
+  <path d="M12 20 Q11 8.5 30 7" fill="none" stroke="#7a2a3a" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M12 20 Q11 8.5 30 7" fill="none" stroke="#c94a62" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M12.0 16.4 A2.4 2.4 0 0 1 16.1 17.6 A2.4 2.4 0 0 1 18.9 20.8 A2.4 2.4 0 0 1 19.5 25.1 A2.4 2.4 0 0 1 17.7 29.0 A2.4 2.4 0 0 1 14.1 31.3 A2.4 2.4 0 0 1 9.9 31.3 A2.4 2.4 0 0 1 6.3 29.0 A2.4 2.4 0 0 1 4.5 25.1 A2.4 2.4 0 0 1 5.1 20.8 A2.4 2.4 0 0 1 7.9 17.6 A2.4 2.4 0 0 1 12.0 16.4 Z" fill="#f0566c" stroke="#8a2438" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="11" cy="23" r="5.6" fill="#ff8a9a"/>
+  <circle cx="9.8" cy="21.6" r="2.6" fill="#ffc2cb"/>
 </svg>

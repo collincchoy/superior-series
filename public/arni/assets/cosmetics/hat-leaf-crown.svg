@@ -1,12 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="52" height="32" viewBox="0 0 52 32">
-  <!-- Leaf crown: a green wreath of leaves with a little red berry (the raptor set prize) -->
-  <path d="M4 28 Q26 34 48 28 L46 22 Q26 28 6 22 Z" fill="#8a5a2a" stroke="#4a2f12" stroke-width="2" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="36" viewBox="0 0 56 36">
+  <!-- Leaf crown: leaves fanned round a vine, with a red berry (the raptor set prize). The vine arches round the head; the top of the arch is the origin. -->
   <g stroke="#2f6b2a" stroke-width="2" stroke-linejoin="round" fill="#6fbf4a">
-    <path d="M6 24 Q-1 14 6 6 Q14 12 12 24 Z"/>
-    <path d="M14 22 Q9 10 17 2 Q23 10 20 22 Z"/>
-    <path d="M26 21 Q20 8 26 0 Q32 8 28 21 Z" fill="#9be36a"/>
-    <path d="M38 22 Q43 10 35 2 Q29 10 32 22 Z"/>
-    <path d="M46 24 Q53 14 46 6 Q38 12 40 24 Z"/>
+    <path d="M0 2 Q-6 -8 0 -18 Q6 -8 0 2 Z" transform="translate(12 29) rotate(-36) scale(.85)"/>
+    <path d="M0 2 Q-6 -8 0 -18 Q6 -8 0 2 Z" transform="translate(44 29) rotate(36) scale(.85)"/>
+    <path d="M0 2 Q-6 -8 0 -18 Q6 -8 0 2 Z" transform="translate(19.5 25.5) rotate(-18)"/>
+    <path d="M0 2 Q-6 -8 0 -18 Q6 -8 0 2 Z" transform="translate(36.5 25.5) rotate(18)"/>
+    <path d="M0 2 Q-6 -8 0 -18 Q6 -8 0 2 Z" transform="translate(28 24) scale(1.1)" fill="#9be36a"/>
   </g>
-  <circle cx="26" cy="23" r="3.2" fill="#ff5a6a" stroke="#8a1a28" stroke-width="1.5"/>
+  <path d="M9.5 32 Q28 17.5 46.5 32" fill="none" stroke="#4a2f12" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M9.5 32 Q28 17.5 46.5 32" fill="none" stroke="#8a5a2a" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="28" cy="24.5" r="3.2" fill="#ff5a6a" stroke="#8a1a28" stroke-width="1.5"/>
 </svg>

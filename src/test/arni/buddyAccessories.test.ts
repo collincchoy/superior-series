@@ -53,6 +53,11 @@ describe("buddy accessories", () => {
     expect(accessoryAnchor("raptor", "neck", "long")).toEqual(accessoryAnchor("raptor", "neck"));
   });
 
+  it("a small baby is drawn smaller from its feet up, so its spots move in with it", () => {
+    expect(accessoryAnchor("bolt", "above", undefined, 0.5)).toEqual({ x: 32 + (42 - 32) * 0.5, y: 64 - (64 - 2) * 0.5 });
+    expect(accessoryAnchor("bolt", "above", undefined, 1)).toEqual(accessoryAnchor("bolt", "above"));
+  });
+
   it("every baby in the game resolves to an anchor (including Rocco and every feature mix)", () => {
     for (const b of everyBaby) {
       for (const a of ACCESSORIES) {

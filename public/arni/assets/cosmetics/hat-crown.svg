@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="36" viewBox="0 0 48 36">
-  <!-- Crown -->
-  <path d="M5 32 L3 9 L15 19 L24 4 L33 19 L45 9 L43 32 Z" fill="#ffd34a" stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round"/>
-  <rect x="5" y="25" width="38" height="7" rx="2" fill="#f2b51f" stroke="#8a5a00" stroke-width="2.5"/>
-  <circle cx="24" cy="15" r="3" fill="#ff5a6a" stroke="#8a1a28" stroke-width="1.5"/>
-  <circle cx="14" cy="28.5" r="2" fill="#4ac8ff"/>
-  <circle cx="34" cy="28.5" r="2" fill="#4ac8ff"/>
+  <!-- Crown: the band arches round the head; the top of the arch is the origin. -->
+  <g stroke="#8a5a00" stroke-width="2.5" stroke-linejoin="round">
+    <path d="M6 28 L3 8 L14 15 L24 3 L34 15 L45 8 L42 28 Q24 14 6 28 Z" fill="#ffd34a"/>
+    <path d="M6 33.5 Q24 20 42 33.5 L42.5 26.5 Q24 12.5 5.5 26.5 Z" fill="#f2b51f"/>
+  </g>
+  <circle cx="24" cy="12" r="3" fill="#ff5a6a" stroke="#8a1a28" stroke-width="1.5"/>
+  <circle cx="14" cy="25.4" r="2" fill="#4ac8ff"/>
+  <circle cx="24" cy="23.1" r="2" fill="#4ac8ff"/>
+  <circle cx="34" cy="25.4" r="2" fill="#4ac8ff"/>
 </svg>

@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
-  <!-- Propeller cap -->
-  <g stroke="#3e2478" stroke-width="2.5" stroke-linejoin="round">
-    <path d="M24 12 L24 18" fill="none"/>
-    <path d="M8 10 Q16 4 24 10 Q32 4 40 10 Q32 14 24 10 Q16 14 8 10 Z" fill="#ffd34a"/>
-    <path d="M6 36 Q6 18 24 18 Q42 18 42 36 Z" fill="#4ac8ff"/>
-    <path d="M24 18 Q30 26 30 36 M24 18 Q18 26 18 36" fill="none" stroke="#ff5a6a"/>
-    <path d="M38 36 L48 37" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="52" height="40" viewBox="0 0 52 40">
+  <!-- Propeller cap: arched brim with a peak over the brow; the top of the arch (24, 30) is the origin. -->
+  <g stroke="#3e2478" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 8 L24 16" fill="none"/>
+    <path d="M7 7 Q15 1.5 24 7 Q33 1.5 41 7 Q33 11 24 7 Q15 11 7 7 Z" fill="#ffd34a"/>
+    <path d="M6 36 Q6 15 24 15 Q42 15 42 36 Q24 24 6 36 Z" fill="#4ac8ff"/>
+    <path d="M24 15 Q16 21 15.5 31 M24 15 Q32 21 32.5 31" fill="none" stroke="#ff5a6a"/>
+    <path d="M33 31.5 Q45 28.5 50 36 Q45 38 41 36 Q38 33.5 33 31.5 Z" fill="#ff5a6a"/>
   </g>
-  <circle cx="24" cy="10" r="2.5" fill="#ff5a6a" stroke="#3e2478" stroke-width="1.5"/>
+  <circle cx="24" cy="7" r="2.5" fill="#ff5a6a" stroke="#3e2478" stroke-width="1.5"/>
 </svg>
