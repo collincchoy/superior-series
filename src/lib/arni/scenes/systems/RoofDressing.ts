@@ -34,6 +34,9 @@ export class RoofDressing {
   /** The cheering crew: Rocco's egg and the player's babies (no per-frame work; they only move when they cheer). */
   private crew: { img: Phaser.GameObjects.Image; scale: number; chirp: SoundId; voice: number }[] = [];
   private cheers = 0;
+  /** The sign over the jet pack amber, until Arni has the pack. */
+  private sign: Phaser.GameObjects.Text | null = null;
+  private signY = 0;
 
   /** `fade`: fade in once the stage is on (not when it was built early, under the camera's move up). */
   constructor(
@@ -109,9 +112,25 @@ export class RoofDressing {
     scene.tweens.add({ targets: t, y: t.y - 28, alpha: 0, delay: 900, duration: 500, onComplete: () => t.destroy() });
   }
 
+  /** Point out the jet pack: Rex has just taken off, and Arni can follow. */
+  showSign(at: { x: number; bottom: number }, text: string): void {
+    if (this.sign) return;
+    this.signY = at.bottom;
+    this.sign = this.scene.add
+      .text(at.x, at.bottom, text, { fontFamily: "system-ui, sans-serif", fontSize: "26px", fontStyle: "bold", color: "#ffe27a", stroke: "#271f40", strokeThickness: 6, align: "center" })
+      .setOrigin(0.5, 1)
+      .setDepth(6);
+    this.objects.push(this.sign);
+  }
+
+  hideSign(): void {
+    this.sign?.setVisible(false);
+  }
+
   /** Every frame: the clouds rush past, and the fade-in runs. */
   update(dtMs: number): void {
     stepClouds(this.pool, dtMs);
+    this.sign?.setY(this.signY - 6 * Math.abs(Math.sin(this.scene.time.now / 220)));
     for (let i = 0; i < this.clouds.length; i++) this.clouds[i].setPosition(this.pool[i].x, this.pool[i].y);
     if (this.ms < FADE_IN_MS) {
       this.ms += dtMs;
@@ -158,5 +177,6 @@ export class RoofDressing {
     this.crew = [];
     this.clouds = [];
     this.scraps = [];
+    this.sign = null;
   }
 }

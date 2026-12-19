@@ -30,7 +30,7 @@ describe("reaction taunts are preview only", () => {
     const api = { say: (t: string) => void said.push(t), play: () => {}, shake: () => {}, dust: () => {}, wobble: () => {} };
     BOSS_VOICES.rex().onHit(2, api);
     BOSS_VOICES.skyRex().onEvents(["phase3"], api);
-    expect(said).toEqual(["OUCH! My peel!", "Now I'm REALLY mad!"]);
+    expect(said).toEqual(["OUCH! My peel!", "Catch me if you can!"]);
   });
 });
 

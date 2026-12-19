@@ -4,11 +4,18 @@
  * with Rex's own moves (the jump and the charge, and his taunts) and borrows
  * one move from each boss Arni has already beaten:
  *   phase 1  Rex's own moves, plus Banana Split's fast dash across the deck,
- *   phase 2  plus Captain Plantain's cannon (whip a ball back and it stuns him),
- *   phase 3  both together (a volley, then a dash straight after), and faster.
+ *   phase 2  plus Captain Plantain's cannon: a ball (whip it back and it stuns
+ *            him) or a roller along the deck (jump it),
+ *   phase 3  the roof duel: he straps on a rocket pack and fights from the air.
+ *            A bomb run across the roof, a dive bomb on a marked spot (it
+ *            leaves him stuck in the balloon head first), and his cannon.
  *
- * Like Rex he can only be hurt while dizzy, which a charge or a dash into the
- * wall brings on, and which a whipped-back cannonball brings on early. Every
+ * On the deck he can only be hurt while dizzy, which a charge or a dash into
+ * the wall brings on, and which a whipped-back cannonball brings on early. On
+ * the roof every dive leaves him open, so nobody needs to fly; but Arni has a
+ * jet pack there, and a stomp on Rex's helmet in mid-air (or a whipped-back
+ * ball) knocks him out of the sky early. He flies where he's told (`fly`):
+ * through the cloud ledges, with no gravity. Every
  * phase is `hitsPerPhase` hits, so he has more health than v1's Rex. Every
  * timing, speed and the difficulty input (1–10; hard mode passes a higher one
  * in Milestone 8) live here, pure. The numbers are borrowed from the others
@@ -16,8 +23,8 @@
  */
 import { bossConfig } from "./boss.js";
 import { SPLIT } from "./bananaSplit.js";
-import { plantainConfig } from "./plantain.js";
-import type { BossAction, BossDef } from "./bossDef.js";
+import { PLANTAIN, plantainConfig } from "./plantain.js";
+import type { BossAction, BossDef, BossFlight } from "./bossDef.js";
 import { clampDifficulty, pushOf, rampOf, tuningOf, type TuningInput } from "./bossTuning.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
 
@@ -36,20 +43,42 @@ export const SKY_REX = {
   hurtHopMs: 500,
   /** A taunt every this many moves. */
   tauntEvery: 4,
+  // ── The roof duel (phase 3); heights are his feet over the floor (px) ──
+  /** He hovers here: his helmet is past a normal jump from the high ledge, and his feet clear Arni standing on it. */
+  hoverAlt: 340,
+  riseSpeed: 520,
+  /** Hovering, he drifts to about this far from Arni (px) at this speed (px/s): room to see the next move coming. */
+  keepAway: 280,
+  driftSpeed: 130,
+  /** The bomb run: the warning (ms), his speed (px/s), and a bomb every so often (ms), all but the warning at the phase's pace. */
+  bombAimMs: 700,
+  bombRunSpeed: 380,
+  bombEveryMs: 800,
+  /** A bomb goes off on the floor this long after he drops it; its shards fly `speed` x `lifeMs` out, so there is a safe gap between two. */
+  bomb: { fuseMs: 1000, n: 6, speed: 240, lifeMs: 420 },
+  /** The dive: he lines up over Arni (at most this long), hangs over the marked spot, then drops. */
+  stalkSpeed: 560,
+  stalkMaxMs: 2300,
+  diveAimMs: 800,
+  diveSpeed: 950,
+  /** Knocked out of the sky, he falls this fast. */
+  fallSpeed: 620,
+  /** No climb, dive or fall lasts longer than this (ms), whatever the arena says. */
+  airMoveMaxMs: 1600,
 } as const;
 
 export type SkyRexPhase = 1 | 2 | 3;
-export type SkyRexMove = "jump" | "charge" | "dash" | "cannon" | "fireDash";
+export type SkyRexMove = "jump" | "charge" | "dash" | "cannon" | "roller" | "bombRun" | "dive";
 
 /**
  * What he does, in order, in each phase (it wraps round). A charge or a dash
- * always ends in a dizzy spell and a cannon ball can be whipped back at him,
- * so every few moves give Arni a way in.
+ * always ends in a dizzy spell, so does a dive, and a cannon ball can be
+ * whipped back at him, so every few moves give Arni a way in.
  */
 export const SKY_REX_SCHEDULE: Record<SkyRexPhase, readonly SkyRexMove[]> = {
   1: ["jump", "charge", "dash", "jump", "dash"],
-  2: ["cannon", "charge", "jump", "cannon", "dash", "jump"],
-  3: ["fireDash", "jump", "cannon", "charge", "fireDash", "dash"],
+  2: ["cannon", "charge", "roller", "jump", "cannon", "dash", "roller", "jump"],
+  3: ["bombRun", "dive", "cannon", "dive"],
 };
 
 export function moveAt(phase: SkyRexPhase, step: number): SkyRexMove {
@@ -131,7 +160,9 @@ export function skyRexConfig(tuning: TuningInput): SkyRexConfig {
 
 const roundTo = (x: number, k: number): number => Math.round(x * k) / k;
 
-type Mode = "intro" | "pause" | "windup" | "charge" | "dash" | "jump" | "aim" | "dizzy" | "hurt" | "defeated";
+type Mode = "intro" | "pause" | "windup" | "charge" | "dash" | "jump" | "aim" | "dizzy" | "hurt" | "defeated" | AirMode;
+/** Phase 3 only. */
+type AirMode = "takeoff" | "hover" | "bombAim" | "bombRun" | "stalk" | "diveAim" | "dive" | "fall";
 type Facing = 1 | -1;
 
 export interface SkyRexState {
@@ -146,8 +177,10 @@ export interface SkyRexState {
   step: number;
   /** The move in progress (during a windup: which move it leads into). */
   move: SkyRexMove | null;
-  /** After this cannon volley, dash (phase 3's both-together move). */
-  thenDash: boolean;
+  /** Ms until the next bomb of a bomb run. */
+  bombMs: number;
+  /** Dizzy with his head stuck in the balloon (after a dive). */
+  stuck: boolean;
   /** A hit's hop back, not yet launched. */
   hopPending: boolean;
   /** The hit that just landed began a new phase: announce it when he has recovered. */
@@ -156,6 +189,11 @@ export interface SkyRexState {
 
 /** A charge or dash's speed (px/s) in a phase of the given pace; the dash is capped. */
 const speedOf = (move: "dash" | "charge", c: SkyRexConfig, pace: number): number => (move === "dash" ? Math.min(SKY_REX.dashMaxSpeed, c.dashSpeed * pace) : c.chargeSpeed * pace);
+
+/** Up in the air and steady enough for a stomp on the helmet to knock him down. */
+const KNOCKABLE: readonly Mode[] = ["hover", "aim", "bombAim", "bombRun", "stalk", "diveAim"];
+/** Burning his rocket pack. */
+const THRUSTING: readonly Mode[] = ["takeoff", "hover", "aim", "bombAim", "bombRun", "stalk", "diveAim", "dive"];
 
 const toward = (dx: number): Facing => (dx < 0 ? -1 : 1);
 
@@ -175,7 +213,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     hits: 0,
     step: 0,
     move: null,
-    thenDash: false,
+    bombMs: 0,
+    stuck: false,
     hopPending: false,
     announce: false,
   }),
@@ -187,6 +226,14 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const pace = c.pace[s.phase];
     let vx = 0;
     let jump = 0;
+    const air = s.phase === 3;
+    const altitude = sense.altitude ?? 0;
+    /** Phase 3: his vertical speed this frame (px/s, down is positive). */
+    let vy = 0;
+    /** Hold the hover height, with a gentle bob. */
+    const hold = () => {
+      if (sense.altitude !== undefined) vy = Math.max(-300, Math.min(300, (altitude - SKY_REX.hoverAlt) * 5)) + Math.sin(s.t / 260) * 24;
+    };
     const face = () => {
       if (sense.arniDx !== 0) s.facing = toward(sense.arniDx);
     };
@@ -197,8 +244,17 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const dizzy = (ev: string) => {
       events.push(ev, "dizzy");
       s.move = null;
-      s.thenDash = false;
+      s.stuck = ev === "stuck";
       go("dizzy");
+    };
+    /** Back to waiting for the next move: on his feet, or (phase 3) up in the air. */
+    const rest = () => {
+      s.move = null;
+      s.stuck = false;
+      if (air) {
+        go("takeoff");
+        events.push("takeoff");
+      } else go("pause");
     };
     const startWindup = (move: "charge" | "dash") => {
       face();
@@ -220,12 +276,27 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
           events.push("jump");
           break;
         case "cannon":
-        case "fireDash":
+        case "roller":
           face();
           s.move = move;
-          s.thenDash = move === "fireDash";
           go("aim");
           events.push("aim");
+          if (move === "roller") events.push("aimRoll");
+          break;
+        case "bombRun": {
+          // The long way across, whichever side he's on.
+          const room = sense.partBounds;
+          if (room) s.facing = room.right > -room.left ? 1 : -1;
+          else face();
+          s.move = move;
+          go("bombAim");
+          events.push("bombAim");
+          break;
+        }
+        case "dive":
+          face();
+          s.move = move;
+          go("stalk");
           break;
       }
     };
@@ -241,7 +312,18 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
         break;
 
       case "pause":
+      case "hover":
         face();
+        if (air && s.mode === "pause") {
+          rest();
+          break;
+        }
+        if (air) {
+          const away = Math.abs(sense.arniDx);
+          if (away > SKY_REX.keepAway + 40) vx = s.facing * SKY_REX.driftSpeed;
+          else if (away < SKY_REX.keepAway - 40) vx = -s.facing * SKY_REX.driftSpeed;
+          hold();
+        }
         if (s.t >= c.pauseMs / pace) {
           const move = moveAt(s.phase, s.step);
           s.step += 1;
@@ -282,28 +364,95 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
 
       case "aim":
         face();
+        if (air) hold();
         if (s.t >= c.aimMs / pace) {
           events.push("fire");
-          for (let i = 0; i < c.volley[s.phase]; i++) {
+          const roll = s.move === "roller";
+          if (roll) actions.push({ kind: "cannon", dx: s.facing, dy: 0, speed: PLANTAIN.rollSpeed, shot: "roll" });
+          for (let i = 0; !roll && i < c.volley[s.phase]; i++) {
             const n = c.volley[s.phase];
             // A pair flies at Arni's head and his belly (y is down, Arni is about 48 px tall): both reach him.
             const spread = n === 1 ? 0 : (i === 0 ? -1 : 1) * 20;
             actions.push({ kind: "cannon", dx: sense.arniDx, dy: sense.arniDy - 24 + spread, speed: c.ballSpeed * pace });
           }
-          if (s.thenDash) {
-            s.thenDash = false;
-            startWindup("dash");
-          } else {
-            s.move = null;
-            go("pause");
-          }
+          s.move = null;
+          go(air ? "hover" : "pause");
+        }
+        break;
+
+      // ── The roof duel ──
+      case "takeoff":
+        face();
+        vy = -SKY_REX.riseSpeed;
+        if (altitude >= SKY_REX.hoverAlt - 10 || s.t >= SKY_REX.airMoveMaxMs) {
+          vy = 0;
+          go("hover");
+        }
+        break;
+
+      case "bombAim":
+        hold();
+        if (s.t >= SKY_REX.bombAimMs) {
+          go("bombRun");
+          s.bombMs = SKY_REX.bombEveryMs / 2;
+          events.push("bombRun");
+        }
+        break;
+
+      case "bombRun":
+        hold();
+        vx = s.facing * SKY_REX.bombRunSpeed * pace;
+        s.bombMs -= dtMs * pace;
+        if (sense.wallAhead || s.t >= c.moveMaxMs) {
+          vx = 0;
+          s.move = null;
+          go("hover");
+        } else if (s.bombMs <= 0) {
+          s.bombMs += SKY_REX.bombEveryMs;
+          events.push("bomb");
+          actions.push({ kind: "bomb", ...SKY_REX.bomb });
+        }
+        break;
+
+      case "stalk":
+        hold();
+        face();
+        // Never past him in one step, so he settles over Arni.
+        vx = Math.max(-SKY_REX.stalkSpeed, Math.min(SKY_REX.stalkSpeed, (sense.arniDx * 1000) / Math.max(dtMs, 1)));
+        if (Math.abs(sense.arniDx) < 12 || s.t >= SKY_REX.stalkMaxMs) {
+          vx = 0;
+          go("diveAim");
+          events.push("diveMark");
+        }
+        break;
+
+      case "diveAim":
+        if (s.t >= SKY_REX.diveAimMs) {
+          go("dive");
+          events.push("dive");
+        }
+        break;
+
+      case "dive":
+        vy = SKY_REX.diveSpeed;
+        if (sense.altitude === undefined ? s.t >= 400 : altitude <= 0 || s.t >= SKY_REX.airMoveMaxMs) {
+          vy = 0;
+          dizzy("stuck");
+        }
+        break;
+
+      case "fall":
+        vy = SKY_REX.fallSpeed;
+        if (sense.altitude === undefined ? s.t >= 500 : altitude <= 0 || s.t >= SKY_REX.airMoveMaxMs) {
+          vy = 0;
+          dizzy("thud");
         }
         break;
 
       case "dizzy":
         if (s.t >= c.dizzyMs[s.phase - 1]) {
           events.push("recover");
-          go("pause");
+          rest();
         }
         break;
 
@@ -311,43 +460,49 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
         const away = (sense.arniDx === 0 ? -s.facing : -Math.sign(sense.arniDx)) as Facing;
         if (s.hopPending) {
           s.hopPending = false;
-          jump = c.hopVelocity;
+          if (!air) jump = c.hopVelocity;
           events.push("hop");
         }
+        // On the roof the same hop is flown: up a little, then down to the floor.
+        if (air) vy = s.t < SKY_REX.hurtHopMs / 2 ? -300 : altitude > 0 ? SKY_REX.fallSpeed : 0;
         if (s.t < SKY_REX.hurtHopMs) vx = away * c.hopSpeed;
         if (s.t >= c.hurtMs) {
           if (s.announce) {
             s.announce = false;
             events.push(s.phase === 2 ? "phase2" : "phase3");
           }
-          go("pause");
+          rest();
         }
         break;
       }
     }
-    return { state: s, vx, jump, actions, events };
+    return { state: s, vx, jump, fly: air && prev.mode !== "defeated" ? { vy } : undefined, actions, events };
   },
   hit(s, how) {
     // A whipped-back cannonball stuns him, whatever he was doing, unless he is already open or out of the fight.
+    const air = s.phase === 3;
+    const knocked = { ...s, t: 0, move: null, stuck: false };
     if (how === "reflect") {
-      if (s.mode === "dizzy" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated") return { state: s, result: "immune" };
-      return { state: { ...s, mode: "dizzy", t: 0, move: null, thenDash: false }, result: "hit" };
+      if (s.mode === "dizzy" || s.mode === "fall" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated") return { state: s, result: "immune" };
+      return { state: { ...knocked, mode: air ? "fall" : "dizzy" }, result: "hit" };
     }
-    if (s.mode !== "dizzy") return { state: s, result: "immune" };
+    // On the roof, a stomp on the helmet knocks him out of the sky (no health lost, but he's open from here).
+    if (air && how === "stomp" && KNOCKABLE.indexOf(s.mode) >= 0) return { state: { ...knocked, mode: "fall" }, result: "hit" };
+    if (s.mode !== "dizzy" && s.mode !== "fall") return { state: s, result: "immune" };
     const hits = s.hits + 1;
     if (hits >= 3 * s.cfg.hitsPerPhase) return { state: { ...s, hits, mode: "defeated", t: 0 }, result: "defeated" };
     const phase = skyRexPhase(hits, s.cfg.hitsPerPhase);
-    return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
+    return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, stuck: false, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
   },
   // A new stage opens with him ready and waiting, whatever he was doing: hits, phase and schedule step carry over.
   // If the hit that ended the stage opened a new phase, he opens the next stage in that hit's hurt hop, and his
   // phase shout (and its shake) comes when it ends, as it would have on the deck.
   carry: (s) =>
     s.announce
-      ? { ...s, mode: "hurt", t: 0, move: null, thenDash: false, hopPending: true }
-      : { ...s, mode: "pause", t: 0, move: null, thenDash: false, hopPending: false, announce: false },
-  vulnerable: (s) => s.mode === "dizzy",
-  harmless: (s) => s.mode === "dizzy" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",
+      ? { ...s, mode: "hurt", t: 0, move: null, stuck: false, hopPending: true }
+      : { ...s, mode: "pause", t: 0, move: null, stuck: false, hopPending: false, announce: false },
+  vulnerable: (s) => s.mode === "dizzy" || s.mode === "fall",
+  harmless: (s) => s.mode === "dizzy" || s.mode === "fall" || s.mode === "takeoff" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",
   defeated: (s) => s.mode === "defeated",
   waitingForGuards: () => false,
   guardsBeaten: (s) => s,
@@ -357,12 +512,14 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
   mode: (s) => s.mode,
   // The dash shares the charge's picture, so it gets speed lines from its wind-up on (the charge gets none).
   speedLines: (s) => s.move === "dash" && (s.mode === "windup" || s.mode === "dash"),
+  flight: (s): BossFlight | null =>
+    s.phase !== 3 || s.mode === "defeated" ? null : { thrust: THRUSTING.indexOf(s.mode) >= 0, upsideDown: s.mode === "dive" || (s.mode === "dizzy" && s.stuck), mark: s.mode === "diveAim" || s.mode === "dive" },
   texture(s) {
     const A = SKY_REX_ART;
     if (s.mode === "dizzy") return A.dizzy;
-    if (s.mode === "hurt") return A.hurt;
-    if (s.mode === "aim") return A.fire;
-    if (s.mode === "windup" || s.mode === "charge" || s.mode === "dash") return A.dash;
+    if (s.mode === "hurt" || s.mode === "fall") return A.hurt;
+    if (s.mode === "aim" || s.mode === "bombAim") return A.fire;
+    if (s.mode === "windup" || s.mode === "charge" || s.mode === "dash" || s.mode === "bombRun" || s.mode === "diveAim" || s.mode === "dive") return A.dash;
     return A.idle;
   },
 };

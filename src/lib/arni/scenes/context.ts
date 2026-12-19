@@ -27,6 +27,8 @@ export interface LevelContext {
   isBaby(): boolean;
   /** Arni is Mega Arni right now (giant, invincible: he beats minions he touches and smashes breakable blocks). */
   isMega(): boolean;
+  /** Arni is wearing a jet pack right now. */
+  hasJetPack(): boolean;
   /** `knock` scales the knockback (a charging Billy Ram hits hard). True only when the hit really cost a heart (not during i-frames, while dying, as Mega or Baby Arni, or blocked by a Woolly buddy). */
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): boolean;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */

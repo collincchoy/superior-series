@@ -296,7 +296,7 @@ function skyRexVoice(): BossVoice {
     defeatLine: "My airship! My helmet!",
     onImmune(mode, v) {
       // A kid who stomps too early learns to wait for the stars (or whip the ball back).
-      if (mode === "pause" || mode === "aim") v.say("Ha! Too slow!", "#ffd36a", 700);
+      if (mode === "pause" || mode === "aim" || mode === "hover") v.say("Ha! Too slow!", "#ffd36a", 700);
     },
     onHit(hitsLeft, v, how) {
       if (how === "reflect") v.say("My own cannonball?!", "#ff4f7b", 1100);
@@ -343,7 +343,37 @@ function skyRexVoice(): BossVoice {
             v.wobble();
             break;
           case "aim":
-            v.say("Fire the cannon!", "#ffd36a", 700);
+            // A roller can't be whipped back, so he shouts it out: jump it.
+            if (events.indexOf("aimRoll") >= 0) v.say("Low ball! Jump, dino!", "#ff7a2e", 900);
+            else v.say("Fire the cannon!", "#ffd36a", 700);
+            break;
+          case "takeoff":
+            v.play("jet");
+            v.dust(0, 0, 14);
+            break;
+          case "bombAim":
+            v.say("Bombs away!", "#ff7a2e", 900);
+            break;
+          case "bomb":
+            v.play("fireball");
+            break;
+          case "diveMark":
+            v.play("rexTaunt");
+            v.say("DIVE BOMB!", "#ff4f7b", 800);
+            break;
+          case "dive":
+            v.play("skyRexDash");
+            break;
+          case "stuck":
+            v.play("rexSlam");
+            v.shake(260, 0.012);
+            v.dust(0, 0, 18);
+            v.say("Mmf! I'm stuck!", "#ffffff", 1100);
+            break;
+          case "thud":
+            v.play("rexSlam");
+            v.shake(220, 0.01);
+            v.dust(0, 0, 14);
             break;
           case "fire":
             v.play("cannon");
@@ -358,7 +388,7 @@ function skyRexVoice(): BossVoice {
             v.shake(300, 0.01);
             break;
           case "phase3":
-            v.say("Now I'm REALLY mad!", "#ff4f7b", 1500);
+            v.say("Catch me if you can!", "#ff4f7b", 1500);
             v.shake(300, 0.01);
             break;
           default:

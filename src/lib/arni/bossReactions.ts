@@ -100,7 +100,7 @@ const RUN_STARTS: Record<BossId, readonly string[]> = {
   rex: ["charge"],
   bananaSplit: ["slide"],
   goatKing: ["charge"],
-  skyRex: ["charge", "dash"],
+  skyRex: ["charge", "dash", "dive"],
   plantain: [],
 };
 /** The events that end one (at a wall, or worn out). */

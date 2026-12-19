@@ -49,14 +49,15 @@ function run(from: SkyRexState, until: (s: SkyRexState) => boolean, senseAt: (s:
   return r;
 }
 
-/** A boss about to begin `move` in `phase`: paused, with the move next in the schedule. */
+/** A boss about to begin `move` in `phase`: waiting (phase 3: up in the air), with the move next in the schedule. */
 function about(move: SkyRexMove, phase: SkyRexPhase = 1, difficulty = 5): SkyRexState {
   const base = B.initial(difficulty, {}) as SkyRexState;
   const step = SKY_REX_SCHEDULE[phase].indexOf(move);
   if (step < 0) throw new Error(`${move} is not in phase ${phase}`);
   const hpp = base.cfg.hitsPerPhase;
-  return { ...base, phase, hits: (phase - 1) * hpp, mode: "pause", t: 100000, step, facing: -1 };
+  return { ...base, phase, hits: (phase - 1) * hpp, mode: phase === 3 ? "hover" : "pause", t: 100000, step, facing: -1 };
 }
+const waiting = (s: SkyRexState) => s.mode === "pause" || s.mode === "hover";
 
 /** Walls: a charge or dash that has gone on this long has hit the wall. */
 const WALL_AFTER_MS = 500;
@@ -123,21 +124,21 @@ describe("Sky Rex: which moves each phase has", () => {
   it("phase 1: Rex's own charge and jump, plus the split dash; no cannon", () => {
     for (const m of ["jump", "charge", "dash"] as const) expect(has(1, m), m).toBe(true);
     expect(has(1, "cannon")).toBe(false);
-    expect(has(1, "fireDash")).toBe(false);
+    expect(has(1, "roller")).toBe(false);
   });
 
-  it("phase 2: all of that plus Plantain's cannon", () => {
-    for (const m of ["jump", "charge", "dash", "cannon"] as const) expect(has(2, m), m).toBe(true);
-    expect(has(2, "fireDash")).toBe(false);
+  it("phase 2: all of that plus Plantain's cannon, ball and roller", () => {
+    for (const m of ["jump", "charge", "dash", "cannon", "roller"] as const) expect(has(2, m), m).toBe(true);
   });
 
-  it("phase 3: both together (a cannon volley and a dash in one attack) as well as each on its own", () => {
-    for (const m of ["jump", "charge", "dash", "cannon", "fireDash"] as const) expect(has(3, m), m).toBe(true);
+  it("phase 3: none of the deck's running and jumping: he fights from the air (skyRexDuel.test.ts)", () => {
+    for (const m of ["bombRun", "dive", "cannon"] as const) expect(has(3, m), m).toBe(true);
+    for (const m of ["jump", "charge", "dash", "roller"] as const) expect(has(3, m), m).toBe(false);
   });
 
-  it("every phase can be waited out: a charge, dash or whip-back opening comes round each cycle", () => {
+  it("every phase can be waited out: a charge, dash or dive opening comes round each cycle", () => {
     for (const p of [1, 2, 3] as const) {
-      expect(SKY_REX_SCHEDULE[p].some((m) => m === "charge" || m === "dash" || m === "fireDash"), `phase ${p}`).toBe(true);
+      expect(SKY_REX_SCHEDULE[p].some((m) => m === "charge" || m === "dash" || m === "dive"), `phase ${p}`).toBe(true);
     }
   });
 
@@ -180,12 +181,12 @@ describe("Sky Rex: the intro, taunts and pauses", () => {
 
   it("pauses between moves, shorter in phase 3", () => {
     const pauseLength = (phase: SkyRexPhase) => {
-      const s = { ...about("jump", phase), t: 0 };
-      return run(s, (x) => x.mode !== "pause").ms;
+      const s = { ...about("cannon", phase), t: 0 };
+      return run(s, (x) => !waiting(x)).ms;
     };
     const c = skyRexConfig(5);
-    expect(pauseLength(1)).toBeGreaterThanOrEqual(c.pauseMs - DT);
-    expect(pauseLength(3)).toBeLessThan(pauseLength(1));
+    expect(pauseLength(2)).toBeGreaterThanOrEqual(c.pauseMs / c.pace[2] - DT);
+    expect(pauseLength(3)).toBeLessThan(pauseLength(2));
   });
 
   it("taunts every few moves with a line of his own", () => {
@@ -306,11 +307,6 @@ describe("Sky Rex: the split dash reads differently from the charge", () => {
     expect(lines(dizzy)).toBe(false);
   });
 
-  it("the phase 3 cannon-then-dash move shows them on its dash too", () => {
-    const wind = run(about("fireDash", 3), (s) => s.mode === "windup", () => sense({ arniDx: -240 }), 10000).s;
-    expect(lines(wind)).toBe(true);
-  });
-
   it("the wind-up calls out SPLIT DASH! (and the charge's doesn't)", () => {
     const said: string[] = [];
     const api = { say: (t: string) => void said.push(t), play: () => {}, shake: () => {}, dust: () => {}, wobble: () => {} };
@@ -322,7 +318,7 @@ describe("Sky Rex: the split dash reads differently from the charge", () => {
 });
 
 describe("Sky Rex: Captain Plantain's cannon, whipped back", () => {
-  const fired = (phase: SkyRexPhase) => run(about("cannon", phase), (s) => s.mode === "pause" && s.step > about("cannon", phase).step, () => sense({ arniDx: -240, arniDy: -20 }), 10000);
+  const fired = (phase: SkyRexPhase) => run(about("cannon", phase), (s) => waiting(s) && s.step > about("cannon", phase).step, () => sense({ arniDx: -240, arniDy: -20 }), 10000);
 
   it("raises the cannon for Plantain's aim time (the telegraph), then fires", () => {
     const r = fired(2);
@@ -388,23 +384,13 @@ describe("Sky Rex: Captain Plantain's cannon, whipped back", () => {
       expect(out.state.hits).toBe(stunned.hits + 1);
     }
   });
-
-  it("phase 3's both-together move fires, then dashes straight after", () => {
-    const r = run(about("fireDash", 3), (s) => s.mode === "dash", () => sense({ arniDx: -300 }), 10000);
-    expect(r.actions.filter((a) => a.kind === "cannon").length).toBe(skyRexConfig(5).volley[3]);
-    expect(r.events.indexOf("fire")).toBeGreaterThanOrEqual(0);
-    expect(r.events.indexOf("dash")).toBeGreaterThan(r.events.indexOf("fire"));
-    // and it still ends dizzy at the wall
-    const end = run(r.s, (s) => s.mode === "dizzy", wallAfter, 5000);
-    expect(end.s.mode).toBe("dizzy");
-  });
 });
 
 describe("Sky Rex: fairness review fixes", () => {
   it("every dash is capped at 900 px/s and winds up for at least 400 ms, at every difficulty and phase", () => {
     for (let d = 1; d <= 10; d++) {
       const c = skyRexConfig(d);
-      for (const p of [1, 2, 3] as const) {
+      for (const p of [1, 2] as const) {
         expect(c.dashWindupMs / c.pace[p], `d${d} p${p}`).toBeGreaterThanOrEqual(400);
         const r = run({ ...about("dash", p, d) }, (s) => s.mode === "dizzy", wallAfter, 10000);
         expect(Math.max(...r.vx.map(Math.abs)), `d${d} p${p}`).toBeLessThanOrEqual(900);
@@ -418,7 +404,7 @@ describe("Sky Rex: fairness review fixes", () => {
     const ARNI_H = 48;
     for (const d of [-500, -240, -100, 100, 240, 500]) {
       for (const phase of [2, 3] as const) {
-        const r = run(about("cannon", phase), (s) => s.mode === "pause" && s.step > about("cannon", phase).step, () => sense({ arniDx: d, arniDy: 0 }), 10000);
+        const r = run(about("cannon", phase), (s) => waiting(s) && s.step > about("cannon", phase).step, () => sense({ arniDx: d, arniDy: 0 }), 10000);
         const shots = r.actions.filter((a) => a.kind === "cannon");
         expect(shots.length).toBe(skyRexConfig(5).volley[phase]);
         for (const a of shots) {
@@ -448,7 +434,7 @@ describe("Sky Rex: fairness review fixes", () => {
 });
 
 describe("Sky Rex: being hit", () => {
-  const dizzy = (phase: SkyRexPhase = 1): SkyRexState => ({ ...about("charge", phase), mode: "dizzy", t: 0 });
+  const dizzy = (phase: SkyRexPhase = 1): SkyRexState => ({ ...about(phase === 3 ? "dive" : "charge", phase), move: null, mode: "dizzy", t: 0 });
 
   it("is only open while dizzy; every other hit is shrugged off", () => {
     for (const mode of ["intro", "pause", "windup", "charge", "dash", "jump", "aim", "hurt"] as const) {
@@ -645,7 +631,6 @@ describe("Sky Rex's voice", () => {
     };
     const v = BOSS_VOICES.skyRex();
     const r = run(B.initial(5, {}) as SkyRexState, () => false, wallAfter, 90000);
-    // phase 3 has the cannon and the both-together move
     const later = run(about("cannon", 3), () => false, wallAfter, 30000);
     const all = new Set([...r.events, ...later.events]);
     for (const e of ["taunt", "jump", "land", "windup", "dashWindup", "charge", "slam", "dash", "crash", "aim", "fire", "dizzy", "recover"]) expect(all.has(e), e).toBe(true);

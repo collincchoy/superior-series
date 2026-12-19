@@ -14,6 +14,7 @@ import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { Cannonballs, type CannonStyle } from "./Cannonballs.js";
 import { RexPod } from "./RexPod.js";
+import { RexRocket, STUCK_DEPTH, STUCK_SINK } from "./RexRocket.js";
 import { SKY_REX_ART } from "../../skyRexArt.js";
 import { PLANTAIN_ART } from "../../plantainArt.js";
 import { LAGOON_ART } from "../../lagoonArt.js";
@@ -121,6 +122,9 @@ export class Boss {
   private pod: RexPod | null = null;
   /** After the climb Rex glides from his perch to his spot in the arena (ms into it; -1 when not). */
   private glideMs = -1;
+  /** He's flying this frame (no gravity, through the ledges): Sky Rex's roof duel. */
+  private flying = false;
+  private rocket: RexRocket | null = null;
   /** Captain Plantain's rope swing across the hold, while he's on the rope. */
   private rope: { fromX: number; fromY: number; dx: number; arc: number; ms: number; t: number; pivotX: number; pivotY: number; img: Phaser.GameObjects.Image } | null = null;
   private glideFrom = { x: 0, y: 0 };
@@ -328,6 +332,10 @@ export class Boss {
     }
 
     const b = this.body;
+    const floorTop = (a.floorTy + 1) * TILE_SIZE;
+    // Flying, nothing but this stops him at the floor (a long frame can carry him a little past it).
+    if (this.flying && b.bottom > floorTop) b.y = floorTop - b.height;
+    const altitude = floorTop - b.bottom < 1 ? 0 : floorTop - b.bottom;
     const facing = boss.facing();
     const edgeLeft = a.leftTx * TILE_SIZE;
     const edgeRight = (a.rightTx + 1) * TILE_SIZE;
@@ -342,6 +350,7 @@ export class Boss {
         arniDy: arni.bottom - b.bottom,
         wallAhead: atWall,
         grounded: b.blocked.down,
+        altitude,
         // What's in front (a fainted goat stops a charge), what's about, where the throne is.
         obstacleAhead: blockedByObstacle(this.bossRect(), facing, this.enemies.goatBlockRects()),
         minions: standing,
@@ -359,6 +368,9 @@ export class Boss {
     if (kept) b.x = kept.left;
     b.setVelocityX(kept ? kept.vx : out.vx);
     if (out.jump) b.setVelocityY(out.jump);
+    this.setFlying(out.fly !== undefined);
+    // Coming down, never faster than lands him exactly on the floor.
+    if (out.fly) b.setVelocityY(Math.min(out.fly.vy, (altitude * 1000) / Math.max(dtMs, 1)));
     this.fitBody();
     // A hop back after a hit never carries the boss out through the gate (its tiles stop only Arni).
     if (held) {
@@ -385,6 +397,9 @@ export class Boss {
         else if (act.shot === "skip") this.balls?.skip(muzzle, { x: b.center.x + act.dx, y: this.water ? this.water.surfaceY() : b.bottom }, act.speed, PLANTAIN.skips);
         // From his cannon, at Arni's middle (relative to his feet).
         else this.balls?.fire(muzzle, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
+      } else if (act.kind === "bomb") {
+        // Let go from under him: it falls straight down and bursts just off the floor.
+        this.balls?.lob({ x: b.center.x, y: b.bottom - 10 }, { x: b.center.x, y: floorTop - 22 }, act.fuseMs, { n: act.n, speed: act.speed, lifeMs: act.lifeMs });
       } else if (act.kind === "ropeSwing") {
         this.startRope(act.dx, act.arc, act.ms);
       } else if (act.kind === "flood") {
@@ -488,6 +503,16 @@ export class Boss {
     this.ctx.host.tweens.add({ targets: img, y: img.y - 160, alpha: 0, duration: 320, ease: "Quad.out", onComplete: () => img.destroy() });
   }
 
+  /** On or off his rocket pack: in the air only his own speed moves him, and nothing is in his way. */
+  private setFlying(on: boolean): void {
+    if (on === this.flying) return;
+    this.flying = on;
+    const b = this.body!;
+    b.setAllowGravity(!on);
+    b.checkCollision.none = on;
+    b.setVelocityY(0);
+  }
+
   syncView(): void {
     if (!this.body || !this.view || this.boss.defeated()) return;
     const parts = this.boss.parts();
@@ -497,6 +522,15 @@ export class Boss {
     this.view.setFlipX((this.climbing ? this.climbFacing : this.boss.facing()) > 0);
     this.pod?.place(this.body.center.x, this.body.bottom, this.climbing ? this.climbFacing : this.boss.facing());
     this.view.setTexture(this.boss.texture());
+    const flight = this.boss.flight();
+    this.view.setFlipY(flight !== null && flight.upsideDown);
+    if (flight) {
+      if (!this.rocket) this.rocket = new RexRocket(this.ctx.host);
+      const stuck = flight.upsideDown && !flight.thrust;
+      const feetY = this.body.bottom + (stuck ? STUCK_SINK : 0);
+      this.view.setY(feetY).setDepth(stuck ? STUCK_DEPTH : 8);
+      this.rocket.place(this.body.center.x, feetY, this.boss.height, this.boss.facing(), flight, (this.arena!.floorTy + 1) * TILE_SIZE);
+    }
     // Frozen to the lake by ice breath: ice-blue until he's hit or slides again.
     const iced = this.boss.frozen();
     if (iced) this.view.setTint(0x9fdcff);
@@ -782,11 +816,13 @@ export class Boss {
     const parts = this.boss.parts();
     if (parts.length) return this.partsContact(parts, whip, prevBottom);
     const foe = this.bossRect();
+    // A flying boss comes to Arni: if he's just standing there (on a cloud step, say), that is no stomp.
+    const standing = this.flying && this.ctx.player.grounded;
     const result = this.forArni(
       resolveEnemyContact({
         arni: this.ctx.arniRect(),
         arniPrevBottom: prevBottom,
-        arniVy: this.ctx.arniBody.velocity.y,
+        arniVy: standing ? 0 : this.ctx.arniBody.velocity.y,
         whip: whip && !this.hitThisSwing ? whip : null,
         enemy: foe,
       }),
@@ -1076,19 +1112,76 @@ export class Boss {
     scene.tweens.killTweensOf(v);
     v.setTexture(this.boss.defeatedTexture).setScale(this.boss.artScale);
     this.say(this.voice.defeatLine, "#fff6e0", 1600);
-    // A staged fight's last stage can pop its own balloon (the finale's roof).
-    if (this.stageApi) this.stageHook?.defeat?.(this.stageApi);
-    scene.cameras.main.flash(400, 255, 246, 214);
+    if (this.rocket) {
+      this.crash(v, this.rocket);
+      return;
+    }
+    this.lastBlow();
     scene.tweens.add({ targets: v, y: v.y - 40, duration: 300, yoyo: true, ease: "Quad.out" });
-    scene.tweens.add({
+    this.flyOff(v, 900);
+  }
+
+  /** The flash of the last blow; a staged fight's last stage can pop its own balloon (the finale's roof). */
+  private lastBlow(): void {
+    if (this.stageApi) this.stageHook?.defeat?.(this.stageApi);
+    this.ctx.host.cameras.main.flash(400, 255, 246, 214);
+  }
+
+  /** Spinning away into the sky, beaten. */
+  private flyOff(v: Phaser.GameObjects.Image, delay: number): void {
+    this.ctx.host.tweens.add({
       targets: v,
-      delay: 900,
+      delay,
       y: v.y - 900,
       angle: 720,
       scale: 0.3,
       duration: 1200,
       ease: "Quad.in",
       onComplete: () => this.onDefeated?.(),
+    });
+  }
+
+  /** The roof duel's end: his rocket pack sputters, drags him up over the balloon, cuts out, and he crashes into it. */
+  private crash(v: Phaser.GameObjects.Image, rocket: RexRocket): void {
+    const { host: scene } = this.ctx;
+    const a = this.arena!;
+    const floorTop = (a.floorTy + 1) * TILE_SIZE;
+    const middle = ((a.leftTx + a.rightTx + 1) / 2) * TILE_SIZE;
+    const facing = this.boss.facing();
+    v.setFlipY(false).setDepth(8);
+    sound(scene).play("jet");
+    let puffAt = 0;
+    const follow = () => {
+      rocket.sputter(v.x, v.y, this.boss.height, facing, v.angle);
+      if (scene.time.now < puffAt) return;
+      puffAt = scene.time.now + 110;
+      this.ctx.dust(v.x - facing * 40, v.y - 30, 4);
+    };
+    scene.tweens.add({ targets: v, angle: { from: -14, to: 14 }, duration: 130, yoyo: true, repeat: 3 });
+    scene.tweens.add({
+      targets: v,
+      x: middle,
+      y: floorTop - 330,
+      duration: 1100,
+      ease: "Sine.inOut",
+      onUpdate: follow,
+      onComplete: () => {
+        rocket.destroy();
+        this.rocket = null;
+        scene.tweens.add({
+          targets: v,
+          y: floorTop - 60,
+          angle: 180,
+          duration: 340,
+          ease: "Quad.in",
+          onComplete: () => {
+            sound(scene).play("rexSlam");
+            scene.cameras.main.shake(400, 0.016);
+            this.lastBlow();
+            this.flyOff(v, 250);
+          },
+        });
+      },
     });
   }
 
