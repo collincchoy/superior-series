@@ -17,6 +17,15 @@ export function isSolidTile(level: Level, tx: number, ty: number, baby = false):
   return props.solid && !(baby && props.babyPass);
 }
 
+/**
+ * The box Arni's body is kept inside, and which of its sides stop him. Matches
+ * isSolidTile: walls at the left and right edge, open sky above, and open below
+ * so pits still work.
+ */
+export function worldEdges(level: Level): { x: number; width: number; height: number; left: boolean; right: boolean; up: boolean; down: boolean } {
+  return { x: 0, width: level.width * TILE_SIZE, height: level.height * TILE_SIZE, left: true, right: true, up: false, down: false };
+}
+
 /** How far past its body edge a walker looks for a ledge or wall. */
 const LEDGE_LOOK = 24;
 const WALL_LOOK = 14;

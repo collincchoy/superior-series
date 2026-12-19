@@ -12,7 +12,7 @@ import { BABY_ART, HOLE_HINT, holeHintDue, popBaby, pushOutOfTight } from "../ba
 import { MEGA_ART, babyPickupSpot, megaDuration, megaShrinkTo, megaStep } from "../megaArni.js";
 import { neckAnchor } from "../cosmetics.js";
 import { fitBodyX } from "../level/bodyFit.js";
-import { climbableWall, rectHitsSolid } from "../level/collision.js";
+import { climbableWall, rectHitsSolid, worldEdges } from "../level/collision.js";
 import type { PowerUpKind } from "../level/legend.js";
 import {
   grantPower,
@@ -762,7 +762,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     const worldW = this.level.width * TILE_SIZE;
     const worldH = this.level.height * TILE_SIZE;
-    this.physics.world.setBounds(0, 0, worldW, worldH + TILE_SIZE * 4);
+    const edges = worldEdges(this.level);
+    this.physics.world.setBounds(edges.x, 0, edges.width, edges.height, edges.left, edges.right, edges.up, edges.down);
 
     this.createBackground();
     this.createArni();
@@ -1405,6 +1406,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const size = this.formBody("stand");
     this.body = this.physics.add.body(start.x - size.width / 2, start.y - size.height, size.width, size.height);
     this.body.setAllowGravity(false); // gravity is applied by stepPlayer
+    this.body.setCollideWorldBounds(true); // only the side edges stop him (worldEdges)
     const a = ASSETS["arni-idle"];
     this.view = this.add.image(start.x, start.y, "arni-idle").setOrigin(a.originX, a.originY).setDepth(10);
     this.swordView = this.add.image(start.x, start.y, "sword").setOrigin(0, 0.5).setDepth(11).setVisible(false);

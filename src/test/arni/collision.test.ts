@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { climbableWall, exposedFaces, groundAhead, isSolidTile, rectHitsSolid, wallAhead } from "../../lib/arni/level/collision.js";
+import { climbableWall, exposedFaces, groundAhead, isSolidTile, rectHitsSolid, wallAhead, worldEdges } from "../../lib/arni/level/collision.js";
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
 
 // Row 1 has a one-tile-high tunnel under the roof at cols 2–3.
@@ -138,5 +138,22 @@ describe("exposedFaces (no snagging on the seams inside a wall)", () => {
   it("one-way branches don't cover a face either", () => {
     const b = parseLevel(["P=", "##"]);
     expect(exposedFaces(b, 1, 1).up).toBe(true);
+  });
+});
+
+describe("the level's edges, as Arni's physics sees them", () => {
+  it("stops him at the left and right edge, where the tile rules say there's a wall", () => {
+    const e = worldEdges(level);
+    expect([e.x, e.width]).toEqual([0, level.width * T]);
+    expect(e.left).toBe(isSolidTile(level, -1, 0));
+    expect(e.right).toBe(isSolidTile(level, level.width, 0));
+    expect([e.left, e.right]).toEqual([true, true]);
+  });
+
+  it("stays open above and below, so he can jump off the top of the screen and fall down a pit", () => {
+    const e = worldEdges(level);
+    expect(e.up).toBe(isSolidTile(level, 0, -1));
+    expect(e.down).toBe(isSolidTile(level, 0, level.height));
+    expect([e.up, e.down]).toEqual([false, false]);
   });
 });
