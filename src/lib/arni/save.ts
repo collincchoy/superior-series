@@ -82,6 +82,8 @@ export interface SaveData {
   /** The baby (id) following Arni as a buddy, if any. */
   buddy: string | null;
   goatKeepFound: boolean;
+  /** Met Brent on Captain Plantain's ship (brent.ts): he waits in the World Hub from then on. */
+  brentFound: boolean;
   goatModeUnlocked: boolean;
   goatModeOn: boolean;
   /** Hard mode's best results, kept apart from the normal run. */
@@ -134,6 +136,7 @@ export function emptySave(firstLevelId: string): SaveData {
     treats: { feather: false, heart: false },
     buddy: null,
     goatKeepFound: false,
+    brentFound: false,
     goatModeUnlocked: false,
     goatModeOn: false,
     hard: {},
@@ -366,6 +369,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     equipped: shop.equipped,
     treats,
     goatKeepFound: bool(raw.goatKeepFound),
+    brentFound: bool(raw.brentFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),

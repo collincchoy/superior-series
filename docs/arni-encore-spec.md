@@ -248,6 +248,12 @@ touch the same files. I (Opus) set the shared types and merge everything.
 **Order:** A first, which is small. B–E then run in parallel. F and a playtest
 in the browser come last.
 
+**Change made while building:** the 4b world plumbing (§4.1) moved out of PR 1
+and into PR 2. The new world can't exist without its levels and a babies area for
+its eggs, and finding Brent needs neither. PR 1's groundwork is just
+`save.brentFound`, `brent.ts` (where he is, his lines) and the script types in
+`dialogue.ts`.
+
 **Pull requests, each one playable by itself:**
 1. **A+B, "Find Brent":** he's on the ship, appears in the hub, and his prompt
    works. Until the levels land, "yes" shows "Coming soon".
