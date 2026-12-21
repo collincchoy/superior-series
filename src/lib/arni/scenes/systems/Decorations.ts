@@ -29,6 +29,7 @@ const SONG_NAME: Record<SongId, string> = {
   sky: "Sky",
   finalBoss: "Sky Rex's Theme",
   ending: "Home at Last",
+  encore: "Encore",
 };
 
 /** The jukebox's song survives the hub restarting (after the shop, the book…), until the page reloads. */
