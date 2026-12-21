@@ -7,6 +7,7 @@
  * pure; scenes/EndingScene.ts only draws them.
  * Design: docs/arni-2-plan.md, "Story" (the ending, decided 2026-12-09).
  */
+import type { HubArrival } from "./hub.js";
 import { GOLDEN_BABY, ROCCO_BEAM } from "./babies.js";
 import { BABY_LOAD_SIZE, SHELL_SCALE, babyKey } from "./babyAssets.js";
 import { FINAL_BOSS, type BossId } from "./bossDef.js";
@@ -154,6 +155,11 @@ export interface EndingCard {
   /** Background tint. */
   sky: number;
   props: readonly EndingCardProp[];
+}
+
+/** The way out of the credits: the hub's party beside the photo just won, or (watched again from it) back at the photo. */
+export function endingReturn(rewatch: boolean): HubArrival {
+  return rewatch ? { atPhoto: true } : { party: true, atPhoto: true };
 }
 
 /** The player's newest hatches that join the hub party (at most 5), as baby ids. Rocco is already there. */

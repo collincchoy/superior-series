@@ -106,3 +106,6 @@ export function awardFamilyPhoto(s: SaveData): SaveData {
 
 /** The tile Arni stands on to look at the photo (and comes back to after): below its easel. */
 export const PHOTO_SPOT = { tx: 56, ty: 11 } as const;
+
+/** Just right of the easel: where Arni stands at the end of the credits, so the new photo is in full view. */
+export const PHOTO_BESIDE_SPOT = { tx: 57, ty: 11 } as const;
