@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="10 2 108 108">
+  <!-- Brent's portrait: head and shoulders, square, for a dialogue box. -->
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbd3b3"/><stop offset="1" stop-color="#efb48e"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8703f"/><stop offset="1" stop-color="#7c4c2a"/></linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454d66"/><stop offset="1" stop-color="#2d3346"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M8 126 Q8 98 40 94 H88 Q122 98 122 126 Z" fill="#454d66" stroke="#14161f" stroke-width="3"/>
+    <!-- neck, with its tattoo -->
+    <path d="M47 80 H79 V98 H47 Z" fill="#e6a982" stroke="#6b3a24" stroke-width="2.5"/>
+    <path d="M50 93 q0 -7 5 -5 q4 3 0 5 M59 94 q1 -6 5 -5" fill="none" stroke="#2f8f9d" stroke-width="2.6"/>
+    <!-- shirt: white buttons, striped trim -->
+    <path d="M48 95 L64 101 L80 95 L84 134 H46 Z" fill="#1d212d" stroke="#14161f" stroke-width="2.5"/>
+    <path d="M66 101 V134" stroke="#fff" stroke-width="6" stroke-linecap="butt"/>
+    <path d="M64 101 V134" stroke="#d8343f" stroke-width="2.2" stroke-linecap="butt"/>
+    <path d="M68 101 V134" stroke="#3568c9" stroke-width="2.2" stroke-linecap="butt"/>
+    <g fill="#fff"><circle cx="59" cy="107" r="1.5"/><circle cx="59" cy="115" r="1.5"/><circle cx="59" cy="123" r="1.5"/></g>
+    <!-- open jacket -->
+    <path d="M48 93 Q35 96 34 108 L36 135 Q44 138 53 136 L55 112 Z M80 93 Q92 96 93 108 L91 135 Q84 138 76 136 L74 112 Z" fill="url(#jacket)" stroke="#14161f" stroke-width="3"/>
+    <path d="M47 91 L40 99 L53 110 L57 100 Z M81 91 L88 99 L76 110 L71 100 Z" fill="#4d5672" stroke="#14161f" stroke-width="2.5"/>
+    <path d="M40 115 H50 M78 115 H88" stroke="#1b1f2b" stroke-width="2.2"/>
+    <rect x="79" y="119" width="9" height="7" rx="1.5" fill="#f2b632" stroke="#14161f" stroke-width="1.6"/>
+    <path d="M54 113 L52 134 M75 113 L77 134" stroke="#aeb6c6" stroke-width="1.6" stroke-dasharray="1.5 2.5"/>
+    <!-- head -->
+    <path d="M22 48 Q22 14 64 14 Q106 14 106 48 V58 Q106 90 66 90 Q24 90 22 58 Z" fill="url(#skin)" stroke="#6b3a24" stroke-width="3"/>
+    <!-- short ginger beard -->
+    <path d="M30 60 Q37 64 41 70 Q49 62 60 64 Q72 59 84 64 Q93 62 97 69 Q101 64 104.5 59 Q104 88.5 66 88.5 Q32 88.5 30 60 Z" fill="#c9824a"/>
+    <path d="M41 76 l2 3 M48 80 l2 3 M91 78 l-2 3 M56 84 l1 2 M83 83 l-1 2" stroke="#a5622f" stroke-width="1.8"/>
+    <path d="M60 70 Q73 73 84 67 Q82 79 71 79 Q62 78 60 70 Z" fill="#fff" stroke="#6b3a24" stroke-width="2.4"/>
+    <!-- ear with a stage earpiece -->
+    <ellipse cx="25" cy="57" rx="8" ry="10" fill="#f4c3a0" stroke="#6b3a24" stroke-width="3"/>
+    <path d="M22 62 Q17 78 35 94" fill="none" stroke="#14161f" stroke-width="2"/>
+    <circle cx="26" cy="58" r="4.6" fill="#262b3a" stroke="#14161f" stroke-width="1.5"/><circle cx="25" cy="56.8" r="1.4" fill="#6fd3e0"/>
+    <!-- hair: cropped side, choppy fringe swept forward -->
+    <path d="M21 50 Q18 30 30 20 L38 34 L34 49 Q28 45 21 50 Z" fill="#94633b" stroke="#4a2a16" stroke-width="2.5"/>
+    <path d="M27 33 Q22 14 42 10 Q50 2 66 6 Q88 3 99 16 Q109 24 106 43 L99 34 L94 39 L87 31 L80 37 L72 30 L64 37 L56 30 L48 38 L42 33 L34 43 Z" fill="url(#hair)" stroke="#4a2a16" stroke-width="3"/>
+    <path d="M40 25 Q48 14 62 13 M60 24 Q70 14 84 15 M82 24 Q90 18 97 25" fill="none" stroke="#c98f58" stroke-width="2.6"/>
+    <!-- face -->
+    <ellipse cx="55" cy="54" rx="7.5" ry="8.5" fill="#17181f"/><ellipse cx="87" cy="54" rx="7" ry="8.5" fill="#17181f"/>
+    <path d="M50.5 57.5 Q55 63.5 59.5 57.5 M83 57.5 Q87 63.5 91 57.5" fill="none" stroke="#4f9fd6" stroke-width="2.4"/>
+    <circle cx="57.5" cy="50.5" r="2.6" fill="#fff"/><circle cx="89.5" cy="50.5" r="2.6" fill="#fff"/>
+    <path d="M46 44 Q54 39 62 43 M79 43 Q87 38 94 42" fill="none" stroke="#7c4c2a" stroke-width="3.6"/>
+    <path d="M71 57 Q77 60 72 62" fill="none" stroke="#6b3a24" stroke-width="2.2"/>
+  </g>
+</svg>

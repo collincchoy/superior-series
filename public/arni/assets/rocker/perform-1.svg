@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="160" viewBox="0 0 128 160">
+  <!-- Brent performing, frame 1: a knees-bent bob with the mic at his mouth. Feet touch the bottom edge. -->
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbd3b3"/><stop offset="1" stop-color="#efb48e"/></linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8703f"/><stop offset="1" stop-color="#7c4c2a"/></linearGradient>
+    <linearGradient id="jacket" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#454d66"/><stop offset="1" stop-color="#2d3346"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M41 128 H85 L88 151 H67 L63 139 L59 151 H38 Z" fill="#262b3a" stroke="#14161f" stroke-width="3"/>
+    <path d="M36 158.5 Q33 147 44 147 H53 Q61 150 62 158.5 Z M65 158.5 Q64 147 73 147 H81 Q91 150 93 158.5 Z" fill="#fbfbf6" stroke="#14161f" stroke-width="3"/>
+    <path d="M38 155.5 H60 M67 155.5 H91" stroke="#c3c8d2" stroke-width="2"/>
+    <path d="M49 149 l4 2 M78 149 l4 2" stroke="#d8343f" stroke-width="2"/>
+    <g transform="translate(0 5)">
+      <path d="M38 108 Q22 110 16 96" fill="none" stroke="#14161f" stroke-width="18"/><path d="M38 108 Q22 110 16 96" fill="none" stroke="#3b4258" stroke-width="12.5"/><circle cx="14" cy="88" r="7.5" fill="#f4c3a0" stroke="#6b3a24" stroke-width="2.5"/><path d="M11 90 q2 -5 4 -1 q2 3 3 -2" fill="none" stroke="#3f7f8c" stroke-width="1.8"/>
+      <rect x="24" y="100" width="9" height="7.5" rx="1.5" transform="rotate(35 28.5 103.75)" fill="#9bc53d" stroke="#14161f" stroke-width="1.6"/>
+      <!-- neck, with its tattoo -->
+    <path d="M47 80 H79 V98 H47 Z" fill="#e6a982" stroke="#6b3a24" stroke-width="2.5"/>
+    <path d="M50 93 q0 -7 5 -5 q4 3 0 5 M59 94 q1 -6 5 -5" fill="none" stroke="#2f8f9d" stroke-width="2.6"/>
+    <!-- shirt: white buttons, striped trim -->
+    <path d="M48 95 L64 101 L80 95 L84 134 H46 Z" fill="#1d212d" stroke="#14161f" stroke-width="2.5"/>
+    <path d="M66 101 V134" stroke="#fff" stroke-width="6" stroke-linecap="butt"/>
+    <path d="M64 101 V134" stroke="#d8343f" stroke-width="2.2" stroke-linecap="butt"/>
+    <path d="M68 101 V134" stroke="#3568c9" stroke-width="2.2" stroke-linecap="butt"/>
+    <g fill="#fff"><circle cx="59" cy="107" r="1.5"/><circle cx="59" cy="115" r="1.5"/><circle cx="59" cy="123" r="1.5"/></g>
+    <!-- open jacket -->
+    <path d="M48 93 Q35 96 34 108 L36 135 Q44 138 53 136 L55 112 Z M80 93 Q92 96 93 108 L91 135 Q84 138 76 136 L74 112 Z" fill="url(#jacket)" stroke="#14161f" stroke-width="3"/>
+    <path d="M47 91 L40 99 L53 110 L57 100 Z M81 91 L88 99 L76 110 L71 100 Z" fill="#4d5672" stroke="#14161f" stroke-width="2.5"/>
+    <path d="M40 115 H50 M78 115 H88" stroke="#1b1f2b" stroke-width="2.2"/>
+    <rect x="79" y="119" width="9" height="7" rx="1.5" fill="#f2b632" stroke="#14161f" stroke-width="1.6"/>
+    <path d="M54 113 L52 134 M75 113 L77 134" stroke="#aeb6c6" stroke-width="1.6" stroke-dasharray="1.5 2.5"/>
+    <!-- head -->
+    <path d="M22 48 Q22 14 64 14 Q106 14 106 48 V58 Q106 90 66 90 Q24 90 22 58 Z" fill="url(#skin)" stroke="#6b3a24" stroke-width="3"/>
+    <!-- short ginger beard -->
+    <path d="M30 60 Q37 64 41 70 Q49 62 60 64 Q72 59 84 64 Q93 62 97 69 Q101 64 104.5 59 Q104 88.5 66 88.5 Q32 88.5 30 60 Z" fill="#c9824a"/>
+    <path d="M41 76 l2 3 M48 80 l2 3 M91 78 l-2 3 M56 84 l1 2 M83 83 l-1 2" stroke="#a5622f" stroke-width="1.8"/>
+    <path d="M61 69 Q72 65 83 69 Q83 84 72 84 Q61 84 61 69 Z" fill="#7a2430" stroke="#6b3a24" stroke-width="2.4"/><path d="M63.5 69.6 Q72 67 80.5 69.6 L80 73 H64 Z" fill="#fff"/><path d="M65.5 80 Q72 75 78.5 80 Q75 83 72 83 Q68 83 65.5 80 Z" fill="#f0808c"/>
+    <!-- ear with a stage earpiece -->
+    <ellipse cx="25" cy="57" rx="8" ry="10" fill="#f4c3a0" stroke="#6b3a24" stroke-width="3"/>
+    <path d="M22 62 Q17 78 35 94" fill="none" stroke="#14161f" stroke-width="2"/>
+    <circle cx="26" cy="58" r="4.6" fill="#262b3a" stroke="#14161f" stroke-width="1.5"/><circle cx="25" cy="56.8" r="1.4" fill="#6fd3e0"/>
+    <!-- hair: cropped side, choppy fringe swept forward -->
+    <path d="M21 50 Q18 30 30 20 L38 34 L34 49 Q28 45 21 50 Z" fill="#94633b" stroke="#4a2a16" stroke-width="2.5"/>
+    <path d="M27 33 Q22 14 42 10 Q50 2 66 6 Q88 3 99 16 Q109 24 106 43 L99 34 L94 39 L87 31 L80 37 L72 30 L64 37 L56 30 L48 38 L42 33 L34 43 Z" fill="url(#hair)" stroke="#4a2a16" stroke-width="3"/>
+    <path d="M40 25 Q48 14 62 13 M60 24 Q70 14 84 15 M82 24 Q90 18 97 25" fill="none" stroke="#c98f58" stroke-width="2.6"/>
+    <!-- face -->
+    <ellipse cx="55" cy="54" rx="7.5" ry="8.5" fill="#17181f"/><ellipse cx="87" cy="54" rx="7" ry="8.5" fill="#17181f"/>
+    <path d="M50.5 57.5 Q55 63.5 59.5 57.5 M83 57.5 Q87 63.5 91 57.5" fill="none" stroke="#4f9fd6" stroke-width="2.4"/>
+    <circle cx="57.5" cy="50.5" r="2.6" fill="#fff"/><circle cx="89.5" cy="50.5" r="2.6" fill="#fff"/>
+    <path d="M46 42 Q54 35 62 40 M79 40 Q87 35 94 41" fill="none" stroke="#7c4c2a" stroke-width="3.6"/>
+    <path d="M71 57 Q77 60 72 62" fill="none" stroke="#6b3a24" stroke-width="2.2"/>
+      <path d="M86 106 Q102 108 100 90" fill="none" stroke="#14161f" stroke-width="18"/><path d="M86 106 Q102 108 100 90" fill="none" stroke="#3b4258" stroke-width="12.5"/><g transform="translate(100 74) rotate(-34)">
+      <path d="M-3.6 -4 L3.6 -4 L2.6 19 L-2.6 19 Z" fill="#2a2e3a" stroke="#14161f" stroke-width="2"/>
+      <circle cy="-9" r="7" fill="#b9c0cc" stroke="#14161f" stroke-width="2.5"/>
+      <path d="M-5 -12 L3 -4 M-1.5 -15 L6 -7.5 M5 -12 L-3 -4 M1.5 -15 L-6 -7.5" stroke="#7d8594" stroke-width="1.1"/>
+      <path d="M-6.4 -5.2 H6.4" stroke="#14161f" stroke-width="2.4"/>
+    </g><g transform="translate(100 82) rotate(-30)"><rect x="-6.5" y="-6.5" width="13" height="13" rx="6" fill="#f4c3a0" stroke="#6b3a24" stroke-width="2.5"/><path d="M-1 -2.2 H6 M-1 2.2 H6" stroke="#6b3a24" stroke-width="1.6"/></g>
+    </g>
+  </g>
+</svg>
