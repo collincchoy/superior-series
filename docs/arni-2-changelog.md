@@ -12,6 +12,11 @@ Status: `planned` → `building` → `done`
 - `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
 - `done` A new ending once you beat Rex for good: the Golden Egg hatches, the World Hub throws a party, and the credits roll. If the game closes before it's over, it plays again next time you come home.
 
+## Start menu
+- `done` The game opens on a start menu: Continue Game (or New Game if you haven't got a save yet) and Settings. Continue goes to the World Hub, or the level map if you haven't moved in.
+- `done` Settings has Music and Sounds switches, the touch controls (Pad or Buttons, on touch screens) and, in red at the bottom, Reset Progress, which asks before erasing anything.
+- `done` The Install App button is on the start menu, under Settings, instead of the level map.
+
 ## World Hub
 - `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
 - `done` Walk up to a world's door and whip to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
