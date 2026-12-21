@@ -3,7 +3,7 @@ import { TUNING } from "../../tuning.js";
 import { foeWeight, placedMinions } from "../../accolades.js";
 import type { FoeCount } from "../../victory.js";
 import Phaser from "phaser";
-import { ASSETS, spawnTextureKey, type AssetKey, type Theme } from "../../assets.js";
+import { ASSETS, spawnTextureKey, themed, type AssetKey, type Theme } from "../../assets.js";
 import { minionSkin } from "../../oldPiecesArt.js";
 import {
   countsAsFoe,
@@ -220,7 +220,9 @@ function artFor(kind: MinionKind, theme: Theme): { key: string; width: number; h
   }
   const key: AssetKey = kind === "miniMush" ? "banana-minimush" : spawnTextureKey(kind);
   // Peaks, Lagoon and Sky wear their own look (oldPiecesArt.ts), at the live one's size.
-  const skin = minionSkin(kind, theme);
+  // Starry Encore's two levels paint the bunchling, peelback and spotter (galleryArt.ts, via themed()).
+  const painted = theme === "sunflowers" || theme === "starry" ? themed(key, theme) : key;
+  const skin = minionSkin(kind, theme) ?? (painted !== key ? painted : null);
   return { key: skin ?? key, width: ASSETS[key].width, height: ASSETS[key].height };
 }
 

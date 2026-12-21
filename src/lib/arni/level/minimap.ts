@@ -53,7 +53,7 @@ function tileColor(kind: TileKind): string {
 const esc = (text: string): string => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 /** Spawns drawn as a small mark rather than a minion: what they are, and the colour. */
-const MECHANISMS = ["key", "switch", "platformH", "platformV", "icicle", "island", "door", "mainDoor", "secretExit", "gate"];
+const MECHANISMS = ["key", "switch", "platformH", "platformV", "icicle", "island", "sunflower", "door", "mainDoor", "secretExit", "gate"];
 
 const LEGEND: readonly (readonly [keyof typeof MINIMAP_COLORS, string])[] = [
   ["solid", "ground"],

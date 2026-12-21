@@ -25,7 +25,7 @@ import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { SKY_REX_TERRAIN, type SkyRexArtKey } from "./skyRexArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { SKY_ART, SKY_TERRAIN, type SkyArtKey } from "./skyArt.js";
-import { galleryTileKey, type GalleryPalette, type GalleryTile, type GalleryTileKey } from "./galleryArt.js";
+import { GALLERY_ART, galleryTileKey, type GalleryArtKey, type GalleryPalette, type GalleryTile, type GalleryTileKey } from "./galleryArt.js";
 import { TILE_SIZE } from "./constants.js";
 import { BRENT_ART } from "./brent.js";
 
@@ -304,6 +304,7 @@ const SPAWN_TEXTURES = {
   bananacopter: SKY_MINION_ART.bananacopter,
   balloonBunch: SKY_MINION_ART.balloonBunch,
   brent: BRENT_ART.idle,
+  sunflower: GALLERY_ART.sunflowerUpright,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
@@ -432,7 +433,7 @@ const AIRSHIP: Partial<Record<string, SkyRexArtKey>> = {
 };
 
 /** Starry Encore (galleryArt.ts): painted ground and branches, warm for Sunflowers and night blues for Starry Night. */
-function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTileKey>> {
+function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTileKey | GalleryArtKey>> {
   const t = (tile: GalleryTile) => galleryTileKey(palette, tile);
   return {
     "ground-top": t("ground-top"),
@@ -447,6 +448,10 @@ function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTi
     "branch-right": t("branch-right"),
     "branch-solo": t("branch-solo"),
     platform: t("platform"),
+    // Painted minions: the same canvas and feet as the originals, so physics is unchanged.
+    "banana-bunchling": GALLERY_ART.bananaBunchling,
+    "banana-peelback": GALLERY_ART.bananaPeelback,
+    "banana-spotter": GALLERY_ART.bananaSpotter,
   };
 }
 const SUNFLOWERS = galleryTiles("sun");
@@ -461,7 +466,7 @@ export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: n
 }
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey | OldPieceKey | GalleryTileKey {
+export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey | OldPieceKey | GalleryTileKey | GalleryArtKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;

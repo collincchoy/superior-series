@@ -158,6 +158,7 @@ import { findNest, findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
 import { Pickups } from "./systems/Pickups.js";
 import { Platforms } from "./systems/Platforms.js";
+import { Sunflowers } from "./systems/Sunflowers.js";
 import { Icicles } from "./systems/Icicles.js";
 import { Wind } from "./systems/Wind.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
@@ -354,6 +355,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private pickups!: Pickups;
   private mechanisms!: Mechanisms;
   private platforms!: Platforms;
+  private sunflowers!: Sunflowers;
   private enemies!: Enemies;
   private icicles!: Icicles;
   private wind!: Wind;
@@ -785,6 +787,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.mechanisms = new Mechanisms(this, this.blocks);
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
+    this.sunflowers = new Sunflowers(this);
     this.icicles = new Icicles(this);
     const chaseDef = def?.chase ?? (this.levelIndex < 0 && !this.hub ? DEV_CHASES[this.devLevel] : undefined);
     this.wind = new Wind(this, chaseDef?.steadyUpdrafts === true);
@@ -915,6 +918,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     this.blocks.addArniColliders((tile) => this.touchHazard(tile.body, (tile.getData("tile") as { kind: string }).kind));
     this.platforms.addArniCollider();
+    this.sunflowers.addArniCollider();
 
     const cam = this.cameras.main;
     cam.setBounds(0, 0, worldW, worldH);
@@ -1021,6 +1025,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     const input = this.dying ? emptyInput() : this.readInput();
     this.platforms.update(dt);
+    this.sunflowers.update(dt);
     this.blocks.updateBalloons(dt);
     this.wind.update(dt);
     this.water?.update(dt);
@@ -2132,6 +2137,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Runs after physics so every view sits exactly on its body. */
   private syncViews(): void {
     this.platforms.syncViews();
+    this.sunflowers.syncViews();
     this.enemies.syncViews();
     this.boss.syncView();
 

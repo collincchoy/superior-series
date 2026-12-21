@@ -154,6 +154,7 @@ export const SPAWN_KINDS = [
   "mainDoor", // the Keep's 2×3 main door, marked at its bottom-left tile; its guard stands just left of it
   // The Encore bonus world (preview-only)
   "brent", // Brent Smith waits here until Arni meets him (brent.ts)
+  "sunflower", // a drooping sunflower (2 tiles wide, spawn marks the left tile; its head is a one-way platform at the top of the spawn cell, droop.ts)
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -248,4 +249,5 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   e: "bananacopter", // a banana with a propeller on its head (the Elevator)
   "9": "balloonBunch", // a bunch of 9s: balloons on strings
   "&": "brent", // Brent Smith: a rocker (the Encore bonus world)
+  "8": "sunflower", // a flower head: eight petals, more or less
 };

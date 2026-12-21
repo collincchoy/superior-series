@@ -12,6 +12,7 @@ import { stageEntry } from "../bossStages.js";
 import { isSolidTile } from "./collision.js";
 import { PLATFORM } from "../platforms.js";
 import { ISLAND } from "../sky.js";
+import { SUNFLOWER } from "../droop.js";
 import { bodyFor } from "../player.js";
 import { BABY, SWIM, TUNING as T } from "../tuning.js";
 import { NEW_POWERS, POWER } from "../powerups.js";
@@ -99,6 +100,10 @@ function platformCells(level: Level): { tx: number; ty: number }[] {
       // A bobbing island (World 5) counts only at its rest position, the one place it always passes
       // through: its top is the top of its spawn cell, so riders stand in the row above.
       for (let tx = s.tx; tx < s.tx + ISLAND.widthTiles; tx++) cells.push({ tx, ty: s.ty - 1 });
+    } else if (s.kind === "sunflower") {
+      // A drooping sunflower is a one-way ledge Arni can stand on briefly and jump from (droop.ts): its head's
+      // surface is the top of its spawn cell, so he stands in the row above. A chain must be hopped across.
+      for (let tx = s.tx; tx < s.tx + SUNFLOWER.widthTiles; tx++) cells.push({ tx, ty: s.ty - 1 });
     }
   }
   return cells.filter((c) => c.ty >= 0 && c.tx >= 0 && c.tx < level.width);
@@ -708,7 +713,7 @@ function unreachableFrom(levelIn: Level, reach: JumpReach, waterRow: number | un
 
   const out: Unreachable[] = [];
   for (const s of level.spawns) {
-    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "island" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
+    if (s.kind === "platformH" || s.kind === "platformV" || s.kind === "island" || s.kind === "sunflower" || s.kind === "gate" || s.kind === "icicle") continue; // gadgets and hazards, not goals
     // Behind a mouse hole without the baby power: a wall is between them, however close the cells are.
     if (behindHoles.has(key(s.tx, s.ty))) {
       out.push({ what: s.kind, tx: s.tx, ty: s.ty });

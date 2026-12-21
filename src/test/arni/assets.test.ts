@@ -18,6 +18,7 @@ import {
 } from "../../lib/arni/assets.js";
 import { skyMinionAssetList } from "../../lib/arni/skyMinionArt.js";
 import { brentAssetList } from "../../lib/arni/brent.js";
+import { galleryAssetList } from "../../lib/arni/galleryArt.js";
 import { POWER_UP_KINDS, TILE_KINDS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
 import { mechanismAssetList } from "../../lib/arni/mechanisms.js";
 import { peaksAssetList } from "../../lib/arni/peaksArt.js";
@@ -116,7 +117,7 @@ describe("asset manifest", () => {
   });
 
   it("every spawn kind has a texture", () => {
-    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...skyMinionAssetList(), ...babyArniAssetList(), ...brentAssetList()].map((a) => a.key);
+    const preview: string[] = [...mechanismAssetList(), ...peaksAssetList(), ...keepAssetList(), ...keepExtraAssetList(), ...lagoonAssetList(), ...skyMinionAssetList(), ...babyArniAssetList(), ...brentAssetList(), ...galleryAssetList()].map((a) => a.key);
     preview.push(...skyAssetList().map((a) => a.key));
     for (const kind of SPAWN_KINDS) {
       const k = spawnTextureKey(kind);
