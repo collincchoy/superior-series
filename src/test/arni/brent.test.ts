@@ -11,7 +11,8 @@ import { LEVEL_W4_5 } from "../../lib/arni/level/levels/w4-5.js";
 import { spawnTextureKey } from "../../lib/arni/assets.js";
 import { SFX } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
-import { applyDevAction, devAction, hubStartDoor, withoutDevAction } from "../../lib/arni/hub.js";
+import { applyDevAction, devAction, hubDoors, hubStartDoor, withoutDevAction } from "../../lib/arni/hub.js";
+import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { brentCue, brentHubBubble, brentHubSpot, brentHubTalk, brentReach, brentShowsOnShip } from "../../lib/arni/brent.js";
 import { safariProblems, xmlProblem } from "./svgLint.js";
 
@@ -133,8 +134,27 @@ describe("Brent on the ship", () => {
 });
 
 describe("Brent in the hub", () => {
-  it("stands between the World 4 and World 5 doors", () => {
-    expect(brentHubSpot()).toEqual({ tx: 68, ty: 11 });
+  it("stands on a small branch of his own between the World 4 and World 5 doors, up off Main Street", () => {
+    const hub = parseLevel(HUB_LEVEL);
+    const doors = hubDoors(hub);
+    const w4 = doors.filter((d) => d.world === "4")[0];
+    const w5 = doors.filter((d) => d.world === "5")[0];
+    const { tx, ty } = brentHubSpot();
+    expect(tx).toBeGreaterThan(w4.tx);
+    expect(tx).toBeLessThan(w5.tx);
+    // Up off the street (the ground under the doors is free), on a one-way branch...
+    expect(ty).toBeLessThan(w4.ty);
+    expect(hub.tiles[ty + 1][tx]).toBe("branch");
+    expect(hub.tiles[ty + 1][tx + 1]).toBe("branch");
+    // ...that is his alone: a short branch with open air above it.
+    let left = tx;
+    while (hub.tiles[ty + 1][left - 1] === "branch") left--;
+    let right = tx;
+    while (hub.tiles[ty + 1][right + 1] === "branch") right++;
+    expect(right - left + 1).toBeLessThanOrEqual(5);
+    for (let y = ty - 2; y <= ty; y++) for (let x = left; x <= right; x++) expect(hub.tiles[y][x]).toBeNull();
+    // Low enough to jump up to from the street (no higher than the hub's other branches).
+    expect(w4.ty - ty).toBeLessThanOrEqual(4);
   });
 
   it("asks if Arni is ready to rock, then let's go; walking away starts over", () => {

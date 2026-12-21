@@ -5,7 +5,9 @@
  * to right), each with its boss's trophy beside it (decorations.ts), and
  * Barnaby's shop (`$`). Nest Park, past the hard mode door: the baby rewards.
  * Goat Keep's door (world 3-B) stands up on the branch beside World 3's
- * hill, over the bounce pad, shown only once the Keep is found.
+ * hill, over the bounce pad, shown only once the Keep is found. Brent
+ * (preview, once met on the ship) waits on his own little branch between the
+ * World 4 and World 5 doors, up off the street.
  * No minions, hazards, pickups or goal; the bottom row is solid, so nobody
  * can fall out. Where each decoration stands: decorations.ts.
  * Legend: see ../legend.ts.
@@ -19,7 +21,7 @@ export const HUB_LEVEL: readonly string[] = [
   "##.................................................................................................##",
   "##................................................D................................................##",
   "##.=====........................................=====..............................................##",
-  "##................................=====............................................................##",
+  "##................................=====..........................====..............................##",
   "##........................................D........................................................##",
   "##.......................................#######...................................................##",
   "##..n........P..D.......$....D.........##########.............D.......D............................##",
