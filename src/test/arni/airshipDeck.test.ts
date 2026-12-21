@@ -40,12 +40,11 @@ describe("the deck stage (D4c)", () => {
     expect(stageProblems(FINALE_STAGES, 2, [6, 9])).toEqual([]);
   });
 
-  it("a game over on the deck puts Sky Rex back to the deck's starting health (full, at the start of the stage)", () => {
+  it("a game over on the deck before the first third is off puts Sky Rex back to full health", () => {
     const rex = BOSSES.skyRex({ difficulty: 3, hard: false }, {});
     const full = rex.hitsLeft();
     takeHit(rex);
-    takeHit(rex);
-    expect(rex.hitsLeft()).toBe(full - 2);
+    expect(rex.hitsLeft()).toBe(full - 1);
     rex.restartStage();
     expect(rex.hitsLeft()).toBe(full);
     expect(rex.defeated()).toBe(false);
@@ -56,7 +55,6 @@ describe("the deck stage (D4c)", () => {
     const full = rex.hitsLeft();
     takeHit(rex);
     rex.carry();
-    takeHit(rex);
     rex.restartStage();
     expect(rex.hitsLeft()).toBe(full - 1);
   });

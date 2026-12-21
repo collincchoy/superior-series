@@ -1,7 +1,7 @@
 /**
  * Stage 1 of Rex's Airship, the rigging (Arni 2 preview only): while Arni climbs the airship's
- * rigging, Sky Rex hangs in the air above him, taunting and firing cannonballs down at him. He
- * cannot be hurt here; the stage ends when Arni reaches the deck (bossStages.ts, `endsOnReach`),
+ * rigging, Sky Rex hangs in the air above him, taunting and firing spiked balls and bombs down at him
+ * (never a plain cannonball: those can be whipped back). He cannot be hurt here, and says so; the stage ends when Arni reaches the deck (bossStages.ts, `endsOnReach`),
  * where Sky Rex fights as he always has. Pure: the clock of his lines and shots, where he
  * hangs, and when he has a shot. scenes/systems/Boss.ts drives it.
  *
@@ -79,7 +79,7 @@ export function rigConfig(tuning: TuningInput): RigConfig {
 
 /**
  * What kind of shot comes next. Decision: they take turns, so the climb never settles into one dodge:
- * a single ball, then a spread of three (stand in a gap), then a bomb with a fuse that bursts into
+ * a single spiked ball, then a spread of three (stand in a gap), then a bomb with a fuse that bursts into
  * shards just above Arni (get clear of it).
  */
 export type RigShot = "ball" | "spread" | "bomb";
@@ -126,6 +126,15 @@ export const REX_POD = {
 /** Where a ball leaves the pod's cannon. */
 export function podMuzzle(feet: { x: number; bottom: number }, facing: 1 | -1): { x: number; y: number } {
   return { x: feet.x - facing * REX_POD.muzzle.dx, y: feet.bottom + REX_POD.muzzle.dy };
+}
+
+/** The prompt over Arni as the climb begins, and how far up he must get before it goes (px). */
+export const CLIMB_PROMPT = "Climb! ⬆";
+export const CLIMB_LEARNED_PX = 4 * TILE_SIZE;
+
+/** Still time to tell Arni to climb? `startBottom`, `bottom`: his feet as the climb began, and now (px, down is positive). */
+export function climbPromptDue(startBottom: number, bottom: number): boolean {
+  return startBottom - bottom < CLIMB_LEARNED_PX;
 }
 
 /**

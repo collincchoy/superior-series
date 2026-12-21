@@ -1,7 +1,7 @@
 import type Phaser from "phaser";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { ballDangerous, ballExpired, ballRect, ballTrail, trailEveryMs, bombDue, bombWarning, burstBomb, canReflect, CANNON, dudBall, highLob, kickDud, launchBall, leavesDud, lobBomb, reflectBall, rollBall, skipBall, smashesCrates, stepBall, straightBall, type Ball } from "../../cannon.js";
+import { ballDangerous, ballExpired, ballRect, ballTrail, trailEveryMs, bombDue, bombWarning, burstBomb, canReflect, CANNON, dudBall, highLob, launchBall, leavesDud, lobBomb, reflectBall, rollBall, skipBall, smashesCrates, spiked, stepBall, straightBall, type Ball } from "../../cannon.js";
 import { isSolidTile } from "../../level/collision.js";
 import { PLANTAIN_ART } from "../../plantainArt.js";
 import { centerX, centerY, type LevelContext } from "../context.js";
@@ -27,8 +27,6 @@ export interface DudRules {
   left: number;
   right: number;
   floorTop: number;
-  /** A whipped dud runs flat along the floor instead of flying at him (Sky Rex's roof). */
-  flat: boolean;
 }
 
 /** A dud drops onto the deck over this long, and blinks for its last stretch before it fades (ms). */
@@ -50,7 +48,10 @@ export interface BurstSpec {
 /** How a boss's cannonballs look. Captain Plantain's are the default (no smoke, no bombs). */
 export interface CannonStyle {
   ball: string;
-  dud: string;
+  /** A miss lying on the deck, for a boss whose misses stay. */
+  dud?: string;
+  /** What can't be whipped back: rollers, and Sky Rex's shots at the climb. */
+  spiked: string;
   bomb?: string;
   bombLit?: string;
   shard?: string;
@@ -72,7 +73,7 @@ export class Cannonballs {
   private live: Live[] = [];
   /** A roller that leaves these x bounds (the arena's walls, px) breaks there. */
   rollBounds: { left: number; right: number } | null = null;
-  /** Where misses stay on the floor as duds right now, or null: they vanish (Sky Rex's rigging). */
+  /** Where misses stay on the floor as duds right now, or null: they vanish (Sky Rex). */
   duds: (() => DudRules | null) | null = null;
   /** Called as a miss comes to rest as a dud, and as Arni whips any ball back. */
   onDud: (() => void) | null = null;
@@ -90,11 +91,12 @@ export class Cannonballs {
     private onStrike: () => void,
     /** Boss personality (preview): a ball hurt Arni, or was spent (ran out, sank, hit a wall) without reaching him. */
     private note?: { hurt(): void; spent(): void },
-    private style: CannonStyle = { ball: PLANTAIN_ART.cannonball, dud: PLANTAIN_ART.dud },
+    private style: CannonStyle = { ball: PLANTAIN_ART.cannonball, dud: PLANTAIN_ART.dud, spiked: PLANTAIN_ART.spiked },
   ) {}
 
-  fire(from: { x: number; y: number }, to: { x: number; y: number }, speed: number, muzzleSmoke = true): void {
-    this.add(launchBall(from, to, speed), this.style.ball);
+  /** A spiked ball at `to`: only to be dodged. */
+  fireSpiked(from: { x: number; y: number }, to: { x: number; y: number }, speed: number, muzzleSmoke = true): void {
+    this.add(spiked(launchBall(from, to, speed)), this.style.spiked);
     if (muzzleSmoke) this.smoke(from.x, from.y, 0.9, 420);
   }
 
@@ -120,7 +122,7 @@ export class Cannonballs {
 
   /** A roller, set rolling along the floor toward `dir` (Captain Plantain's dry deck). */
   roll(from: { x: number; y: number }, dir: -1 | 1, speed: number): void {
-    this.add(rollBall(from, dir, speed), this.style.ball);
+    this.add(rollBall(from, dir, speed), this.style.spiked);
     this.smoke(from.x, from.y, 0.9, 420);
   }
 
@@ -183,11 +185,9 @@ export class Cannonballs {
   whip(rect: Rect | null): void {
     const foe = this.target();
     if (!rect || !foe) return;
-    const rules = this.duds?.() ?? null;
     for (const l of this.live) {
       if (!canReflect(l.ball) || !overlaps(rect, ballRect(l.ball))) continue;
-      if (l.ball.dud && rules?.flat) l.ball = kickDud(l.ball, centerX(foe) < l.ball.x ? -1 : 1);
-      else l.ball = reflectBall(l.ball, { x: centerX(foe), y: centerY(foe) });
+      l.ball = reflectBall(l.ball, { x: centerX(foe), y: centerY(foe) });
       this.onWhipped?.();
       l.drop = undefined;
       l.img.setTexture(this.style.ball).setAlpha(1).setScale(1);
@@ -221,7 +221,7 @@ export class Cannonballs {
     l.ball = dudBall({ ...l.ball, x: at }, ty * TILE_SIZE);
     l.drop = Math.max(0, l.ball.y - y);
     l.trail = DUD_WISP_MS / 2;
-    l.img.setTexture(this.style.dud).setAlpha(1);
+    l.img.setTexture(this.style.dud ?? this.style.ball).setAlpha(1);
     this.ctx.dust(at, ty * TILE_SIZE, 4);
     sound(this.ctx.host).play("plunk");
     this.note?.spent();

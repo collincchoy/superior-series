@@ -52,6 +52,8 @@ export interface Ball {
   maxAgeMs?: number;
   /** Captain Plantain's roller: it rolls along the floor at a steady speed and can't be whipped back. */
   roll?: boolean;
+  /** Covered in spikes: it hurts and can't be whipped back (Sky Rex's shots at the climb). Rollers look the same. */
+  spiked?: boolean;
   /** Captain Plantain's skipper: bounces left off the water's surface (it skips like a stone). */
   skips?: number;
   /** A straight shot: no arc in the air. */
@@ -105,7 +107,7 @@ export function dudBall(b: Ball, floorTop: number): Ball {
 
 /** Does it stay on the floor as a dud when it misses? A cannonball or a skipper does; not a roller, a bomb, its shards or a ball Arni whipped. */
 export function leavesDud(b: Ball): boolean {
-  return !b.reflected && !b.roll && b.fuseMs === undefined && b.size === undefined;
+  return !b.reflected && !b.roll && !b.spiked && b.fuseMs === undefined && b.size === undefined;
 }
 
 /** Does it break a crate and keep going? A roller, a skipper (while it's skipping) and a ball Arni whipped do; a cannonball only cracks it and stops. */
@@ -113,9 +115,9 @@ export function smashesCrates(b: Ball): boolean {
   return !b.sunk && (b.reflected || b.roll === true || b.skips !== undefined);
 }
 
-/** A whipped dud sent flat along the deck toward `dir` (the roof: it can't reach a Rex who is up in the air). */
-export function kickDud(b: Ball, dir: -1 | 1): Ball {
-  return { x: b.x, y: b.y, vx: dir * CANNON.reflectSpeed, vy: 0, reflected: true, sunk: false, ageMs: 0 };
+/** The same shot, as a spiked ball. */
+export function spiked(b: Ball): Ball {
+  return { ...b, spiked: true };
 }
 
 /** A roller, set off from `from` along the floor toward `dir` (it drops to the floor first). */
@@ -184,9 +186,9 @@ export function ballDangerous(b: Ball): boolean {
   return !b.reflected && !b.sunk && !b.dud;
 }
 
-/** Can Arni whip it back? A dud, or a live plain ball or skipper, in air or water (not a roller, a bomb or a shard). */
+/** Can Arni whip it back? A dud, or a live plain ball or skipper, in air or water (not a roller, a spiked ball, a bomb or a shard). */
 export function canReflect(b: Ball): boolean {
-  return !b.reflected && !b.sunk && !b.roll && b.fuseMs === undefined && b.size === undefined;
+  return !b.reflected && !b.sunk && !b.roll && !b.spiked && b.fuseMs === undefined && b.size === undefined;
 }
 
 export function reflectBall(b: Ball, target: Pt): Ball {
