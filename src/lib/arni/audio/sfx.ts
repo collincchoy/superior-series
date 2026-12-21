@@ -126,6 +126,21 @@ export const SFX = {
   },
   // Goat Keep: Cutie's tiny "meh-eh", the guard's grumpy "MEH-meh" (no dinos!) and his happy melting "maaa~"
   cutieBleat: { wave: "saw", freq: 980, freqEnd: 860, ms: 260, volume: 0.18, arp: [0, 2], vibrato: { hz: 16, depth: 0.1 } },
+  // The Encore: a crowd far away screaming for the band (Brent, on the ship). Swells in, sags away; kept quiet under the music.
+  "fan-scream": {
+    wave: "saw",
+    freq: 640,
+    freqEnd: 900,
+    ms: 800,
+    volume: 0.07,
+    attackMs: 260,
+    vibrato: { hz: 9, depth: 0.05 },
+    layers: [
+      { wave: "saw", freq: 760, freqEnd: 1060, ms: 800, volume: 0.05, attackMs: 300, vibrato: { hz: 11, depth: 0.06 } },
+      { wave: "triangle", freq: 1220, freqEnd: 1500, ms: 760, volume: 0.05, attackMs: 280, vibrato: { hz: 13, depth: 0.04 } },
+      { wave: "noise", freq: 0, ms: 800, volume: 0.07, attackMs: 240 },
+    ],
+  },
   guardNo: { wave: "saw", freq: 220, freqEnd: 170, ms: 420, volume: 0.26, arp: [0, -3], vibrato: { hz: 8, depth: 0.1 } },
   // A goat's "baa-aah": a bleat that wobbles and drops on its second half (played faster or slower for each goat's voice)
   goatBaa: {

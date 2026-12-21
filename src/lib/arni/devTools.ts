@@ -129,6 +129,8 @@ export const DEV_SAVE_ACTIONS: readonly { action: DevAction; label: string }[] =
   { action: "keep", label: "Find Goat Keep" },
   { action: "nokeep", label: "Forget Goat Keep" },
   { action: "goatking", label: "Beat the Goat King" },
+  { action: "brent", label: "Meet Brent" },
+  { action: "nobrent", label: "Lose Brent" },
   { action: "goat", label: "Goat mode on" },
   { action: "nogoat", label: "Goat mode off" },
 ];

@@ -60,6 +60,7 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   cutieBleat: "kid",
   goatBaa: "meh",
   guardNo: "grunt",
+  "fan-scream": "happy", // a far-off crowd cheering: excited bleats
   guardMelt: "happy",
   rumble: "bellow",
   cannon: "bellow",

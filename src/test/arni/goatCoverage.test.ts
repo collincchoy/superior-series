@@ -30,6 +30,7 @@ import { deckAssetList } from "../../lib/arni/airshipDeckArt.js";
 import { scatterAssetList } from "../../lib/arni/intro.js";
 import { roccoAssetList } from "../../lib/arni/ending.js";
 import { nestKeeperAssetList } from "../../lib/arni/nestKeeper.js";
+import { brentAssetList } from "../../lib/arni/brent.js";
 
 /**
  * Every texture the game loads (the live manifest plus every preview asset
@@ -41,7 +42,7 @@ const universe = new Set<string>([
     babyAssetList(BABY_AREAS), cosmeticAssetList(), decorAssetList(), powerAssetList(), mechanismAssetList(), poundAssetList(),
     peaksAssetList(), exitAssetList(), peaksExtraAssetList(), peaksTerrainAssetList(), keepAssetList(), keepExtraAssetList(),
     babyArniAssetList(), megaArniAssetList(), lagoonAssetList(), skyAssetList(), skyMinionAssetList(), oldPiecesAssetList(), plantainAssetList(),
-    skyRexAssetList(), deckAssetList(), scatterAssetList(), roccoAssetList(), nestKeeperAssetList(), accessoryAssetList(), furnitureAssetList(), treatAssetList(),
+    skyRexAssetList(), deckAssetList(), scatterAssetList(), roccoAssetList(), nestKeeperAssetList(), brentAssetList(), accessoryAssetList(), furnitureAssetList(), treatAssetList(),
   ].flatMap((l) => l.map((a) => a.key)),
 ]);
 

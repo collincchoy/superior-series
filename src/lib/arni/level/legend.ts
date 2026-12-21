@@ -152,6 +152,8 @@ export const SPAWN_KINDS = [
   "kid", // kid goat: tiny, hops in herds
   "cutie", // Cutie the baby goat: follows Arni once he reaches her (cutie.ts)
   "mainDoor", // the Keep's 2×3 main door, marked at its bottom-left tile; its guard stands just left of it
+  // The Encore bonus world (preview-only)
+  "brent", // Brent Smith waits here until Arni meets him (brent.ts)
 ] as const;
 export type SpawnKind = (typeof SPAWN_KINDS)[number];
 
@@ -245,4 +247,5 @@ export const SPAWN_CHARS: Record<string, SpawnKind> = {
   Q: "island", // a floating rock: Q for the bobbing island
   e: "bananacopter", // a banana with a propeller on its head (the Elevator)
   "9": "balloonBunch", // a bunch of 9s: balloons on strings
+  "&": "brent", // Brent Smith: a rocker (the Encore bonus world)
 };

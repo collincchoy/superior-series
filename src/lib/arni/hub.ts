@@ -5,6 +5,7 @@
  * See docs/arni-2-plan.md, "Structure: World Hub".
  */
 import { ACCOLADES, awardsEggs } from "./accolades.js";
+import { meetBrent } from "./brent.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
 import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
 import type { Level } from "./level/parseLevel.js";
@@ -64,12 +65,12 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
 /**
  * Preview-only testing shortcuts: `?dev=beat10` marks the 10 v1 levels beaten
  * in the preview save; `?dev=goat` / `?dev=nogoat` switch goat mode on / off;
- * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=goatking`
+ * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=brent` / `?dev=nobrent` meet (or lose) Brent; `?dev=goatking`
  * finds the Keep, beats the Goat King and unlocks goat mode (every reward).
  */
-export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking";
+export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking" | "brent" | "nobrent";
 
-const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking";
+const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking|brent|nobrent";
 
 export function devAction(search: string): DevAction | null {
   const m = new RegExp("[?&]dev=(" + DEV_ACTIONS + ")(?:&|$)").exec(search);
@@ -81,6 +82,8 @@ export function applyDevAction(s: SaveData, action: DevAction): SaveData {
   if (action === "beat10") return markV1Beaten(s);
   if (action === "keep") return findGoatKeep(s);
   if (action === "nokeep") return { ...s, goatKeepFound: false };
+  if (action === "brent") return meetBrent(s);
+  if (action === "nobrent") return { ...s, brentFound: false };
   if (action === "goatking") {
     const found = findGoatKeep(s);
     // Beats the King (his level's record), unless a real one is there already.
@@ -208,10 +211,10 @@ export const LAST_DOOR_KEY = "arni-last-door";
  * preview) the last one used this visit. Not on the walkthrough's first visit,
  * nor right after the ending, nor when a spot (nest, shop, statue) was asked for.
  */
-export function hubStartDoor(o: { hub: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBoard?: boolean; atTimes?: boolean; party?: boolean }; last: string | null; save: SaveData }): WorldId | undefined {
+export function hubStartDoor(o: { hub: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; party?: boolean }; last: string | null; save: SaveData }): WorldId | undefined {
   const h = o.hub;
   if (h.door) return h.door;
-  if (h.atNest || h.atShop || h.atGoatStatue || h.atBoard || h.atTimes || h.party || tourStep(o.save)) return undefined;
+  if (h.atNest || h.atShop || h.atGoatStatue || h.atBrent || h.atBoard || h.atTimes || h.party || tourStep(o.save)) return undefined;
   const known = WORLDS.filter((w) => w.id === o.last)[0];
   return known ? known.id : undefined;
 }

@@ -7,6 +7,7 @@
  * His art is preview-only (World 4 is) and loads from this module's list,
  * never from the live ASSETS manifest.
  */
+import { TILE_SIZE } from "./constants.js";
 import type { DialogueScript } from "./dialogue.js";
 import type { SaveData } from "./save.js";
 
@@ -58,3 +59,57 @@ export const MEET_BRENT: DialogueScript = [
   { speaker: "arni", picture: "way-home" },
   { speaker: "brent", text: "Alright, Shinedown Nation, come find me back at the World Hub!" },
 ];
+
+/** On the ship he's there only until Arni meets him (and only in the preview, which World 4 already needs). */
+export function brentShowsOnShip(s: SaveData, preview: boolean): boolean {
+  return preview && brentWhere(s) === "ship";
+}
+
+// ── Near him: the "!" and the WHIP prompt ───────────────────────────
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Arni this close to him (px across) gets the "!". */
+export const BRENT_NOTICE_PX = 5 * TILE_SIZE;
+
+/** Where WHIP talks to him: a box around his feet, a bit wider than his art (Arni's hitbox is narrower than his sprite). */
+export function brentReach(foot: { x: number; y: number }): Box {
+  const half = BRENT_SIZE.width / 2 + 40;
+  return { left: foot.x - half, right: foot.x + half, top: foot.y - BRENT_SIZE.height, bottom: foot.y };
+}
+
+/** Far away; close enough for his "!"; or in reach (WHIP talks). */
+export type BrentCue = "far" | "notice" | "talk";
+
+export function brentCue(arni: Box, foot: { x: number; y: number }): BrentCue {
+  const r = brentReach(foot);
+  if (arni.left < r.right && arni.right > r.left && arni.top < r.bottom && arni.bottom > r.top) return "talk";
+  const dx = Math.abs((arni.left + arni.right) / 2 - foot.x);
+  const dy = Math.abs(arni.bottom - foot.y);
+  return dx <= BRENT_NOTICE_PX && dy <= 6 * TILE_SIZE ? "notice" : "far";
+}
+
+// ── In the hub ──────────────────────────────────────────────────────
+
+/** Where he waits in the hub: between the World 4 and World 5 doors (tile; feet on the row's bottom edge). */
+export function brentHubSpot(): { tx: number; ty: number } {
+  return { tx: 68, ty: 11 };
+}
+
+/** The hub chat: nothing yet, "ready to rock?", then the Encore (not open yet: "Coming soon!"). */
+export type BrentHubTalk = "none" | "prompt" | "soon";
+
+/** A WHIP press (`near`: Arni is by him; walking away resets). */
+export function brentHubTalk(t: BrentHubTalk, near: boolean): BrentHubTalk {
+  if (!near) return "none";
+  return t === "none" ? "prompt" : "soon";
+}
+
+export function brentHubBubble(t: BrentHubTalk): string | null {
+  return t === "prompt" ? BRENT_HUB_PROMPT : t === "soon" ? "Coming soon!" : null;
+}

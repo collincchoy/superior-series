@@ -4,6 +4,14 @@ import { join } from "node:path";
 import { BRENT_ART, BRENT_HUB_PROMPT, BRENT_NAME, MEET_BRENT, brentAssetList, brentWhere, meetBrent } from "../../lib/arni/brent.js";
 import { emptySave, loadSave } from "../../lib/arni/save.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
+import { SPAWN_CHARS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
+import { parseLevel } from "../../lib/arni/level/parseLevel.js";
+import { LEVEL_W4_5 } from "../../lib/arni/level/levels/w4-5.js";
+import { spawnTextureKey } from "../../lib/arni/assets.js";
+import { SFX } from "../../lib/arni/audio/sfx.js";
+import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
+import { applyDevAction, devAction, hubStartDoor, withoutDevAction } from "../../lib/arni/hub.js";
+import { brentCue, brentHubBubble, brentHubSpot, brentHubTalk, brentReach, brentShowsOnShip } from "../../lib/arni/brent.js";
 import { safariProblems, xmlProblem } from "./svgLint.js";
 
 const load = (raw: string | null) => loadSave({ getItem: () => raw, setItem: () => undefined }, LEVEL_IDS);
@@ -84,5 +92,82 @@ describe("Brent", () => {
         expect(safariProblems(svg), a.file).toEqual([]);
       }
     });
+  });
+});
+
+const box = (cx: number, bottom: number, w = 40, h = 60) => ({ left: cx - w / 2, right: cx + w / 2, top: bottom - h, bottom });
+
+describe("Brent on the ship", () => {
+  it("is the & in a level map, and draws with his idle pose", () => {
+    expect(SPAWN_CHARS["&"]).toBe("brent");
+    expect(SPAWN_KINDS).toContain("brent");
+    expect(spawnTextureKey("brent")).toBe(BRENT_ART.idle);
+  });
+
+  it("stands once in w4-5, on a branch of his own off the path", () => {
+    const level = parseLevel(LEVEL_W4_5);
+    const at = level.spawns.filter((s) => s.kind === "brent");
+    expect(at).toEqual([{ kind: "brent", tx: 22, ty: 3 }]);
+    for (const tx of [20, 21, 22, 23, 24]) expect(level.tiles[4][tx], `col ${tx}`).toBe("branch");
+  });
+
+  it("is there only until he is met, and only in the preview", () => {
+    expect(brentShowsOnShip(fresh(), true)).toBe(true);
+    expect(brentShowsOnShip(fresh(), false)).toBe(false);
+    expect(brentShowsOnShip(meetBrent(fresh()), true)).toBe(false);
+  });
+
+  it("shows a ! when Arni is near, and WHIP to talk within reach", () => {
+    const foot = { x: 1000, y: 300 };
+    expect(brentCue(box(1000 - 600, 300), foot)).toBe("far");
+    expect(brentCue(box(1000 - 280, 300), foot)).toBe("notice");
+    expect(brentCue(box(1000 - 60, 300), foot)).toBe("talk");
+    expect(brentCue(box(1000 + 60, 300), foot)).toBe("talk");
+    // Well below his branch is not in reach, only noticed
+    expect(brentCue(box(1000, 300 + 200), foot)).toBe("notice");
+    const r = brentReach(foot);
+    expect(r.bottom).toBe(300);
+    expect(r.right - r.left).toBeGreaterThan(128);
+  });
+});
+
+describe("Brent in the hub", () => {
+  it("stands between the World 4 and World 5 doors", () => {
+    expect(brentHubSpot()).toEqual({ tx: 68, ty: 11 });
+  });
+
+  it("asks if Arni is ready to rock, then says coming soon; walking away starts over", () => {
+    expect(brentHubBubble("none")).toBeNull();
+    expect(brentHubBubble("prompt")).toBe(BRENT_HUB_PROMPT);
+    expect(brentHubBubble("soon")).toBe("Coming soon!");
+    expect(brentHubTalk("none", true)).toBe("prompt");
+    expect(brentHubTalk("prompt", true)).toBe("soon");
+    expect(brentHubTalk("soon", true)).toBe("soon");
+    expect(brentHubTalk("soon", false)).toBe("none");
+    expect(brentHubTalk("prompt", false)).toBe("none");
+  });
+
+  it("the hub can start beside him", () => {
+    expect(hubStartDoor({ hub: { atBrent: true }, last: "4", save: fresh() })).toBeUndefined();
+  });
+});
+
+describe("dev shortcuts", () => {
+  it("?dev=brent finds him and ?dev=nobrent loses him again", () => {
+    expect(devAction("?preview=on&dev=brent")).toBe("brent");
+    expect(devAction("?dev=nobrent")).toBe("nobrent");
+    expect(withoutDevAction("?preview=on&dev=brent")).toBe("?preview=on");
+    expect(applyDevAction(fresh(), "brent").brentFound).toBe(true);
+    expect(applyDevAction({ ...fresh(), brentFound: true }, "nobrent").brentFound).toBe(false);
+  });
+});
+
+describe("the fan scream", () => {
+  it("is a sound, a bleat in goat mode, and a quiet one", () => {
+    expect(SFX["fan-scream"]).toBeDefined();
+    expect(BLEAT_VOICE["fan-scream"]).toBeDefined();
+    expect(SFX["fan-scream"].ms).toBeGreaterThanOrEqual(600);
+    expect(SFX["fan-scream"].ms).toBeLessThanOrEqual(1000);
+    expect(SFX["fan-scream"].volume ?? 0.5).toBeLessThanOrEqual(0.2);
   });
 });

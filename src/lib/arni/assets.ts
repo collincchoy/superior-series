@@ -26,6 +26,7 @@ import { SKY_REX_TERRAIN, type SkyRexArtKey } from "./skyRexArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { SKY_ART, SKY_TERRAIN, type SkyArtKey } from "./skyArt.js";
 import { TILE_SIZE } from "./constants.js";
+import { BRENT_ART } from "./brent.js";
 
 export interface AssetDef {
   file: string;
@@ -301,6 +302,7 @@ const SPAWN_TEXTURES = {
   island: SKY_ART.island,
   bananacopter: SKY_MINION_ART.bananacopter,
   balloonBunch: SKY_MINION_ART.balloonBunch,
+  brent: BRENT_ART.idle,
 } as const satisfies Record<SpawnKind, string>;
 
 export function spawnTextureKey<K extends SpawnKind>(kind: K): (typeof SPAWN_TEXTURES)[K] {
