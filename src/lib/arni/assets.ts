@@ -25,6 +25,7 @@ import { PLANTAIN_TERRAIN, type PlantainArtKey } from "./plantainArt.js";
 import { SKY_REX_TERRAIN, type SkyRexArtKey } from "./skyRexArt.js";
 import { KEEP_EXTRA_ART, type KeepExtraArtKey } from "./keepExtraArt.js";
 import { SKY_ART, SKY_TERRAIN, type SkyArtKey } from "./skyArt.js";
+import { galleryTileKey, type GalleryPalette, type GalleryTile, type GalleryTileKey } from "./galleryArt.js";
 import { TILE_SIZE } from "./constants.js";
 import { BRENT_ART } from "./brent.js";
 
@@ -314,8 +315,8 @@ export function powerUpTextureKey<K extends PowerUpKind>(kind: K): `powerup-${K}
   return `powerup-${kind}`;
 }
 
-/** `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4; `ship`: Captain Plantain's ship (Arni 2 preview only). */
-export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship" | "sky" | "airship";
+/** `sunflowers` / `starry`: Starry Encore's two painted levels (world 4-B). `peaks`: World 3, Frozen Peaks; `keep`: Goat Keep; `lagoon`: World 4; `ship`: Captain Plantain's ship (Arni 2 preview only). */
+export type Theme = "volcano" | "factory" | "peaks" | "keep" | "lagoon" | "ship" | "sky" | "airship" | "sunflowers" | "starry";
 
 /** Factory replacements for volcano art (same size and anchor, so physics is unchanged). */
 const FACTORY: Partial<Record<AssetKey, AssetKey>> = {
@@ -430,6 +431,27 @@ const AIRSHIP: Partial<Record<string, SkyRexArtKey>> = {
   "branch-solo": SKY_REX_TERRAIN.plankSolo,
 };
 
+/** Starry Encore (galleryArt.ts): painted ground and branches, warm for Sunflowers and night blues for Starry Night. */
+function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTileKey>> {
+  const t = (tile: GalleryTile) => galleryTileKey(palette, tile);
+  return {
+    "ground-top": t("ground-top"),
+    "ground-top-left": t("ground-top-left"),
+    "ground-top-right": t("ground-top-right"),
+    "ground-top-solo": t("ground-top-solo"),
+    "ground-fill": t("ground-fill"),
+    "ground-crystal": t("ground-fill"),
+    "ground-crack": t("ground-fill"),
+    "branch-mid": t("branch-mid"),
+    "branch-left": t("branch-left"),
+    "branch-right": t("branch-right"),
+    "branch-solo": t("branch-solo"),
+    platform: t("platform"),
+  };
+}
+const SUNFLOWERS = galleryTiles("sun");
+const STARRY = galleryTiles("night");
+
 /**
  * The theme a ground tile is drawn in: a level may switch to the airship's deck art from a column on
  * (`LevelDef.deckFromCol`: The Airship Chase's safe deck), so the deck reads as the ship.
@@ -439,7 +461,7 @@ export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: n
 }
 
 /** The texture to draw for `key` in a level of the given theme. */
-export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey | OldPieceKey {
+export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtKey | LagoonArtKey | SkyArtKey | typeof BABY_ART.mouseHole>(key: K, theme: Theme): K | AssetKey | PeaksTerrainKey | KeepArtKey | KeepExtraArtKey | LagoonArtKey | PlantainArtKey | SkyArtKey | SkyRexArtKey | OldPieceKey | GalleryTileKey {
   if (theme === "factory") return FACTORY[key as AssetKey] ?? key;
   if (theme === "peaks") return (PEAKS_TERRAIN as Partial<Record<string, PeaksTerrainKey>>)[key] ?? key;
   if (theme === "keep") return KEEP[key as AssetKey] ?? key;
@@ -447,6 +469,8 @@ export function themed<K extends AssetKey | MechArtKey | PoundArtKey | PeaksArtK
   if (theme === "ship") return SHIP[key] ?? key;
   if (theme === "sky") return SKY[key] ?? key;
   if (theme === "airship") return AIRSHIP[key] ?? key;
+  if (theme === "sunflowers") return SUNFLOWERS[key] ?? key;
+  if (theme === "starry") return STARRY[key] ?? key;
   return key;
 }
 

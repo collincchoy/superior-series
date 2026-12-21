@@ -165,7 +165,7 @@ describe("World 3: Frozen Peaks (preview only)", () => {
   it("comes after the 10 v1 levels, and the live game never sees it", () => {
     expect(LEVELS.indexOf(peaks[0])).toBe(LIVE_LEVEL_COUNT);
     expect(levelsInPlay(false)).toEqual(V1);
-    expect(levelsInPlay(true, true)).toEqual(LEVELS);
+    expect(levelsInPlay(true, true, true)).toEqual(LEVELS);
   });
 
   it("its levels are w3-1, w3-2, … in the Peaks theme, ending at goal nests until the boss", () => {

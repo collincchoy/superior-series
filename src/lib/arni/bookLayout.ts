@@ -29,6 +29,7 @@ const TAB_LABEL: Record<BabyArea | "finale", string> = {
   lagoon: "Lagoon",
   sky: "Sky",
   goat: "Goat Keep",
+  gallery: "Encore",
   finale: "Rocco",
 };
 

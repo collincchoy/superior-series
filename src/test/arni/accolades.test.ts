@@ -44,7 +44,7 @@ describe("a level's 3 accolades", () => {
   });
 
   it("each area's babies match 3 × its egg-awarding levels (for areas whose levels are all built)", () => {
-    const inPlay = levelsInPlay(true, true);
+    const inPlay = levelsInPlay(true, true, true);
     let checked = 0;
     for (const area of BABY_AREAS) {
       const levels = inPlay.filter((d) => WORLD_AREA[d.world] === area);
@@ -79,7 +79,7 @@ describe("what counts for the enemies accolade", () => {
   });
 
   it("every level in play can award it (something to beat in each)", () => {
-    for (const def of levelsInPlay(true, true)) {
+    for (const def of levelsInPlay(true, true, true)) {
       const minions = placedMinions(parseLevel(def.rows));
       const beatAll = withBoss({ total: minions, left: 0 }, def.goal === "boss" ? "beaten" : "none");
       const won = trophies({ coins: 0, eggs: 0, eggsTotal: 3, eggsFound: [false, false, false] }, 40, beatAll);

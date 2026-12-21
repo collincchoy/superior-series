@@ -818,5 +818,7 @@ export function songForLevel(theme: Theme): SongId {
   // World 5 (Milestone 7). Sky Rex's level asks for FINAL_BOSS_SONG itself, the way the ship fight keeps the boss tune.
   // The airship (Sky Rex's level) plays it for the run-up along the deck, before the fight.
   if (theme === "sky" || theme === "airship") return "sky";
+  // Starry Encore borrows the Sky tune until it has its own (the encore song is saved for the concert).
+  if (theme === "sunflowers" || theme === "starry") return "sky";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }

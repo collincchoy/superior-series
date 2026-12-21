@@ -174,9 +174,10 @@ describe("hub doors", () => {
 
   it("counts every egg in the game (a secret world's only once it's found)", () => {
     const eggs = (ls: readonly (typeof LEVELS)[number][]) => ls.reduce((n, l) => n + eggsExpected(l), 0);
-    expect(totalEggs(true)).toBe(eggs(LEVELS));
+    expect(totalEggs(true, true)).toBe(eggs(LEVELS));
     expect(totalEggs(false)).toBe(eggs(LEVELS.filter((l) => !WORLDS.some((w) => w.id === l.world && w.secret))));
     expect(totalEggs(true) - totalEggs(false)).toBe(9);
+    expect(totalEggs(false, true) - totalEggs(false)).toBe(6);
   });
 });
 

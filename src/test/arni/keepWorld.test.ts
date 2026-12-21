@@ -77,7 +77,7 @@ describe("Goat Keep: a secret world 3-B", () => {
     expect(levelsInPlay(false)).toEqual(LEVELS.slice(0, LIVE_LEVEL_COUNT));
     expect(levelsInPlay(false, true)).toEqual(LEVELS.slice(0, LIVE_LEVEL_COUNT));
     expect(levelsInPlay(true).some((l) => l.world === KEEP_WORLD)).toBe(false);
-    expect(levelsInPlay(true, true)).toEqual(LEVELS);
+    expect(levelsInPlay(true, true, true)).toEqual(LEVELS);
   });
 
   it("Next Level follows the play order, never into a world that isn't in play", () => {
@@ -377,6 +377,6 @@ describe("reachability: goat steps", () => {
     expect(oldMapLevels(false, false, false)).toEqual(v1);
     expect(oldMapLevels(false, true, true)).toEqual(v1);
     // Moved in: the preview's map is the whole of what's in play.
-    expect(oldMapLevels(true, true, true)).toEqual(LEVELS.map((_, i) => i));
+    expect(oldMapLevels(true, true, true, true)).toEqual(LEVELS.map((_, i) => i));
   });
 });

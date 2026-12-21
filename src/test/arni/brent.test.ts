@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BRENT_ART, BRENT_HUB_PROMPT, BRENT_NAME, MEET_BRENT, brentAssetList, brentWhere, meetBrent } from "../../lib/arni/brent.js";
+import { findEncore } from "../../lib/arni/hub.js";
 import { emptySave, loadSave } from "../../lib/arni/save.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
 import { SPAWN_CHARS, SPAWN_KINDS } from "../../lib/arni/level/legend.js";
@@ -136,14 +137,16 @@ describe("Brent in the hub", () => {
     expect(brentHubSpot()).toEqual({ tx: 68, ty: 11 });
   });
 
-  it("asks if Arni is ready to rock, then says coming soon; walking away starts over", () => {
-    expect(brentHubBubble("none")).toBeNull();
-    expect(brentHubBubble("prompt")).toBe(BRENT_HUB_PROMPT);
-    expect(brentHubBubble("soon")).toBe("Coming soon!");
+  it("asks if Arni is ready to rock, then let's go; walking away starts over", () => {
+    const met = meetBrent(fresh());
+    expect(brentHubBubble("none", met)).toBeNull();
+    expect(brentHubBubble("prompt", met)).toBe(BRENT_HUB_PROMPT);
+    expect(brentHubBubble("prompt", findEncore(met))).toBe("Back for an encore?");
+    expect(brentHubBubble("go", met)).toBe("Let's rock!");
     expect(brentHubTalk("none", true)).toBe("prompt");
-    expect(brentHubTalk("prompt", true)).toBe("soon");
-    expect(brentHubTalk("soon", true)).toBe("soon");
-    expect(brentHubTalk("soon", false)).toBe("none");
+    expect(brentHubTalk("prompt", true)).toBe("go");
+    expect(brentHubTalk("go", true)).toBe("go");
+    expect(brentHubTalk("go", false)).toBe("none");
     expect(brentHubTalk("prompt", false)).toBe("none");
   });
 

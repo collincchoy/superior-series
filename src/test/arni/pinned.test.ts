@@ -6,7 +6,7 @@ import { areaForLevel, hatchNext, waitingEggs } from "../../lib/arni/nest.js";
 import { levelsInPlay } from "../../lib/arni/level/levels/index.js";
 import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 
-const inPlay = levelsInPlay(true, true);
+const inPlay = levelsInPlay(true, true, true);
 const eggLevels = inPlay.filter((l) => awardsEggs(l.id));
 const areasInPlay = BABY_AREAS.filter((a) => eggLevels.some((l) => areaForLevel(l.id) === a));
 const byArea = (a: BabyArea) => eggLevels.filter((l) => areaForLevel(l.id) === a);

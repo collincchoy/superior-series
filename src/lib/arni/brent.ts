@@ -47,8 +47,13 @@ export function meetBrent(s: SaveData): SaveData {
   return s.brentFound ? s : { ...s, brentFound: true };
 }
 
-/** What he asks when Arni talks to him in the hub. */
+/** What he asks when Arni talks to him in the hub, the first time. */
 export const BRENT_HUB_PROMPT = "Okay, ready to rock?";
+
+/** What he asks in the hub: ready to rock, then (once Starry Encore is found) back for an encore. */
+export function brentHubPrompt(s: SaveData): string {
+  return s.encoreFound ? "Back for an encore?" : BRENT_HUB_PROMPT;
+}
 
 /** The meeting on the ship. Original lines: no song titles or lyrics. */
 export const MEET_BRENT: DialogueScript = [
@@ -102,14 +107,16 @@ export function brentHubSpot(): { tx: number; ty: number } {
 }
 
 /** The hub chat: nothing yet, "ready to rock?", then the Encore (not open yet: "Coming soon!"). */
-export type BrentHubTalk = "none" | "prompt" | "soon";
+/** The hub talk: nothing yet, his question, then off to Starry Encore. */
+export type BrentHubTalk = "none" | "prompt" | "go";
 
 /** A WHIP press (`near`: Arni is by him; walking away resets). */
 export function brentHubTalk(t: BrentHubTalk, near: boolean): BrentHubTalk {
   if (!near) return "none";
-  return t === "none" ? "prompt" : "soon";
+  return t === "none" ? "prompt" : "go";
 }
 
-export function brentHubBubble(t: BrentHubTalk): string | null {
-  return t === "prompt" ? BRENT_HUB_PROMPT : t === "soon" ? "Coming soon!" : null;
+/** His bubble for each step of the hub talk. */
+export function brentHubBubble(t: BrentHubTalk, s: SaveData): string | null {
+  return t === "prompt" ? brentHubPrompt(s) : t === "go" ? "Let's rock!" : null;
 }

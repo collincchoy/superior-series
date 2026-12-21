@@ -1,5 +1,5 @@
 /**
- * Baby dino roster for the Egg Rescue update: all 84 rescuable babies plus the
+ * Baby dino roster for the Egg Rescue update: all 90 rescuable babies plus the
  * Golden Egg's legendary baby. Pure data (and one pure hatch picker).
  * Design: docs/arni-babies.md. Art is generated from `art` by
  * `node scripts/arni/build-babies.ts` into public/arni/assets/babies/<id>.svg.
@@ -7,7 +7,7 @@
  * Not wired into the game yet. Safe for Safari 12 (plain data, no new APIs).
  */
 
-export const BABY_AREAS = ["jungle", "factory", "peaks", "lagoon", "sky", "goat"] as const;
+export const BABY_AREAS = ["jungle", "factory", "peaks", "lagoon", "sky", "goat", "gallery"] as const;
 export type BabyArea = (typeof BABY_AREAS)[number];
 
 export type BabySpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero" | "goat" | "golden";
@@ -22,9 +22,11 @@ export const AREA_SPECIES: Record<BabyArea, Exclude<BabySpecies, "golden">> = {
   lagoon: "plesio",
   sky: "ptero",
   goat: "goat",
+  // Starry Encore's babies are painted pterodactyls (they fly off into the night sky).
+  gallery: "ptero",
 };
 
-/** Eggs (= babies) per area. 30 + 15 + 15 + 15 + 9 = 84. */
+/** Eggs (= babies) per area: 15 per numbered world, 9 in Goat Keep, 6 in Starry Encore (90 in all). */
 export const AREA_EGG_COUNT: Record<BabyArea, number> = {
   jungle: 15,
   factory: 15,
@@ -32,6 +34,7 @@ export const AREA_EGG_COUNT: Record<BabyArea, number> = {
   lagoon: 15,
   sky: 15,
   goat: 9,
+  gallery: 6,
 };
 
 export const AREA_LABEL: Record<BabyArea, string> = {
@@ -41,6 +44,7 @@ export const AREA_LABEL: Record<BabyArea, string> = {
   lagoon: "Lagoon",
   sky: "Sky",
   goat: "Goat Keep",
+  gallery: "Starry Encore",
 };
 
 export const SPECIES_LABEL: Record<BabySpecies, string> = {
@@ -846,10 +850,61 @@ const GOAT = area("goat", [
   },
 ]);
 
-/** All 84 rescuable babies, grouped by area in BABY_AREAS order. */
-export const BABIES: readonly Baby[] = [...JUNGLE, ...FACTORY, ...PEAKS, ...LAGOON, ...SKY, ...GOAT];
+const GALLERY = area("gallery", [
+  {
+    id: "daub", name: "Daub", rarity: "common",
+    look: "Sunflower yellow with thick brushy dabs of orange all over, like it rolled through wet paint.",
+    personality: "Leaves little yellow footprints. Says they're art.",
+    quirk: "Dabs a spot of paint on the nearest thing and steps back to admire it.",
+    idle: "point", voice: 1.15,
+    art: { body: "#f6c431", belly: "#fff1b8", accent: "#e07a1f", pattern: "scribble", patternColor: "#e8902a", eyes: "happy", mouth: "smile", feature: "round", wear: ["pencil"] },
+  },
+  {
+    id: "swirl", name: "Swirl", rarity: "common",
+    look: "Deep blue with pale blue curls painted round and round its tummy.",
+    personality: "Gets dizzy on purpose. Thinks it's the best feeling.",
+    quirk: "Spins in a slow circle, then wobbles.",
+    idle: "spin", voice: 1.1,
+    art: { body: "#2f56b0", belly: "#cfe0ff", accent: "#f2d04a", pattern: "waves", patternColor: "#8fb4ff", eyes: "big", mouth: "open", feature: "long up" },
+  },
+  {
+    id: "ochre", name: "Ochre", rarity: "common",
+    look: "Warm earthy gold with a green leafy crest and a sunflower behind one wing.",
+    personality: "Turns to face the sun wherever it is. Even indoors.",
+    quirk: "Tilts its head up, closes its eyes and soaks in the warmth.",
+    idle: "sway", voice: 1.0,
+    art: { body: "#c98a2b", belly: "#f7dca0", accent: "#5f9a3a", eyes: "sleepy", mouth: "smile", feature: "plume", wear: ["flowerCrown"] },
+  },
+  {
+    id: "sunpetal", name: "Sunpetal", rarity: "common",
+    look: "Bright petal orange with a ring of yellow spots and a little painter's scarf.",
+    personality: "Wants to paint your portrait. Only owns yellow.",
+    quirk: "Holds up a claw like a brush and squints at you.",
+    idle: "pose", voice: 1.2,
+    art: { body: "#f29a2e", belly: "#ffe7b0", accent: "#ffd23f", pattern: "spots", patternColor: "#ffd84a", eyes: "wink", mouth: "grin", feature: "double", wear: ["scarf"], wearColor: "#3d6fd1" },
+  },
+  {
+    id: "impasto", name: "Impasto", rarity: "rare",
+    look: "Painted in thick swirling strokes of blue and gold, with a crescent-moon clip on its crest.",
+    personality: "Very serious about colour. Hums while it works.",
+    quirk: "Paints a tiny swirl in the air, which floats off like a star.",
+    idle: "sparkle", voice: 1.05,
+    art: { body: "#3a62c4", belly: "#e6eeff", accent: "#f4c543", pattern: "scribble", patternColor: "#f4c543", eyes: "determined", mouth: "smirk", feature: "star up", wear: ["moonClip", "sparkles"] },
+  },
+  {
+    id: "starling", name: "Starling", rarity: "super",
+    look: "The night sky itself: deep navy with glowing haloed stars, a golden crescent crest and star eyes.",
+    personality: "Stepped out of a painting one night and decided to stay.",
+    quirk: "Its stars twinkle in time to any music it hears.",
+    idle: "float", voice: 1.25,
+    art: { body: "#16245a", belly: "#2f4fa8", accent: "#ffd23f", pattern: "stars", patternColor: "#fff3b0", eyes: "star", mouth: "open", feature: "star up", wear: ["notes", "sparkles"] },
+  },
+]);
 
-/** The Golden Egg's baby (finale reward). Not one of the 84. Based on a real plush T. rex. */
+/** All 90 rescuable babies, grouped by area in BABY_AREAS order. */
+export const BABIES: readonly Baby[] = [...JUNGLE, ...FACTORY, ...PEAKS, ...LAGOON, ...SKY, ...GOAT, ...GALLERY];
+
+/** The Golden Egg's baby (finale reward). Not one of the 90. Based on a real plush T. rex. */
 export const GOLDEN_BABY: Baby = {
   id: "rocco", name: "Rocco", species: "golden", area: "finale", rarity: "legendary",
   look: "A soft, tie-dye blue plush T. rex with a big round head, felt teeth, shiny teal spikes and a few gold stars.",

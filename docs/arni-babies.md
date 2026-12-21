@@ -277,6 +277,19 @@ Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams
 | 8 | **Squeaker** `squeaker` | rare | Extra small and lilac, with huge eyes and a huge open mouth. | Tries to scream like the big goats. Squeaks. | Takes a huuuuge breath and lets out the tiniest squeak. *(puff)* |
 | 9 | **Princess Bleatrice** `princess-bleatrice` | super | Cream white with golden curly horns, star eyes, a little crown and a royal purple cape. | The Goat King's littlest kid: royal, regal and ridiculous. | Demands that you bow, then bows back even lower. *(nod)* |
 
+### Starry Encore: Pterodactyls (6)
+
+Buddy perk: Catch: once per level, saves you from falling out of the world.
+
+| | Name | Rarity | Look | Personality | Quirk (idle) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | **Daub** `daub` | common | Sunflower yellow with thick brushy dabs of orange all over, like it rolled through wet paint. | Leaves little yellow footprints. Says they're art. | Dabs a spot of paint on the nearest thing and steps back to admire it. *(point)* |
+| 2 | **Swirl** `swirl` | common | Deep blue with pale blue curls painted round and round its tummy. | Gets dizzy on purpose. Thinks it's the best feeling. | Spins in a slow circle, then wobbles. *(spin)* |
+| 3 | **Ochre** `ochre` | common | Warm earthy gold with a green leafy crest and a sunflower behind one wing. | Turns to face the sun wherever it is. Even indoors. | Tilts its head up, closes its eyes and soaks in the warmth. *(sway)* |
+| 4 | **Sunpetal** `sunpetal` | common | Bright petal orange with a ring of yellow spots and a little painter's scarf. | Wants to paint your portrait. Only owns yellow. | Holds up a claw like a brush and squints at you. *(pose)* |
+| 5 | **Impasto** `impasto` | rare | Painted in thick swirling strokes of blue and gold, with a crescent-moon clip on its crest. | Very serious about colour. Hums while it works. | Paints a tiny swirl in the air, which floats off like a star. *(sparkle)* |
+| 6 | **Starling** `starling` | super | The night sky itself: deep navy with glowing haloed stars, a golden crescent crest and star eyes. | Stepped out of a painting one night and decided to stay. | Its stars twinkle in time to any music it hears. *(float)* |
+
 ### The Golden Egg (finale, not one of the 84)
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |

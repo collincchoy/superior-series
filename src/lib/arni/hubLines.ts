@@ -32,7 +32,7 @@ function playable(s: SaveData, l: LevelDef): boolean {
  */
 export function boardEntries(s: SaveData): BoardEntry[] {
   const out: BoardEntry[] = [];
-  for (const l of levelsInPlay(true, s.goatKeepFound)) {
+  for (const l of levelsInPlay(true, s.goatKeepFound, s.encoreFound)) {
     if (!playable(s, l)) continue;
     const row = levelTrophies(s, l.id);
     if (!row) continue;

@@ -50,7 +50,7 @@ describe("a level's trophies", () => {
   });
 
   it("every level in play that awards eggs has them", () => {
-    for (const def of levelsInPlay(true, true)) if (awardsEggs(def.id)) expect(levelTrophies(emptySave("w1-1"), def.id), def.id).not.toBeNull();
+    for (const def of levelsInPlay(true, true, true)) if (awardsEggs(def.id)) expect(levelTrophies(emptySave("w1-1"), def.id), def.id).not.toBeNull();
   });
 });
 
@@ -73,7 +73,7 @@ describe("the level start row", () => {
 
 describe("\"3/3 eggs\" is always true", () => {
   it("every level that awards eggs has exactly 3 to find", () => {
-    for (const def of levelsInPlay(true, true)) if (awardsEggs(def.id)) expect(eggsExpected(def), def.id).toBe(3);
+    for (const def of levelsInPlay(true, true, true)) if (awardsEggs(def.id)) expect(eggsExpected(def), def.id).toBe(3);
   });
 });
 

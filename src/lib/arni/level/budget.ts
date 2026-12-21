@@ -33,6 +33,8 @@ export const DENSITY_BANDS: Record<WorldId, readonly [number, number]> = {
   "4": [1.5, 2.5],
   "5": [2.0, 3.5],
   "3b": [1.5, 3.0],
+  // Starry Encore: World 4-B, a step past World 3 (the placeholders borrow World 3 maps).
+  "4b": [1.5, 2.5],
 };
 
 /** Fewest minions in a non-boss level: more than 3, so "3 left!" fires. */

@@ -147,7 +147,7 @@ function buildPanel(close: () => void): HTMLElement {
   // Jump to a level.
   const select = el("select", { "aria-label": "Level" }) as HTMLSelectElement;
   const levels = el("optgroup", { label: "Levels" });
-  levelsInPlay(preview, true).forEach((l) => levels.appendChild(option(String(l.number), `${l.number}. ${l.name}`, false)));
+  levelsInPlay(preview, true, true).forEach((l) => levels.appendChild(option(String(l.number), `${l.number}. ${l.name}`, false)));
   const sandboxes = el("optgroup", { label: "Sandboxes" });
   for (const s of DEV_SANDBOXES) {
     const needsPreview = PREVIEW_SANDBOXES.indexOf(s) >= 0;

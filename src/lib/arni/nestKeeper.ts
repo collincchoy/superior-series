@@ -137,9 +137,11 @@ export interface GuidePage {
 /** Nana Tess's talk about buddies, a page at a time. `open`: the areas whose world door has opened. */
 export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] {
   const buddy = currentBuddy(s);
-  const species = BABY_AREAS.map((area): GuideSpecies => {
-    const sp = AREA_SPECIES[area];
-    const known = open.indexOf(area) >= 0;
+  // One entry per kind (Starry Encore's babies are pterodactyls too): known once any of its worlds is open.
+  const kinds: (typeof AREA_SPECIES)[BabyArea][] = [];
+  for (const area of BABY_AREAS) if (kinds.indexOf(AREA_SPECIES[area]) < 0) kinds.push(AREA_SPECIES[area]);
+  const species = kinds.map((sp): GuideSpecies => {
+    const known = BABY_AREAS.some((area) => AREA_SPECIES[area] === sp && open.indexOf(area) >= 0);
     return { species: sp, label: known ? SPECIES_PLURAL[sp] : "???", icon: known ? perkIcon(sp) : null, perk: known ? speciesPerkName(sp) : "A secret!", summary: known ? perkSummary(sp) : "Open its world to find out.", known };
   });
   return [

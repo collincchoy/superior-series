@@ -11,6 +11,7 @@ export const ARNI_LEVEL_IDS = [
   "w4-1", "w4-2", "w4-3", "w4-4", "w4-5",
   "w5-1", "w5-2", "w5-3", "w5-4", "w5-5",
   "w3b-1", "w3b-2", "w3b-3", "w3b-4",
+  "w4b-1", "w4b-2",
 ] as const;
 
 export type LevelId = (typeof ARNI_LEVEL_IDS)[number];

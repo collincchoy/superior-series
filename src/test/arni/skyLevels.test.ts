@@ -69,7 +69,7 @@ describe("World 5: Sky (preview only)", () => {
 
   it("the live game never sees it", () => {
     expect(levelsInPlay(false)).toHaveLength(LIVE_LEVEL_COUNT);
-    for (const l of sky) expect(levelsInPlay(true, true)).toContain(l);
+    for (const l of sky) expect(levelsInPlay(true, true, true)).toContain(l);
     expect(levelsInPlay(true, false).filter((l) => l.world === "5")).toHaveLength(5);
   });
 
@@ -210,7 +210,7 @@ describe("World 5: Sky (preview only)", () => {
 });
 
 describe("Sky level lints (every level in play)", () => {
-  for (const def of levelsInPlay(true, true)) {
+  for (const def of levelsInPlay(true, true, true)) {
     const level = parseLevel(def.rows);
 
     it(`${def.id}: every Bananacopter has a clear tile above and below its wave`, () => {
@@ -282,7 +282,7 @@ describe("Storm Tower's keys and updrafts (a route lint that respects walls, cei
   });
 
   it("every updraft in every level lifts Arni onto the ledge beside its top, over the start of every gust", () => {
-    for (const def of levelsInPlay(true, true)) expect(updraftProblems(parseLevel(def.rows)), def.id).toEqual([]);
+    for (const def of levelsInPlay(true, true, true)) expect(updraftProblems(parseLevel(def.rows)), def.id).toEqual([]);
   });
 
   it("the physics: a short column falls short of its ledge, and one up through the hole's row gets him above it", () => {

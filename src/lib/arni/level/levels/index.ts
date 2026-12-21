@@ -43,13 +43,15 @@ import { LEVEL_W5_2 } from "./w5-2.js";
 import { LEVEL_W5_3 } from "./w5-3.js";
 import { LEVEL_W5_4, LEVEL_W5_4_PREVIEW } from "./w5-4.js";
 import { LEVEL_W5_5 } from "./w5-5.js";
+import { LEVEL_W4B_1 } from "./w4b-1.js";
+import { LEVEL_W4B_2 } from "./w4b-2.js";
 import type { WaterDef } from "../../water.js";
 
 /** The numbered worlds, in play order. */
 const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
 
 /** A world's id: a numbered world, or a bonus world such as Goat Keep ("3b", world 3-B). */
-export type WorldId = (typeof NUMBERED_WORLDS)[number] | "3b";
+export type WorldId = (typeof NUMBERED_WORLDS)[number] | "3b" | "4b";
 
 /** The numbered world a level (by play number, 5 to a world) belongs to. */
 function numberedWorld(number: number): WorldId {
@@ -74,6 +76,12 @@ export interface WorldDef {
  */
 export const KEEP_WORLD = "3b";
 
+/**
+ * Starry Encore, the Van Gogh bonus world (docs/arni-encore-spec.md): world 4-B.
+ * It has no hub door: Brent Smith, met on Captain Plantain's ship, is the way in.
+ */
+export const ENCORE_WORLD = "4b";
+
 /** The worlds in play order; Goat Keep (a secret world) sits among them but isn't reached by play order. */
 export const WORLDS: readonly WorldDef[] = [
   { id: "1", name: "Volcanic Jungle", theme: "volcano" },
@@ -82,6 +90,7 @@ export const WORLDS: readonly WorldDef[] = [
   { id: "4", name: "Lagoon", theme: "lagoon" },
   { id: "5", name: "Sky", theme: "sky" },
   { id: KEEP_WORLD, name: "Goat Keep", label: "3-B", theme: "keep", secret: true },
+  { id: ENCORE_WORLD, name: "Starry Encore", label: "4-B", theme: "starry", secret: true },
 ];
 
 /** A world's number as shown to the player: "1", "2", "3", … or "3-B" for Goat Keep. */
@@ -258,6 +267,9 @@ export const LEVELS: readonly LevelDef[] = [
   secretLevel(KEEP_WORLD, "w3b-3", 28, "The Screaming Tower", "keep", LEVEL_W3B_3),
   // The Goat King starts seated on his throne and stands up when the gate shuts (no guards).
   secretLevel(KEEP_WORLD, "w3b-4", 29, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
+  // Starry Encore (secret, through Brent in the hub): placeholders until the painted levels are built.
+  secretLevel(ENCORE_WORLD, "w4b-1", 30, "Sunflowers", "sunflowers", LEVEL_W4B_1),
+  secretLevel(ENCORE_WORLD, "w4b-2", 31, "Starry Night", "starry", LEVEL_W4B_2),
 ];
 
 /** The map a level plays on: its `previewRows` when the preview is on and it has some, else its `rows`. */
@@ -268,13 +280,18 @@ export function levelRows(def: LevelDef, preview: boolean): readonly string[] {
 /** v1's ten levels: the live game (preview off) knows only these. */
 export const LIVE_LEVEL_COUNT = 10;
 
+/** Whether a secret world has been found, given which are: Goat Keep's flag and Starry Encore's. */
+export function secretWorldFound(world: WorldId, keepFound: boolean, encoreFound: boolean): boolean {
+  return world === KEEP_WORLD ? keepFound : world === ENCORE_WORLD ? encoreFound : false;
+}
+
 /**
  * The levels the game can show and play: v1's ten, or all of them in the
- * Arni 2 preview (Goat Keep's only once it's been found).
+ * Arni 2 preview (a secret world's only once it's been found).
  */
-export function levelsInPlay(preview: boolean, keepFound = false): readonly LevelDef[] {
+export function levelsInPlay(preview: boolean, keepFound = false, encoreFound = false): readonly LevelDef[] {
   if (!preview) return LEVELS.slice(0, LIVE_LEVEL_COUNT);
-  return keepFound ? LEVELS : LEVELS.filter((l) => !isSecretWorld(l.world));
+  return LEVELS.filter((l) => !isSecretWorld(l.world) || secretWorldFound(l.world, keepFound, encoreFound));
 }
 
 /** Eggs hidden in a level: 3, but none on a secret world's boss level (the Goat King's throne). */
@@ -318,8 +335,8 @@ export function nextLevelIndex(index: number, preview: boolean, movedIn: boolean
  * The indexes into LEVELS the old level map (the start screen before moving in) lists: v1's ten only, since
  * its two rows can't draw any more. Once moved in (preview) the whole of what's in play, as the world lists draw it.
  */
-export function oldMapLevels(preview: boolean, movedIn: boolean, keepFound: boolean): number[] {
-  const count = preview && movedIn ? levelsInPlay(preview, keepFound).length : LIVE_LEVEL_COUNT;
+export function oldMapLevels(preview: boolean, movedIn: boolean, keepFound: boolean, encoreFound = false): number[] {
+  const count = preview && movedIn ? levelsInPlay(preview, keepFound, encoreFound).length : LIVE_LEVEL_COUNT;
   const out: number[] = [];
   for (let i = 0; i < count; i++) out.push(i);
   return out;

@@ -7,7 +7,7 @@
 import { ACCOLADES, awardsEggs } from "./accolades.js";
 import { meetBrent } from "./brent.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
-import { KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, type WorldId } from "./level/levels/index.js";
+import { ENCORE_WORLD, KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, secretWorldFound, type WorldId } from "./level/levels/index.js";
 import type { Level } from "./level/parseLevel.js";
 import type { PlayerInput } from "./input.js";
 import { setGoatMode, type SaveData } from "./save.js";
@@ -146,6 +146,7 @@ export function previousWorld(world: WorldId): WorldId | null {
 export function doorState(s: SaveData, world: WorldId): DoorState {
   if (!WORLDS.some((w) => w.id === world) || levelListFor(world).length === 0) return "soon";
   // A secret world's door appears, already open, once it's found (Goat Keep: its secret exit).
+  // Starry Encore has no door at all: Brent, in the hub, is the way in.
   if (isSecretWorld(world)) return world === KEEP_WORLD && s.goatKeepFound ? "open" : "hidden";
   const previous = previousWorld(world);
   if (!previous) return "open";
@@ -158,6 +159,13 @@ export function findGoatKeep(s: SaveData): SaveData {
   const first = LEVELS[levelListFor(KEEP_WORLD)[0]].id;
   if (s.goatKeepFound && s.unlocked.indexOf(first) >= 0) return s;
   return { ...s, goatKeepFound: true, unlocked: s.unlocked.indexOf(first) >= 0 ? s.unlocked : s.unlocked.concat([first]) };
+}
+
+/** Said yes to Brent in the hub: Starry Encore is found and its first level opens (no door appears). */
+export function findEncore(s: SaveData): SaveData {
+  const first = LEVELS[levelListFor(ENCORE_WORLD)[0]].id;
+  if (s.encoreFound && s.unlocked.indexOf(first) >= 0) return s;
+  return { ...s, encoreFound: true, unlocked: s.unlocked.indexOf(first) >= 0 ? s.unlocked : s.unlocked.concat([first]) };
 }
 
 /**
@@ -193,11 +201,11 @@ const eggCounts: Record<string, number> = {};
  * babies counter. A secret world's (Goat Keep's) count only once it's found:
  * no spoilers.
  */
-export function totalEggs(keepFound: boolean): number {
-  const k = String(keepFound);
+export function totalEggs(keepFound: boolean, encoreFound = false): number {
+  const k = `${keepFound}-${encoreFound}`;
   if (eggCounts[k] === undefined) {
     let n = 0;
-    for (const l of LEVELS) if ((keepFound || !isSecretWorld(l.world)) && awardsEggs(l.id)) n += ACCOLADES.length;
+    for (const l of LEVELS) if ((!isSecretWorld(l.world) || secretWorldFound(l.world, keepFound, encoreFound)) && awardsEggs(l.id)) n += ACCOLADES.length;
     eggCounts[k] = n;
   }
   return eggCounts[k];

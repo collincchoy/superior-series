@@ -203,6 +203,12 @@ describe("Nana Tess explains buddies", () => {
     expect(all).toMatch(/Buddy Book/);
   });
 
+  it("lists each kind once, known when any of its worlds is open (Starry Encore's babies are pterodactyls)", () => {
+    const kinds = (open: Parameters<typeof buddyGuide>[1]) => buddyGuide(s, open).find((p) => p.kind === "species")?.species ?? [];
+    expect(kinds(["gallery"]).map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);
+    expect(kinds(["gallery"]).filter((x) => x.known).map((x) => x.species)).toEqual(["ptero"]);
+  });
+
   it("lists the powers of the kinds whose worlds are open, and keeps the rest a mystery", () => {
     const powers = buddyGuide(s, ["jungle", "factory"]).find((p) => p.kind === "species");
     expect(powers?.species?.map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);

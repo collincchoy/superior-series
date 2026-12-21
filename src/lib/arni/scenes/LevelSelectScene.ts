@@ -16,6 +16,7 @@ import { TARGET_TIMES } from "../targetTimes.js";
 import { PEAKS_ART } from "../peaksArt.js";
 import { LAGOON_ART } from "../lagoonArt.js";
 import { SKY_ART } from "../skyArt.js";
+import { GALLERY_ART } from "../galleryArt.js";
 import { KEEP_ART } from "../keepArt.js";
 import { emptySave, resetSave } from "../save.js";
 import { nodeColour, worldLevelLabel } from "../mapNodes.js";
@@ -88,8 +89,8 @@ export class LevelSelectScene extends Phaser.Scene {
       return;
     }
     this.world = movedIn && data.world ? data.world : null;
-    const keepFound = preview && loadPreviewSave(gameStorage()).goatKeepFound;
-    this.shown = this.world ? levelListFor(this.world) : oldMapLevels(preview, !!movedIn, keepFound);
+    const save = preview ? loadPreviewSave(gameStorage()) : null;
+    this.shown = this.world ? levelListFor(this.world) : oldMapLevels(preview, !!movedIn, !!save?.goatKeepFound, !!save?.encoreFound);
     this.map = loadLevelMap(gameStorage(), preview);
     if (preview) this.previewSave = loadPreviewSave(gameStorage());
     this.nodes = [];
@@ -110,6 +111,7 @@ export class LevelSelectScene extends Phaser.Scene {
     else if (theme === "keep") this.add.image(0, VIEW_HEIGHT, KEEP_ART.bgWalls).setOrigin(0, 1);
     else if (theme === "lagoon") this.add.image(0, VIEW_HEIGHT, LAGOON_ART.bgReef).setOrigin(0, 1);
     else if (theme === "sky") this.add.image(0, VIEW_HEIGHT, SKY_ART.bgClouds).setOrigin(0, 1);
+    else if (theme === "sunflowers" || theme === "starry") this.add.image(0, VIEW_HEIGHT, GALLERY_ART.bgNightVillage).setOrigin(0, 1);
     else this.add.image(0, 400, "bg-factory-wall").setOrigin(0, 0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT - 400).setAlpha(0.95);
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.25).setOrigin(0);
 

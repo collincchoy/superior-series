@@ -84,6 +84,8 @@ export interface SaveData {
   goatKeepFound: boolean;
   /** Met Brent on Captain Plantain's ship (brent.ts): he waits in the World Hub from then on. */
   brentFound: boolean;
+  /** Said yes to Brent in the hub: Starry Encore (world 4-B) is found and its first level open. */
+  encoreFound: boolean;
   goatModeUnlocked: boolean;
   goatModeOn: boolean;
   /** Hard mode's best results, kept apart from the normal run. */
@@ -137,6 +139,7 @@ export function emptySave(firstLevelId: string): SaveData {
     buddy: null,
     goatKeepFound: false,
     brentFound: false,
+    encoreFound: false,
     goatModeUnlocked: false,
     goatModeOn: false,
     hard: {},
@@ -370,6 +373,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     treats,
     goatKeepFound: bool(raw.goatKeepFound),
     brentFound: bool(raw.brentFound),
+    encoreFound: bool(raw.encoreFound),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),

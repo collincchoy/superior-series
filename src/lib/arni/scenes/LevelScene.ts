@@ -42,7 +42,7 @@ import {
   grantsUntilHit,
   holdsUntilHit,
 } from "../powerups.js";
-import { LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
+import { ENCORE_WORLD, LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
@@ -81,7 +81,7 @@ import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { LAST_DOOR_KEY, findGoatKeep, hubDoors, hubInteract, hubStartDoor, totalEggs } from "../hub.js";
+import { LAST_DOOR_KEY, findEncore, findGoatKeep, hubDoors, hubInteract, levelListFor, hubStartDoor, totalEggs } from "../hub.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import type { BookStartData } from "./BookScene.js";
@@ -858,6 +858,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       this.brentHub = isPreview() && brentWhere(save) === "hub" ? new BrentHub(this) : null;
+      if (this.brentHub) this.brentHub.onEncore = () => this.enterEncore();
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
@@ -970,7 +971,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const save = loadPreviewSave(gameStorage());
       this.registry.set(HUD_KEYS.coins, save.wallet);
       this.registry.set(HUD_KEYS.eggs, eggsRescued(save));
-      this.registry.set(HUD_KEYS.eggsTotal, totalEggs(save.goatKeepFound));
+      this.registry.set(HUD_KEYS.eggsTotal, totalEggs(save.goatKeepFound, save.encoreFound));
     }
     this.registry.set(HUD_KEYS.powers, this.hudPowers);
     this.registry.set(HUD_KEYS.powerGranted, this.hudGranted);
@@ -1336,6 +1337,28 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** Through a hub door: that world's level list. */
+  /**
+   * Yes to Brent: the first time, Starry Encore is found and Arni goes straight into its first level;
+   * after that, its level list (like a door).
+   */
+  private enterEncore(): void {
+    if (this.won) return;
+    const before = loadPreviewSave(gameStorage());
+    if (before.encoreFound) {
+      this.enterWorld(ENCORE_WORLD);
+      return;
+    }
+    this.won = true;
+    updatePreviewSave(gameStorage(), findEncore);
+    sound(this).play("menuSelect");
+    const levelIndex = levelListFor(ENCORE_WORLD)[0];
+    this.cameras.main.fadeOut(420, 27, 20, 51);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
+      this.scene.stop("hud");
+      this.scene.start("level", { levelIndex } satisfies LevelStartData);
+    });
+  }
+
   private enterWorld(world: WorldId): void {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)

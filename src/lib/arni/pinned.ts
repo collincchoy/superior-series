@@ -6,10 +6,10 @@
  */
 import type { Accolade } from "./accolades.js";
 import { babiesIn, babyById, type Baby, type BabyArea } from "./babies.js";
-import { KEEP_WORLD, levelById, type WorldId } from "./level/levels/index.js";
+import { ENCORE_WORLD, KEEP_WORLD, levelById, type WorldId } from "./level/levels/index.js";
 
 /** Which area's babies each world's eggs hold. */
-export const WORLD_AREA: Record<WorldId, BabyArea> = { "1": "jungle", "2": "factory", "3": "peaks", "4": "lagoon", "5": "sky", [KEEP_WORLD]: "goat" };
+export const WORLD_AREA: Record<WorldId, BabyArea> = { "1": "jungle", "2": "factory", "3": "peaks", "4": "lagoon", "5": "sky", [KEEP_WORLD]: "goat", [ENCORE_WORLD]: "gallery" };
 
 /**
  * Each level's enemies baby: a world's levels 1-4 take its 4 rares in roster
@@ -24,6 +24,7 @@ export const PINNED_RARE: Readonly<Record<string, string>> = {
   "w4-1": "patch", "w4-2": "glowfin", "w4-3": "coral", "w4-4": "tubular", "w4-5": "nessie",
   "w5-1": "captain-cumulus", "w5-2": "stormy", "w5-3": "dusky", "w5-4": "plume", "w5-5": "comet",
   "w3b-1": "bonk", "w3b-2": "squeaker", "w3b-3": "princess-bleatrice",
+  "w4b-1": "impasto", "w4b-2": "starling",
 };
 
 /** The baby a level's enemies egg hatches, for the level list's silhouettes. */

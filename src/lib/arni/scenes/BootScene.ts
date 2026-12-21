@@ -32,6 +32,7 @@ import { scatterAssetList } from "../intro.js";
 import { roccoAssetList } from "../ending.js";
 import { nestKeeperAssetList } from "../nestKeeper.js";
 import { brentAssetList } from "../brent.js";
+import { galleryAssetList } from "../galleryArt.js";
 import { perkAssetList } from "../perkArt.js";
 import { hubDoorAssetList } from "../hubDoorArt.js";
 import { WORLD_AREA } from "../nest.js";
@@ -105,6 +106,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of keepExtraAssetList()) svg(a);
       for (const a of nestKeeperAssetList()) svg(a);
       for (const a of brentAssetList()) svg(a);
+      for (const a of galleryAssetList()) svg(a);
       for (const a of perkAssetList()) svg(a);
       for (const a of hubDoorAssetList()) svg(a);
       for (const a of accessoryAssetList()) svg(a);
@@ -140,7 +142,7 @@ export class BootScene extends Phaser.Scene {
       return;
     }
     // Dev jump (devTools.parseLevelJump): "3" into level 3 (Goat Keep's too, found or not), "ice" into a sandbox.
-    const jump = this.jump && !this.reskin ? parseLevelJump(this.jump, levelsInPlay(isPreview(), true).length) : null;
+    const jump = this.jump && !this.reskin ? parseLevelJump(this.jump, levelsInPlay(isPreview(), true, true).length) : null;
     if (jump && jump.devLevel && PREVIEW_SANDBOXES.indexOf(jump.devLevel) >= 0 && !isPreview()) {
       // Its art only loads with the preview on; start normally rather than show missing textures.
       console.warn(`The ${jump.devLevel} sandbox is Arni 2's: turn the preview on`);

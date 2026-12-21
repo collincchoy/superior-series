@@ -2,15 +2,17 @@ import type Phaser from "phaser";
 import { BRENT_ART, BRENT_SIZE, brentHubBubble, brentHubSpot, brentHubTalk, brentReach, type BrentHubTalk } from "../../brent.js";
 import { spawnPoint } from "../../level/parseLevel.js";
 import type { LevelContext } from "../context.js";
+import { gameStorage } from "../../storage.js";
+import { loadPreviewSave } from "../../saveStore.js";
 
 const FONT = "system-ui, sans-serif";
 
 /**
  * Brent Smith in the World Hub (the Encore bonus world, docs/arni-encore-spec.md):
  * once Arni has met him on the ship he waits between the World 4 and World 5
- * doors. WHIP by him: "Okay, ready to rock?" (he sings). WHIP again: the Encore
- * starts (`startEncore`; the world itself lands in a later change, so for now
- * he says "Coming soon!"). Walking away puts it all back.
+ * doors. WHIP by him: "Okay, ready to rock?" (or, once found, "Back for an
+ * encore?"; he sings). WHIP again: "Let's rock!" and `onEncore` takes Arni to
+ * Starry Encore. Walking away puts it all back.
  */
 export class BrentHub {
   private img: Phaser.GameObjects.Image;
@@ -20,6 +22,8 @@ export class BrentHub {
   private near = false;
   private wasPressed = true; // ignore a button still held from before
   private readonly foot: { x: number; y: number };
+  /** The second WHIP: off to Starry Encore (LevelScene decides how). */
+  onEncore: () => void = () => undefined;
 
   constructor(private ctx: LevelContext) {
     const scene = ctx.host;
@@ -53,18 +57,13 @@ export class BrentHub {
     }
     if (!here || !fresh) return false;
     this.setTalk(brentHubTalk(this.talk, true));
-    if (this.talk === "soon") this.startEncore();
+    if (this.talk === "go") this.onEncore();
     return true;
-  }
-
-  /** Second WHIP: off to the Encore. It isn't open yet, so he just says so. */
-  startEncore(): void {
-    this.bubble.setText(brentHubBubble("soon") ?? "");
   }
 
   private setTalk(t: BrentHubTalk): void {
     this.talk = t;
-    const text = brentHubBubble(t);
+    const text = brentHubBubble(t, loadPreviewSave(gameStorage()));
     if (text) this.bubble.setText(text);
     this.render();
   }

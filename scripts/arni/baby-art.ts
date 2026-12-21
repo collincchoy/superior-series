@@ -1058,6 +1058,11 @@ export const EGG_STYLES: Record<string, EggStyle> = {
     fill: "#dcefff", stroke: "#3f86c9",
     deco: `<path d="M4 24 Q2 19 7 18 Q8 13 13 15 Q17 12 19 17 Q24 17 22 22 Z M22 40 Q20 35 25 34 Q26 29 31 31 Q35 28 37 33 Q42 33 40 38 Z" fill="#ffffff" stroke="#a8c8e8" stroke-width="1.2"/><circle cx="31" cy="15" r="3" fill="#ffe066" stroke="#e0a800" stroke-width="1"/>`,
   },
+  // Starry Encore: a night-blue shell with a brushy swirl, two haloed stars and a little sunflower.
+  gallery: {
+    fill: "#2f4fa8", stroke: "#16245a",
+    deco: `<path d="M8 22 Q14 14 22 18 Q29 22 26 28 Q22 33 17 28" fill="none" stroke="#a9c6ff" stroke-width="2.4" stroke-linecap="round"/><path d="M4 32 Q12 28 18 33" fill="none" stroke="#6f93e0" stroke-width="2" stroke-linecap="round"/><g fill="#ffe066"><circle cx="32" cy="14" r="2.6"/><circle cx="12" cy="40" r="2"/></g><g fill="none" stroke="#ffe066" stroke-width="1" opacity="0.8"><circle cx="32" cy="14" r="4.6"/><circle cx="12" cy="40" r="3.8"/></g><g transform="translate(31 38)"><g fill="#f6c431" stroke="#b7791f" stroke-width="0.8"><ellipse cx="0" cy="-4" rx="2" ry="3.2"/><ellipse cx="0" cy="4" rx="2" ry="3.2"/><ellipse cx="-4" cy="0" rx="3.2" ry="2"/><ellipse cx="4" cy="0" rx="3.2" ry="2"/></g><circle r="2.4" fill="#7a4a1c"/></g>`,
+  },
   goat: {
     fill: "#f3e6cc", stroke: "#8a6a4a",
     deco: `<path d="M9 24 Q5 15 12 13 Q18 13 16 19 Q14 22 12 19 M35 24 Q39 15 32 13 Q26 13 28 19 Q30 22 32 19" fill="none" stroke="#a9773a" stroke-width="2.4"/><g fill="#a9773a"><ellipse cx="15" cy="38" rx="1.5" ry="2.2" transform="rotate(-10 15 38)"/><ellipse cx="18.5" cy="38" rx="1.5" ry="2.2" transform="rotate(10 18.5 38)"/><ellipse cx="26" cy="43" rx="1.5" ry="2.2" transform="rotate(-10 26 43)"/><ellipse cx="29.5" cy="43" rx="1.5" ry="2.2" transform="rotate(10 29.5 43)"/></g>`,

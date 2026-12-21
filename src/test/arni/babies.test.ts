@@ -18,8 +18,8 @@ const babyDir = resolve(__dirname, "../../../public/arni/assets/babies");
 const everyone: Baby[] = [...BABIES, GOLDEN_BABY];
 
 describe("baby roster", () => {
-  it("has 84 babies with unique ids and names", () => {
-    expect(BABIES).toHaveLength(84);
+  it("has 90 babies with unique ids and names", () => {
+    expect(BABIES).toHaveLength(90);
     expect(new Set(everyone.map((b) => b.id)).size).toBe(everyone.length);
     expect(new Set(everyone.map((b) => b.name.toLowerCase())).size).toBe(everyone.length);
   });
@@ -28,8 +28,8 @@ describe("baby roster", () => {
     for (const b of everyone) expect(b.id).toMatch(/^[a-z]+(-[a-z]+)*$/);
   });
 
-  it("has the planned count per area: 15 per world, 9 in Goat Keep", () => {
-    expect(AREA_EGG_COUNT).toEqual({ jungle: 15, factory: 15, peaks: 15, lagoon: 15, sky: 15, goat: 9 });
+  it("has the planned count per area: 15 per world, 9 in Goat Keep, 6 in Starry Encore", () => {
+    expect(AREA_EGG_COUNT).toEqual({ jungle: 15, factory: 15, peaks: 15, lagoon: 15, sky: 15, goat: 9, gallery: 6 });
     for (const a of BABY_AREAS) expect(babiesIn(a), a).toHaveLength(AREA_EGG_COUNT[a]);
   });
 
@@ -44,7 +44,7 @@ describe("baby roster", () => {
     for (const a of BABY_AREAS) {
       const pool = babiesIn(a);
       expect(pool.filter((b) => b.rarity === "super"), a).toHaveLength(1);
-      expect(pool.filter((b) => b.rarity === "rare").length, a).toBe(a === "goat" ? 2 : 4);
+      expect(pool.filter((b) => b.rarity === "rare").length, a).toBe(a === "goat" ? 2 : a === "gallery" ? 1 : 4);
       expect(pool.filter((b) => b.rarity === "legendary"), a).toHaveLength(0);
     }
     expect(GOLDEN_BABY.rarity).toBe("legendary");
