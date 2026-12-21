@@ -74,6 +74,10 @@ const slug = (folder: string) => `g-${folder.replace(/[^a-z0-9]+/gi, "-")}`;
         gap: 2px 10px;
         font-size: 12px;
       }
+      .sheet {
+        margin: 10px 16px 0;
+      }
+      .sheet a,
       nav a {
         color: #36c;
         white-space: nowrap;
@@ -192,6 +196,11 @@ const slug = (folder: string) => `g-${folder.replace(/[^a-z0-9]+/gi, "-")}`;
         <span id="status" aria-live="polite"></span>
       </span>
     </header>
+    <p class="sheet">
+      <b>Launch sheet to print:</b>
+      <a href={`${base}arni/launch/arni-launch-sheet.pdf`} download>Download the PDF</a>
+      (one letter page, both sides, landscape, flip on the short edge, then fold in half)
+    </p>
     <nav>
       {groups.map(([folder, files]) => <a href={`#${slug(folder)}`}>{folder} ({files.length})</a>)}
     </nav>
