@@ -7,6 +7,7 @@ import { gameStorage } from "../storage.js";
 import { hubReturn } from "../hub.js";
 import { levelTitle } from "../mapNodes.js";
 import { moveSelection, pauseOptions, type PauseOptionId } from "../menu.js";
+import type { ConcertScene } from "./ConcertScene.js";
 import type { LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
@@ -19,29 +20,36 @@ const GAP = 12;
 const FONT = "system-ui, sans-serif";
 const TOGGLES: PauseOptionId[] = ["music", "sfx"];
 
+export interface PauseStartData {
+  /** Opened over the concert, not a level. */
+  concert?: boolean;
+}
+
 /** Big, kid-friendly pause menu. Keyboard (↑/↓ + Enter/Space, Esc to resume) or tap. */
 export class PauseScene extends Phaser.Scene {
   private selected = 0;
+  private concert = false;
   private buttons: { id: PauseOptionId; bg: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text }[] = [];
 
   constructor() {
     super("pause");
   }
 
-  create(): void {
+  create(data: PauseStartData = {}): void {
+    this.concert = !!data.concert;
     this.selected = 0;
     this.buttons = [];
     const cx = VIEW_WIDTH / 2;
     // Preview: who's tagging along, so the buddy's power is never more than a pause away.
     const save = isPreview() ? loadPreviewSave(gameStorage()) : null;
-    const buddy = save ? currentBuddy(save) : null;
+    const buddy = save && !this.concert ? currentBuddy(save) : null;
     const level = this.scene.get("level") as LevelScene;
     // Preview: which level this is, under the title.
-    const title = save ? levelTitle(level.playing, save.movedIn) : null;
+    const title = this.concert ? "Encore Concert" : save ? levelTitle(level.playing, save.movedIn) : null;
     const buddyLine = buddy ? 36 : 0;
     const line = buddyLine + (title ? 42 : 0);
     const hasBabies = !!save && Object.keys(save.hatched).length > 0;
-    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, movedIn: !!save?.movedIn, controls: canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
+    const main = pauseOptions(this.concert ? "concert" : level.inHub ? "hub" : "level", { buddies: hasBabies, movedIn: !!save?.movedIn, controls: !this.concert && canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
     // With a level's name the panel is taller, so it hugs its buttons and sits mid-screen (even with Controls and a buddy).
     const below = main.length * (BUTTON_H + GAP) + (title ? 70 : 142);
     const top = title ? (VIEW_HEIGHT - below + 130 + line) / 2 : VIEW_HEIGHT / 2 - 120 + line / 2;
@@ -147,6 +155,16 @@ export class PauseScene extends Phaser.Scene {
       return;
     }
     sound(this).play("menuSelect");
+    if (this.concert) {
+      this.scene.stop();
+      const show = this.scene.get("concert") as ConcertScene;
+      if (id === "restart") show.scene.restart({});
+      else if (id === "hub") {
+        this.scene.stop("concert");
+        this.scene.start("level", { hub: { atBrent: true } } satisfies LevelStartData);
+      } else show.resumeFromPause();
+      return;
+    }
     const level = this.scene.get("level") as LevelScene;
     this.scene.stop();
     if (id === "restart") {

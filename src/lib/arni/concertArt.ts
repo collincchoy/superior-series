@@ -1,5 +1,5 @@
 /**
- * Art for the concert (preview only, not loaded by any scene yet). Files live in
+ * Art for the concert (preview only). Files live in
  * public/arni/assets/concert/ and rocker/, drawn by scripts/arni/build-gallery.ts.
  * No logos, flags, band names or text in any of it.
  */
@@ -7,7 +7,10 @@ export const CONCERT_ART = {
   stage: "concert-stage", // 1280x720 backdrop
   crowd1: "concert-crowd-1", // 1280x200 silhouettes along the bottom, bob frame 1
   crowd2: "concert-crowd-2", // bob frame 2
-  arniCrowd: "concert-arni-crowd", // 96x96, Arni from behind, feet at the bottom edge
+  guitar: "concert-guitar", // 124x60, Arni's: body on the left, neck to the right
+  arm: "concert-arm", // 36x34, his strumming arm, white to be tinted
+  pick: "concert-pick", // 64x64, a note: a glowing guitar pick
+  pickBig: "concert-pick-big", // 64x64, the big chords' red one
   // Brent performing: 128x160, feet at the bottom edge
   brentPerform1: "rocker-perform-1", // bob with the mic at his mouth
   brentPerform2: "rocker-perform-2", // mic held high
@@ -33,7 +36,10 @@ export function concertAssetList(): ConcertAsset[] {
     a(C.stage, "concert/stage.svg", 1280, 720),
     a(C.crowd1, "concert/crowd-1.svg", 1280, 200),
     a(C.crowd2, "concert/crowd-2.svg", 1280, 200),
-    a(C.arniCrowd, "concert/arni-crowd.svg", 96, 96),
+    a(C.guitar, "concert/guitar.svg", 124, 60),
+    a(C.arm, "concert/arm.svg", 36, 34),
+    a(C.pick, "concert/pick.svg", 64, 64),
+    a(C.pickBig, "concert/pick-big.svg", 64, 64),
     a(C.brentPerform1, "rocker/perform-1.svg", 128, 160),
     a(C.brentPerform2, "rocker/perform-2.svg", 128, 160),
     a(C.brentPerform3, "rocker/perform-3.svg", 128, 160),

@@ -289,8 +289,12 @@ function plantainVoice(): BossVoice {
 const SKY_REX_TAUNTS = ["Ha! Up here I'm unbeatable!", "No peel can touch me up here!", "Wind in my scarf!", "You'll never catch me, dino!"];
 
 /** Sky Rex: Rex again, delighted with his new helmet and still smug about everything else. */
+/** Over the climb: he can't be hit there, so he says so first. */
+const CLIMB_TAUNTS = ["Can't reach me up here!", "Climb all you like, dino!", "You'll never catch me, dino!"];
+
 function skyRexVoice(): BossVoice {
   let tauntIndex = 0;
+  let climbIndex = 0;
   return {
     music: FINAL_BOSS_SONG,
     hitSound: "skyRexHit",
@@ -310,6 +314,16 @@ function skyRexVoice(): BossVoice {
           case "taunt":
             v.play("rexTaunt");
             v.say(SKY_REX_TAUNTS[tauntIndex++ % SKY_REX_TAUNTS.length], "#ffd36a", 1500);
+            break;
+          case "climbTaunt":
+            v.play("rexTaunt");
+            v.say(CLIMB_TAUNTS[climbIndex++ % CLIMB_TAUNTS.length], "#ffd36a", 2200);
+            break;
+          case "climbSpikes":
+            v.say("Mind the spikes!", "#ff7a2e", 900);
+            break;
+          case "climbBomb":
+            v.say("Bombs away!", "#ff7a2e", 900);
             break;
           case "jump":
             v.play("rexCharge");

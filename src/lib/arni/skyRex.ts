@@ -5,7 +5,7 @@
  * one move from each boss Arni has already beaten:
  *   phase 1  Rex's own moves, plus Banana Split's fast dash across the deck,
  *   phase 2  plus Captain Plantain's cannon: a ball (whip it back and it stuns
- *            him) or a roller along the deck (jump it),
+ *            him) or a spiked roller along the deck (jump it),
  *   phase 3  the roof duel: he straps on a rocket pack and fights from the air.
  *            A bomb run across the roof, a dive bomb on a marked spot (it
  *            leaves him stuck in the balloon head first), and his cannon.
@@ -491,8 +491,6 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const air = s.phase === 3;
     const knocked = { ...s, t: 0, move: null, stuck: false };
     if (how === "reflect") {
-      // On the roof a dud whipped along the floor gets him while his head is stuck in it: that one hurts.
-      if (air && s.mode === "dizzy") return hurtHim(s);
       if (s.mode === "dizzy" || s.mode === "fall" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated") return { state: s, result: "immune" };
       return { state: { ...knocked, mode: air ? "fall" : "dizzy" }, result: "hit" };
     }
@@ -508,6 +506,8 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     s.announce
       ? { ...s, mode: "hurt", t: 0, move: null, stuck: false, hopPending: true }
       : { ...s, mode: "pause", t: 0, move: null, stuck: false, hopPending: false, announce: false },
+  // Each phase is a checkpoint: running out of hearts never costs more than the third of his health Arni was on.
+  checkpoint: (before, after) => after.phase !== before.phase,
   vulnerable: (s) => s.mode === "dizzy" || s.mode === "fall",
   harmless: (s) => s.mode === "dizzy" || s.mode === "fall" || s.mode === "takeoff" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated",
   defeated: (s) => s.mode === "defeated",

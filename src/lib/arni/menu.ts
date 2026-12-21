@@ -12,8 +12,8 @@ export const PAUSE_OPTIONS: readonly { id: PauseOptionId; label: string }[] = [
   { id: "sfx", label: "Sounds" },
 ];
 
-/** Where the pause menu opened: a level, or World Hub (nowhere to go back to). */
-export type PauseContext = "level" | "hub";
+/** Where the pause menu opened: a level, World Hub (nowhere to go back to), or the concert. */
+export type PauseContext = "level" | "hub" | "concert";
 
 const HUB_PAUSE: readonly PauseOptionId[] = ["resume", "music", "sfx"];
 
@@ -31,7 +31,10 @@ export function pauseOptions(
   opts: { buddies?: boolean; controls?: boolean; movedIn?: boolean } = {},
 ): readonly { id: PauseOptionId; label: string }[] {
   let list: readonly { id: PauseOptionId; label: string }[] = PAUSE_OPTIONS;
-  if (where === "hub") {
+  if (where === "concert") {
+    const [resume, , restart, , music, sfx] = PAUSE_OPTIONS;
+    list = [resume, { id: restart.id, label: "Restart Show" }, HUB_OPTION, music, sfx];
+  } else if (where === "hub") {
     const hub = PAUSE_OPTIONS.filter((o) => HUB_PAUSE.indexOf(o.id) >= 0);
     list = opts.buddies ? [hub[0], BUDDIES_OPTION, ...hub.slice(1)] : hub;
   } else if (opts.movedIn) list = PAUSE_OPTIONS.map((o) => (o.id === "levels" ? HUB_OPTION : o));

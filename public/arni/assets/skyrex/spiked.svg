@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="44" height="44" viewBox="0 0 44 44">
+  <!-- Sky Rex's spiked ball: red iron with long steel spikes all round and no fuse, so it never reads as a ball to whip. -->
+  <path d="M22 1 L26 10 L36.8 7.2 L34 18 L43 22 L34 26 L36.8 36.8 L26 34 L22 43 L18 34 L7.2 36.8 L10 26 L1 22 L10 18 L7.2 7.2 L18 10 Z" fill="#e6ebf2" stroke="#1a1018" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="22" cy="22" r="11.5" fill="#d8322a" stroke="#1a1018" stroke-width="3"/>
+  <path d="M15.5 18 q2.5 -4 7 -4" fill="none" stroke="#ff9a86" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

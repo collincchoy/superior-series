@@ -1,7 +1,7 @@
 /**
  * Builds the painted Van Gogh "gallery" art (tiles, backdrops, sunflower
  * platform frames, swirl marker, painting-frame goal, painted minions), the
- * concert stage, crowd and Arni-in-the-crowd, and Brent's perform frames and
+ * concert stage and crowd, and Brent's perform frames and
  * portrait, into public/arni/assets/gallery/, concert/ and rocker/.
  *
  *   node scripts/arni/build-gallery.ts

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ballDangerous, ballExpired, ballTrail, canReflect, CANNON, dudBall, highLob, kickDud, launchBall, reflectBall, leavesDud, burstBomb, lobBomb, rollBall, skipBall, smashesCrates, stepBall, straightBall, type Ball } from "../../lib/arni/cannon.js";
+import { ballDangerous, ballExpired, ballTrail, canReflect, CANNON, dudBall, highLob, launchBall, reflectBall, leavesDud, burstBomb, lobBomb, rollBall, skipBall, smashesCrates, stepBall, straightBall, type Ball } from "../../lib/arni/cannon.js";
 
 /** Shots you can read (straight or a high lob), and missed balls that lie on the deck as ammo. */
 const fly = (b: Ball, ms: number, dt = 16): Ball => {
@@ -85,11 +85,5 @@ describe("a dud", () => {
     expect(back.dud).toBeUndefined();
     expect(ballExpired(fly(back, 1000))).toBe(false);
     expect(fly(back, 500).x).toBeGreaterThan(dud.x);
-  });
-  it("or sent flat along the deck", () => {
-    const k = fly(kickDud(dud, -1), 500);
-    expect(k.y).toBe(dud.y);
-    expect(k.x).toBeLessThan(dud.x);
-    expect(ballDangerous(k)).toBe(false);
   });
 });

@@ -10,6 +10,10 @@ import {
   stars,
   PERFECT_S,
   GOOD_S,
+  applyHold,
+  restBefore,
+  MIN_GAP_BEATS,
+  LANE_CHANGE_BEATS,
   type Chart,
   type ChartNote,
 } from "../../lib/arni/rhythm.js";
@@ -27,9 +31,10 @@ describe("validateChart", () => {
   it("accepts a clean chart", () => {
     const c = chart([
       { beat: 0, lane: 0 },
-      { beat: 1, lane: 1 },
-      { beat: 1.5, lane: 2 },
-      { beat: 2, lane: 0 },
+      { beat: 1, lane: 0 },
+      { beat: 2.5, lane: 0 },
+      { beat: 4.5, lane: 1 },
+      { beat: 6, lane: "all" },
     ]);
     expect(validateChart(c, 8)).toEqual([]);
   });
@@ -46,40 +51,34 @@ describe("validateChart", () => {
   });
 
   it("flags out-of-order notes", () => {
-    const c = chart([
-      { beat: 2, lane: 0 },
-      { beat: 1, lane: 1 },
-    ]);
-    expect(validateChart(c, 8).some((p) => /order/.test(p))).toBe(true);
+    expect(validateChart(chart([{ beat: 4, lane: 0 }, { beat: 1, lane: 0 }]), 8).some((p) => /order/.test(p))).toBe(true);
   });
 
-  it("flags lanes outside 0-2 and non-integers", () => {
-    expect(validateChart(chart([{ beat: 1, lane: 3 as 0 }]), 8).length).toBe(1);
-    expect(validateChart(chart([{ beat: 1, lane: -1 as 0 }]), 8).length).toBe(1);
-    expect(validateChart(chart([{ beat: 1, lane: 0.5 as 0 }]), 8).length).toBe(1);
+  it("flags lanes that don't exist", () => {
+    for (const lane of [3, -1, 0.5]) expect(validateChart(chart([{ beat: 1, lane: lane as 0 }]), 8).length).toBe(1);
   });
 
-  it("same lane needs at least half a beat between notes", () => {
-    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1.5, lane: 0 }]), 8)).toEqual([]);
-    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1.25, lane: 0 }]), 8).length).toBe(1);
-  });
-
-  it("different lanes need a quarter beat, but may share a beat exactly (a two-lane moment)", () => {
-    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1.25, lane: 1 }]), 8)).toEqual([]);
-    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1, lane: 2 }]), 8)).toEqual([]);
-  });
-
-  it("a duplicate note (same beat, same lane) is a problem", () => {
+  it("needs a whole beat between strums", () => {
+    expect(MIN_GAP_BEATS).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1.75, lane: 0 }]), 8).length).toBe(1);
     expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 1, lane: 0 }]), 8).length).toBe(1);
   });
 
-  it("no more than two notes at once", () => {
-    const c = chart([
-      { beat: 1, lane: 0 },
-      { beat: 1, lane: 1 },
-      { beat: 1, lane: 2 },
-    ]);
-    expect(validateChart(c, 8).length).toBeGreaterThan(0);
+  it("needs two beats to get to another lane", () => {
+    expect(LANE_CHANGE_BEATS).toBe(2);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 2, lane: 1 }]), 8).length).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 3, lane: 1 }]), 8)).toEqual([]);
+  });
+
+  it("an all-lanes line asks for no lane change, but doesn't hide one either", () => {
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 2, lane: "all" }, { beat: 3, lane: 1 }]), 8)).toEqual([]);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 2, lane: "all" }, { beat: 3, lane: 0 }]), 8)).toEqual([]);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 2, lane: "all" }, { beat: 3, lane: 2 }]), 8).length).toBe(1);
+  });
+
+  it("the top and bottom lanes are two hops apart, so they need three beats", () => {
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 3, lane: 2 }]), 8).length).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0 }, { beat: 4, lane: 2 }]), 8)).toEqual([]);
   });
 
   it("rejects a non-positive bpm", () => {
@@ -88,55 +87,64 @@ describe("validateChart", () => {
 });
 
 describe("judge", () => {
-  it("perfect within 70 ms, good within 140 ms, otherwise miss (boundaries inclusive)", () => {
-    expect(PERFECT_S).toBe(0.07);
-    expect(GOOD_S).toBe(0.14);
-    expect(judge(10, 10)).toBe("perfect");
-    expect(judge(10, 10.07)).toBe("perfect");
-    expect(judge(10, 9.93)).toBe("perfect");
-    expect(judge(10, 10.071)).toBe("good");
-    expect(judge(10, 10.14)).toBe("good");
-    expect(judge(10, 9.86)).toBe("good");
-    expect(judge(10, 10.141)).toBe("miss");
-    expect(judge(10, 9.8)).toBe("miss");
+  it("perfect within 80 ms", () => {
+    expect(PERFECT_S).toBe(0.08);
+    for (const t of [10, 10.08, 9.92]) expect(judge(10, t)).toBe("perfect");
+  });
+  it("good within 180 ms, early or late", () => {
+    expect(GOOD_S).toBe(0.18);
+    for (const t of [9.82, 10.18]) expect(judge(10, t)).toBe("good");
+    for (const t of [9.81, 10.19]) expect(judge(10, t)).toBe("miss");
+  });
+});
+
+describe("long notes", () => {
+  it("the gaps count from where a long note ends", () => {
+    expect(validateChart(chart([{ beat: 1, lane: 0, hold: 2 }, { beat: 4, lane: 0 }]), 8)).toEqual([]);
+    expect(validateChart(chart([{ beat: 1, lane: 0, hold: 2 }, { beat: 3.5, lane: 0 }]), 8).length).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0, hold: 2 }, { beat: 4, lane: 1 }]), 8).length).toBe(1);
+  });
+  it("must end inside the song, on the grid, and last at least a beat", () => {
+    expect(validateChart(chart([{ beat: 6, lane: 0, hold: 3 }]), 8).length).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0, hold: 1.1 }]), 8).length).toBe(1);
+    expect(validateChart(chart([{ beat: 1, lane: 0, hold: 0.5 }]), 8).length).toBe(1);
+  });
+  it("holding adds points and nothing else; letting go early costs nothing", () => {
+    const s = applyJudgement(newScore(), "perfect");
+    const held = applyHold(s, 2);
+    expect(held.score).toBeGreaterThan(s.score);
+    expect({ ...held, score: 0 }).toEqual({ ...s, score: 0 });
+    expect(applyHold(s, 0)).toEqual(s);
+  });
+  it("knows how long the player has rested before a note", () => {
+    const c = chart([{ beat: 1, lane: 0, hold: 2 }, { beat: 5, lane: 0 }]);
+    expect(restBefore(c, 1)).toBe(2);
+    expect(restBefore(c, 0)).toBe(1);
   });
 });
 
 describe("matchPress", () => {
   const c = chart([
-    { beat: 0, lane: 0 }, // 0 s
-    { beat: 0.5, lane: 0 }, // 0.25 s
-    { beat: 1, lane: 1 }, // 0.5 s
+    { beat: 1, lane: 0 }, // 0.5 s
     { beat: 2, lane: 0 }, // 1 s
+    { beat: 4, lane: 1 }, // 2 s
+    { beat: 6, lane: "all" }, // 3 s
   ]);
 
-  it("hits the nearest unhit note in that lane within the good window", () => {
-    expect(matchPress(c, new Set(), 0, 0.2)).toEqual({ index: 1, judgement: "perfect" });
+  it("plays the nearest note on Arni's lane", () => {
+    expect(matchPress(c, new Set(), 0, 0.52)).toEqual({ index: 0, judgement: "perfect" });
+    expect(matchPress(c, new Set(), 0, 0.85)).toEqual({ index: 1, judgement: "good" });
   });
-
-  it("returns judgement from the time difference", () => {
-    expect(matchPress(c, new Set(), 0, 0.25)).toEqual({ index: 1, judgement: "perfect" });
-    expect(matchPress(c, new Set(), 0, 0.37)).toEqual({ index: 1, judgement: "good" });
+  it("ignores notes on other lanes", () => {
+    expect(matchPress(c, new Set(), 1, 0.5)).toBeNull();
+    expect(matchPress(c, new Set(), 0, 2)).toBeNull();
   });
-
-  it("picks the nearest of two candidates", () => {
-    expect(matchPress(c, new Set(), 0, 0.13)?.index).toBe(1); // 0.13 from #0, 0.12 from #1
-    expect(matchPress(c, new Set(), 0, 0.12)?.index).toBe(0);
+  it("an all-lanes line can be played from anywhere", () => {
+    for (const lane of [0, 1, 2] as const) expect(matchPress(c, new Set(), lane, 3)?.index).toBe(3);
   });
-
-  it("ignores other lanes", () => {
-    expect(matchPress(c, new Set(), 2, 0.5)).toBeNull();
-    expect(matchPress(c, new Set(), 1, 0.5)?.index).toBe(2);
-  });
-
-  it("never hits a note twice", () => {
-    expect(matchPress(c, new Set([2]), 1, 0.5)).toBeNull();
-    expect(matchPress(c, new Set([1]), 0, 0.12)?.index).toBe(0);
-  });
-
-  it("returns null when nothing is in the window", () => {
-    expect(matchPress(c, new Set(), 0, 0.7)).toBeNull();
-    expect(matchPress(c, new Set(), 1, 0.7)).toBeNull();
+  it("never plays a note twice, and a strum at nothing is just a strum", () => {
+    expect(matchPress(c, new Set([0]), 0, 0.5)).toBeNull();
+    expect(matchPress(c, new Set(), 0, 0)).toBeNull();
   });
 });
 
@@ -148,8 +156,8 @@ describe("expireMisses", () => {
   ]);
 
   it("reports unhit notes whose good window has passed", () => {
-    expect(expireMisses(c, new Set(), 0.14)).toEqual([]);
-    expect(expireMisses(c, new Set(), 0.15)).toEqual([0]);
+    expect(expireMisses(c, new Set(), 0.18)).toEqual([]);
+    expect(expireMisses(c, new Set(), 0.19)).toEqual([0]);
     expect(expireMisses(c, new Set(), 0.7)).toEqual([0, 1]);
   });
 

@@ -1,25 +1,34 @@
 import { describe, it, expect } from "vitest";
 import {
+  AMP_X,
+  ARNI_X,
   CONCERT_BPM,
   COUNT_IN_BEATS,
-  HIT_Y,
-  LANE_X,
+  HIT_X,
+  LANE_PAD_Y,
+  LESSON,
+  LANE_Y,
   LEAD_S,
   SONG_LENGTH_S,
   STOP_MUSIC_S,
-  TOP_Y,
   beatLength,
+  bigMoment,
   brentFrame,
   concertResults,
   countInLabel,
   crowdFrame,
   finishConcert,
-  hitLineFlash,
+  hopLane,
+  isStrumSide,
   isSongOver,
-  laneForKeyCode,
-  laneForTapX,
-  noteY,
+  keyAction,
+  laneForThumb,
+  lessonStrum,
+  lighting,
+  noteX,
+  nextLane,
   shouldStopMusic,
+  tailLength,
   visibleNotes,
 } from "../../lib/arni/concert.js";
 import { ENCORE_BEATS, ENCORE_CHART } from "../../lib/arni/encoreChart.js";
@@ -29,10 +38,10 @@ import { emptySave, loadSave } from "../../lib/arni/save.js";
 import { noteTime } from "../../lib/arni/rhythm.js";
 
 describe("concert timing", () => {
-  it("takes its tempo and length from the chart: 140 bpm, 176 beats", () => {
-    expect(CONCERT_BPM).toBe(140);
-    expect(beatLength()).toBeCloseTo(60 / 140, 9);
-    expect(SONG_LENGTH_S).toBeCloseTo((ENCORE_BEATS * 60) / 140, 9);
+  it("takes its tempo and length from the chart: 104 bpm, 152 beats", () => {
+    expect(CONCERT_BPM).toBe(104);
+    expect(beatLength()).toBeCloseTo(60 / 104, 9);
+    expect(SONG_LENGTH_S).toBeCloseTo((ENCORE_BEATS * 60) / 104, 9);
   });
 
   it("stops the music before the loop's first notes are scheduled, but only after the last note", () => {
@@ -47,53 +56,106 @@ describe("concert timing", () => {
   });
 });
 
-describe("falling notes", () => {
-  it("a note is on the hit line at its time, and at the top LEAD_S earlier", () => {
-    expect(noteY(10, 10)).toBeCloseTo(HIT_Y, 6);
-    expect(noteY(10, 10 - LEAD_S)).toBeCloseTo(TOP_Y, 6);
-    expect(noteY(10, 9.5)).toBeLessThan(noteY(10, 9.9));
-    expect(noteY(10, 10.1)).toBeGreaterThan(HIT_Y);
+describe("the notes", () => {
+  it("a note leaves the amps LEAD_S early and is in the ring on its beat", () => {
+    expect(noteX(10, 10)).toBeCloseTo(HIT_X, 6);
+    expect(noteX(10, 10 - LEAD_S)).toBeCloseTo(AMP_X, 6);
+    expect(noteX(10, 10.1)).toBeLessThan(HIT_X);
   });
 
-  it("shows only notes about to arrive or just passed, and never a resolved one", () => {
+  it("the ring is clear of Arni, just past the end of his guitar", () => {
+    expect(HIT_X - ARNI_X).toBeGreaterThanOrEqual(70);
+    expect(HIT_X - ARNI_X).toBeLessThanOrEqual(110);
+  });
+
+  it("there is time to read it: two seconds or more on screen", () => {
+    expect(LEAD_S).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows notes from the amps until they roll off the left edge, and never a finished one", () => {
     const first = noteTime(ENCORE_CHART, ENCORE_CHART.notes[0]);
-    expect(visibleNotes(ENCORE_CHART, new Set(), 0)).toEqual(first - 0 <= LEAD_S ? [0] : []);
-    const at = first - LEAD_S + 0.01;
-    expect(visibleNotes(ENCORE_CHART, new Set(), at)).toContain(0);
     expect(visibleNotes(ENCORE_CHART, new Set(), first - LEAD_S - 0.05)).not.toContain(0);
-    expect(visibleNotes(ENCORE_CHART, new Set([0]), at)).not.toContain(0);
-    expect(visibleNotes(ENCORE_CHART, new Set(), first + 5)).not.toContain(0);
+    expect(visibleNotes(ENCORE_CHART, new Set(), first - LEAD_S + 0.01)).toContain(0);
+    expect(visibleNotes(ENCORE_CHART, new Set([0]), first)).not.toContain(0);
+    expect(visibleNotes(ENCORE_CHART, new Set(), first + 0.5)).toContain(0);
+    expect(visibleNotes(ENCORE_CHART, new Set(), first + 9)).not.toContain(0);
   });
 
-  it("has three lanes, left to right, inside the screen", () => {
-    expect(LANE_X.length).toBe(3);
-    expect(LANE_X[0]).toBeLessThan(LANE_X[1]);
-    expect(LANE_X[1]).toBeLessThan(LANE_X[2]);
-    expect(LANE_X[0]).toBeGreaterThan(0);
-    expect(LANE_X[2]).toBeLessThan(1280);
+  it("a long note's tail stays until its own end has gone by", () => {
+    const c = { bpm: 60, offset: 0, notes: [{ beat: 1, lane: 0 as const, hold: 6 }] };
+    expect(visibleNotes(c, new Set(), 6)).toEqual([0]);
+    expect(tailLength(c.notes[0], c.bpm)).toBeCloseTo(6 * (AMP_X - HIT_X) / LEAD_S, 6);
   });
 });
 
-describe("inputs to lanes", () => {
-  it("LEFT / UP or SPACE / RIGHT, and the other player-one keys", () => {
-    expect(laneForKeyCode("ArrowLeft")).toBe(0);
-    expect(laneForKeyCode("KeyA")).toBe(0);
-    expect(laneForKeyCode("ArrowUp")).toBe(1);
-    expect(laneForKeyCode("Space")).toBe(1);
-    expect(laneForKeyCode("KeyZ")).toBe(1);
-    expect(laneForKeyCode("ArrowRight")).toBe(2);
-    expect(laneForKeyCode("KeyD")).toBe(2);
-    expect(laneForKeyCode("Enter")).toBeNull();
-    expect(laneForKeyCode("Escape")).toBeNull();
+describe("the lesson before the song", () => {
+  it("teaches strumming where Arni stands, then changing catwalk, then holding", () => {
+    expect(LESSON.map((l) => l.lane)).toEqual([1, 0, 1]);
+    expect(LESSON.map((l) => !!l.hold)).toEqual([false, false, true]);
+  });
+  it("says it in few words, for touch and for keys", () => {
+    for (const l of LESSON) for (const touch of [true, false]) {
+      expect(l.text(touch).length).toBeGreaterThan(4);
+      expect(l.text(touch).length).toBeLessThanOrEqual(44);
+    }
+    expect(LESSON[0].text(false)).toContain("SPACE");
+    expect(LESSON[0].text(true)).toContain("STRUM");
+  });
+  it("only a strum on the right catwalk, with the note in the ring, passes", () => {
+    expect(lessonStrum(LESSON[1], 1, true)).toBe(false);
+    expect(lessonStrum(LESSON[1], 0, false)).toBe(false);
+    expect(lessonStrum(LESSON[1], 0, true)).toBe(true);
+  });
+});
+
+describe("controls", () => {
+  it("keys: the usual jump keys strum, UP and DOWN change lanes", () => {
+    for (const k of ["Space", "KeyZ"]) expect(keyAction(k)).toBe("strum");
+    for (const k of ["ArrowUp", "KeyW"]) expect(keyAction(k)).toBe("up");
+    for (const k of ["ArrowDown", "KeyS"]) expect(keyAction(k)).toBe("down");
+    for (const k of ["Enter", "Escape", "ArrowLeft"]) expect(keyAction(k)).toBeNull();
   });
 
-  it("a tap goes to the nearest lane column", () => {
-    expect(laneForTapX(0)).toBe(0);
-    expect(laneForTapX(LANE_X[0])).toBe(0);
-    expect(laneForTapX(LANE_X[1] - 5)).toBe(1);
-    expect(laneForTapX(LANE_X[1] + 5)).toBe(1);
-    expect(laneForTapX(LANE_X[2])).toBe(2);
-    expect(laneForTapX(1280)).toBe(2);
+  it("a lane change stops at the top and bottom", () => {
+    expect(hopLane(1, "up")).toBe(0);
+    expect(hopLane(0, "up")).toBe(0);
+    expect(hopLane(1, "down")).toBe(2);
+    expect(hopLane(2, "down")).toBe(2);
+  });
+
+  it("touch: the whole right half is STRUM, the whole left half picks lanes", () => {
+    expect(isStrumSide(1165)).toBe(true);
+    expect(isStrumSide(700)).toBe(true);
+    expect(isStrumSide(100)).toBe(false);
+    expect(isStrumSide(600)).toBe(false);
+  });
+
+  it("the left thumb goes straight to the lane beside it, however far that is", () => {
+    for (const lane of [0, 1, 2] as const) for (const from of [0, 1, 2] as const) expect(laneForThumb(LANE_PAD_Y[lane], from)).toBe(lane);
+    expect(laneForThumb(0, 1)).toBe(0);
+    expect(laneForThumb(720, 1)).toBe(2);
+  });
+
+  it("a thumb resting on the border between two lanes doesn't flicker", () => {
+    const border = (LANE_PAD_Y[0] + LANE_PAD_Y[1]) / 2;
+    for (const wobble of [-8, 8]) {
+      expect(laneForThumb(border + wobble, 0)).toBe(0);
+      expect(laneForThumb(border + wobble, 1)).toBe(1);
+    }
+  });
+
+  it("lane pads line up with their lanes and are thumb-sized", () => {
+    expect(LANE_PAD_Y[1] - LANE_PAD_Y[0]).toBe(LANE_Y[1] - LANE_Y[0]);
+    expect(LANE_Y[1] - LANE_Y[0]).toBeGreaterThanOrEqual(110);
+  });
+
+  it("points at the lane of the next note to play", () => {
+    const c = { bpm: 60, offset: 0, notes: [{ beat: 1, lane: 0 }, { beat: 3, lane: "all" }, { beat: 5, lane: 2 }] } as const;
+    const chart = { ...c, notes: c.notes.slice() };
+    expect(nextLane(chart, new Set(), 0)).toBe(0);
+    expect(nextLane(chart, new Set([0]), 3.4)).toBe(2);
+    expect(nextLane(chart, new Set([0]), 1.2)).toBeNull(); // the all-lanes line needs no move, and the one after is still in the amps
+    expect(nextLane(chart, new Set([0, 1, 2]), 5)).toBeNull();
   });
 });
 
@@ -109,13 +171,13 @@ describe("the show", () => {
     expect(brentFrame(0.1 * b)).toBe("perform1");
     expect(brentFrame(1.1 * b)).toBe("perform2");
     expect(brentFrame(2.1 * b)).toBe("perform1");
-    // chorus starts at bars 16 and 32, and the last chord at bar 40
-    for (const bar of [16, 32, 40]) {
+    // the first chorus, the band crashing back in for the last one, and the final chord
+    for (const bar of [16, 30, 37]) {
       expect(brentFrame((bar * 4 + 0.1) * b)).toBe("perform3");
       expect(brentFrame((bar * 4 + 1.9) * b)).toBe("perform3");
       expect(brentFrame((bar * 4 + 2.5) * b)).not.toBe("perform3");
     }
-    expect(brentFrame(30 * 4 * b)).not.toBe("perform3");
+    expect(brentFrame(20 * 4 * b)).not.toBe("perform3");
   });
 
   it("the crowd bobs on every beat", () => {
@@ -125,11 +187,41 @@ describe("the show", () => {
     expect(crowdFrame(-3)).toBe(1);
   });
 
-  it("the hit line's glow fades after a hit", () => {
-    expect(hitLineFlash(0)).toBe(1);
-    expect(hitLineFlash(0.1)).toBeLessThan(1);
-    expect(hitLineFlash(0.1)).toBeGreaterThan(0);
-    expect(hitLineFlash(5)).toBe(0);
+  it("the flames go up once on each big moment", () => {
+    const b = beatLength();
+    expect(bigMoment(16 * 4 * b - 0.01)).toBe(0);
+    expect(bigMoment(16 * 4 * b + 0.01)).toBe(1);
+    expect(bigMoment(30 * 4 * b + 0.01)).toBe(2);
+    expect(bigMoment(37 * 4 * b + 0.01)).toBe(3);
+  });
+});
+
+describe("the lights follow the song", () => {
+  const at = (bar: number) => lighting((bar * 4 + 0.1) * beatLength());
+  it("cool in the verse, gold in the chorus, red in the breakdown", () => {
+    const blue = (c: number) => (c & 255) - (c >> 16);
+    expect(blue(at(5).colour)).toBeGreaterThan(40);
+    expect(blue(at(17).colour)).toBeLessThan(-40);
+    expect(blue(at(25).colour)).toBeLessThan(-100);
+    expect(at(17).colour).not.toBe(at(25).colour);
+  });
+  it("the choruses are the brightest part of the show, the quiet parts the darkest", () => {
+    for (const bar of [1, 5, 13, 25, 28]) {
+      expect(at(17).glow, `bar ${bar}`).toBeGreaterThan(at(bar).glow);
+      expect(at(31).glow, `bar ${bar}`).toBeGreaterThan(at(bar).glow);
+    }
+    expect(at(5).glow).toBeLessThan(at(25).glow);
+  });
+  it("the crowd holds up its phones when the song goes quiet", () => {
+    expect(at(5).phones).toBe(true);
+    expect(at(28).phones).toBe(true);
+    for (const bar of [17, 25, 31]) expect(at(bar).phones, `bar ${bar}`).toBe(false);
+  });
+  it("confetti falls once the last chorus is in full swing", () => {
+    expect(at(17).confetti).toBe(false);
+    expect(at(29).confetti).toBe(false);
+    expect(at(30).confetti).toBe(true);
+    expect(at(37).confetti).toBe(true);
   });
 });
 

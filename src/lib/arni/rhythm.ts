@@ -1,17 +1,25 @@
 /**
  * The concert's rhythm game, as pure logic (no Phaser): charts, timing
- * windows, matching a press to a note, and scoring. The scene feeds it the
- * audio clock (SoundBank.songTime) and key/tap presses.
+ * windows, matching a strum to a note, and scoring. The scene feeds it the
+ * audio clock (SoundBank.songTime) and Arni's strums.
+ *
+ * A chart is a list of notes rolling along three catwalks (lanes). Arni stands
+ * on one of them with his guitar and strums each note as it reaches him, on
+ * the beat; a long note is held down.
  *
  * You can't fail: a miss only breaks the combo and lowers the star rating.
  */
 
+/** Catwalks, top to bottom. */
 export type Lane = 0 | 1 | 2;
 
 export interface ChartNote {
   /** Quarter notes from the start of the song (16th-note fractions allowed). */
   beat: number;
-  lane: Lane;
+  /** "all": a chord across every catwalk, so any lane will do (the big hits). */
+  lane: Lane | "all";
+  /** A long note: keep the strum held for this many beats. */
+  hold?: number;
 }
 
 export interface Chart {
@@ -24,16 +32,16 @@ export interface Chart {
 
 export type Judgement = "perfect" | "good" | "miss";
 
-/** Press within this many seconds of a note: perfect. */
-export const PERFECT_S = 0.07;
+/** Strum within this many seconds of a note's beat: perfect. */
+export const PERFECT_S = 0.08;
 /** ...within this many: good. Beyond it the note is a miss. */
-export const GOOD_S = 0.14;
-/** Two notes in the same lane must be at least this many beats apart (half a beat: 8ths at most). */
-export const MIN_GAP_SAME_LANE = 0.5;
-/** Notes in different lanes: at least a quarter beat apart (16ths), or exactly together (a two-lane moment). */
-export const MIN_GAP_ACROSS_LANES = 0.25;
-/** At most this many notes may share a beat (two lanes at once; never all three). */
-export const MAX_SIMULTANEOUS = 2;
+export const GOOD_S = 0.18;
+/** Beats between two strums (from the end of a long note). */
+export const MIN_GAP_BEATS = 1;
+/** Beats needed to get to the next lane (one more for each lane further). */
+export const LANE_CHANGE_BEATS = 2;
+/** A long note lasts at least this many beats, so it doesn't look like a short one. */
+export const MIN_HOLD_BEATS = 1;
 
 const EPS = 1e-9;
 
@@ -41,30 +49,40 @@ const EPS = 1e-9;
 export function validateChart(chart: Chart, songLengthBeats: number): string[] {
   const problems: string[] = [];
   if (!(chart.bpm > 0)) problems.push(`bpm must be positive (got ${chart.bpm})`);
-  const notes = chart.notes;
-  notes.forEach((n, i) => {
+  /** The last note that needed a particular lane, and when it was over. */
+  let from: { beat: number; lane: Lane } | null = null;
+  chart.notes.forEach((n, i) => {
     const at = `note ${i} (beat ${n.beat}, lane ${n.lane})`;
-    if (n.lane !== 0 && n.lane !== 1 && n.lane !== 2) problems.push(`${at}: lane must be 0, 1 or 2`);
     const q = n.beat * 4;
     if (Math.abs(q - Math.round(q)) > EPS) problems.push(`${at}: off the 16th-note grid`);
     if (n.beat < 0 || n.beat >= songLengthBeats) problems.push(`${at}: outside the song (0 to ${songLengthBeats} beats)`);
-    if (i > 0 && n.beat < notes[i - 1].beat) problems.push(`${at}: out of order (comes before note ${i - 1})`);
-  });
-  for (let i = 0; i < notes.length; i++) {
-    let together = 1;
-    for (let j = i + 1; j < notes.length; j++) {
-      const gap = notes[j].beat - notes[i].beat;
-      if (gap < -EPS) continue; // already reported as out of order
-      if (gap >= MIN_GAP_SAME_LANE - EPS) break; // no later note can be closer
-      const same = notes[j].lane === notes[i].lane;
-      const label = `notes ${i} and ${j}`;
-      if (same) problems.push(`${label}: ${gap === 0 ? "duplicate" : "too close in the same lane"} (${gap} beats)`);
-      else if (gap > EPS && gap < MIN_GAP_ACROSS_LANES - EPS) problems.push(`${label}: too close across lanes (${gap} beats)`);
-      if (gap <= EPS) together++;
+    if (n.hold !== undefined) {
+      const h = n.hold * 4;
+      if (Math.abs(h - Math.round(h)) > EPS || n.hold < MIN_HOLD_BEATS) problems.push(`${at}: a long note lasts ${MIN_HOLD_BEATS} beat or more, in 16ths (got ${n.hold})`);
+      if (n.beat + n.hold > songLengthBeats) problems.push(`${at}: held past the end of the song`);
     }
-    if (together > MAX_SIMULTANEOUS) problems.push(`note ${i}: ${together} notes at beat ${notes[i].beat} (max ${MAX_SIMULTANEOUS})`);
-  }
+    if (i > 0) {
+      const gap = restBefore(chart, i);
+      if (n.beat < chart.notes[i - 1].beat) problems.push(`${at}: out of order (comes before note ${i - 1})`);
+      else if (gap < MIN_GAP_BEATS - EPS) problems.push(`${at}: only ${gap} beats after note ${i - 1}`);
+    }
+    if (n.lane === "all") return;
+    if (n.lane !== 0 && n.lane !== 1 && n.lane !== 2) {
+      problems.push(`${at}: lane must be 0, 1, 2 or "all"`);
+      return;
+    }
+    const hops = from ? Math.abs(n.lane - from.lane) : 0;
+    if (from && hops > 0 && n.beat >= from.beat && n.beat - from.beat < LANE_CHANGE_BEATS + hops - 1 - EPS) problems.push(`${at}: no time to get there from lane ${from.lane} (beat ${from.beat})`);
+    from = { beat: n.beat + (n.hold || 0), lane: n.lane };
+  });
   return problems;
+}
+
+/** Beats free before note `i`: from the end of the one before it (or the start of the song). */
+export function restBefore(chart: Chart, i: number): number {
+  if (i === 0) return chart.notes[0].beat;
+  const before = chart.notes[i - 1];
+  return chart.notes[i].beat - before.beat - (before.hold || 0);
 }
 
 /** When a note is due, in seconds from the start of the song. */
@@ -73,10 +91,8 @@ export function noteTime(chart: Chart, note: ChartNote): number {
 }
 
 export function judge(noteTimeSec: number, pressTimeSec: number): Judgement {
-  const d = Math.abs(pressTimeSec - noteTimeSec);
-  if (d <= PERFECT_S + EPS) return "perfect";
-  if (d <= GOOD_S + EPS) return "good";
-  return "miss";
+  const off = Math.abs(pressTimeSec - noteTimeSec);
+  return off <= PERFECT_S + EPS ? "perfect" : off <= GOOD_S + EPS ? "good" : "miss";
 }
 
 export interface Match {
@@ -86,16 +102,16 @@ export interface Match {
 }
 
 /**
- * Which note does a press in `lane` at `pressTime` hit? The nearest note in
- * that lane that is not in `resolved` (already hit or missed) and is within
- * the good window; null for a stray press.
+ * Which note does a strum on `lane` at `pressTime` play? The nearest one on
+ * that lane (or on all of them) that is not in `resolved` (already played or
+ * missed) and is within the good window; null for a strum at nothing.
  */
 export function matchPress(chart: Chart, resolved: ReadonlySet<number>, lane: Lane, pressTime: number): Match | null {
   let best = -1;
   let bestD = Infinity;
   for (let i = 0; i < chart.notes.length; i++) {
     const n = chart.notes[i];
-    if (n.lane !== lane || resolved.has(i)) continue;
+    if ((n.lane !== lane && n.lane !== "all") || resolved.has(i)) continue;
     const t = noteTime(chart, n);
     if (t - pressTime > GOOD_S + EPS) break; // notes are in time order
     const d = Math.abs(pressTime - t);
@@ -115,7 +131,7 @@ export function expireMisses(chart: Chart, resolved: ReadonlySet<number>, t: num
   for (let i = 0; i < chart.notes.length; i++) {
     if (resolved.has(i)) continue;
     if (noteTime(chart, chart.notes[i]) + GOOD_S + EPS < t) out.push(i);
-    else if (noteTime(chart, chart.notes[i]) - t > GOOD_S) break;
+    else break; // in time order
   }
   return out;
 }
@@ -152,6 +168,14 @@ export function applyJudgement(s: ScoreState, j: Judgement): ScoreState {
     perfect: s.perfect + (j === "perfect" ? 1 : 0),
     good: s.good + (j === "good" ? 1 : 0),
   };
+}
+
+/** Points for each beat of a long note held. */
+const HOLD_POINTS = 50;
+
+/** A long note was held for this many beats. Letting go early just earns less. */
+export function applyHold(s: ScoreState, beats: number): ScoreState {
+  return beats > 0 ? { ...s, score: s.score + Math.round(beats * HOLD_POINTS) } : s;
 }
 
 /** 1 to 3 stars from the share of notes hit (perfect or good): 3 at 85%, 2 at 60%. You always get at least 1. */

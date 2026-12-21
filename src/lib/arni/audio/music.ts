@@ -7,8 +7,10 @@
  *   k / s / h       drums: kick, snare, hi-hat
  */
 import type { Theme } from "../assets.js";
+import { ENCORE_SONG } from "./encoreSong.js";
 
-export type Instrument = "lead" | "bass" | "drums";
+/** The chip voices are lead, bass and drums; the guitars (open chords, palm mutes, clean), the singing crowd and the string pad are the rock kit's only. */
+export type Instrument = "lead" | "bass" | "drums" | "guitar" | "mute" | "clean" | "voices" | "pad";
 
 export interface Track {
   instrument: Instrument;
@@ -17,6 +19,8 @@ export interface Track {
 
 export interface Song {
   bpm: number;
+  /** "rock": played by the sampled-sounding rock band (rockKit.ts) instead of the chip oscillators. */
+  kit?: "rock";
   tracks: Track[];
 }
 
@@ -118,43 +122,6 @@ function lilt(root: string, fifth: string): string {
   return `${root} . . . ${fifth} . . . ${root} . . . ${fifth} . . .`;
 }
 
-
-// ── Encore (the concert song) helpers ──────────────────────────────
-
-const BAR_STEPS = 16;
-const bar = (tokens: string): string => {
-  const n = tokens.trim().split(/\s+/).length;
-  if (n !== BAR_STEPS) throw new Error(`A bar needs ${BAR_STEPS} steps, got ${n}: ${tokens}`);
-  return tokens;
-};
-const restBar = (): string => bar(". . . . . . . . . . . . . . . .");
-/** Held on from the previous bar (a note that rings across the bar line). */
-const tieBar = (): string => bar("- - - - - - - - - - - - - - - -");
-/** A palm-muted chug: driving 8th notes on one pitch; `fill` swaps the last beat for four 16ths. */
-function chug(note: string, fill = false): string {
-  const tail = fill ? `${note} ${note} ${note} ${note}` : `${note} . ${note} .`;
-  return bar(`${note} . ${note} . ${note} . ${note} . ${note} . ${note} . ${tail}`);
-}
-/** A chorus bass bar: 8ths bouncing between the root and its octave. */
-function bounce(low: string, high: string): string {
-  return bar(`${low} . ${low} . ${high} . ${low} . ${low} . ${low} . ${high} . ${low} .`);
-}
-/** One long note across the bar. */
-function sustain(note: string): string {
-  return bar(`${note} - - - - - - - - - - - - - - -`);
-}
-/** A half-time breakdown bar: a long heavy hit, then a few punches. */
-function heavy(note: string): string {
-  return bar(`${note} - - - - - - . ${note} - - - . . ${note} .`);
-}
-const join = (...bars: string[]): string => bars.join(" | ");
-
-const ENC_ROCK = bar("k . h . s . h . k . h k s . h .");
-const ENC_VERSE = bar("k . h . s . h . . k h . s . h .");
-const ENC_CHORUS = bar("k . h . s . h k k . h . s . h k");
-const ENC_HALF = bar("k . . . . . . k s . . . . . . .");
-const ENC_ROLL = bar("s . s . s . s . s s s s s s s s");
-const ENC_BUILD = bar("s . . . s . . . s . s . s s s s");
 
 export const SONGS = {
   /** Bouncy and sunny — the volcanic jungle (levels 1–5). */
@@ -634,220 +601,8 @@ export const SONGS = {
       },
     ],
   },
-  /**
-   * The concert: Brent's stage song (Milestone 8). An original hard-rock
-   * anthem in chiptune: E minor, 140 bpm, 44 bars (about 75 s). It is written
-   * to be played once and stopped (the format always loops, so the concert
-   * scene calls stopMusic() when the last chord has rung out).
-   *   intro      4 bars  Em Em C D            palm-muted 8th-note chug, lead joins at bar 3
-   *   verse      8 bars  Em C G D Em C D B    quiet: rooted bass, sparse low lead, no guitar chug
-   *   pre-chorus 4 bars  C D Em B             the chug returns and climbs; snare roll in the last bar
-   *   chorus     8 bars  G D Em C G D C D     relative major; long held lead notes, bouncing bass
-   *   riff       4 bars  Em Em C D            the intro riff again, lead a touch busier
-   *   breakdown  4 bars  Em Em C B            half-time, heavy single hits, mournful lead
-   *   chorus     8 bars  as above
-   *   outro      4 bars  Em C, then a huge held E chord ringing for two bars
-   * Tracks: melody lead (must stay first), rhythm guitar (a second square voice
-   * chugging the fifth), bass, drums.
-   */
-  encore: {
-    bpm: 140,
-    tracks: [
-      {
-        instrument: "lead",
-        pattern: join(
-          // intro
-          restBar(),
-          restBar(),
-          bar("E5 . . . G5 . . . B5 - - - A5 . G5 ."),
-          bar("F#5 - - - A5 - - . D5 - - - . . . ."),
-          // verse
-          bar("B4 - - . . . E5 - - - . . D5 . B4 ."),
-          bar("C5 - - - . . E5 - D5 . C5 - - - . ."),
-          bar("B4 - - . . . D5 - - - . . B4 - - ."),
-          bar("A4 - - . F#4 . A4 - - - - - . . . ."),
-          bar("B4 - - . . . E5 - G5 - . . F#5 . E5 ."),
-          bar("E5 - - - D5 . C5 - D5 - - - . . . ."),
-          bar("F#5 - - . A5 - - . F#5 - E5 - D5 - - ."),
-          bar("D#5 - - - F#5 - - . B5 - - - . . . ."),
-          // pre-chorus
-          bar("G5 - - . G5 . G5 . A5 - - - G5 . E5 ."),
-          bar("A5 - - . A5 . A5 . B5 - - - A5 . F#5 ."),
-          bar("B5 - - . B5 . B5 . C6 - - - B5 . G5 ."),
-          bar("B5 . D#6 . F#6 - - - - - - - . . . ."),
-          // chorus
-          bar("D6 - - - - - - - B5 - - . G5 - - ."),
-          bar("A5 - - - - - - . F#5 . A5 - D6 - - -"),
-          bar("B5 - - - - - - - G5 . B5 - E6 - - -"),
-          bar("E6 - - - - - - . D6 . C6 - B5 - G5 ."),
-          bar("D6 - - - - - - - B5 - D6 - G6 - - -"),
-          bar("F#6 - - - - - - . D6 . A5 . F#5 - - ."),
-          bar("E6 - - - D6 - - - C6 - - - B5 - G5 ."),
-          bar("A5 - - - - - - - F#5 - - - D5 - - ."),
-          // riff
-          bar("E5 . E5 . E5 . G5 . B5 - - . A5 . G5 ."),
-          bar("E5 . E5 . E5 . G5 . B5 - - . D6 - B5 ."),
-          bar("C6 . C6 . B5 . G5 . E5 - - . G5 . E5 ."),
-          bar("D6 - - . A5 . F#5 . A5 - D6 - - - . ."),
-          // breakdown
-          bar("B4 - - - - - - - G5 - - - - - - ."),
-          bar("F#5 - - - - - - - E5 - - - - - - ."),
-          bar("E5 - - - - - - - G5 - - - - - - ."),
-          bar("D#5 - - - - - - . F#5 . . . B5 . . ."),
-          // chorus 2
-          bar("D6 - - - - - - - B5 - - . G5 - - ."),
-          bar("A5 - - - - - - . F#5 . A5 - D6 - - -"),
-          bar("B5 - - - - - - - G5 . B5 - E6 - - -"),
-          bar("E6 - - - - - - . D6 . C6 - B5 - G5 ."),
-          bar("D6 - - - - - - - B5 - D6 - G6 - - -"),
-          bar("F#6 - - - - - - . D6 . A5 . F#5 - - ."),
-          bar("E6 - - - D6 - - - C6 - - - B5 - G5 ."),
-          bar("D6 - - - - - - . A5 . D6 . F#6 - - -"),
-          // outro
-          bar("E6 - - - B5 - - - G5 - - - B5 - - ."),
-          bar("E6 - - - G6 - - - E6 . D6 . C6 - B5 ."),
-          sustain("E5"),
-          tieBar(),
-        ),
-      },
-      {
-        // The rhythm guitar: a second square voice chugging the fifth (power chords).
-        instrument: "lead",
-        pattern: join(
-          chug("B3"),
-          chug("B3", true),
-          chug("G3"),
-          chug("A3", true),
-          ...Array(8).fill(restBar()),
-          chug("G3"),
-          chug("A3"),
-          chug("B3"),
-          chug("F#4", true),
-          chug("D4"),
-          chug("A3"),
-          chug("B3"),
-          chug("G3", true),
-          chug("D4"),
-          chug("A3"),
-          chug("G3"),
-          chug("A3", true),
-          chug("B3"),
-          chug("B3", true),
-          chug("G3"),
-          chug("A3", true),
-          heavy("B3"),
-          heavy("B3"),
-          heavy("G3"),
-          bar("F#3 . . . F#3 . . . F#3 . F#3 . F#3 F#3 F#3 F#3"),
-          chug("D4"),
-          chug("A3"),
-          chug("B3"),
-          chug("G3", true),
-          chug("D4"),
-          chug("A3"),
-          chug("G3"),
-          chug("A3", true),
-          chug("B3"),
-          chug("G3", true),
-          sustain("B3"),
-          tieBar(),
-        ),
-      },
-      {
-        instrument: "bass",
-        pattern: join(
-          // intro
-          chug("E2"),
-          chug("E2", true),
-          chug("C3"),
-          chug("D3", true),
-          // verse: rooted and unhurried
-          lilt("E2", "B2"),
-          lilt("C3", "G2"),
-          lilt("G2", "D3"),
-          lilt("D3", "A2"),
-          lilt("E2", "B2"),
-          lilt("C3", "G2"),
-          lilt("D3", "A2"),
-          lilt("B2", "F#2"),
-          // pre-chorus
-          chug("C3"),
-          chug("D3"),
-          chug("E2"),
-          chug("B2", true),
-          // chorus
-          bounce("G2", "G3"),
-          bounce("D3", "D2"),
-          bounce("E2", "E3"),
-          bounce("C3", "C2"),
-          bounce("G2", "G3"),
-          bounce("D3", "D2"),
-          bounce("C3", "C2"),
-          bounce("D3", "D2"),
-          // riff
-          chug("E2"),
-          chug("E2", true),
-          chug("C3"),
-          chug("D3", true),
-          // breakdown
-          heavy("E2"),
-          heavy("E2"),
-          heavy("C3"),
-          heavy("B2"),
-          // chorus 2
-          bounce("G2", "G3"),
-          bounce("D3", "D2"),
-          bounce("E2", "E3"),
-          bounce("C3", "C2"),
-          bounce("G2", "G3"),
-          bounce("D3", "D2"),
-          bounce("C3", "C2"),
-          bounce("D3", "D2"),
-          // outro
-          chug("E2"),
-          chug("C3", true),
-          sustain("E2"),
-          tieBar(),
-        ),
-      },
-      {
-        instrument: "drums",
-        pattern: join(
-          // intro
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROLL,
-          // verse
-          ...Array(8).fill(ENC_VERSE),
-          // pre-chorus
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROLL,
-          // chorus
-          ...Array(8).fill(ENC_CHORUS),
-          // riff
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROCK,
-          ENC_ROLL,
-          // breakdown (half-time)
-          ENC_HALF,
-          ENC_HALF,
-          ENC_HALF,
-          ENC_BUILD,
-          // chorus 2
-          ...Array(8).fill(ENC_CHORUS),
-          // outro
-          ENC_CHORUS,
-          ENC_CHORUS,
-          bar("k . . . h . . . . . . . . . . ."),
-          restBar(),
-        ),
-      },
-    ],
-  },
+  /** The concert song: hard rock, played by the rock band (encoreSong.ts). Played once: the concert scene stops it. */
+  encore: ENCORE_SONG,
 } satisfies Record<string, Song>;
 
 export type SongId = keyof typeof SONGS;
@@ -863,4 +618,10 @@ export function songForLevel(theme: Theme): SongId {
   // Starry Encore has its own tune (the encore song is saved for the concert).
   if (theme === "sunflowers" || theme === "starry") return "starryEncore";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
+}
+
+/** The notes of a song's first play-through that have begun by `t` seconds and are still sounding (a drum is over as soon as it's hit). */
+export function ringingAt(song: Song, t: number): NoteEvent[] {
+  if (t <= 0) return [];
+  return songEvents(song, 0, t).filter((e) => e.instrument !== "drums" && e.time + e.duration > t);
 }

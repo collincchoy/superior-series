@@ -4,7 +4,7 @@ import { withTile } from "../../blocks.js";
 import { BOSSES, BOSS_HIT_INSET, type BossId, type BossInstance, type BossPart, type HitHow } from "../../bossDef.js";
 import { overlaps, resolveEnemyContact, type ContactResult, type Rect } from "../../combat.js";
 import { PAN_MS, arenaOfStage, panAt, stageCameraBounds, stageCameraTarget, stageEntry, stageProblems, stageToBegin, strayedFromStage, type StageDef } from "../../bossStages.js";
-import { canAimFrom, podMuzzle, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, spreadTargets, type RigConfig, type RigState } from "../../rigging.js";
+import { canAimFrom, CLIMB_PROMPT, climbPromptDue, podMuzzle, rigConfig, rigPerch, rigRespawn, rigStart, rigStep, spreadTargets, type RigConfig, type RigState } from "../../rigging.js";
 import { megaBossContact } from "../../megaArni.js";
 import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
@@ -24,6 +24,7 @@ import { isPreview } from "../../preview.js";
 import type { BossTuning } from "../../bossTuning.js";
 import { plantainConfig, NEST_OFFSET, PLANTAIN, swingOffset } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
+import { floatPrompt } from "./floatPrompt.js";
 import { DudHint } from "./DudHint.js";
 import { DepthBananas } from "./DepthBananas.js";
 import { Swings } from "./Swings.js";
@@ -119,6 +120,10 @@ export class Boss {
   private stageApi: StageApi | null = null;
   // Stage 1 of a staged fight that starts with a climb (rigging.ts): Rex hangs above Arni, out of reach, until Arni reaches the arena.
   private climbing = false;
+  /** The "Climb!" prompt: where Arni's feet were when the climb began (px), and whether he has got the idea. */
+  private climbFrom: number | null = null;
+  private climbLearned = false;
+  private climbText: Phaser.GameObjects.Text | null = null;
   private rig: RigState | null = null;
   private rigCfg: RigConfig | null = null;
   private perch = { x: 0, bottom: 0 };
@@ -215,17 +220,17 @@ export class Boss {
     // Sky Rex's balls are his own: smoky, and over the rigging some are bombs.
     const style: CannonStyle =
       bossId === "skyRex"
-        ? { ball: SKY_REX_ART.ball, dud: SKY_REX_ART.dud, bomb: SKY_REX_ART.bomb, bombLit: SKY_REX_ART.bombLit, shard: SKY_REX_ART.shard, puff: SKY_REX_ART.puff }
+        ? { ball: SKY_REX_ART.ball, spiked: SKY_REX_ART.spiked, bomb: SKY_REX_ART.bomb, bombLit: SKY_REX_ART.bombLit, shard: SKY_REX_ART.shard, puff: SKY_REX_ART.puff }
         : // Captain Plantain's: smoke in the air, bubbles in his flood.
-          { ball: PLANTAIN_ART.cannonball, dud: PLANTAIN_ART.dud, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
+          { ball: PLANTAIN_ART.cannonball, dud: PLANTAIN_ART.dud, spiked: PLANTAIN_ART.spiked, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined, style);
     if (this.balls) {
       this.balls.rollBounds = { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE };
-      // Misses stay as duds in the fight itself, never on the climb up to it.
+      // Captain Plantain's misses stay as duds. Sky Rex's don't: his dashes and dives open him up already.
       this.balls.duds = () => {
         const at = this.arena;
-        if (this.climbing || !this.active || !at) return null;
-        return { left: at.leftTx * TILE_SIZE, right: (at.rightTx + 1) * TILE_SIZE, floorTop: (at.floorTy + 1) * TILE_SIZE, flat: this.boss.flight() !== null };
+        if (bossId !== "plantain" || !this.active || !at) return null;
+        return { left: at.leftTx * TILE_SIZE, right: (at.rightTx + 1) * TILE_SIZE, floorTop: (at.floorTy + 1) * TILE_SIZE };
       };
       this.dudHint = new DudHint(ctx, bossId, this.balls);
       this.balls.onCrate = (tx, ty, smash) => blocks.knockCrate(tx, ty, smash);
@@ -667,6 +672,7 @@ export class Boss {
       this.stageIdx = next;
       this.rig = null;
       this.balls?.clear();
+      this.climbText = floatPrompt(this.ctx, this.climbText, false, "", 0, 0);
       // He stays afloat and glides to his spot while the gate rises (the intro starts when he lands).
       const { x, y } = spawnPoint(a.rex.tx, a.rex.ty);
       this.glideFrom.x = b.x;
@@ -677,6 +683,10 @@ export class Boss {
       this.start();
       return;
     }
+    // "Climb!" over Arni until he has made some height.
+    this.climbFrom ??= arni.bottom;
+    if (!climbPromptDue(this.climbFrom, arni.bottom)) this.climbLearned = true;
+    this.climbText = floatPrompt(this.ctx, this.climbText, !this.climbLearned && !this.arniDown(), CLIMB_PROMPT, centerX(arni), arni.top - 18);
     const p = this.perch;
     if (!this.perchSet) {
       // First frame: he is already above Arni, not flying in from the arena.
@@ -699,9 +709,9 @@ export class Boss {
     const aimable = canAimFrom(p, feet, cfg);
     const rig = this.rig!;
     for (const e of rigStep(rig, cfg, dtMs, { arniDown: this.arniDown(), aimable })) {
-      if (e === "taunt") this.voice.onEvents(["taunt"], this.voiceApi);
+      if (e === "taunt") this.voice.onEvents(["climbTaunt"], this.voiceApi);
       else if (e === "aim") {
-        this.voice.onEvents(["aim"], this.voiceApi);
+        this.voice.onEvents([rig.shot === "bomb" ? "climbBomb" : "climbSpikes"], this.voiceApi);
         this.pod?.aim();
         // A bomb fizzes as he lights it.
         if (rig.shot === "bomb") sound(this.ctx.host).play("fireball");
@@ -710,16 +720,16 @@ export class Boss {
     this.balls?.update(dtMs);
   }
 
-  /** A rigging shot from the pod's cannon (or from his feet, without a pod): a ball, a spread of three, or a bomb. */
+  /** A rigging shot from the pod's cannon (or from his feet, without a pod): a spiked ball, a spread of three, or a bomb (nothing that looks like a ball to whip back). */
   private rigFire(rig: RigState, cfg: RigConfig, arni: Rect): void {
     const b = this.body!;
     const from = this.pod ? podMuzzle({ x: b.center.x, bottom: b.bottom }, this.climbFacing) : { x: b.center.x + this.climbFacing * 40, y: b.bottom - 44 };
     const to = { x: centerX(arni), y: arni.top + 24 };
     sound(this.ctx.host).play("cannon");
     this.pod?.recoil();
-    if (rig.shot === "spread") spreadTargets(to, cfg).forEach((t, i) => this.balls?.fire(from, t, cfg.ballSpeed, i === 0));
+    if (rig.shot === "spread") spreadTargets(to, cfg).forEach((t, i) => this.balls?.fireSpiked(from, t, cfg.ballSpeed, i === 0));
     else if (rig.shot === "bomb") this.balls?.lob(from, { x: to.x, y: arni.top - cfg.bombAbove }, cfg.bombFuseMs, { n: cfg.pellets, speed: cfg.pelletSpeed, lifeMs: cfg.pelletLifeMs });
-    else this.balls?.fire(from, to, cfg.ballSpeed);
+    else this.balls?.fireSpiked(from, to, cfg.ballSpeed);
   }
 
   /** Rex has landed on his spot: back to normal physics. */

@@ -2,9 +2,8 @@
  * The cannon fights' teaching prompts (Arni 2 preview only). Nothing hurts Captain Plantain until
  * one of his own cannonballs is whipped back at him, and that only stuns him: so "Whip it!" floats
  * over a dud (which doesn't fade while it's pointed out) until Arni has whipped a ball back once in
- * the fight, and "Now stomp him!" over the stunned Captain until a hit has landed. Sky Rex, who comes
- * later, only gets the first one, and only after a few duds went unused. The deciding is pure;
- * scenes/systems/DudHint.ts draws it.
+ * the fight, and "Now stomp him!" over the stunned Captain until a hit has landed. The
+ * deciding is pure; scenes/systems/DudHint.ts draws it.
  */
 import type { BossId } from "./bossDef.js";
 
@@ -29,7 +28,7 @@ export function newDudHint(): DudHintState {
 
 /** The prompt starts with this many duds landed; null for a boss without it. */
 export function dudHintAfter(boss: BossId): number | null {
-  return boss === "plantain" ? 1 : boss === "skyRex" ? 3 : null;
+  return boss === "plantain" ? 1 : null;
 }
 
 /** Point out a dud now (and keep it from fading)? */

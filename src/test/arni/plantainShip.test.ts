@@ -195,13 +195,9 @@ describe("the flood", () => {
 });
 
 describe("Sky Rex takes the same cannon", () => {
-  it("on the roof, a dud whipped along the floor hits him while he is stuck in it; on the deck it doesn't", () => {
+  it("a whipped ball stuns him, but never hurts him while he's already open", () => {
     const s = SKY_REX_BOSS.initial(5, {}) as SkyRexState;
-    const roof: SkyRexState = { ...s, phase: 3, hits: 4, mode: "dizzy", stuck: true };
-    const out = SKY_REX_BOSS.hit(roof, "reflect");
-    expect(out.result).toBe("hit");
-    expect(SKY_REX_BOSS.hitsLeft(out.state)).toBe(SKY_REX_BOSS.hitsLeft(roof) - 1);
-    expect(SKY_REX_BOSS.hit({ ...s, phase: 2, hits: 2, mode: "dizzy" }, "reflect").result).toBe("immune");
+    for (const phase of [2, 3] as const) expect(SKY_REX_BOSS.hit({ ...s, phase, hits: phase * 2 - 2, mode: "dizzy" }, "reflect").result).toBe("immune");
     expect(CANNON.straightBoost).toBeGreaterThan(1);
   });
 });

@@ -169,8 +169,10 @@ sunflowers, swirl for the sky).
 - The drooping sunflower in three frames, swirl-current markers, the painting
   frame goal, and painted versions of the minions used.
 - A generator script `scripts/arni/build-gallery.ts`.
-- Concert art: stage, lights, crowd silhouettes in two bob frames, and Arni in
-  the crowd.
+- Concert art: stage and crowd silhouettes in two bob frames, drawn in greys so the
+  game can light them: cool blue for the quiet parts (with phone lights), red for
+  the riff, blazing gold for the choruses, confetti at the end. Also Arni's
+  guitar, his strumming arm and the guitar-pick notes. No neon.
 
 ### 4.5 The swirl transition and the concert rhythm game
 
@@ -178,37 +180,45 @@ sunflowers, swirl for the sky).
   `zoomTo` over a rotating swirl sprite, fades to white, then starts
   `ConcertScene`. Check that Phaser's camera rotation works on Safari 12.5, and
   fall back to just rotating the sprite if not.
-- **New `rhythm.ts` (pure logic, with thorough tests):**
-  - **Charts:** a note is `{beat, lane}`. Validation checks notes are on the
-    16th-note grid, inside the song, no closer than the minimum gap, and only
-    in lanes 0–2.
-  - **Judging:** `judge(noteTime, pressTime)` returns perfect (±70 ms), good
-    (±140 ms) or miss.
-  - **Scoring:** combo, score and a star rating from 1 to 3.
-  - **Kid-friendly:** **you can't fail**. Misses only lower your stars.
-- **`ConcertScene.ts`:**
-  - Three lanes falling toward a hit line. Keyboard: LEFT / JUMP / RIGHT.
-    Touch: tap the lane.
-  - Brent cycles through his perform frames on the beat, the crowd bobs, and
-    the lights flash on hits.
-  - **Timing:** add a small public `songTime()` getter to `SoundBank`, computed
-    from the song's start time and `ctx.currentTime`. Notes are judged against
-    the audio clock, not frame time.
-  - **Latency setting:** a fixed offset plus a "tap to the beat" calibration
-    screen in pause. Good to have; it could slip to a follow-up.
-- **The song:** an **original** chiptune song, `encore`, written to feel like a
-  Shinedown-style hard-rock anthem. It's about 75 s long, in `SONGS`, and uses
-  the existing pattern-string format, modelled on `ending`/`finalBoss`.
-  - **The feel:** a minor key at about 140 BPM.
-    - A palm-muted, chugging power-chord riff (driving 8ths on bass and a square
-      lead), with big four-on-the-floor kick and snare.
-    - A quieter verse, then a pre-chorus build with a snare roll.
-    - A soaring chorus that lifts to the relative major, with long held lead notes.
-    - A half-time breakdown before the last chorus, and a big ringing final chord.
-  - **The style is the reference, not any one song.** The melody, riff and
-    chords are written fresh. No real Shinedown song's melody, riff or lyrics
-    are copied or quoted.
-  - One hand-made chart at a kid-friendly level. No difficulty toggle.
+- **Reworked 2026-12-21 after the first playtest.** The first version (three
+  lanes of falling notes, a 140 BPM chiptune, a neon stage) didn't feel like a
+  Shinedown show and was awkward by touch. This section describes the rework.
+- **Second rework, same day:** that version had Arni jump bolts of sound, but
+  they looked like hazards to dodge. Now he has a guitar and strums.
+- **How it plays:** Arni is up on stage with a guitar, on one of three catwalks.
+  Guitar picks roll out of the amps into the ring by his guitar, and he strums
+  each one on the beat. A pick with a tail is a long note: hold it. Red picks on
+  all three catwalks are a big chord, and any catwalk will do.
+- **The lesson:** before the count-in, three notes (strum, change catwalk, hold)
+  each stop in the ring and wait until they are done right.
+- **You can hear it's him:** the lead and the open chords are Arni's part. They
+  drop out of the mix on a miss and come back on the next hit.
+- **`rhythm.ts` (pure logic):**
+  - **Charts:** a note is `{beat, lane, hold?}` (lane 0 top to 2 bottom, or
+    `"all"`). At least a beat between strums, two beats to the next catwalk.
+  - **Judging:** perfect within 80 ms, good within 180 ms. Long notes add points
+    for each beat held; letting go early is not a miss.
+  - **Kid-friendly:** **you can't fail**. Misses only lower your stars, and a
+    strum at nothing costs nothing.
+- **Controls:** SPACE strums, UP / DOWN change catwalk. On touch, the whole right
+  half is STRUM; the left thumb goes straight to the catwalk it is level with, by
+  tap or slide.
+- **Pause:** the button, Esc / P or losing focus. The song freezes at its exact
+  place (`SoundBank.pauseMusic()`), and a 3, 2, 1 leads back in. The menu has
+  Keep Playing, Restart Show and Return to World Hub.
+- **Timing:** judged on the audio clock (`SoundBank.songTime()`), not frame time.
+- **The song:** an **original** rock anthem (`audio/encoreSong.ts`): drop-D,
+  104 BPM, about 88 s. Shaped by research into Shinedown's style: struggle turning
+  into uplift (D minor verse, F major chorus), a near-bare verse against a wall of
+  sound, simple low riffs with gaps, a singable lead, a crowd singing "whoa", a
+  beat of silence before the chorus, and a last chorus that tops the first.
+  - It is played by a rock band (`audio/rockKit.ts`), not the chip oscillators:
+    plucked strings through an amp and cabinet, double-tracked, with bass and a
+    full kit. Any song can use it with `kit: "rock"`.
+  - No melody goes above D5, and no coin bleeps on hits: you hear the pick.
+  - **The style is the reference, not any one song.** No real Shinedown song's
+    melody, riff or lyrics are copied or quoted.
+  - One hand-made chart (`encoreChart.ts`). No difficulty toggle.
 - **Results:** stars, Brent's thank-you line, the pass going on the Trophy
   Board, and back to the hub at `atBrent`.
 - **Old iPad:** keep to Safari 12.5 syntax and APIs: no optional chaining at
