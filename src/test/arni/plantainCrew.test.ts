@@ -45,6 +45,9 @@ function phase1Trace(difficulty: number): string[] {
   return trace;
 }
 
+/** The ship with a hole across its deck: the crew's rules for a split deck still hold, though his ship no longer has one. */
+const SPLIT_DECK = LEVEL_W4_5.map((r, i) => (i === 12 || i === 13 ? `${r.slice(0, 70)}.....${r.slice(75)}` : r));
+
 describe("golden: phase 1 is unchanged by the crew", () => {
   it("difficulty 5 plays exactly as before", () => {
     expect(phase1Trace(5)).toEqual([
@@ -390,8 +393,8 @@ describe("the crew goes overboard when the deck floods into phase 3", () => {
   });
 });
 
-describe("the crew lands on Arni's side of the hold", () => {
-  const level = parseLevel(LEVEL_W4_5);
+describe("on a split deck, the crew lands on Arni's side of the hold", () => {
+  const level = parseLevel(SPLIT_DECK);
   const arena = findArena(level)!;
   const bossX = (arena.rex.tx + 0.5) * T;
   const floorRow = arena.floorTy + 1;
@@ -511,8 +514,8 @@ describe("pirates keep apart wherever they stop", () => {
   });
 });
 
-describe("which pirates count toward the cap", () => {
-  const level = parseLevel(LEVEL_W4_5);
+describe("which pirates count toward the cap (on a split deck)", () => {
+  const level = parseLevel(SPLIT_DECK);
   const arena = findArena(level)!;
   const left = deckSegment(level, arena, (arena.leftTx + 1.5) * T)!;
   const right = deckSegment(level, arena, (arena.rightTx - 1.5) * T)!;

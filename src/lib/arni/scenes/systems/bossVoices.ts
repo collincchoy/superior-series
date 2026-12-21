@@ -23,8 +23,8 @@ export interface BossVoice {
   onEvents(events: readonly string[], v: VoiceApi): void;
   /** A hit bounced off; `mode` is the boss's mode at the time. */
   onImmune(mode: string, v: VoiceApi): void;
-  /** `how`: what landed the blow (a whipped cannonball stuns Captain Plantain; the rest hurt). */
-  onHit(hitsLeft: number, v: VoiceApi, how?: HitHow): void;
+  /** `how`: what landed the blow (a whipped cannonball stuns Captain Plantain; the rest hurt). `was`: the mode it caught him in. */
+  onHit(hitsLeft: number, v: VoiceApi, how?: HitHow, was?: string): void;
   hitSound: SoundId;
   defeatSound: SoundId;
   defeatLine: string;
@@ -231,11 +231,12 @@ function plantainVoice(): BossVoice {
     defeatSound: "rexDefeat",
     defeatLine: "Me ship! Me bananas!",
     onImmune(mode, v) {
-      if (mode === "reload" || mode === "aim") v.say("Ha! Try me cannon!", "#ffd36a", 800);
+      if (mode === "reload" || mode === "aim") v.say("Ha! Only me own cannonballs can hurt me!", "#ffd36a", 2200);
       else if (mode === "stunned" || mode === "hurt" || mode === "flood" || mode === "warn") return;
     },
-    onHit(hitsLeft, v, how) {
-      if (how === "reflect") v.say("Me own cannonball?!", "#ff4f7b", 1100);
+    onHit(hitsLeft, v, how, was) {
+      if (was === "swing") v.say("Me rope! Waaah!", "#ff4f7b", 1100);
+      else if (how === "reflect") v.say("Me own cannonball?!", "#ff4f7b", 1100);
       else if (hitsLeft > 0) v.say("Shiver me timbers!", "#ff4f7b", 1100);
     },
     onEvents(events, v) {
@@ -244,6 +245,7 @@ function plantainVoice(): BossVoice {
           case "aim":
             // A roller can't be whipped back, so he shouts it out: jump it.
             if (events.indexOf("aimRoll") >= 0) v.say("Roll 'em! Jump, landlubber!", "#ff7a2e", 900);
+            else if (events.indexOf("aimLob") >= 0) v.say("Up she goes!", "#ffd36a", 800);
             else if (events.indexOf("aimSkip") >= 0) v.say("Skip 'em across the waves!", "#ffd36a", 900);
             else if (events.indexOf("aimRake") >= 0) v.say("Rake the waves!", "#ff7a2e", 900);
             else v.say("Fire!", "#ffd36a", 600);

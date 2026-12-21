@@ -63,11 +63,13 @@ export type BossAction =
   /**
    * Fire a cannonball at a point relative to the boss's feet (Captain Plantain). `shot`: a roller
    * set rolling along the deck toward `dx`'s side, or a skipper aimed at the water's surface `dx` away
-   * (both ignore `dy`); without it, a plain ball.
+   * (both ignore `dy`), or a high lob that lands on the floor `dx` away after `ms`; without it, a straight shot.
    */
-  | { kind: "cannon"; dx: number; dy: number; speed: number; shot?: "roll" | "skip" }
-  /** Swing on a rope `dx` px sideways (over the hold), taking `ms`, the arc lifting him `arc` px at its middle. */
-  | { kind: "ropeSwing"; dx: number; ms: number; arc: number }
+  | { kind: "cannon"; dx: number; dy: number; speed: number; shot?: "roll" | "skip" | "lob"; ms?: number }
+  /** Swing on a rope `dx` px sideways, taking `ms`, the arc lifting him `arc` px at its middle, to a deck `rise` px higher (or lower). */
+  | { kind: "ropeSwing"; dx: number; ms: number; arc: number; rise: number }
+  /** Put back the arena's broken and cracked crates (Captain Plantain's flood floats them up again). */
+  | { kind: "restock" }
   /** The flood: the surface starts pulsing (`warn`), or the water moves on to its next step (`advance`). */
   | { kind: "flood"; step: "warn" | "advance" }
   /** Move to a perch `dx` px sideways and `rise` px up from where he stands now (the crow's nest). */
