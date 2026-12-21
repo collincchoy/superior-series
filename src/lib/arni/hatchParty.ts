@@ -66,7 +66,7 @@ export function cardAbility(b: Baby): string {
   return perkSummary(b.species);
 }
 
-/** How strong this baby's power is ("5 tiles"), so a rare one reads better than a common of its kind. Empty for a power that is the same at every rarity (goat kids). */
+/** How strong this baby's power is ("5 tiles"), so a rare one reads better than a common of its kind. Empty for a power that is the same at every rarity (Rocco's has no ladder). */
 export function cardStrength(b: Baby): string {
   const ladder = perkLadder(b.species);
   if (ladder.every((r) => r.text === ladder[0].text)) return "";

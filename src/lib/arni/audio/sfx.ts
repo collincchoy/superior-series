@@ -215,6 +215,7 @@ export const SFX = {
   chirpPlesio: { wave: "sine", freq: 480, freqEnd: 760, ms: 260, volume: 0.42, vibrato: { hz: 16, depth: 0.06 } },
   chirpPtero: { wave: "saw", freq: 1300, freqEnd: 760, ms: 200, volume: 0.16 },
   chirpGoat: { wave: "saw", freq: 420, freqEnd: 380, ms: 360, volume: 0.2, vibrato: { hz: 7, depth: 0.06 } },
+  chirpParasaur: { wave: "square", freq: 392, ms: 330, volume: 0.18, arp: [0, 0, 7], duty: 0.35, vibrato: { hz: 6, depth: 0.02 } },
   // Rocco's roar beam: a rising ping per tummy light (played faster each time), a big roar, then the beam
   roccoPing: { wave: "sine", freq: 660, freqEnd: 880, ms: 150, volume: 0.32, layers: [{ wave: "triangle", freq: 1320, ms: 120, volume: 0.12 }] },
   roccoRoar: { wave: "saw", freq: 150, freqEnd: 60, ms: 520, volume: 0.42, vibrato: { hz: 22, depth: 0.12 }, layers: [{ wave: "noise", freq: 0, ms: 420, volume: 0.28 }, { wave: "square", freq: 90, freqEnd: 45, ms: 480, volume: 0.2, duty: 0.3 }] },
@@ -233,5 +234,6 @@ export const CHIRPS: Record<BabySpecies, SoundId> = {
   plesio: "chirpPlesio",
   ptero: "chirpPtero",
   goat: "chirpGoat",
+  parasaur: "chirpParasaur",
   golden: "chirpRocco",
 };

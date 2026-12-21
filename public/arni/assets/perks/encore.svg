@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Encore (parasaur buddy): a trumpet tooting a heart back up -->
+  <path d="M32 27 C10 14 18 1 27 3 Q31 4 32 9 Q33 4 37 3 C46 1 54 14 32 27 Z" fill="#ff5a7a" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M10 18 L15 23 M54 18 L49 23" stroke="#271f40" stroke-width="4" stroke-linecap="round"/>
+  <path d="M27 50 L27 42 Q26 36 14 32 L50 32 Q38 36 37 42 L37 50 Z" fill="#ffcf3f" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="25" y="48" width="14" height="6" rx="2" fill="#ffcf3f" stroke="#271f40" stroke-width="3"/>
+  <path d="M32 54 L32 61" stroke="#271f40" stroke-width="5" stroke-linecap="round"/>
+</svg>

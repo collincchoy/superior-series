@@ -8,7 +8,7 @@ import { SHOP_ITEMS } from "../../lib/arni/shop.js";
 import { safariProblems, xmlProblem } from "./svgLint.js";
 
 const assetDir = join(__dirname, "../../../public/arni/assets");
-const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "golden"];
+const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur", "golden"];
 const everyBaby: Baby[] = [...BABIES, GOLDEN_BABY];
 
 describe("buddy accessories", () => {

@@ -33,7 +33,7 @@ export interface LevelContext {
   hurtArni(fromDir: -1 | 0 | 1, knock?: number): boolean;
   /** Shoved by a shockwave toward `dir`: no damage, no steering for a moment. `power` scales it (1 = a Screamer's). */
   shoveArni(dir: -1 | 1, power?: number): void;
-  /** How much of a Screamer's shove reaches Arni (1, or 0.5 with a sure-footed goat kid buddy). */
+  /** How much of a Screamer's shove reaches Arni (1, or less with a sure-footed goat kid buddy: 0.5, 0.25 or 0 by rarity). */
   pushScale(): number;
   /** Set Arni down here (feet at `bottom`, centred on `cx`), not as a landing. */
   moveArni(cx: number, bottom: number): void;

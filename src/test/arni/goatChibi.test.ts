@@ -3,7 +3,7 @@ import { speciesPoints } from "../../../scripts/arni/baby-art.ts";
 import { ROCCO_BEAM, type BabySpecies } from "../../lib/arni/babies.js";
 import { accessoryAnchor, type AccessoryAnchor } from "../../lib/arni/buddyAccessories.js";
 
-const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "golden"];
+const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur", "golden"];
 const ANCHORS: AccessoryAnchor[] = ["neck", "above", "back"];
 const dist = ([ax, ay]: readonly [number, number], [bx, by]: readonly [number, number]) => Math.hypot(ax - bx, ay - by);
 

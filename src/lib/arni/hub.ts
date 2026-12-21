@@ -133,6 +133,11 @@ export function doorState(s: SaveData, world: WorldId): DoorState {
   return before && s.levels[before] ? "open" : "locked";
 }
 
+/** Can the player get into this world yet? Its door is open, or (Starry Encore, which has no door) Brent has let them in. */
+export function worldEntered(s: SaveData, world: WorldId): boolean {
+  return world === ENCORE_WORLD ? s.encoreFound : doorState(s, world) === "open";
+}
+
 /** Found Goat Keep (Avalanche Pass's secret exit): its hub door appears and its first level opens. */
 export function findGoatKeep(s: SaveData): SaveData {
   const first = LEVELS[levelListFor(KEEP_WORLD)[0]].id;

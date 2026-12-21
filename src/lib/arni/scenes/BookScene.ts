@@ -5,7 +5,7 @@ import { CHIRPS } from "../audio/sfx.js";
 import { BOOK_TITLE, TAB_MIN_LABEL_W, bookTabLabel, firstSelection, tabLayout } from "../bookLayout.js";
 import { bookPages, canBeBuddy, currentBuddy, perkAbility, perkIcon, perkLadder, perkSummary, setBuddy, speciesPerkName, type BookPage } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { doorState } from "../hub.js";
+import { worldEntered } from "../hub.js";
 import { WORLDS } from "../level/levels/index.js";
 import { NEST_KEEPER_ART, NEST_KEEPER_NAME, buddyGuide, type GuidePage } from "../nestKeeper.js";
 import { SPECIES_PLURAL, WORLD_AREA, hatchedBabies } from "../nest.js";
@@ -87,7 +87,7 @@ export class BookScene extends Phaser.Scene {
     this.makeBuddy = null;
     this.save = loadPreviewSave(gameStorage());
     this.buddyAtOpen = this.save.buddy;
-    this.openAreas = WORLDS.filter((w) => doorState(this.save, w.id) === "open").map((w) => WORLD_AREA[w.id]);
+    this.openAreas = WORLDS.filter((w) => worldEntered(this.save, w.id)).map((w) => WORLD_AREA[w.id]);
     if (!this.openAreas.length) this.openAreas = ["jungle"];
     this.pages = bookPages(this.save, this.openAreas);
     this.guidePages = buddyGuide(this.save, this.openAreas);
@@ -500,11 +500,11 @@ export class BookScene extends Phaser.Scene {
 
   private guideSpecies(g: Phaser.GameObjects.Container, x: number, y: number, w: number, p: GuidePage): void {
     (p.species ?? []).forEach((s, i) => {
-      const row = y + i * 54;
-      g.add(this.add.image(x + 20, row + 40, `silhouette-${s.species}`).setOrigin(0.5, 1).setScale(42 / BABY_LOAD_SIZE).setAlpha(s.known ? 1 : 0.35));
-      if (s.icon) g.add(this.add.image(x + 64, row + 16, s.icon).setDisplaySize(26, 26));
-      g.add(this.add.text(x + (s.icon ? 82 : 52), row + 4, `${s.label}: ${s.perk}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: s.known ? INK : "#a08a68" }));
-      g.add(this.add.text(x + 52, row + 28, s.summary, { fontFamily: FONT, fontSize: "18px", color: s.known ? "#6b4520" : "#a08a68", wordWrap: { width: w - 60 } }));
+      const row = y + i * 48; // seven kinds end just above the buttons
+      g.add(this.add.image(x + 20, row + 42, `silhouette-${s.species}`).setOrigin(0.5, 1).setScale(42 / BABY_LOAD_SIZE).setAlpha(s.known ? 1 : 0.35));
+      if (s.icon) g.add(this.add.image(x + 64, row + 12, s.icon).setDisplaySize(26, 26));
+      g.add(this.add.text(x + (s.icon ? 82 : 52), row, `${s.label}: ${s.perk}`, { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: s.known ? INK : "#a08a68" }));
+      g.add(this.add.text(x + 52, row + 23, s.summary, { fontFamily: FONT, fontSize: "18px", color: s.known ? "#6b4520" : "#a08a68", wordWrap: { width: w - 60 } }));
     });
   }
 

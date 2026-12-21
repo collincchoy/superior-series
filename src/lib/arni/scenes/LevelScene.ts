@@ -156,7 +156,7 @@ import { endTimes, isPerfect, targetCaption, markStopwatchIntro, medalRowXs, sta
 import { TARGET_TIMES } from "../targetTimes.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
 import type { Rarity } from "../babies.js";
-import { checkpointPerks, currentBuddy, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
+import { checkpointPerks, currentBuddy, encoreHit, freezeMs, guardHit, hitKnock, knockedBack, pushScale, scaleWind, toughAtCheckpoint, toughHits, catchSpot, isSafeGround, magnetPullsAmber, magnetRadius, perksFor, powerDuration, startHealth, type PerkState } from "../buddy.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { findNest, findSecretExit, levelGoal, type Goal } from "../goal.js";
 import { Enemies } from "./systems/Enemies.js";
@@ -1760,8 +1760,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.hurtFlashUntil = this.time.now + 140;
       return false;
     }
-    const { health, result } = damage(this.health);
+    // Parasaur buddy: the hit that takes the last heart gets him back up on the spot instead.
+    const { state, health, result, saved } = encoreHit(this.perks, damage(this.health));
     if (result === "ignored") return false;
+    this.perks = state;
+    if (saved) {
+      this.buddy?.cheer();
+      this.banner("Encore!", { x: this.body.center.x, y: this.body.top });
+    }
     this.takeHitPowers(result === "dead"); // preview: fire, pound and sword last until a hit (Tough powers: some hits)
     this.health = health;
     this.registry.set(HUD_KEYS.hearts, health.hearts);
@@ -1863,7 +1869,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return hasPower(this.powers, "jetpack");
   }
 
-  /** How much of a Screamer's shove (and the wind's push) reaches Arni: half with a sure-footed goat kid buddy, else 1. */
+  /** How much of a Screamer's shove (and the wind's push) reaches Arni: less with a sure-footed goat kid buddy (none with a super-rare), else 1. */
   pushScale(): number {
     return pushScale(this.perks.perk, this.buddyRarity);
   }
@@ -1872,6 +1878,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   shoveArni(dir: -1 | 1, power = 1): void {
     if (this.dying) return;
     const braced = this.player.grounded && this.player.pose === "crouch";
+    if (power <= 0) {
+      this.dust(this.body.center.x, this.body.bottom, 6); // a super-rare goat kid buddy: the scream washes over him
+      return;
+    }
     this.player = applyShove(this.player, dir, power);
     this.resizeBody(this.player.pose);
     this.body.setVelocity(this.player.vx, this.player.vy);

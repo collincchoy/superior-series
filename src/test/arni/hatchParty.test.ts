@@ -81,12 +81,14 @@ describe("the buddy choice", () => {
     expect(cardStrength(jungle("super")[0])).toBe("7 tiles + amber");
   });
 
-  it("goat kids are all as sure-footed as each other: no strength line, never 'stronger'", () => {
+  it("a rarer goat kid is more sure-footed, and its card says so", () => {
     const goats = babiesIn("goat");
     const plain = goats.filter((g) => g.rarity === "common")[0];
     const special = goats.filter((g) => g.rarity !== "common")[0];
-    expect(cardStrength(special)).toBe("");
-    expect(cardNote(special, plain)).toBeNull();
+    expect(cardStrength(plain)).toBe("No knockback\nHalf wind push");
+    expect(cardStrength(special)).toBe("No knockback\nQuarter wind push");
+    expect(cardStrength(babiesIn("goat").filter((g) => g.rarity === "super")[0])).toBe("No knockback\nNo wind push");
+    expect(cardNote(special, plain)).toBe(`Stronger than ${plain.name}!`);
   });
 
   it("its power is a short sentence", () => {

@@ -209,7 +209,7 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 ### Buddies and perks
 
 - **Any hatched baby can be the buddy.** The 3-of-a-species unlock is gone (decided 2026-12-06, already built). The save's `buddy` holds the baby's id.
-- **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 6 perks to tune. Rocco (legendary) keeps his roar beam.
+- **One perk per species, stronger with rarity.** Which baby you pick now matters, and there are still only 7 perks to tune. Rocco (legendary) keeps his roar beam.
 - **Buddies never interact with levels** (decided 2026-12-08): no buddy-only routes or spots. Perks stay passive and general, so no-gates still holds.
 
 Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Milestone 7.6 (E4, preview): the goat kid is sure-footed (no heart bonus any more; an updraft's lift is not halved, so the climbs still work), the radar follows the missing trophy, and Rocco's beam has a cooldown shown on SPECIAL (6 s as built; cut to 1 s on 2026-12-11 with the facing fix, `ROCCO_COOLDOWN_MS`), with the minions it beats counting for All baddies (decided 2026-12-10).* Checkpoint perks (regrowths, catches, the heart comeback) trigger only the first time each checkpoint lights. "Amber" for the super raptor means the power-up bubbles that pop out of amber.
@@ -221,7 +221,8 @@ Built with these numbers in Milestone 5.5 (tune in Milestone 9). *Retuned in Mil
 | Woolly: **fluff guard** | blocks the first hit in each level | blocks 2 hits | blocks 1 hit, and it grows back at every checkpoint |
 | Plesiosaur: **long powers** | timed powers last 25% longer | 40% | 60% |
 | Pterodactyl: **catch** | catches 1 fall per level | 2 falls | 1 fall per checkpoint |
-| Goat kid: **sure-footed** | no knockback from hits (spikes and other hazards still pop him off); wind and Screamer screams push half as hard | the same | the same |
+| Goat kid: **sure-footed** | no knockback from hits (spikes and other hazards still pop him off); wind and Screamer screams push half as hard | a quarter as hard (2026-12-21) | not at all (2026-12-21) |
+| Parasaur (Starry Encore, added 2026-12-21): **encore** | once per level, a hit that takes the last heart gets Arni back up on the spot with 1 heart (hits only, not falls or the avalanche) | with 2 hearts | with 1 heart, and it comes back at every checkpoint |
 
 ### Moving in and v1 carry-over (rule decided 2026-12-08)
 
@@ -564,7 +565,7 @@ Even though everything ships at once, try to put Milestone 4 in front of the kid
 
 1. ~~**Cutie the baby goat**~~ **Decided:** the guard melts. A goat guard blocks the main door; bring Cutie to him and he melts and opens it.
 2. ~~**Boss names**~~ **Decided:** keep Banana Split, Captain Plantain, Sky Rex and the Goat King (they can still change later).
-3. ~~**Baby species**~~ **Decided:** as planned (raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid).
+3. ~~**Baby species**~~ **Decided:** as planned (raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid). Starry Encore's babies became **parasaurs** on 2026-12-21 (they were recoloured pterodactyls).
 4. ~~**Door gates**~~ **Decided:** no baby gates; doors open by beating the previous world. Shop prices get tuned in Milestone 9 against the kids' real wallets.
 5. ~~**Game title**~~ **Decided:** keep **Arni vs. Rex** (same name and icon). "Arni 2" is just our internal name for the big update.
 6. ~~**Goat mode and cosmetics**~~ **Decided:** the hat only. Goat Arni keeps the equipped hat (the goat sprite needs a head anchor) and has its own goat colors, with no trail.

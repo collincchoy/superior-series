@@ -10,7 +10,7 @@
 export const BABY_AREAS = ["jungle", "factory", "peaks", "lagoon", "sky", "goat", "gallery"] as const;
 export type BabyArea = (typeof BABY_AREAS)[number];
 
-export type BabySpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero" | "goat" | "golden";
+export type BabySpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero" | "goat" | "parasaur" | "golden";
 
 export type Rarity = "common" | "rare" | "super" | "legendary";
 
@@ -22,8 +22,8 @@ export const AREA_SPECIES: Record<BabyArea, Exclude<BabySpecies, "golden">> = {
   lagoon: "plesio",
   sky: "ptero",
   goat: "goat",
-  // Starry Encore's babies are painted pterodactyls (they fly off into the night sky).
-  gallery: "ptero",
+  // Starry Encore ends in a concert, and a parasaur's crest is a trumpet.
+  gallery: "parasaur",
 };
 
 /** Eggs (= babies) per area: 15 per numbered world, 9 in Goat Keep, 6 in Starry Encore (90 in all). */
@@ -54,6 +54,7 @@ export const SPECIES_LABEL: Record<BabySpecies, string> = {
   plesio: "Plesiosaur",
   ptero: "Pterodactyl",
   goat: "Goat kid",
+  parasaur: "Parasaur",
   golden: "Plush T. rex",
 };
 
@@ -64,7 +65,8 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   woolly: "Fluff guard: blocks the first hit in each level",
   plesio: "Tough powers: your fire, sword and pound survive hits, and Mega Arni and ice last longer",
   ptero: "Catch: once per level, saves you from falling out of the world",
-  goat: "Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard",
+  goat: "Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard (rarer goats feel them even less)",
+  parasaur: "Encore: when a hit takes your last heart, a trumpet toot gets you back up right where you are",
   golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",
 };
 
@@ -130,6 +132,7 @@ export interface BabyArt {
    * plesio: fin | lure, long (neck)
    * ptero crest: long | round | double | plume | star, up (wings)
    * goat horns: nubs | curly | long, beard
+   * parasaur crest: trumpet | curl | petals | twin | brush | moon
    */
   feature?: string;
   wear?: Wear[];
@@ -857,47 +860,47 @@ const GALLERY = area("gallery", [
     personality: "Leaves little yellow footprints. Says they're art.",
     quirk: "Dabs a spot of paint on the nearest thing and steps back to admire it.",
     idle: "point", voice: 1.15,
-    art: { body: "#f6c431", belly: "#fff1b8", accent: "#e07a1f", pattern: "scribble", patternColor: "#e8902a", eyes: "happy", mouth: "smile", feature: "round", wear: ["pencil"] },
+    art: { body: "#f6c431", belly: "#fff1b8", accent: "#e07a1f", pattern: "scribble", patternColor: "#e8902a", eyes: "happy", mouth: "smile", feature: "trumpet", wear: ["pencil"] },
   },
   {
     id: "swirl", name: "Swirl", rarity: "common",
-    look: "Deep blue with pale blue curls painted round and round its tummy.",
+    look: "Deep blue with pale blue curls painted on its tummy and a crest that curls right round.",
     personality: "Gets dizzy on purpose. Thinks it's the best feeling.",
     quirk: "Spins in a slow circle, then wobbles.",
     idle: "spin", voice: 1.1,
-    art: { body: "#2f56b0", belly: "#cfe0ff", accent: "#f2d04a", pattern: "waves", patternColor: "#8fb4ff", eyes: "big", mouth: "open", feature: "long up" },
+    art: { body: "#2f56b0", belly: "#cfe0ff", accent: "#f2d04a", pattern: "waves", patternColor: "#8fb4ff", eyes: "big", mouth: "open", feature: "curl" },
   },
   {
     id: "ochre", name: "Ochre", rarity: "common",
-    look: "Warm earthy gold with a green leafy crest and a sunflower behind one wing.",
+    look: "Warm earthy gold with a crest of green petals and a crown of flowers.",
     personality: "Turns to face the sun wherever it is. Even indoors.",
     quirk: "Tilts its head up, closes its eyes and soaks in the warmth.",
     idle: "sway", voice: 1.0,
-    art: { body: "#c98a2b", belly: "#f7dca0", accent: "#5f9a3a", eyes: "sleepy", mouth: "smile", feature: "plume", wear: ["flowerCrown"] },
+    art: { body: "#c98a2b", belly: "#f7dca0", accent: "#5f9a3a", eyes: "sleepy", mouth: "smile", feature: "petals", wear: ["flowerCrown"] },
   },
   {
     id: "sunpetal", name: "Sunpetal", rarity: "common",
-    look: "Bright petal orange with a ring of yellow spots and a little painter's scarf.",
+    look: "Bright petal orange with yellow spots, two little trumpets for a crest and a painter's scarf.",
     personality: "Wants to paint your portrait. Only owns yellow.",
     quirk: "Holds up a claw like a brush and squints at you.",
     idle: "pose", voice: 1.2,
-    art: { body: "#f29a2e", belly: "#ffe7b0", accent: "#ffd23f", pattern: "spots", patternColor: "#ffd84a", eyes: "wink", mouth: "grin", feature: "double", wear: ["scarf"], wearColor: "#3d6fd1" },
+    art: { body: "#f29a2e", belly: "#ffe7b0", accent: "#ffd23f", pattern: "spots", patternColor: "#ffd84a", eyes: "wink", mouth: "grin", feature: "twin", wear: ["scarf"], wearColor: "#3d6fd1" },
   },
   {
     id: "impasto", name: "Impasto", rarity: "rare",
-    look: "Painted in thick swirling strokes of blue and gold, with a crescent-moon clip on its crest.",
+    look: "Painted in thick strokes of blue and gold, with a crest like a paintbrush and a crescent-moon clip.",
     personality: "Very serious about colour. Hums while it works.",
     quirk: "Paints a tiny swirl in the air, which floats off like a star.",
     idle: "sparkle", voice: 1.05,
-    art: { body: "#3a62c4", belly: "#e6eeff", accent: "#f4c543", pattern: "scribble", patternColor: "#f4c543", eyes: "determined", mouth: "smirk", feature: "star up", wear: ["moonClip", "sparkles"] },
+    art: { body: "#3a62c4", belly: "#e6eeff", accent: "#f4c543", pattern: "scribble", patternColor: "#f4c543", eyes: "determined", mouth: "smirk", feature: "brush", wear: ["moonClip", "sparkles"] },
   },
   {
     id: "starling", name: "Starling", rarity: "super",
-    look: "The night sky itself: deep navy with glowing haloed stars, a golden crescent crest and star eyes.",
+    look: "The night sky itself: deep navy with glowing haloed stars, a golden crescent-moon crest and star eyes.",
     personality: "Stepped out of a painting one night and decided to stay.",
     quirk: "Its stars twinkle in time to any music it hears.",
     idle: "float", voice: 1.25,
-    art: { body: "#16245a", belly: "#2f4fa8", accent: "#ffd23f", pattern: "stars", patternColor: "#fff3b0", eyes: "star", mouth: "open", feature: "star up", wear: ["notes", "sparkles"] },
+    art: { body: "#16245a", belly: "#2f4fa8", accent: "#ffd23f", pattern: "stars", patternColor: "#fff3b0", eyes: "star", mouth: "open", feature: "moon", wear: ["notes", "sparkles"] },
   },
 ]);
 

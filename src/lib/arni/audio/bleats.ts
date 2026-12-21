@@ -127,6 +127,7 @@ export const BLEAT_VOICE: Partial<Record<SoundId, BleatVoice>> = {
   chirpPlesio: "kid",
   chirpPtero: "kid",
   chirpGoat: "kid",
+  chirpParasaur: "kid",
   chirpRocco: "happy",
   // Rocco's roar beam: a rising ping per light, a big roar, the beam
   roccoPing: "tiny",

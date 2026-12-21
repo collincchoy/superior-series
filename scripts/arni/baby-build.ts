@@ -28,6 +28,7 @@ const BASES: Record<Exclude<BabySpecies, "golden">, BabyArt> = {
   plesio: { body: "#4fc3f7", belly: "#e8faff", accent: "#2e86de", eyes: "round", mouth: "smile", feature: "fin" },
   ptero: { body: "#ff9f6b", belly: "#fff0e0", accent: "#ffd23f", eyes: "round", mouth: "smile", feature: "long" },
   goat: { body: "#f7f5f0", belly: "#ffd8c8", accent: "#c9b59a", eyes: "round", mouth: "smile", feature: "nubs" },
+  parasaur: { body: "#5b7fe0", belly: "#e6eeff", accent: "#ffcf3f", eyes: "round", mouth: "smile", feature: "trumpet" },
 };
 
 /** Every SVG for public/arni/assets/babies/, by file name. */

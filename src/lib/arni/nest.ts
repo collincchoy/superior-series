@@ -101,6 +101,7 @@ export const SPECIES_PLURAL: Record<BabySpecies, string> = {
   plesio: "Plesiosaurs",
   ptero: "Pterodactyls",
   goat: "Goat kids",
+  parasaur: "Parasaurs",
   golden: "Plush T. rexes",
 };
 

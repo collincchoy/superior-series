@@ -140,7 +140,7 @@ export interface GuidePage {
  */
 export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] {
   const buddy = currentBuddy(s);
-  // One entry per kind (Starry Encore's babies are pterodactyls too): known once any of its worlds is open.
+  // One entry per kind, known once any of its worlds is open.
   const kinds: (typeof AREA_SPECIES)[BabyArea][] = [];
   for (const area of BABY_AREAS) if (kinds.indexOf(AREA_SPECIES[area]) < 0) kinds.push(AREA_SPECIES[area]);
   const species = kinds.map((sp): GuideSpecies => {
@@ -156,7 +156,7 @@ export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] 
     {
       kind: "species",
       title: "Every kind, its own power",
-      text: "Each kind of baby has its own power. The babies from each world share it.",
+      text: "All the babies from one world share a power.",
       species,
     },
     {

@@ -367,6 +367,62 @@ function goat(feature?: string): Geo {
   };
 }
 
+/** A tube with an outline: the parasaur's crest. */
+function tube(d: string, w: number, c: Colors): string {
+  return `<path d="${d}" fill="none" stroke="${c.accentLine}" stroke-width="${w + 3.6}"/><path d="${d}" fill="none" stroke="${c.accent}" stroke-width="${w}"/>`;
+}
+
+/** A trumpet's bell at the end of a crest, opening along +x before rotation. */
+function bell(x: number, y: number, rot: number, k: number, c: Colors): string {
+  const hole = c.sil ? "" : `<ellipse cx="6.5" cy="0" rx="1.8" ry="4.6" fill="${darken(c.accent, 0.35)}" stroke="none"/>`;
+  return `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})"><path d="M-3 -2.6 Q3 -3 6.5 -6.6 L6.5 6.6 Q3 3 -3 2.6 Z" fill="${c.accent}" stroke="${c.accentLine}" stroke-width="1.8"/>${hole}</g>`;
+}
+
+function parasaurCrest(feature: string | undefined, c: Colors): string {
+  const a = `fill="${c.accent}" stroke="${c.accentLine}"`;
+  if (has(feature, "trumpet")) return tube("M40 20 Q27 18 17 10", 5.5, c) + bell(14, 8, -142, 1, c);
+  if (has(feature, "curl")) return tube("M40 20 Q26 21 17 16 Q8 10 13 5 Q19 1 22 7 Q22 11 18 10.5", 4, c);
+  if (has(feature, "petals"))
+    return [[-128, 25, 9], [-150, 18, 13], [-172, 15, 20]]
+      .map(([rot, x, y]) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="4.4" transform="rotate(${rot + 180} ${x} ${y})" ${a} stroke-width="1.8"/>`)
+      .join("");
+  if (has(feature, "twin"))
+    return tube("M38 24 Q26 25 15 21", 3.6, c) + bell(13, 20.5, -168, 0.75, c) + tube("M40 19 Q30 15 23 8", 3.6, c) + bell(21, 6.5, -134, 0.75, c);
+  if (has(feature, "brush"))
+    return (
+      tube("M40 20 Q28 18 20 12", 4.6, c) +
+      `<path d="M23 9.5 L18 16 Q10 15 4 4 Q15 3 23 9.5 Z" fill="${c.sil ? c.body : "#fff3d0"}" stroke="${c.accentLine}" stroke-width="1.8"/>` +
+      (c.sil ? "" : `<path d="M14.5 5.8 Q9 3.6 4 4 Q6.5 9 10 12 Z" fill="${c.body}" stroke="${c.accentLine}" stroke-width="1.2"/>`)
+    );
+  if (has(feature, "moon")) return `<path d="M41 17 Q28 23 17 17 Q7 10 14 1 Q12 12 24 14 Q33 15 40 11 Z" ${a}/>`;
+  return "";
+}
+
+/**
+ * A baby parasaurolophus: a duck bill and a long crest swept back from its
+ * crown. The crest is a trumpet (the real ones tooted through theirs too).
+ */
+function parasaur(feature?: string): Geo {
+  return {
+    tb: { cx: 30, cy: 47, rx: 14, ry: 10.5 },
+    eyes: [[40, 24.5], [48.5, 24.5]], eyeR: 4, mouth: [54, 33.5], cheek: [36, 31],
+    headTop: [43, 14.5], headW: 25, headC: [43, 27], headR: 12.5,
+    neck: [37, 40], chin: [49, 38], hand: [47, 50], above: [44, 5], back: [23, 41], tail: [3, 41],
+    drawBack: (c) => `<path d="M21 42 Q9 46 1.5 39 Q5 54 23 55 Z" fill="${c.body}"/>`,
+    drawLegs: (c) =>
+      `<rect x="21" y="52" width="9" height="12" rx="4" fill="${c.shade}"/><rect x="33" y="52" width="9" height="12" rx="4" fill="${c.body}"/>`,
+    drawBody: (c) => `<ellipse cx="30" cy="47" rx="14" ry="10.5" fill="${c.body}"/>`,
+    drawBelly: (c) => `<ellipse cx="34.5" cy="50" rx="8" ry="6" fill="${c.belly}" stroke="none"/>`,
+    drawFront: () => `<path d="M40 46 q5 1 6 5" fill="none"/>`,
+    // Pulled in a little so the crest tips stay inside the 64×64 art.
+    drawHeadBack: (c) => `<g transform="translate(4 3.4) scale(0.88)">${parasaurCrest(feature, c)}</g>`,
+    drawHead: (c) => `<path d="M30 29 Q29 14.5 43 14.5 Q55 14.5 55.5 26 Q55 39 43 39.5 Q32 39.5 30 29 Z" fill="${c.body}"/>`,
+    drawHeadFront: (c) =>
+      `<path d="M46 33 Q47 28.5 54 28.5 Q63 28 63 32 Q62.5 38 53 38.5 Q46 38.5 46 33 Z" fill="${c.belly}"/>` +
+      `<circle cx="59" cy="31" r="0.9" fill="${c.line}" stroke="none"/>`,
+  };
+}
+
 /** A shiny, rounded plush spike (Rocco's back plates), pointing up before rotation. */
 function plushSpike(x: number, y: number, rot: number, k: number, c: Colors): string {
   const hi = c.sil ? "" : `<path d="M-1.2 -3.2 L0 -4.2" fill="none" stroke="${lighten(c.accent, 0.55)}" stroke-width="1.1"/>`;
@@ -416,6 +472,7 @@ function geoFor(species: BabySpecies, feature?: string): Geo {
     case "plesio": return plesio(feature);
     case "ptero": return ptero(feature);
     case "goat": return goat(feature);
+    case "parasaur": return parasaur(feature);
     case "golden": return golden();
   }
 }

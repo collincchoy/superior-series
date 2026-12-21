@@ -7,7 +7,7 @@
  */
 import { AREA_LABEL, GOLDEN_BABY, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
-import { initialHealth, isInvulnerable, type Health } from "./health.js";
+import { initialHealth, isInvulnerable, type DamageResult, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
 import type { Level, TilePos } from "./level/parseLevel.js";
 import { areaProgress, setCounter } from "./nest.js";
@@ -29,7 +29,7 @@ export const BUDDY_SIZE = 64;
  */
 export const BUDDY_REST_GAP = 82;
 
-export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "sureFooted" | "roar";
+export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "sureFooted" | "encore" | "roar";
 
 const SPECIES_PERK: Record<BabySpecies, Perk> = {
   raptor: "magnet",
@@ -38,6 +38,7 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
   plesio: "tough",
   ptero: "catch",
   goat: "sureFooted",
+  parasaur: "encore",
   golden: "roar",
 };
 
@@ -75,14 +76,18 @@ export interface PerkNumbers {
   catchRegrows: boolean;
   /** Goat kid (sure-footed): how much of a hit's knockback is left (0 = none). A spike or other hazard still pops him off (hitKnock). */
   sureKnock: number;
-  /** Goat kid (sure-footed): how much of wind's sideways push and a Screamer's shove is left (0.5 = half as hard). */
+  /** Goat kid (sure-footed): how much of wind's sideways push and a Screamer's shove is left (0.5 = half as hard, 0 = none). */
   surePush: number;
+  /** Parasaur (Encore): hearts Arni gets back up with when a hit takes his last one. */
+  encoreHearts: number;
+  /** Parasaur: the encore comes back at every checkpoint. */
+  encoreRegrows: boolean;
 }
 
 export const PERK_TABLE: Record<PerkTier, PerkNumbers> = {
-  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, toughHits: 1, toughRegrows: false, catchFalls: 1, catchRegrows: false, sureKnock: 0, surePush: 0.5 },
-  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, toughHits: 2, toughRegrows: false, catchFalls: 2, catchRegrows: false, sureKnock: 0, surePush: 0.5 },
-  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, toughHits: 1, toughRegrows: true, catchFalls: 1, catchRegrows: true, sureKnock: 0, surePush: 0.5 },
+  common: { magnetTiles: 3, magnetAmber: false, radarOffscreen: false, fluffHits: 1, fluffRegrows: false, powerBonus: 0.25, toughHits: 1, toughRegrows: false, catchFalls: 1, catchRegrows: false, sureKnock: 0, surePush: 0.5, encoreHearts: 1, encoreRegrows: false },
+  rare: { magnetTiles: 5, magnetAmber: false, radarOffscreen: true, fluffHits: 2, fluffRegrows: false, powerBonus: 0.4, toughHits: 2, toughRegrows: false, catchFalls: 2, catchRegrows: false, sureKnock: 0, surePush: 0.25, encoreHearts: 2, encoreRegrows: false },
+  super: { magnetTiles: 7, magnetAmber: true, radarOffscreen: true, fluffHits: 1, fluffRegrows: true, powerBonus: 0.6, toughHits: 1, toughRegrows: true, catchFalls: 1, catchRegrows: true, sureKnock: 0, surePush: 0, encoreHearts: 1, encoreRegrows: true },
 };
 
 const hatchedIds = (s: SaveData): string[] => Object.keys(s.hatched).map((k) => s.hatched[k]);
@@ -128,6 +133,8 @@ export interface PerkState {
   fluffLeft: number;
   /** Pterodactyl: falls it can still catch. */
   catchLeft: number;
+  /** Parasaur: encores it can still give (0 or 1). */
+  encoreLeft: number;
 }
 
 /** A level run's perk, built from the buddy's species (`perk`) and rarity. */
@@ -139,6 +146,7 @@ export function startPerks(perk: Perk | null, rarity: Rarity = "common"): PerkSt
     tier,
     fluffLeft: perk === "fluff" ? n.fluffHits : 0,
     catchLeft: perk === "catch" ? n.catchFalls : 0,
+    encoreLeft: perk === "encore" ? 1 : 0,
   };
 }
 
@@ -159,13 +167,30 @@ export function tryCatch(st: PerkState): { state: PerkState; caught: boolean } {
 }
 
 /**
- * Arni lit a new checkpoint. Super woollies and pterodactyls get their power
- * back.
+ * A hit has just landed (`hit` is what `damage` said). If it took the last
+ * heart, the parasaur's encore gets Arni back up on the spot, so it is only a
+ * hurt. Anything else comes back as it was. Hits only: a fall or the avalanche
+ * has no spot to get back up on.
+ */
+export function encoreHit(st: PerkState, hit: { health: Health; result: DamageResult }): { state: PerkState; health: Health; result: DamageResult; saved: boolean } {
+  if (hit.result !== "dead" || st.encoreLeft <= 0) return { state: st, health: hit.health, result: hit.result, saved: false };
+  return {
+    state: { ...st, encoreLeft: st.encoreLeft - 1 },
+    health: { ...hit.health, hearts: PERK_TABLE[st.tier].encoreHearts },
+    result: "hurt",
+    saved: true,
+  };
+}
+
+/**
+ * Arni lit a new checkpoint. Super woollies, pterodactyls and parasaurs get
+ * their power back.
  */
 export function perkAtCheckpoint(st: PerkState, h: Health): { state: PerkState; health: Health } {
   const n = PERK_TABLE[st.tier];
   if (st.perk === "fluff" && n.fluffRegrows && st.fluffLeft < n.fluffHits) return { state: { ...st, fluffLeft: n.fluffHits }, health: h };
   if (st.perk === "catch" && n.catchRegrows && st.catchLeft < n.catchFalls) return { state: { ...st, catchLeft: n.catchFalls }, health: h };
+  if (st.perk === "encore" && n.encoreRegrows && st.encoreLeft < 1) return { state: { ...st, encoreLeft: 1 }, health: h };
   return { state: st, health: h };
 }
 
@@ -238,7 +263,7 @@ export function knockedBack(p: PlayerState, fromDir: -1 | 0 | 1, knock: number, 
   return k > 0 ? applyHurt(p, fromDir, k) : p;
 }
 
-/** How much of the wind's sideways push and a Screamer's shove this buddy lets through (0.5 for the goat kid, 1 for anyone else). */
+/** How much of the wind's sideways push and a Screamer's shove this buddy lets through (0.5 / 0.25 / 0 for the goat kid by rarity, 1 for anyone else). */
 export function pushScale(perk: Perk | null, rarity: Rarity = "common"): number {
   return perk === "sureFooted" ? PERK_TABLE[perkTier(rarity)].surePush : 1;
 }
@@ -417,6 +442,7 @@ const PERK_NAME: Record<Perk, string> = {
   tough: "Tough powers",
   catch: "Catch",
   sureFooted: "Sure-footed",
+  encore: "Encore",
   roar: "Roar beam",
 };
 
@@ -447,7 +473,9 @@ export function perkAbility(b: Baby): string {
     case "catch":
       return n.catchRegrows ? `catches ${plural(n.catchFalls, "fall", "falls")} at every checkpoint` : `catches ${plural(n.catchFalls, "fall", "falls")} per level`;
     case "sureFooted":
-      return `isn't knocked back when you're hit, and headwinds and screams (a Screamer's, the Goat King's) push you only ${n.surePush === 0.5 ? "half" : Math.round(n.surePush * 100) + "%"} as hard`;
+      return `isn't knocked back when you're hit, and headwinds and screams (a Screamer's, the Goat King's) ${n.surePush === 0 ? "don't push you at all" : `push you only ${n.surePush === 0.5 ? "half" : "a quarter"} as hard`}`;
+    case "encore":
+      return `gets you back up on the spot when a hit takes your last heart, with ${plural(n.encoreHearts, "heart", "hearts")}, ${n.encoreRegrows ? "and again after every checkpoint" : "once per level"}`;
     case "roar":
       return SPECIES_PERK_TEXT.golden.replace(/^[^:]*:\s*/, "");
   }
@@ -499,7 +527,8 @@ const PERK_SUMMARY: Record<Perk, string> = {
   fluff: "A fluffy guard blocks hits before they hurt you.",
   tough: "Your powers survive hits, and Mega Arni and ice last longer.",
   catch: "Swoops in and saves you when you fall.",
-  sureFooted: "Hits don't knock you back, and wind pushes you half as hard.",
+  encore: "Out of hearts? A trumpet toot gets you back up on the spot.",
+  sureFooted: "Hits don't knock you back, and wind can hardly push you.",
   roar: "Press SPECIAL to roar a mega beam that clears the way.",
 };
 
@@ -510,6 +539,7 @@ const PERK_ICON: Record<Perk, PerkIconKey> = {
   tough: "perk-tough",
   catch: "perk-catch",
   sureFooted: "perk-sure-footed",
+  encore: "perk-encore",
   roar: "perk-roar",
 };
 
@@ -545,7 +575,11 @@ function rungText(perk: Perk, n: PerkNumbers): string {
     case "catch":
       return per(plural(n.catchFalls, "fall", "falls"), n.catchRegrows);
     case "sureFooted":
-      return `No knockback\n${n.surePush === 0.5 ? "Half" : `${Math.round(n.surePush * 100)}%`} wind push`;
+      return `No knockback\n${n.surePush === 0 ? "No" : n.surePush === 0.5 ? "Half" : "Quarter"} wind push`;
+    case "encore": {
+      const hearts = plural(n.encoreHearts, "heart", "hearts");
+      return n.encoreRegrows ? `${hearts}, and again\nevery checkpoint` : `Back up, ${hearts}`;
+    }
     case "roar":
       return "";
   }

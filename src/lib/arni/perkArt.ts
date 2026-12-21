@@ -3,7 +3,7 @@
  * the Buddy Book, the hatch card, the pause menu and Nana Tess's guide. Loaded
  * with the preview art (BootScene), never from the live manifest.
  */
-export type PerkIconKey = "perk-magnet" | "perk-radar" | "perk-fluff" | "perk-tough" | "perk-catch" | "perk-sure-footed" | "perk-roar";
+export type PerkIconKey = "perk-magnet" | "perk-radar" | "perk-fluff" | "perk-tough" | "perk-catch" | "perk-sure-footed" | "perk-encore" | "perk-roar";
 
 export interface PerkAsset {
   key: PerkIconKey;
@@ -13,7 +13,7 @@ export interface PerkAsset {
   height: number;
 }
 
-const KEYS: readonly PerkIconKey[] = ["perk-magnet", "perk-radar", "perk-fluff", "perk-tough", "perk-catch", "perk-sure-footed", "perk-roar"];
+const KEYS: readonly PerkIconKey[] = ["perk-magnet", "perk-radar", "perk-fluff", "perk-tough", "perk-catch", "perk-sure-footed", "perk-encore", "perk-roar"];
 
 export function perkAssetList(): PerkAsset[] {
   return KEYS.map((key) => ({ key, file: `perks/${key.slice("perk-".length)}.svg`, width: 64, height: 64 }));

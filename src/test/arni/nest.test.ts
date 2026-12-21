@@ -167,7 +167,7 @@ describe("babies in the hub", () => {
   });
 
   it("every species chirps in its own sound", () => {
-    for (const sp of ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "golden"] as const) {
+    for (const sp of ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur", "golden"] as const) {
       expect(SFX[CHIRPS[sp]], sp).toBeDefined();
     }
   });

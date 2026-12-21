@@ -11,7 +11,7 @@ import { BOOK_TITLE, TAB_MIN_LABEL_W, bookTabLabel, firstSelection, tabLayout } 
 import { buddyGuide, keeperAction, nearestZone } from "../../lib/arni/nestKeeper.js";
 import { emptySave, recordWin } from "../../lib/arni/save.js";
 
-const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat"];
+const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur"];
 const pick = (species: BabySpecies, rarity: Rarity) => {
   const b = BABIES.find((x) => x.species === species && x.rarity === rarity);
   if (!b) throw new Error(`no ${rarity} ${species}`);
@@ -204,15 +204,15 @@ describe("Nana Tess explains buddies", () => {
     expect(all).toMatch(/Buddy Book/);
   });
 
-  it("lists each kind once, known when any of its worlds is open (Starry Encore's babies are pterodactyls)", () => {
+  it("lists each kind once, known when any of its worlds is open", () => {
     const kinds = (open: Parameters<typeof buddyGuide>[1]) => buddyGuide(s, open).find((p) => p.kind === "species")?.species ?? [];
-    expect(kinds(["gallery"]).map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);
-    expect(kinds(["gallery"]).filter((x) => x.known).map((x) => x.species)).toEqual(["ptero"]);
+    expect(kinds(["gallery"]).map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur"]);
+    expect(kinds(["gallery"]).filter((x) => x.known).map((x) => x.species)).toEqual(["parasaur"]);
   });
 
   it("lists the powers of the kinds whose worlds are open, and keeps the rest a mystery", () => {
     const powers = buddyGuide(s, ["jungle", "factory"]).find((p) => p.kind === "species");
-    expect(powers?.species?.map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat"]);
+    expect(powers?.species?.map((x) => x.species)).toEqual(["raptor", "bolt", "woolly", "plesio", "ptero", "goat", "parasaur"]);
     const known = powers?.species?.filter((x) => x.known).map((x) => x.species);
     expect(known).toEqual(["raptor", "bolt"]);
     expect(buddyGuide(s, ["factory", "peaks"]).find((p) => p.kind === "species")?.species?.slice(1, 3).map((x) => x.label)).toEqual(["Bolt-babies", "Woollies"]);

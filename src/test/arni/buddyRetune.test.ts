@@ -61,13 +61,25 @@ describe("E4: the goat kid is sure-footed", () => {
     expect(hitKnock("sureFooted", "common", true)).toBe(1);
   });
 
-  it("wind and screams push half as hard; nobody else's push changes", () => {
+  it("wind and screams push half as hard, a quarter for a rare and not at all for a super-rare; nobody else's push changes", () => {
     expect(pushScale("sureFooted", "common")).toBe(0.5);
-    expect(pushScale("sureFooted", "super")).toBe(0.5);
+    expect(pushScale("sureFooted", "rare")).toBe(0.25);
+    expect(pushScale("sureFooted", "super")).toBe(0);
     for (const p of ["magnet", "radar", "fluff", "tough", "catch", "roar", null] as const) expect(pushScale(p, "common")).toBe(1);
     // A scream's shove at half power is half the speed.
     const p = initialPlayer();
     expect(applyShove(p, 1, 0.5).vx).toBe(TUNING.shoveX * 0.5);
+  });
+
+  it("a super-rare goat's Arni ignores a scream completely: no stun, no hop, no stop", () => {
+    const p = { ...initialPlayer(), grounded: true, vx: 200 };
+    expect(applyShove(p, 1, pushScale("sureFooted", "super"))).toBe(p);
+    const crouched = { ...p, pose: "crouch" as const };
+    expect(applyShove(crouched, -1, 0)).toBe(crouched);
+    // And a headwind is gone, but a tailwind still helps.
+    expect(scaleWind({ x: -1, y: 0 }, 0, 1)?.x).toBeCloseTo(0);
+    const tail = { x: 1, y: 0 };
+    expect(scaleWind(tail, 0, 1)).toBe(tail);
   });
 
   it("halves a headwind or a shove off the ledge he faces, never a tailwind, and keeps an updraft's lift", () => {
@@ -141,7 +153,7 @@ describe("E4: the goat kid is sure-footed", () => {
     for (const b of BABIES.filter((x) => x.species === "goat")) {
       expect(perkDescription(b)).toMatch(/^Sure-footed:/);
       expect(perkAbility(b)).toMatch(/knock/i);
-      expect(perkAbility(b)).toMatch(/half/i);
+      expect(perkAbility(b)).toMatch({ common: /half as hard/, rare: /a quarter as hard/, super: /don't push you at all/, legendary: /never/ }[b.rarity]);
       expect(perkAbility(b)).not.toMatch(/golden|heart/i);
     }
   });
@@ -149,8 +161,8 @@ describe("E4: the goat kid is sure-footed", () => {
   it("the perk table carries the numbers, not just the code", () => {
     for (const t of TIERS) {
       expect(PERK_TABLE[t].sureKnock).toBe(0);
-      expect(PERK_TABLE[t].surePush).toBe(0.5);
     }
+    expect(TIERS.map((t) => PERK_TABLE[t].surePush)).toEqual([0.5, 0.25, 0]);
     expect(startPerks("sureFooted").perk).toBe("sureFooted");
   });
 });
@@ -261,8 +273,8 @@ describe("E4: Rocco's beam cooldown", () => {
   });
 });
 
-describe("E4: levels stay reachable with the goat kid's wind rule (a headwind half as strong, a tailwind whole)", () => {
-  const goat = { ...jumpReach(), headwind: 0.5 };
+describe.each(TIERS)("E4: levels stay reachable with a %s goat kid's wind rule (a weaker headwind, a tailwind whole)", (tier) => {
+  const goat = { ...jumpReach(), headwind: PERK_TABLE[tier].surePush };
 
   it("the rule only ever adds reach, never takes any away", () => {
     // Everything the normal rules reach, the goat rule reaches: the lint reports nothing new, level by level.

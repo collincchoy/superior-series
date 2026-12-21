@@ -20,7 +20,7 @@ Regenerate everything after changing the roster or the parts: `node scripts/arni
 
 ## Already decided (from the plan)
 
-- 6 species, one per area, and each species is a buddy with its own perk, which gets stronger with the baby's rarity (the table in `arni-2-plan.md`, "Buddies and perks"): Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (sure-footed).
+- 7 species, one per area, and each species is a buddy with its own perk, which gets stronger with the baby's rarity (the table in `arni-2-plan.md`, "Buddies and perks"): Jungle **raptor** (coin magnet), Factory **bolt-baby** (egg radar), Peaks **woolly** (blocks 1 hit), Lagoon **plesiosaur** (power-ups last longer), Sky **pterodactyl** (catches one fall), Goat Keep **goat kid** (sure-footed), Starry Encore **parasaur** (gets you back up when a hit takes your last heart).
 - 84 eggs: 15 in the Volcanic Jungle (levels 1–5) and 15 in the Banana Factory (levels 6–10), which together are the 30 v1 eggs, then 15 each in Frozen Peaks, Lagoon and Sky, and 9 in Goat Keep.
 - Eggs never gate progress. Any hatched baby can be a buddy (decided 2026-12-06; it used to take 3 of a species).
 
@@ -263,7 +263,7 @@ Buddy perk: Catch: once per level, saves you from falling out of the world.
 
 ### Goat Keep: Goat kids (9)
 
-Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard.
+Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard (rarer goats feel them even less).
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |
@@ -277,18 +277,18 @@ Buddy perk: Sure-footed: a hit doesn't knock you back, and headwinds and screams
 | 8 | **Squeaker** `squeaker` | rare | Extra small and lilac, with huge eyes and a huge open mouth. | Tries to scream like the big goats. Squeaks. | Takes a huuuuge breath and lets out the tiniest squeak. *(puff)* |
 | 9 | **Princess Bleatrice** `princess-bleatrice` | super | Cream white with golden curly horns, star eyes, a little crown and a royal purple cape. | The Goat King's littlest kid: royal, regal and ridiculous. | Demands that you bow, then bows back even lower. *(nod)* |
 
-### Starry Encore: Pterodactyls (6)
+### Starry Encore: Parasaurs (6)
 
-Buddy perk: Catch: once per level, saves you from falling out of the world.
+Buddy perk: Encore: when a hit takes your last heart, a trumpet toot gets you back up right where you are.
 
 | | Name | Rarity | Look | Personality | Quirk (idle) |
 | --- | --- | --- | --- | --- | --- |
 | 1 | **Daub** `daub` | common | Sunflower yellow with thick brushy dabs of orange all over, like it rolled through wet paint. | Leaves little yellow footprints. Says they're art. | Dabs a spot of paint on the nearest thing and steps back to admire it. *(point)* |
-| 2 | **Swirl** `swirl` | common | Deep blue with pale blue curls painted round and round its tummy. | Gets dizzy on purpose. Thinks it's the best feeling. | Spins in a slow circle, then wobbles. *(spin)* |
-| 3 | **Ochre** `ochre` | common | Warm earthy gold with a green leafy crest and a sunflower behind one wing. | Turns to face the sun wherever it is. Even indoors. | Tilts its head up, closes its eyes and soaks in the warmth. *(sway)* |
-| 4 | **Sunpetal** `sunpetal` | common | Bright petal orange with a ring of yellow spots and a little painter's scarf. | Wants to paint your portrait. Only owns yellow. | Holds up a claw like a brush and squints at you. *(pose)* |
-| 5 | **Impasto** `impasto` | rare | Painted in thick swirling strokes of blue and gold, with a crescent-moon clip on its crest. | Very serious about colour. Hums while it works. | Paints a tiny swirl in the air, which floats off like a star. *(sparkle)* |
-| 6 | **Starling** `starling` | super | The night sky itself: deep navy with glowing haloed stars, a golden crescent crest and star eyes. | Stepped out of a painting one night and decided to stay. | Its stars twinkle in time to any music it hears. *(float)* |
+| 2 | **Swirl** `swirl` | common | Deep blue with pale blue curls painted on its tummy and a crest that curls right round. | Gets dizzy on purpose. Thinks it's the best feeling. | Spins in a slow circle, then wobbles. *(spin)* |
+| 3 | **Ochre** `ochre` | common | Warm earthy gold with a crest of green petals and a crown of flowers. | Turns to face the sun wherever it is. Even indoors. | Tilts its head up, closes its eyes and soaks in the warmth. *(sway)* |
+| 4 | **Sunpetal** `sunpetal` | common | Bright petal orange with yellow spots, two little trumpets for a crest and a painter's scarf. | Wants to paint your portrait. Only owns yellow. | Holds up a claw like a brush and squints at you. *(pose)* |
+| 5 | **Impasto** `impasto` | rare | Painted in thick strokes of blue and gold, with a crest like a paintbrush and a crescent-moon clip. | Very serious about colour. Hums while it works. | Paints a tiny swirl in the air, which floats off like a star. *(sparkle)* |
+| 6 | **Starling** `starling` | super | The night sky itself: deep navy with glowing haloed stars, a golden crescent-moon crest and star eyes. | Stepped out of a painting one night and decided to stay. | Its stars twinkle in time to any music it hears. *(float)* |
 
 ### The Golden Egg (finale, not one of the 84)
 
@@ -304,9 +304,9 @@ Hand-drawing 85 sprites one by one would take ages and they'd drift apart in sty
 
 | Layer | Options |
 | --- | --- |
-| **Species base** | raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid (+ Rocco, a chubby plush T. rex with a big round head, felt teeth and shiny spikes) |
+| **Species base** | raptor, bolt-baby, woolly, plesiosaur, pterodactyl, goat kid, parasaur (+ Rocco, a chubby plush T. rex with a big round head, felt teeth and shiny spikes) |
 | **Palette** | body, belly (the face/legs for woollies, the muzzle for goats), accent (crest, beak, horns, antenna), glow (bolt-baby screen eyes). Outlines are computed as a dark shade of the body colour, like the existing sprites. |
-| **Species feature** | raptor crest (spiky, feather, mohawk, rainbow) · bolt antenna (ball, bolt, spring, propeller, gear, dish) · woolly horns, tusks, shaggy · plesiosaur fin, glowing lure, long neck · pterodactyl crest (long, round, double, plume, star) and wings up · goat horns (nubs, curly, long) and beard |
+| **Species feature** | raptor crest (spiky, feather, mohawk, rainbow) · bolt antenna (ball, bolt, spring, propeller, gear, dish) · woolly horns, tusks, shaggy · plesiosaur fin, glowing lure, long neck · pterodactyl crest (long, round, double, plume, star) and wings up · goat horns (nubs, curly, long) and beard · parasaur crest (trumpet, curl, petals, twin, brush, moon) |
 | **Pattern** (clipped to the body) | spots, stripes, hazard, dapple, patches, zigzag, stars, belly heart, waves, lava cracks, pixels, rivets, aurora, speckles, glow dots, scribbles, diamonds, snowflakes, speaker |
 | **Eyes** | round, big, sleepy, happy, wink, determined, shy, star, glitch. Bolt-babies draw them as glowing shapes on a screen, and goats get goat-shaped pupils. |
 | **Mouth** | smile, open, grin, tongue, tooth, smirk, o, flat, bleat (and a beak version for pterodactyls) |
@@ -344,6 +344,7 @@ setComplete:{ wave: "square", freq: 392, ms: 1100, volume: 0.28, duty: 0.25, arp
 - plesiosaur: a bubbly sine glide with fast vibrato
 - pterodactyl: a high saw "kree" sliding down
 - goat kid: a short saw bleat with a 7 Hz wobble ("meh")
+- parasaur: a square trumpet toot, two short and one high ("toot-toot-TOOT")
 - Rocco: a gentle triangle arpeggio, like a music box
 
 The Baby Lab plays rough versions of all of these, so you can hear the idea.
