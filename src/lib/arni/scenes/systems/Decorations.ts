@@ -164,19 +164,35 @@ export class Decorations {
     this.addCaption(d, text, ground - d.height - 30);
   }
 
-  /** A decoration just won makes its entrance: it pops up out of the ground in a burst of sparks. */
+  /** A decoration just won makes its entrance, a moment after the hub opens. */
   unveil(id: DecorId): void {
+    const pop = this.conceal(id);
+    if (pop) this.ctx.host.time.delayedCall(UNVEIL_MS, pop);
+  }
+
+  /** Where a decoration stands (its middle), if it's drawn. */
+  spotX(id: DecorId): number | null {
+    return this.images[id]?.x ?? null;
+  }
+
+  /**
+   * Hide a decoration behind its "not won yet" outline. The answer makes its
+   * entrance: it pops up out of the ground in a burst of sparks.
+   */
+  conceal(id: DecorId): (() => void) | null {
     const img = this.images[id];
-    if (!img) return;
+    if (!img) return null;
     const scene = this.ctx.host;
     const { scaleX, scaleY } = img;
+    const outline = scene.add.image(img.x, img.y, img.texture.key).setOrigin(0.5, 1).setScale(scaleX, scaleY).setTint(OUTLINE_TINT).setTintMode(Phaser.TintModes.FILL).setAlpha(OUTLINE_ALPHA).setDepth(2);
     img.setScale(0);
-    scene.time.delayedCall(UNVEIL_MS, () => {
+    return () => {
+      outline.destroy();
       scene.tweens.add({ targets: img, scaleX, scaleY, duration: 520, ease: "Back.out" });
       sound(scene).play("hatchFanfare");
       this.ctx.dust(img.x, img.y, 12);
       this.ctx.sparks(img.x, img.y - img.height / 2, 24);
-    });
+    };
   }
 
   /** `pressed`: WHIP held this frame. The jukebox plays on the press, not the hold. */

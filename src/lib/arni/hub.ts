@@ -5,9 +5,11 @@
  * See docs/arni-2-plan.md, "Structure: World Hub".
  */
 import { ACCOLADES, awardsEggs } from "./accolades.js";
+import { bossLevelId } from "./bosses.js";
 import { meetBrent } from "./brent.js";
 import { finishConcert } from "./concert.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
+import { forgetIntros } from "./hubIntros.js";
 import { ENCORE_WORLD, KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, secretWorldFound, type WorldId } from "./level/levels/index.js";
 import type { Level } from "./level/parseLevel.js";
 import type { PlayerInput } from "./input.js";
@@ -45,9 +47,9 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
  * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=brent` / `?dev=nobrent` meet (or lose) Brent; `?dev=goatking`
  * finds the Keep, beats the Goat King and unlocks goat mode (every reward).
  */
-export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking" | "brent" | "nobrent" | "concert" | "noconcert";
+export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking" | "brent" | "nobrent" | "concert" | "noconcert" | "intros";
 
-const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking|brent|nobrent|concert|noconcert";
+const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking|brent|nobrent|concert|noconcert|intros";
 
 export function devAction(search: string): DevAction | null {
   const m = new RegExp("[?&]dev=(" + DEV_ACTIONS + ")(?:&|$)").exec(search);
@@ -63,6 +65,7 @@ export function applyDevAction(s: SaveData, action: DevAction): SaveData {
   if (action === "nobrent") return { ...s, brentFound: false };
   if (action === "concert") return finishConcert(s);
   if (action === "noconcert") return { ...s, concertDone: false };
+  if (action === "intros") return forgetIntros(s);
   if (action === "goatking") {
     const found = findGoatKeep(s);
     // Beats the King (his level's record), unless a real one is there already.
@@ -107,12 +110,6 @@ export function levelListFor(world: WorldId): number[] {
     if (l.world === world) out.push(i);
   });
   return out;
-}
-
-/** The world's last level (its boss), or null if the world has no levels. */
-function bossLevelId(world: WorldId): string | null {
-  const list = levelListFor(world);
-  return list.length ? LEVELS[list[list.length - 1]].id : null;
 }
 
 /** The numbered world before this one (its boss unlocks this world's door), or null for the first. */

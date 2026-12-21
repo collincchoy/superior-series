@@ -42,7 +42,7 @@ import {
   grantsUntilHit,
   holdsUntilHit,
 } from "../powerups.js";
-import { ENCORE_WORLD, LEVELS, levelRows, type WorldId } from "../level/levels/index.js";
+import { ENCORE_WORLD, LEVELS, WORLDS, levelRows, type WorldId } from "../level/levels/index.js";
 import { TEST_LEVEL } from "../level/levels/testLevel.js";
 import { NEST_TEST_LEVEL } from "../level/levels/nestTestLevel.js";
 import { POWERS_TEST_LEVEL } from "../level/levels/powersTestLevel.js";
@@ -82,12 +82,15 @@ import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { LAST_DOOR_KEY, choseSpot, findEncore, findGoatKeep, hubInteract, levelListFor, hubStartDoor, totalEggs, type HubArrival } from "../hub.js";
+import { INTRO_IDS, REVEAL, introArrow, introDue, introSpot, markIntro, markRevealed, revealDue, revealFocus, revealSteps, type IntroId } from "../hubIntros.js";
+import { IntroGuide } from "./systems/IntroGuide.js";
 import { keeperTalkDue, keeperWalkStep, markKeeperTalk, newKeeperWalk, type KeeperWalk } from "../keeperWalk.js";
 import { keeperSpot } from "../nestKeeper.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import type { BookStartData } from "./BookScene.js";
-import { TourGuide } from "./systems/TourGuide.js";
+import { HINT_DELAY_MS, TourGuide } from "./systems/TourGuide.js";
+import { UPPER_TY } from "../hubFloors.js";
 import { eggsRescued } from "../save.js";
 import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
@@ -277,6 +280,25 @@ const DEV_BOSS: Partial<Record<DevLevel, { boss: BossId; difficulty: number }>> 
 /** Sandboxes with a staged boss fight (bossStages.ts). */
 const DEV_STAGES: Partial<Record<DevLevel, readonly StageDef[]>> = { skyrex: DECK_ONLY_STAGES, stages: STAGES_TEST_STAGES };
 
+interface HubReveal {
+  ms: number;
+  fromX: number;
+  statueX: number;
+  pop: () => void;
+  door: { x: number; unlock: () => void } | null;
+  doorWorld: WorldId | null;
+  /** A button was down last frame. */
+  held: boolean;
+}
+
+/** What each hub introduction opens when Arni gets there. */
+const INTRO_OVERLAY = { shop: "shop", wishBook: "wishBook", trophies: "board" } as const;
+
+/** One hub introduction per trip home. Outlives the scene: the hub restarts after the shop and the board. */
+let hadHubIntro = false;
+/** A moment to take in the hub before someone calls. */
+const INTRO_DELAY_MS = 700;
+
 export class LevelScene extends Phaser.Scene implements LevelContext {
   level!: Level;
   theme: Theme = "volcano";
@@ -410,6 +432,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private dying = false;
   /** The first visit to the hub: Arni is walking over to Nana Tess by himself (keeperWalk.ts). */
   private keeperWalk: KeeperWalk | null = null;
+  /** The hub is showing off a beaten boss's trophy and the door it opened (hubIntros.ts). */
+  private reveal: HubReveal | null = null;
+  /** Someone in the hub is calling Arni over to something new. */
+  private introGuide: IntroGuide | null = null;
   /** The queued respawn after a death spin; the pause menu's "Back to Checkpoint" cancels it. */
   private respawnTimer: Phaser.Time.TimerEvent | null = null;
   /** Out of hearts and not respawned yet: the Power Pack's power comes back with him. */
@@ -847,6 +873,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.trophyBoard = null;
     this.timeBoard = null;
     this.keeperWalk = null;
+    this.reveal = null;
+    this.introGuide = null;
+    if (!this.hub) hadHubIntro = false; // out to play: the next trip home may introduce something
     this.petHeld = true;
     this.lastPetAt = -9999;
     this.decorations = null;
@@ -963,8 +992,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     this.startChaseIntro();
+    // Not over the ending's party or the goat statue's taunt: next time, then.
+    const reveals = this.hub && isPreview() && !data.hub?.party && !data.hub?.taunt;
+    const revealing = reveals && this.startReveal();
+    const welcome = !revealing && !!data.hub && !data.hub.door && !choseSpot(data.hub);
+    if (reveals && !revealing) this.startIntro(welcome ? HINT_DELAY_MS : INTRO_DELAY_MS);
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (data.hub && !data.hub.door && !choseSpot(data.hub)) this.levelBanner("World Hub", "Welcome home");
+    else if (welcome) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) {
       this.partyConfetti();
       this.decorations?.unveil("familyPhoto");
@@ -1028,6 +1062,10 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (!this.chaseIntro) this.updateCamera();
       return;
     }
+    if (this.reveal) {
+      this.tickReveal(this.reveal, Math.min(50, this.game.loop.delta));
+      return;
+    }
     if (this.dialogueHold) {
       this.tickDialogue();
       this.updateCamera();
@@ -1072,6 +1110,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.wishStand && this.wishStand.update(use)) usedElsewhere = true;
     if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
     this.tourGuide?.update(this.body.bottom);
+    this.introGuide?.update({ x: this.body.center.x, bottom: this.body.bottom, grounded: this.player.grounded });
     if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 
     if (!this.dying) {
@@ -1371,6 +1410,71 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return step.input;
   }
 
+  /** A boss beaten since he was last home: hold him still while the camera shows its trophy and the door it opened. */
+  private startReveal(): boolean {
+    const due = revealDue(loadPreviewSave(gameStorage()));
+    const statueX = due ? (this.decorations?.spotX(due.statue) ?? null) : null;
+    const pop = due ? this.decorations?.conceal(due.statue) : null;
+    if (!due || statueX === null || !pop) return false;
+    const door = due.door ? (this.doors?.relock(due.door) ?? null) : null;
+    this.reveal = { ms: 0, fromX: this.body.center.x, statueX, pop, door, doorWorld: due.door, held: true };
+    this.body.setVelocity(0, 0);
+    this.physics.world.pause();
+    this.cameras.main.stopFollow();
+    return true;
+  }
+
+  private tickReveal(r: HubReveal, dtMs: number): void {
+    const input = this.readInput();
+    const press = input.jump || input.attack || input.special;
+    // A fresh press skips to the end; a button still held from the screen before doesn't.
+    const skip = press && !r.held;
+    r.held = press;
+    const steps = revealSteps(r.ms, skip ? Infinity : r.ms + dtMs);
+    r.ms = skip ? REVEAL.endMs : r.ms + dtMs;
+    const inMap = (x: number) => Math.max(VIEW_WIDTH / 2, Math.min(x, this.level.width * TILE_SIZE - VIEW_WIDTH / 2));
+    const cam = this.cameras.main;
+    if (!skip) cam.setScroll(revealFocus(r.ms, inMap(r.fromX), inMap(r.statueX), r.door ? inMap(r.door.x) : null) - VIEW_WIDTH / 2, cam.scrollY);
+    if (steps.indexOf("statue") >= 0) r.pop();
+    if (steps.indexOf("door") >= 0 && r.door) {
+      r.door.unlock();
+      this.banner(`${WORLDS.filter((w) => w.id === r.doorWorld)[0]?.name ?? "A new world"} is open!`, { x: r.door.x, y: (UPPER_TY + 2) * TILE_SIZE + 80 });
+    }
+    // No door to show: nothing to wait for.
+    if (steps.indexOf("end") < 0 && !(steps.indexOf("door") >= 0 && !r.door)) return;
+    this.reveal = null;
+    updatePreviewSave(gameStorage(), markRevealed);
+    this.eatPress = true;
+    this.physics.world.resume();
+    cam.startFollow(this.view, true, 0.12, 0.08);
+    this.startIntro(INTRO_DELAY_MS);
+  }
+
+  /** Something in the hub he hasn't been shown yet: someone calls him over to it, one per trip home. */
+  private startIntro(delayMs: number): void {
+    const id = introDue(loadPreviewSave(gameStorage()), hadHubIntro);
+    const spot = id ? introSpot(id, this.level) : null;
+    const arrow = id ? introArrow(id, this.level) : null;
+    if (!id || !spot || !arrow) return;
+    const guide = new IntroGuide(this, id, spot, arrow, delayMs);
+    guide.onReached = () => {
+      this.eatPress = true;
+      this.openOverlay(INTRO_OVERLAY[id]);
+    };
+    this.introGuide = guide;
+  }
+
+  /** He has opened it, called over or not: no need to introduce it. */
+  private introMade(id: IntroId): void {
+    const guided = this.introGuide?.id === id;
+    if (guided) {
+      this.introGuide?.destroy();
+      this.introGuide = null;
+      hadHubIntro = true;
+    }
+    updatePreviewSave(gameStorage(), (s) => markIntro(s, id));
+  }
+
   /** The level being played, an index into LEVELS (-1 in the hub or a sandbox). */
   get playing(): number {
     return this.levelIndex;
@@ -1456,6 +1560,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** At the nest: the hatch (eggs waiting) or the Buddy Book (or Nana Tess's guide); at the stall, the shop. Over the paused valley. */
   private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times" | "photo" | "wishBook", data?: HatchStartData | BookStartData): void {
     if (this.won || this.scene.isActive(key)) return;
+    for (const id of INTRO_IDS) if (this.hub && INTRO_OVERLAY[id] === key) this.introMade(id);
     this.scene.pause();
     sound(this).play("menuSelect");
     // Always explicit data: a scene launched with none keeps its old data (the hatch scene's end-screen eggs or tour step).
@@ -1471,6 +1576,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** The hub pause menu's Wish Book, the same way. */
   openWishBookFromPause(): void {
     sound(this).duck(false);
+    this.introMade("wishBook");
     this.scene.launch("wishBook", {});
   }
 

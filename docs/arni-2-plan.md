@@ -88,6 +88,12 @@ An All Baddies egg won in Arni 2 is kept on moving in. The paragraph below is th
 
 `hubDistricts.test.ts` keeps it that way. This replaces the three districts of 2026-12-10.
 
+**Introductions (2026-12-21).** The hub shows itself off a little at a time (`hubIntros.ts`), because Next Level skips the hub and new things there were easy to miss:
+- **After a world's boss,** the next time Arni is home the camera glides to that boss's trophy popping up, then to the next world's door losing its lock ("Banana Factory is open!"). About 4.5 s; a press skips it. Several bosses at once show only the latest, and a door he has already played on through is left out. It waits for the next visit after the ending's party or the goat statue's taunt.
+- **Then one introduction per trip home** (he has to go out and play a level before the next): Barnaby calls him to the shop once he can afford something, Barnaby shows the Wish Book once something in it is won, and Nana Tess shows the trophy board when a beaten level is missing a trophy. Each has a bouncing arrow (at the screen's edge if it's out of view) and a line between the floors, and **opens by itself** when he reaches it, that once. Finding one on his own counts too, and so does having bought something from the shop.
+- **Best Times isn't introduced,** on purpose: it's a late discovery.
+- Bosses beaten before this, or in Arni 1, aren't replayed. Testing: "Replay hub introductions" in the dev panel, or `?dev=intros`.
+
 **WHIP is the "use" button (decided 2026-12-08).** Doors, the nest, the shop, the jukebox and the goat statue all answer to WHIP only. ↑ was dropped because ↑/W also jumps, so hopping about walked Arni through doors by accident.
 
 **No baby gates.** Doors open when you finish the world before, so the younger kids never get stuck hunting eggs.

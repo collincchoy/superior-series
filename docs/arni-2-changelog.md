@@ -38,6 +38,7 @@ Status: `planned` → `building` → `done`
 - `done` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
 - `done` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
 - `done` A new World Hub on two floors, half as long as before, with home in the middle. Upstairs: every world's door with its boss's trophy beside it, Brent, and the hard mode door. Downstairs: the shop, the goat statue and the family photo on one side, the Wish Book and the baby rewards on the other. Hop on a mushroom to bounce up; step off an end, or through the gap over home, to come down. Decorations you haven't earned yet show as a faint outline, with their caption only when you walk up.
+- `done` The World Hub introduces itself. Beat a boss and, next time you're home, watch its trophy appear and the next world's door unlock. Then, one per trip home, Barnaby calls you over to his shop and his Wish Book, and Nana Tess shows you the trophy board.
 - `done` Barnaby's Wish Book: a sticker book of every hub decoration, on its own stand in the World Hub and in the pause menu there. The ones you have are in colour, the rest are silhouettes that say how to get them, and secrets you haven't found stay "???".
 
 ## New worlds
