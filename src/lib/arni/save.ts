@@ -3,8 +3,8 @@
  *
  * It keys everything by level id ("w1-3"), remembers *which* eggs were
  * rescued (each one is a baby dino), and keeps a coin wallet. It is entirely
- * separate from the live game's save (saveV1.ts): it never reads or writes
- * that key. How players' v1 progress carries into v2 is decided at release.
+ * separate from the live game's save (saveV1.ts) and never writes that key.
+ * carryOver.ts reads it once, to start a v2 save from the player's v1 progress.
  *
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
@@ -18,8 +18,10 @@ import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
-/** The live game's save key (saveV1.ts). v2 never touches it; tests check that. */
+/** The live game's save key (saveV1.ts). v2 never writes it; tests check that. */
 export const V1_SAVE_KEY = "arni-save";
+/** Set by a reset: the Arni 1 progress must not be carried over again (carryOver.ts). */
+export const RESET_KEY = "arni-save-v2-reset";
 const VERSION = 2;
 
 /** One finished run of a level. */
@@ -425,8 +427,13 @@ export function loadSave(storage: StorageLike, levelIds: readonly string[]): Sav
   }
 }
 
-/** Wipe the v2 (preview) save: the next load starts fresh. Never touches the live v1 save. */
-export function resetSave(storage: { removeItem(key: string): void }): void {
+/** Wipe the v2 (preview) save: the next load starts fresh, and v1 progress isn't carried over again. Never touches the live v1 save. */
+export function resetSave(storage: { setItem(key: string, value: string): void; removeItem(key: string): void }): void {
+  try {
+    storage.setItem(RESET_KEY, "1");
+  } catch {
+    // Storage full or blocked: still try to wipe the save.
+  }
   try {
     storage.removeItem(SAVE_KEY);
   } catch {

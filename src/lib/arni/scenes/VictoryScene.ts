@@ -33,6 +33,8 @@ export interface VictoryData {
   foes: FoeCount;
   /** Preview: the accolades earned for the first time this run. */
   newAccolades?: Accolade[];
+  /** Preview: the level had been beaten before this run. */
+  beaten?: boolean;
   /** -1 for a dev sandbox level. */
   levelIndex: number;
   devLevel: DevLevel;
@@ -77,7 +79,7 @@ export class VictoryScene extends Phaser.Scene {
     const movedIn = isPreview() && loadPreviewSave(gameStorage()).movedIn;
     // The end of a world (once moved in): home to the World Hub, not on into the next world. A secret exit still leads on.
     const toHub = movedIn && !data.secretTo && endsWorld(data.levelIndex);
-    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss, movedIn, toHub });
+    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss, movedIn, beaten: data.beaten, toHub });
     const heading = this.add
       .text(0, 0, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
       .setOrigin(0.5);

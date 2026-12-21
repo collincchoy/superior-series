@@ -56,6 +56,14 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 
 It's a small walkable level built with the normal `LevelScene` and its physics, so moving around is the same as playing.
 
+**Changed 2026-12-21: everyone starts in the hub.** There is no old level map and no "Move into the World Hub" button with Arni 2 on. The start menu's button goes to the story, then the hub:
+
+- **New player:** a 3-card story (Rex took the eggs), Arni walks to Nana Tess, two pages on buddies and eggs, then the World 1 door. The first level's egg gives the first buddy.
+- **Arni 1 player, all 10 beaten:** the "Rex escaped!" story, then the guided hatch of the eggs they earned.
+- **Arni 1 player part way:** the new player's story, then the guided hatch.
+
+An All Baddies egg won in Arni 2 is kept on moving in. The paragraph below is the earlier plan.
+
 **Getting there (decided 2026-12-05):** the 10 existing levels stay on today's level map. Once all 10 are beaten (preview on), the level map shows a **"Move into the World Hub"** button (the "Rex escaped!" intro plays here). From then on the hub *is* the start screen, and the old level map is gone; Worlds 1–2 are replayed through their hub doors. The save records that the move happened.
 
 - The preview save is separate and starts fresh, so testing the move means beating the 10 levels in preview. For quick testing, add a preview-only dev shortcut (e.g. `?preview=on&dev=beat10`) that marks the 10 levels beaten in the *preview* save.
@@ -547,7 +555,7 @@ Decided with the user, one question at a time. Milestone 9 goes before Milestone
 | Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
 | Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
 
-**Start menu at release (noted 2026-12-21):** the start menu shows Continue only when `hasSave()` finds an Arni 2 save, and Reset Progress deletes that save. Once the Arni 1 carry-over exists, two things need handling: an Arni 1 player with no Arni 2 save yet should see **Continue**, not New Game; and a reset must not bring the Arni 1 progress back (it would look like a first launch again).
+**Carry-over built 2026-12-21** (`carryOver.ts`), with the preview on too: it runs at boot when there's an Arni 1 save and no Arni 2 one, so the start menu says Continue. Reset Progress leaves a marker so the old progress doesn't come back. To try it, the dev panel has "Start over from the Arni 1 save". Part-way players go to the hub as well (this replaces "carries on from the level map" above).
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

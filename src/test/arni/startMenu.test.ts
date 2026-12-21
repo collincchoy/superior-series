@@ -111,7 +111,7 @@ describe("hasSave", () => {
     expect(hasSave(s)).toBe(true);
     resetSave(s);
     expect(hasSave(s)).toBe(false);
-    expect(startScreen(loadPreviewSave(s), true)).toBe("select");
+    expect(startScreen(loadPreviewSave(s), true)).toBe("intro"); // the new player's start again
     expect(s.getItem(V1_SAVE_KEY)).toBe("live");
     expect(loadSoundSettings(s)).toEqual({ music: false, sfx: true });
     expect(loadTouchStyle(s)).toBe("buttons");

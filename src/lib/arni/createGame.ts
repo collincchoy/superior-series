@@ -3,6 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
 import { resolvePreview } from "./preview.js";
+import { carryOverV1 } from "./carryOver.js";
 import { applyDevAction, devAction, withoutDevAction } from "./hub.js";
 import { updatePreviewSave } from "./saveStore.js";
 import { IntroScene } from "./scenes/IntroScene.js";
@@ -34,6 +35,8 @@ import { VictoryScene } from "./scenes/VictoryScene.js";
 export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   // Unreleased Arni 2 content shows only with the preview on (see preview.ts).
   const preview = resolvePreview(location.search, gameStorage());
+  // A player from Arni 1: their Arni 2 save is made from their progress, once (before anything reads it).
+  if (preview) carryOverV1(gameStorage());
   // QA shortcuts live in the dev panel (devPanel.ts: hold the top-left corner, or press `).
   // The old ?dev= params still work, in the *preview* save: beat10 / goat / nogoat / keep / nokeep / goatking.
   const dev = preview ? devAction(location.search) : null;

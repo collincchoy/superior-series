@@ -1,11 +1,14 @@
 /**
- * The "Rex escaped!" intro: a few title cards, tap to go on. It plays once,
- * when Arni moves into the World Hub (docs/arni-2-plan.md, "Story").
+ * The story: a few title cards, tap to go on. It plays once, before the World
+ * Hub first opens (docs/arni-2-plan.md, "Story"). A player who already beat Rex
+ * on his throne gets "Rex escaped!"; anyone else starts from the stolen eggs.
  * Each card is a short line of big text over a few existing sprites.
  */
 import { ACCOLADES, type Accolade } from "./accolades.js";
 import type { AssetKey } from "./assets.js";
 import { BABY_LOAD_SIZE } from "./babyAssets.js";
+import type { SaveData } from "./save.js";
+import { V1_LEVEL_IDS } from "./saveV1.js";
 
 export interface CardProp {
   key: AssetKey;
@@ -58,6 +61,9 @@ const STOLE: IntroCard = {
   ],
 };
 
+/** The new player's first card: the same theft, with no fight before it. */
+const TOOK: IntroCard = { ...STOLE, title: "Rex took the eggs!" };
+
 const SCATTER: IntroCard = {
   title: "Eggs everywhere!",
   text: "…and they're not all dinos!",
@@ -78,9 +84,12 @@ const BRING_HOME: IntroCard = {
   slots: ACCOLADES,
 };
 
-/** The story cards for moving in. The nest keeper takes over from here (tour.ts). */
-export function introCards(): IntroCard[] {
-  return [ESCAPED, STOLE, SCATTER, BRING_HOME];
+/** Rex on his throne: the last level of World 2. */
+const THRONE = V1_LEVEL_IDS[V1_LEVEL_IDS.length - 1];
+
+/** The story cards for this player. The nest keeper takes over from here (tour.ts). */
+export function introCards(s: SaveData): IntroCard[] {
+  return s.levels[THRONE] ? [ESCAPED, STOLE, SCATTER, BRING_HOME] : [TOOK, SCATTER, BRING_HOME];
 }
 
 /**

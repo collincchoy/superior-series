@@ -159,7 +159,7 @@ export class BootScene extends Phaser.Scene {
     }
     // Arni 2 preview: a launch opens the start menu. An art reload mid-visit goes where it was asked to.
     if (bootLanding(isPreview(), this.reskin ?? undefined) === "menu") this.scene.start("startMenu");
-    else goHome(this, this.reskin?.notice);
+    else goHome(this);
   }
 }
 
@@ -175,8 +175,6 @@ interface ReskinData {
   reskin: true;
   /** Where to go once reloaded: the start menu, or the player's home screen. */
   to: Landing;
-  /** Shown on the level map if that's where it lands (e.g. "Preview save reset"). */
-  notice?: string;
 }
 
 /**
@@ -186,9 +184,9 @@ interface ReskinData {
  * player's home screen, or the start menu with `to: "menu"` (never a dev jump). Use goatArt.needsReskin to
  * decide; whatever changes goatModeOn must end with the skin matching the save.
  */
-export function reloadSkins(scene: Phaser.Scene, opts: { to?: Landing; notice?: string } = {}): void {
+export function reloadSkins(scene: Phaser.Scene, opts: { to?: Landing } = {}): void {
   for (const s of scene.game.scene.getScenes(false)) {
     if (s !== scene && (s.sys.isActive() || s.sys.isPaused() || s.sys.isSleeping())) scene.scene.stop(s.scene.key);
   }
-  scene.scene.start("boot", { reskin: true, to: opts.to ?? "home", notice: opts.notice } satisfies ReskinData);
+  scene.scene.start("boot", { reskin: true, to: opts.to ?? "home" } satisfies ReskinData);
 }

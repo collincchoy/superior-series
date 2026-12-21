@@ -44,12 +44,12 @@ export interface VictoryText {
 }
 
 /** What the victory screen says and shows, by how the level ended (and, for a boss level, which boss: Rex by default). */
-export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean; /** The world is done: the World Hub is next, not another level. */ toHub?: boolean }): VictoryText {
+export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean; /** This level had been beaten before this run. */ beaten?: boolean; /** The world is done: the World Hub is next, not another level. */ toHub?: boolean }): VictoryText {
   const text = howItEnded(opts);
   return opts.toHub ? { ...text, blurb: text.blurb.replace(/on to the next level!/i, "Off to the World Hub!") } : text;
 }
 
-function howItEnded(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean }): VictoryText {
+function howItEnded(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean; beaten?: boolean }): VictoryText {
   const nest = { texture: "goal-nest", scale: 1 };
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
@@ -60,7 +60,7 @@ function howItEnded(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boo
     return { title: "Eggs home!", blurb, goalTrophy: "Reach the Gate", goalIcon: EXIT_ART.portalFrame, art: nest };
   }
   const boss = BOSS_INFO[opts.boss ?? "rex"];
-  const finale = opts.movedIn ? boss.finaleAgain ?? boss.finale : boss.finale;
+  const finale = (opts.movedIn ? (opts.beaten ? boss.finaleAgain : boss.finaleFirst) : undefined) ?? boss.finale;
   const won = opts.finale && finale ? finale : { title: `You beat ${boss.title}!`, blurb: boss.victoryBlurb };
   return { ...won, goalTrophy: `Beat ${boss.title}`, goalIcon: boss.icon, art: boss.victoryArt };
 }

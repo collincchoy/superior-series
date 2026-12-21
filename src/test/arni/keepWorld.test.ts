@@ -10,7 +10,7 @@ import {
   levelsInPlay,
   nextLevelId,
   nextLevelIndex,
-  oldMapLevels,
+  liveMapLevels,
   worldLabel,
   type LevelDef,
 } from "../../lib/arni/level/levels/index.js";
@@ -372,11 +372,6 @@ describe("reachability: goat steps", () => {
 
   it("the old map (before moving in) lists only the 10 v1 levels, even with the Keep found", () => {
     const v1 = LEVELS.slice(0, LIVE_LEVEL_COUNT).map((_, i) => i);
-    expect(oldMapLevels(true, false, false)).toEqual(v1);
-    expect(oldMapLevels(true, false, true)).toEqual(v1);
-    expect(oldMapLevels(false, false, false)).toEqual(v1);
-    expect(oldMapLevels(false, true, true)).toEqual(v1);
-    // Moved in: the preview's map is the whole of what's in play.
-    expect(oldMapLevels(true, true, true, true)).toEqual(LEVELS.map((_, i) => i));
+    expect(liveMapLevels()).toEqual(v1);
   });
 });

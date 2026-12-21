@@ -25,6 +25,7 @@ import {
   type Point,
 } from "./devTools.js";
 import { showsAllDecor } from "./decorations.js";
+import { forgetReset } from "./carryOver.js";
 import { applyDevAction } from "./hub.js";
 import { levelsInPlay } from "./level/levels/index.js";
 import { isPreview, setPreview } from "./preview.js";
@@ -218,6 +219,20 @@ function buildPanel(close: () => void): HTMLElement {
   }, "dev-danger");
   reset.disabled = !preview;
   saveBits.push(reset);
+
+  // To try the launch as an Arni 1 player: wipes the preview save, and the next boot makes a new one from this device's Arni 1 save.
+  const carry = button("Start over from the Arni 1 save", () => {
+    if (carry.getAttribute("data-armed") !== "yes") {
+      carry.setAttribute("data-armed", "yes");
+      carry.textContent = "Tap again: this wipes the preview save";
+      return;
+    }
+    resetSave(storage);
+    forgetReset(storage);
+    reload();
+  }, "dev-danger");
+  carry.disabled = !preview;
+  saveBits.push(carry);
   card.appendChild(section("Preview save", saveBits));
 
   // The preview flag.

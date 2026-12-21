@@ -1146,6 +1146,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       trophies: earned,
       foes,
       newAccolades: newly,
+      beaten: !!before && !!levelId && !!before.levels[levelId],
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,
