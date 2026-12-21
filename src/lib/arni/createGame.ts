@@ -8,6 +8,8 @@ import { updatePreviewSave } from "./saveStore.js";
 import { IntroScene } from "./scenes/IntroScene.js";
 import { HatchScene } from "./scenes/HatchScene.js";
 import { EndingScene } from "./scenes/EndingScene.js";
+import { ConcertScene } from "./scenes/ConcertScene.js";
+import { PaintingSpinScene } from "./scenes/systems/PaintingSpin.js";
 import { BookScene } from "./scenes/BookScene.js";
 import { ShopScene } from "./scenes/ShopScene.js";
 import { BoardScene } from "./scenes/BoardScene.js";
@@ -63,7 +65,7 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [new BootScene(baseUrl, levelJump()), LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, EndingScene, BookScene, ShopScene, BoardScene, TimesScene, WishBookScene],
+    scene: [new BootScene(baseUrl, levelJump()), LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, EndingScene, ConcertScene, PaintingSpinScene, BookScene, ShopScene, BoardScene, TimesScene, WishBookScene],
   });
 
   // Touch devices (phones/tablets) get on-screen controls from the start;

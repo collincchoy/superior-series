@@ -32,13 +32,14 @@ import { scatterAssetList } from "../intro.js";
 import { roccoAssetList } from "../ending.js";
 import { nestKeeperAssetList } from "../nestKeeper.js";
 import { brentAssetList } from "../brent.js";
+import { concertAssetList } from "../concertArt.js";
 import { galleryAssetList } from "../galleryArt.js";
 import { perkAssetList } from "../perkArt.js";
 import { hubDoorAssetList } from "../hubDoorArt.js";
 import { WORLD_AREA } from "../nest.js";
 import { startScreen } from "../hub.js";
 import { isPreview } from "../preview.js";
-import { PREVIEW_SANDBOXES, isEndingJump, parseLevelJump } from "../devTools.js";
+import { PREVIEW_SANDBOXES, isConcertJump, isEndingJump, parseLevelJump } from "../devTools.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
@@ -107,6 +108,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of nestKeeperAssetList()) svg(a);
       for (const a of brentAssetList()) svg(a);
       for (const a of galleryAssetList()) svg(a);
+      for (const a of concertAssetList()) svg(a);
       for (const a of perkAssetList()) svg(a);
       for (const a of hubDoorAssetList()) svg(a);
       for (const a of accessoryAssetList()) svg(a);
@@ -139,6 +141,11 @@ export class BootScene extends Phaser.Scene {
     // Dev panel: "Beat Sky Rex (play the ending)". Preview only (the ending's art only loads with it).
     if (isPreview() && !this.reskin && isEndingJump(this.jump)) {
       this.scene.start("ending");
+      return;
+    }
+    // Dev panel: "Play the concert". Preview only (its art only loads with it).
+    if (isPreview() && !this.reskin && isConcertJump(this.jump)) {
+      this.scene.start("concert");
       return;
     }
     // Dev jump (devTools.parseLevelJump): "3" into level 3 (Goat Keep's too, found or not), "ice" into a sandbox.

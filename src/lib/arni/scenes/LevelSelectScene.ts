@@ -1,7 +1,7 @@
 import { MAP_ROW_Y, MEDAL_ABOVE, MEDAL_R, MOVE_IN_HEIGHT, MOVE_IN_STROKE, NODE_R, MOVE_IN_PULSE, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY, moveInButtonY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
+import { ENCORE_WORLD, LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
 import { canMoveIn, levelListFor, moveIn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { tapOnLevel } from "../mapTap.js";
@@ -151,6 +151,7 @@ export class LevelSelectScene extends Phaser.Scene {
     this.addSoundToggles();
     if (preview) this.addPreviewBadge();
     if (this.world) this.addBackButton();
+    if (this.world === ENCORE_WORLD && preview && this.previewSave.concertDone) this.addConcertButton();
     else if (preview && canMoveIn(loadPreviewSave(gameStorage()))) this.addMoveInButton();
     if (data.notice) this.showNotice(data.notice);
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
@@ -295,6 +296,21 @@ export class LevelSelectScene extends Phaser.Scene {
     const bg = this.add.rectangle(x, y, 260, 56, 0x3a2f66, 0.95).setStrokeStyle(4, 0xffd36a).setInteractive({ useHandCursor: true });
     this.add.text(x, y, "◀ World Hub", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
     bg.on("pointerdown", () => this.backToHub());
+  }
+
+  /** Starry Encore, once the concert has been played: play it again on its own (the pass is already yours). */
+  private addConcertButton(): void {
+    const x = VIEW_WIDTH - 190;
+    const y = VIEW_HEIGHT - 80;
+    const bg = this.add.rectangle(x, y, 300, 56, 0x7a2a8f, 0.95).setStrokeStyle(4, 0xffd36a).setInteractive({ useHandCursor: true });
+    this.add.text(x, y, "★ Concert", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
+    let going = false;
+    bg.on("pointerdown", () => {
+      if (going) return;
+      going = true;
+      sound(this).play("menuSelect");
+      this.scene.start("concert");
+    });
   }
 
   private backToHub(): void {

@@ -46,6 +46,15 @@ export class TrophyBoard {
       .text(b.x, ground - b.height + 80, this.count ? `${this.count} to win` : "All won!", { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: this.count ? "#5c3a1a" : "#2f7d1a" })
       .setOrigin(0.5)
       .setDepth(4);
+    if (save.concertDone) {
+      // Brent's VIP backstage pass, pinned to the corner of the board.
+      const px = left + b.width + 6;
+      const py = ground - b.height + 84;
+      scene.add.rectangle(px, py - 16, 5, 18, 0xff6a8a).setDepth(4);
+      scene.add.rectangle(px, py, 36, 26, 0xfff1c9).setStrokeStyle(2, 0xc9902a).setDepth(4);
+      scene.add.text(px, py - 5, "VIP", { fontFamily: FONT, fontSize: "11px", fontStyle: "bold", color: "#7a2a8f" }).setOrigin(0.5).setDepth(4);
+      scene.add.text(px, py + 6, "BACKSTAGE", { fontFamily: FONT, fontSize: "5px", fontStyle: "bold", color: "#3a2f66" }).setOrigin(0.5).setDepth(4);
+    }
     this.prompt = scene.add
       .text(b.x, ground - b.height - 22, this.count ? "WHIP to pick a level" : "Every trophy is yours!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
       .setOrigin(0.5)

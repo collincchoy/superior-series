@@ -10,6 +10,7 @@
  */
 import type Phaser from "phaser";
 import {
+  DEV_CONCERT_JUMP,
   DEV_ENDING_JUMP,
   DEV_HOLD_MS,
   DEV_SANDBOXES,
@@ -188,6 +189,14 @@ function buildPanel(close: () => void): HTMLElement {
   });
   ending.disabled = !preview;
   saveBits.push(ending);
+
+  // Opens the concert on its own (no levels needed): the next boot starts it.
+  const concert = button("Play the concert", () => {
+    queueLevelJump(session, DEV_CONCERT_JUMP);
+    reload();
+  });
+  concert.disabled = !preview;
+  saveBits.push(concert);
 
   const decor = el("input", { type: "checkbox" }) as HTMLInputElement;
   decor.checked = showsAllDecor("", session);
