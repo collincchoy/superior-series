@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  DEV_CONCERT_JUMP,
   DEV_ENDING_JUMP,
   DEV_HOLD_SLOP,
   DEV_SANDBOXES,
@@ -7,6 +8,7 @@ import {
   PREVIEW_SANDBOXES,
   inDevCorner,
   isDevKey,
+  isConcertJump,
   isEndingJump,
   movedTooFar,
   parseLevelJump,
@@ -111,7 +113,7 @@ describe("dev panel: show every decoration", () => {
 describe("dev panel: save shortcuts", () => {
   it("offers every ?dev= save shortcut, each once", () => {
     const actions = DEV_SAVE_ACTIONS.map((a) => a.action).sort();
-    expect(actions).toEqual(["beat10", "brent", "goat", "goatking", "keep", "nobrent", "nogoat", "nokeep"]);
+    expect(actions).toEqual(["beat10", "brent", "concert", "goat", "goatking", "keep", "nobrent", "noconcert", "nogoat", "nokeep"]);
   });
 });
 
@@ -152,5 +154,16 @@ describe("dev panel: Beat Sky Rex (play the ending)", () => {
     queueLevelJump(session, DEV_ENDING_JUMP);
     expect(takeLevelJump(session)).toBe("ending");
     expect(takeLevelJump(session)).toBeNull();
+  });
+});
+
+describe("dev panel: the concert", () => {
+  it("opens the concert directly with its own jump name, not a level or sandbox", () => {
+    expect(DEV_CONCERT_JUMP).toBe("concert");
+    expect(isConcertJump("concert")).toBe(true);
+    expect(isConcertJump("ending")).toBe(false);
+    expect(isConcertJump(null)).toBe(false);
+    expect(parseLevelJump(DEV_CONCERT_JUMP, 10)).toBeNull();
+    expect((DEV_SANDBOXES as readonly string[]).indexOf(DEV_CONCERT_JUMP)).toBe(-1);
   });
 });

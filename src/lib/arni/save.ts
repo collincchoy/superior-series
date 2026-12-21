@@ -86,6 +86,8 @@ export interface SaveData {
   brentFound: boolean;
   /** Said yes to Brent in the hub: Starry Encore (world 4-B) is found and its first level open. */
   encoreFound: boolean;
+  /** Played the concert (concert.ts): Brent's VIP backstage pass is on the Trophy Board. */
+  concertDone: boolean;
   goatModeUnlocked: boolean;
   goatModeOn: boolean;
   /** Hard mode's best results, kept apart from the normal run. */
@@ -140,6 +142,7 @@ export function emptySave(firstLevelId: string): SaveData {
     goatKeepFound: false,
     brentFound: false,
     encoreFound: false,
+    concertDone: false,
     goatModeUnlocked: false,
     goatModeOn: false,
     hard: {},
@@ -374,6 +377,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     goatKeepFound: bool(raw.goatKeepFound),
     brentFound: bool(raw.brentFound),
     encoreFound: bool(raw.encoreFound),
+    concertDone: bool(raw.concertDone),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),

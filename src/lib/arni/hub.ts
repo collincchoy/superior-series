@@ -6,6 +6,7 @@
  */
 import { ACCOLADES, awardsEggs } from "./accolades.js";
 import { meetBrent } from "./brent.js";
+import { finishConcert } from "./concert.js";
 import { GOAT_KING_LEVEL } from "./goatRewards.js";
 import { ENCORE_WORLD, KEEP_WORLD, LEVELS, WORLDS, isSecretWorld, nextLevelId, secretWorldFound, type WorldId } from "./level/levels/index.js";
 import type { Level } from "./level/parseLevel.js";
@@ -68,9 +69,9 @@ export function startScreen(s: SaveData, preview: boolean): StartScreen {
  * `?dev=keep` / `?dev=nokeep` find (or forget) Goat Keep; `?dev=brent` / `?dev=nobrent` meet (or lose) Brent; `?dev=goatking`
  * finds the Keep, beats the Goat King and unlocks goat mode (every reward).
  */
-export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking" | "brent" | "nobrent";
+export type DevAction = "beat10" | "goat" | "nogoat" | "keep" | "nokeep" | "goatking" | "brent" | "nobrent" | "concert" | "noconcert";
 
-const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking|brent|nobrent";
+const DEV_ACTIONS = "beat10|goat|nogoat|keep|nokeep|goatking|brent|nobrent|concert|noconcert";
 
 export function devAction(search: string): DevAction | null {
   const m = new RegExp("[?&]dev=(" + DEV_ACTIONS + ")(?:&|$)").exec(search);
@@ -84,6 +85,8 @@ export function applyDevAction(s: SaveData, action: DevAction): SaveData {
   if (action === "nokeep") return { ...s, goatKeepFound: false };
   if (action === "brent") return meetBrent(s);
   if (action === "nobrent") return { ...s, brentFound: false };
+  if (action === "concert") return finishConcert(s);
+  if (action === "noconcert") return { ...s, concertDone: false };
   if (action === "goatking") {
     const found = findGoatKeep(s);
     // Beats the King (his level's record), unless a real one is there already.

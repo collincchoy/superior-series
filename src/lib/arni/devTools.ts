@@ -90,6 +90,13 @@ export function isEndingJump(param: string | null): boolean {
   return param === DEV_ENDING_JUMP;
 }
 
+/** The panel's "Play the concert": opens the Encore concert directly (preview only; its art only loads with it). */
+export const DEV_CONCERT_JUMP = "concert";
+
+export function isConcertJump(param: string | null): boolean {
+  return param === DEV_CONCERT_JUMP;
+}
+
 export function queueLevelJump(session: KeyValue, param: string): void {
   try {
     session.setItem(DEV_JUMP_KEY, param);
@@ -131,6 +138,8 @@ export const DEV_SAVE_ACTIONS: readonly { action: DevAction; label: string }[] =
   { action: "goatking", label: "Beat the Goat King" },
   { action: "brent", label: "Meet Brent" },
   { action: "nobrent", label: "Lose Brent" },
+  { action: "concert", label: "Concert done (VIP pass)" },
+  { action: "noconcert", label: "Concert not done" },
   { action: "goat", label: "Goat mode on" },
   { action: "nogoat", label: "Goat mode off" },
 ];
