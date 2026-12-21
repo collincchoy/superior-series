@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import type { Baby, BabyArea } from "../babies.js";
-import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, shellKeys } from "../babyAssets.js";
+import { BABY_LOAD_SIZE, CRACK_KEYS, babyKey, babyScale, shellKeys } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { currentBuddy, perkIcon, setBuddy, speciesPerkName } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
@@ -226,7 +226,7 @@ export class HatchPartyScene extends Phaser.Scene {
       const y = VIEW_HEIGHT - 70;
       this.addButton(layer, CX, y, 460, `Keep ${buddy.name} ▶`, () => this.finish());
       const label = this.buttons[this.buttons.length - 1].label;
-      layer.add(this.add.image(label.x - label.width / 2 - 34, y + 26, babyKey(buddy.id)).setOrigin(0.5, 1).setScale(54 / BABY_LOAD_SIZE));
+      layer.add(this.add.image(label.x - label.width / 2 - 34, y + 26, babyKey(buddy.id)).setOrigin(0.5, 1).setScale(babyScale(buddy.id, 54)));
       this.focus = this.buttons.length - 1;
     } else {
       layer.add(this.add.text(CX, VIEW_HEIGHT - 70, "Pick a buddy to come along with you!", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#ffd36a" }).setOrigin(0.5));
