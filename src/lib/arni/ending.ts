@@ -1,30 +1,20 @@
 /**
  * The ending (Arni 2 Milestone 7, preview only): what happens after Sky Rex.
  * The Golden Egg hatches (a scripted hatch), Rocco is saved and becomes the
- * buddy, party title cards play, then the credits scroll, then Arni is back
- * in the hub with confetti. The first viewing can't be skipped past the
- * hatch; later ones can be skipped with a tap. All the decisions are here and
+ * buddy, party title cards play, then the credits scroll (credits.ts) and the
+ * family photo is taken (familyPhoto.ts), then Arni is back in the hub with confetti. A tap skips the
+ * hatch's animation and turns the cards; holding fast-forwards the credits. All the decisions are here and
  * pure; scenes/EndingScene.ts only draws them.
  * Design: docs/arni-2-plan.md, "Story" (the ending, decided 2026-12-09).
  */
-import { BABIES, GOLDEN_BABY, ROCCO_BEAM } from "./babies.js";
+import { GOLDEN_BABY, ROCCO_BEAM } from "./babies.js";
 import { BABY_LOAD_SIZE, SHELL_SCALE, babyKey } from "./babyAssets.js";
 import { FINAL_BOSS, type BossId } from "./bossDef.js";
+import { awardFamilyPhoto } from "./familyPhoto.js";
 import { LEVELS } from "./level/levels/index.js";
 import { hatchedBabies } from "./nest.js";
 import { hasRocco, type SaveData } from "./save.js";
 import { SKY_REX_ART } from "./skyRexArt.js";
-
-// ── Credits text ────────────────────────────────────────────────────
-
-/** Who made it. */
-export const CREDITS_MADE_BY = "Collin & Claude";
-
-/**
- * The kids who gave ideas and tested the game, in the order they roll.
- * Placeholders for now: replace them with the real names here, and only here.
- */
-export const CREDITS_TESTERS: readonly string[] = ["Kid 1", "Kid 2"];
 
 // ── When it plays, and what it saves ────────────────────────────────
 
@@ -66,9 +56,9 @@ export function rescueRocco(s: SaveData): SaveData {
   return { ...s, roccoHome: true, buddy: first ? GOLDEN_BABY.id : s.buddy };
 }
 
-/** The credits finished: the ending has been seen (`hardUnlocked`: the hard door, the ending song, skippable replays). */
+/** The credits finished: the ending has been seen (`hardUnlocked`: the hard door, the ending song, replays that play themselves), and the family photo is home. */
 export function completeEnding(s: SaveData): SaveData {
-  return { ...rescueRocco(s), hardUnlocked: true };
+  return { ...awardFamilyPhoto(rescueRocco(s)), hardUnlocked: true };
 }
 
 // ── The Golden Egg hatch ────────────────────────────────────────────
@@ -85,27 +75,38 @@ export const GOLDEN_HATCH = {
   doneMs: 7000,
 } as const;
 
-export type EndingStage = "hatch" | "cards" | "credits";
+/** `finale`: the family photo at the end of the credits. */
+export type EndingStage = "hatch" | "cards" | "credits" | "finale";
 
 /**
- * What a tap does. First viewing: nothing during the hatch, then it moves on
- * card by card, and nothing in the credits (they play out on their own). Later viewings: a tap at
- * any moment skips the whole ending.
+ * What a tap does. In the hatch it skips just the animation, to Rocco standing
+ * there hatched; then it moves on, card by card. A tap never skips more than
+ * that: holding fast-forwards the credits (canFastForward).
  */
-export function endingTap(first: boolean, stage: EndingStage, hatchDone: boolean): "none" | "next" | "skipAll" {
-  if (!first) return "skipAll";
-  if (stage === "hatch") return hatchDone ? "next" : "none";
+export function endingTap(stage: EndingStage, hatchDone: boolean): "none" | "next" | "skipHatch" {
+  if (stage === "hatch") return hatchDone ? "next" : "skipHatch";
   return stage === "cards" ? "next" : "none";
 }
 
+/** Holding fast-forwards here (vcr.ts), for as long as it's held. Nothing is skipped, so nobody misses the photo. */
+export function canFastForward(stage: EndingStage): boolean {
+  return stage === "credits" || stage === "finale";
+}
+
+/** The words in the corner: what a press does now. */
+export function endingHint(stage: EndingStage, hatchDone: boolean): string {
+  if (canFastForward(stage)) return "Hold to ▶▶";
+  return stage === "hatch" && !hatchDone ? "Tap to skip ▶" : "Tap to continue ▶";
+}
+
 /**
- * A later viewing plays itself (a tap skips all of it), so it moves from the
- * hatch to the cards, and from card to card, on a timer. The first viewing
- * waits for a tap at every card, so nobody is rushed. `null`: wait for a tap.
+ * A later viewing plays itself, so it moves from the hatch to the cards, and
+ * from card to card, on a timer. The first viewing waits for a tap at every
+ * card, so nobody is rushed. `null`: wait for a tap.
  */
 export function endingAutoAdvanceMs(first: boolean, stage: EndingStage): number | null {
   if (first) return null;
-  return stage === "hatch" ? 1500 : stage === "cards" ? 3500 : null;
+  return stage === "hatch" ? 3500 : stage === "cards" ? 3500 : null;
 }
 
 // ── Art ─────────────────────────────────────────────────────────────
@@ -199,115 +200,4 @@ export function endingCards(party: readonly string[]): EndingCard[] {
       ],
     },
   ];
-}
-
-// ── The credits ─────────────────────────────────────────────────────
-
-export type CreditsEntry =
-  | { kind: "title"; text: string }
-  | { kind: "heading"; text: string }
-  | { kind: "line"; text: string }
-  | { kind: "boss"; boss: BossId }
-  /** A row where the babies parade across. */
-  | { kind: "parade" }
-  | { kind: "gap"; px: number };
-
-/**
- * The credits, top to bottom: who made it, who gave ideas and tested, then the
- * cast: the bosses (the Goat King only once Goat Keep is found, so he isn't a
- * spoiler) and a parade of babies.
- */
-export function creditsPlan(s: SaveData): CreditsEntry[] {
-  const bosses: BossId[] = ["rex", "bananaSplit", "plantain", FINAL_BOSS];
-  if (s.goatKeepFound) bosses.push("goatKing");
-  return [
-    { kind: "title", text: "Arni 2" },
-    { kind: "gap", px: 60 },
-    { kind: "heading", text: `Made by ${CREDITS_MADE_BY}` },
-    { kind: "gap", px: 60 },
-    { kind: "heading", text: "Ideas and testing by" },
-    ...CREDITS_TESTERS.map((name): CreditsEntry => ({ kind: "line", text: name })),
-    { kind: "gap", px: 80 },
-    { kind: "title", text: "Cast" },
-    { kind: "gap", px: 30 },
-    { kind: "heading", text: "Arni, with Rocco" },
-    { kind: "gap", px: 50 },
-    { kind: "heading", text: "The bosses" },
-    ...bosses.map((boss): CreditsEntry => ({ kind: "boss", boss })),
-    { kind: "gap", px: 50 },
-    { kind: "heading", text: "And all the babies!" },
-    { kind: "parade" },
-    { kind: "gap", px: 80 },
-    { kind: "line", text: "Thank you for playing!" },
-  ];
-}
-
-const ENTRY_HEIGHT: Record<Exclude<CreditsEntry["kind"], "gap">, number> = { title: 100, heading: 66, line: 50, boss: 150, parade: 220 };
-
-export interface LaidEntry {
-  entry: CreditsEntry;
-  /** Top, from the top of the credits (px). */
-  y: number;
-  height: number;
-}
-
-/** Stack the entries top to bottom; `total` is the height of it all. */
-export function layoutCredits(plan: readonly CreditsEntry[]): { entries: LaidEntry[]; total: number } {
-  const entries: LaidEntry[] = [];
-  let y = 0;
-  for (const entry of plan) {
-    const height = entry.kind === "gap" ? entry.px : ENTRY_HEIGHT[entry.kind];
-    entries.push({ entry, y, height });
-    y += height;
-  }
-  return { entries, total: y };
-}
-
-/** Credits scroll speed (px per second). */
-export const CREDITS_SPEED = 90;
-/** The view the credits scroll through. */
-const VIEW_H = 720;
-/** How long the last line holds, once it is in the middle, before the credits end (ms). */
-const CREDITS_HOLD_MS = 2500;
-
-/**
- * How far the credits have scrolled `tMs` after they start (px: they start
- * just below the screen and rise), and whether they are over. The last entry
- * stops in the middle of the screen and holds a moment.
- */
-export function creditsScroll(tMs: number, total: number): { offset: number; done: boolean } {
-  const stop = VIEW_H / 2 + total - ENTRY_HEIGHT.line;
-  const offset = Math.min(stop, (Math.max(0, tMs) * CREDITS_SPEED) / 1000);
-  const reached = (stop * 1000) / CREDITS_SPEED;
-  return { offset, done: tMs >= reached + CREDITS_HOLD_MS };
-}
-
-// ── The parade of babies ────────────────────────────────────────────
-
-/** Fewest and most babies in the parade (old iPads: not too many sprites). */
-const PARADE_MIN = 12;
-const PARADE_MAX = 20;
-/** Space between walkers (px) and how fast they walk (px per second). */
-const PARADE_GAP = 140;
-const PARADE_SPEED = 120;
-
-/**
- * Who parades: Rocco in front, then the player's own babies, filled out from
- * the roster so the parade is always full, each once.
- */
-export function paradeBabies(s: SaveData): string[] {
-  const ids: string[] = [GOLDEN_BABY.id];
-  const add = (id: string) => {
-    if (ids.length < PARADE_MAX && ids.indexOf(id) < 0) ids.push(id);
-  };
-  for (const b of hatchedBabies(s)) add(b.id);
-  for (const b of BABIES) if (ids.length < PARADE_MIN) add(b.id);
-  return ids;
-}
-
-/** Walker `i` of `count`, `tMs` into the credits: left to right along the row, then round again. */
-export function paradeX(i: number, tMs: number, count: number): number {
-  const span = count * PARADE_GAP;
-  const pos = (((tMs * PARADE_SPEED) / 1000 + i * PARADE_GAP) % span + span) % span;
-  return pos - PARADE_GAP;
 }

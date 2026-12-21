@@ -21,7 +21,7 @@ import type { SaveData } from "./save.js";
 /** The Wish Book's pages (wishBook.ts). */
 export type WishGroup = "trophies" | "babies" | "secrets";
 
-export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "goatStatue" | "raptorSwing" | "boltConveyor" | "bananaSplitStatue" | "plantainStatue" | "skyRexStatue" | "hardDoor";
+export type DecorId = "rexStatue" | "rexThrone" | "fountain" | "jukebox" | "treehouse" | "goldenArni" | "goatStatue" | "raptorSwing" | "boltConveyor" | "bananaSplitStatue" | "plantainStatue" | "skyRexStatue" | "hardDoor" | "familyPhoto";
 
 export interface Decoration {
   id: DecorId;
@@ -85,6 +85,8 @@ export const DECORATIONS: readonly Decoration[] = [
   { id: "skyRexStatue", name: "Sky Rex Statue", group: "trophies", asset: "decor-skyrex-statue", x: 73.5 * T, width: 128, height: 196, groundTy: GROUND, hint: "Beat Sky Rex on his airship", unlocked: (s) => beat(s, "w5-5") || s.hardUnlocked },
   // A surprise: no sign until the ending has played, then a chained door that says it is coming soon (hard mode is Milestone 8).
   { id: "hardDoor", name: "Hard Mode Door", group: "secrets", secretHint: "A secret! Finish the story…", asset: "decor-hard-door", x: 77.5 * T, width: 96, height: 160, groundTy: GROUND, hint: "Hard mode: coming soon", unlockedText: "Hard mode\ncoming soon!", secret: true, unlocked: (s) => s.hardUnlocked },
+  // The end of the credits (familyPhoto.ts): WHIP opens it big.
+  { id: "familyPhoto", name: "Family Photo", group: "secrets", secretHint: "A secret! Watch the story to the very end…", asset: "decor-family-photo", x: 56 * T, width: 128, height: 176, groundTy: GROUND, hint: "Watch the credits to the very end", secret: true, unlocked: (s) => s.familyPhoto },
   { id: "goldenArni", name: "Golden Arni", group: "babies", progress: babyProgress(BABIES.length), asset: "decor-golden-arni", x: 97 * T, width: 128, height: 144, groundTy: GROUND, hint: `Rescue all ${BABIES.length} babies`, unlocked: (s) => babies(s) >= BABIES.length },
 ];
 

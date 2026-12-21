@@ -29,6 +29,7 @@ import { skyRexAssetList } from "../../lib/arni/skyRexArt.js";
 import { deckAssetList } from "../../lib/arni/airshipDeckArt.js";
 import { scatterAssetList } from "../../lib/arni/intro.js";
 import { roccoAssetList } from "../../lib/arni/ending.js";
+import { familyAssetList } from "../../lib/arni/familyArt.js";
 import { nestKeeperAssetList } from "../../lib/arni/nestKeeper.js";
 import { brentAssetList } from "../../lib/arni/brent.js";
 
@@ -42,7 +43,7 @@ const universe = new Set<string>([
     babyAssetList(BABY_AREAS), cosmeticAssetList(), decorAssetList(), powerAssetList(), mechanismAssetList(), poundAssetList(),
     peaksAssetList(), exitAssetList(), peaksExtraAssetList(), peaksTerrainAssetList(), keepAssetList(), keepExtraAssetList(),
     babyArniAssetList(), megaArniAssetList(), lagoonAssetList(), skyAssetList(), skyMinionAssetList(), oldPiecesAssetList(), plantainAssetList(),
-    skyRexAssetList(), deckAssetList(), scatterAssetList(), roccoAssetList(), nestKeeperAssetList(), brentAssetList(), accessoryAssetList(), furnitureAssetList(), treatAssetList(),
+    skyRexAssetList(), deckAssetList(), scatterAssetList(), roccoAssetList(), familyAssetList(), nestKeeperAssetList(), brentAssetList(), accessoryAssetList(), furnitureAssetList(), treatAssetList(),
   ].flatMap((l) => l.map((a) => a.key)),
 ]);
 

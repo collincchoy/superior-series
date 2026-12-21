@@ -1,25 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { BABIES, GOLDEN_BABY, ROCCO_BEAM } from "../../lib/arni/babies.js";
-import { BOSS_INFO } from "../../lib/arni/bossInfo.js";
 import { FINAL_BOSS } from "../../lib/arni/bossDef.js";
 import { canBeBuddy, currentBuddy, perksFor, bookPages } from "../../lib/arni/buddy.js";
 import {
-  CREDITS_MADE_BY,
-  CREDITS_TESTERS,
   GOLDEN_HATCH,
   completeEnding,
-  creditsPlan,
-  creditsScroll,
   endingAutoAdvanceMs,
   endingCards,
   endingOwed,
   endingPlays,
   endingTap,
-  layoutCredits,
-  paradeBabies,
-  paradeX,
+  canFastForward,
+  endingHint,
   partyBabies,
   rescueRocco,
   roccoAssetList,
@@ -159,7 +153,7 @@ describe("completeEnding (saved when the Golden Egg hatches)", () => {
   it("changes nothing else", () => {
     const before = { ...fresh(), wallet: 12, movedIn: true };
     const after = completeEnding(before);
-    expect({ ...after, hardUnlocked: false, roccoHome: false, buddy: null }).toEqual({ ...before, hardUnlocked: false, roccoHome: false, buddy: null });
+    expect({ ...after, hardUnlocked: false, familyPhoto: false, roccoHome: false, buddy: null }).toEqual({ ...before, hardUnlocked: false, familyPhoto: false, roccoHome: false, buddy: null });
   });
 });
 
@@ -185,7 +179,6 @@ describe("an interrupted ending (Rocco saved at the pop, the ending seen only wh
     expect(hasRocco(back)).toBe(true);
     expect(endingOwed(back, true, levels)).toBe(true);
     expect(endingPlays(skyRexLevel, back, true)).toEqual({ first: true });
-    expect(endingTap(true, "credits", true)).toBe("none");
   });
 
   it("a replay's pop leaves a buddy the kid has since changed alone", () => {
@@ -259,18 +252,26 @@ describe("the Golden Egg hatch and what can be skipped", () => {
     expect(t.doneMs).toBeGreaterThanOrEqual(t.chirpMs);
   });
 
-  it("first viewing: a tap does nothing until the hatch is done, then goes card to card, and does nothing in the credits (they play out)", () => {
-    expect(endingTap(true, "hatch", false)).toBe("none");
-    expect(endingTap(true, "hatch", true)).toBe("next");
-    expect(endingTap(true, "cards", true)).toBe("next");
-    expect(endingTap(true, "credits", true)).toBe("none");
+  it("a tap in the hatch skips only to its end, with Rocco there; the next tap moves on", () => {
+    expect(endingTap("hatch", false)).toBe("skipHatch");
+    expect(endingTap("hatch", true)).toBe("next");
   });
 
-  it("later viewings: a tap skips the whole thing, at any moment", () => {
-    for (const stage of ["hatch", "cards", "credits"] as const) {
-      expect(endingTap(false, stage, false), stage).toBe("skipAll");
-      expect(endingTap(false, stage, true), stage).toBe("skipAll");
-    }
+  it("after that a tap never skips: it turns the cards, and does nothing in the credits or the photo", () => {
+    expect(endingTap("cards", true)).toBe("next");
+    expect(endingTap("credits", true)).toBe("none");
+    expect(endingTap("finale", true)).toBe("none");
+  });
+
+  it("tells the player what a press does: the cards are only tapped, the credits only held", () => {
+    expect(endingHint("hatch", false)).toMatch(/^tap to skip/i);
+    expect(endingHint("hatch", true)).toMatch(/^tap to continue/i);
+    expect(endingHint("cards", true)).toMatch(/^tap to continue/i);
+    for (const stage of ["credits", "finale"] as const) expect(endingHint(stage, true), stage).toBe("Hold to ▶▶");
+  });
+
+  it("only the credits and the family photo can be fast-forwarded", () => {
+    expect((["hatch", "cards", "credits", "finale"] as const).filter(canFastForward)).toEqual(["credits", "finale"]);
   });
 
   it("a later viewing plays itself from the hatch to the cards on a timer; the first waits for taps", () => {
@@ -327,84 +328,5 @@ describe("the party title cards", () => {
     expect(party).toHaveLength(5);
     expect(party).not.toContain("rocco");
     expect(partyBabies(fresh())).toEqual([]);
-  });
-});
-
-describe("the credits", () => {
-  const texts = (s: SaveData) =>
-    creditsPlan(s)
-      .filter((e) => e.kind !== "gap")
-      .map((e) => (e.kind === "boss" ? e.boss : "text" in e ? e.text : ""));
-
-  it("says who made it, then who gave ideas and testing, then the cast", () => {
-    const t = texts(fresh());
-    expect(t).toContain("Made by Collin & Claude");
-    expect(CREDITS_MADE_BY).toBe("Collin & Claude");
-    const ideas = t.indexOf("Ideas and testing by");
-    expect(ideas).toBeGreaterThan(t.indexOf("Made by Collin & Claude"));
-    // The testers follow, in order, from the one constant the user fills in.
-    expect(t.slice(ideas + 1, ideas + 1 + CREDITS_TESTERS.length)).toEqual([...CREDITS_TESTERS]);
-    expect(t.indexOf("Cast")).toBeGreaterThan(ideas + CREDITS_TESTERS.length);
-  });
-
-  it("has placeholder tester names in ONE exported constant for the user to fill in", () => {
-    expect(CREDITS_TESTERS.length).toBeGreaterThanOrEqual(2);
-    for (const name of CREDITS_TESTERS) expect(name).toMatch(/^Kid \d+$/);
-    const src = readFileSync(join(__dirname, "../../lib/arni/ending.ts"), "utf8");
-    expect(src.match(/Kid \d/g) ?? []).toHaveLength(CREDITS_TESTERS.length);
-  });
-
-  it("the cast lists the bosses, Sky Rex last of the main ones, and the Goat King only once the Keep is found", () => {
-    const boss = (s: SaveData) => creditsPlan(s).flatMap((e) => (e.kind === "boss" ? [e.boss] : []));
-    expect(boss(fresh())).toEqual(["rex", "bananaSplit", "plantain", "skyRex"]);
-    expect(boss({ ...fresh(), goatKeepFound: true })).toEqual(["rex", "bananaSplit", "plantain", "skyRex", "goatKing"]);
-    for (const b of boss({ ...fresh(), goatKeepFound: true })) expect(BOSS_INFO[b].name.length).toBeGreaterThan(0);
-  });
-
-  it("ends with a thank you, and has a parade of babies in it", () => {
-    const plan = creditsPlan(fresh());
-    const last = plan[plan.length - 1];
-    expect(last.kind === "line" && /thank/i.test(last.text)).toBe(true);
-    expect(plan.some((e) => e.kind === "parade")).toBe(true);
-  });
-
-  it("lays entries out top to bottom without overlapping, and the scroll runs to the end and holds", () => {
-    const laid = layoutCredits(creditsPlan(fresh()));
-    expect(laid.entries.length).toBe(creditsPlan(fresh()).length);
-    for (let i = 1; i < laid.entries.length; i++) expect(laid.entries[i].y).toBeGreaterThanOrEqual(laid.entries[i - 1].y + laid.entries[i - 1].height);
-    const end = creditsScroll(1e9, laid.total);
-    expect(end.done).toBe(true);
-    expect(creditsScroll(0, laid.total)).toEqual({ offset: 0, done: false });
-    const a = creditsScroll(1000, laid.total).offset;
-    const b = creditsScroll(2000, laid.total).offset;
-    expect(b).toBeGreaterThan(a);
-    expect(creditsScroll(1e9, laid.total).offset).toBe(creditsScroll(2e9, laid.total).offset);
-  });
-
-  it("a parade of babies: the player's own first (Rocco in front), filled out from the roster, no repeats", () => {
-    const mine = BABIES.slice(10, 12).map((b) => b.id);
-    const hatched: Record<string, string> = {};
-    mine.forEach((id, i) => (hatched[`w1-${i}#goal`] = id));
-    const ids = paradeBabies({ ...fresh(), hatched });
-    expect(ids[0]).toBe("rocco");
-    expect(ids.slice(1, 3).sort()).toEqual([...mine].sort());
-    expect(ids.length).toBeGreaterThanOrEqual(12);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it("parade walkers cross the screen left to right and wrap round", () => {
-    const x0 = paradeX(0, 0, 12);
-    const x1 = paradeX(0, 1000, 12);
-    expect(x1).toBeGreaterThan(x0);
-    // Neighbours are spaced out, and a walker that left the right edge comes back in at the left.
-    expect(paradeX(0, 0, 12)).not.toBe(paradeX(1, 0, 12));
-    let wrapped = false;
-    let prev = paradeX(0, 0, 12);
-    for (let t = 100; t < 120000; t += 100) {
-      const x = paradeX(0, t, 12);
-      if (x < prev) wrapped = true;
-      prev = x;
-    }
-    expect(wrapped).toBe(true);
   });
 });

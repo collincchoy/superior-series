@@ -30,6 +30,7 @@ import { roofAssetList } from "../airshipRoofArt.js";
 import { keepExtraAssetList } from "../keepExtraArt.js";
 import { scatterAssetList } from "../intro.js";
 import { roccoAssetList } from "../ending.js";
+import { familyAssetList } from "../familyArt.js";
 import { nestKeeperAssetList } from "../nestKeeper.js";
 import { brentAssetList } from "../brent.js";
 import { concertAssetList } from "../concertArt.js";
@@ -115,6 +116,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of furnitureAssetList()) svg(a);
       for (const a of treatAssetList()) svg(a);
       for (const a of roccoAssetList()) svg(a);
+      for (const a of familyAssetList()) svg(a);
       for (const a of scatterAssetList()) if (!this.textures.exists(a.key)) svg(a);
       // Goat mode: the colours' own dino art, for the shop's colour cards.
       if (this.goat) for (const a of plainArniAssetList()) svg(a);
@@ -140,7 +142,7 @@ export class BootScene extends Phaser.Scene {
     this.registry.set(GOAT_SKIN_KEY, this.goat);
     // Dev panel: "Beat Sky Rex (play the ending)". Preview only (the ending's art only loads with it).
     if (isPreview() && !this.reskin && isEndingJump(this.jump)) {
-      this.scene.start("ending");
+      this.scene.start("ending", {}); // explicit: with none, a scene keeps its old data (a rewatch)
       return;
     }
     // Dev panel: "Play the concert". Preview only (its art only loads with it).
