@@ -174,7 +174,10 @@ export function timeRowLayout(w: { timeW: number; tagW: number; badgeW: number }
 /** The victory screen's main button after Sky Rex. */
 export const ENDING_LABEL = "The ending ▶";
 
-export type EndButtonId = "map" | "retry" | "next" | "keepExit" | "ending";
+/** Through Starry Night's painting frame: the spin into the concert. */
+export const CONCERT_LABEL = "Into the painting ▶";
+
+export type EndButtonId = "map" | "retry" | "next" | "keepExit" | "ending" | "concert";
 
 export interface EndButton {
   id: EndButtonId;
@@ -196,9 +199,11 @@ export function endButtonW(count: number): number {
  * King). With nowhere to go next, Map is the main button, or Retry when
  * a trophy is missing. After Sky Rex and out of the Keep there is no Retry.
  */
-export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean; missing?: boolean }): EndButton[] {
+export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean; concert?: boolean; missing?: boolean }): EndButton[] {
   // Beating Sky Rex: the ending is the way on (it ends in the hub), so it is the only button.
   if (o.ending) return [{ id: "ending", label: ENDING_LABEL, main: true }];
+  // Out through Starry Night's painting frame: into the painting, to the concert (it ends back in the hub by Brent).
+  if (o.concert) return [{ id: "concert", label: CONCERT_LABEL, main: true }];
   const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : null;
   const retry = o.missing && !o.toStatue;
   if (go) return retry ? [{ id: "map", label: "Map", main: false }, { id: "retry", label: "Retry", main: false }, go] : [{ id: "map", label: "Map", main: false }, go];

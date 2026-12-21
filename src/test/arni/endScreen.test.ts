@@ -17,6 +17,8 @@ describe("the end screen's buttons", () => {
 
   it("after Sky Rex the ending is the only button, and without the flag nothing changes", () => {
     expect(endButtons({ next: false, secret: false, toStatue: false, ending: true })).toEqual([{ id: "ending", label: "The ending ▶", main: true }]);
+    // Through Starry Night's painting frame: into the painting (the concert) is the only way on, even with eggs missing.
+    expect(endButtons({ next: false, secret: false, toStatue: false, concert: true, missing: true })).toEqual([{ id: "concert", label: "Into the painting ▶", main: true }]);
     expect(endButtons({ next: true, secret: false, toStatue: false, ending: false })).toEqual(endButtons({ next: true, secret: false, toStatue: false }));
   });
 

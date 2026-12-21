@@ -1146,6 +1146,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       secretTo: to,
       boss: this.levelIndex >= 0 ? LEVELS[this.levelIndex].boss : this.hub ? undefined : this.sandboxBoss(),
       ending: !!ending,
+      // Out through Starry Night's painting frame (not a secret exit): the end card leads into the concert.
+      concert: !secret && this.levelIndex >= 0 && isPreview() && goalArtOf(LEVELS[this.levelIndex]) === "frame",
     };
     this.scene.pause();
     sound(this).stopMusic();

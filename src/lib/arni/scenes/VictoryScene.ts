@@ -18,6 +18,7 @@ import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
 import { endCaption, levelTrophies } from "../trophyRow.js";
 import { stopwatchMedal, trophyMedal } from "./systems/TrophyMedal.js";
+import { spinIntoConcert } from "./systems/PaintingSpin.js";
 import { formatTime, medalRowXs, targetCaption, type EndTimes, type StopwatchIntro } from "../levelTimes.js";
 
 export interface VictoryData {
@@ -41,6 +42,8 @@ export interface VictoryData {
   boss?: BossId;
   /** Preview: beating this level plays the ending (Sky Rex's); its button replaces the usual ones. */
   ending?: boolean;
+  /** Preview: won through a painting frame (Starry Night): its button spins into the concert. */
+  concert?: boolean;
 }
 
 const FONT = "system-ui, sans-serif";
@@ -116,11 +119,12 @@ export class VictoryScene extends Phaser.Scene {
       },
       keepExit: () => this.toGoatStatue(),
       ending: () => this.toEnding(),
+      concert: () => spinIntoConcert(this),
     };
     // Preview: Retry while the level still has a trophy missing in the save (this run included).
     const trophyRow = isPreview() && levelId !== undefined && data.levelIndex >= 0 ? levelTrophies(loadPreviewSave(gameStorage()), levelId) : null;
     const missing = !!trophyRow && trophyRow.some((t) => !t.earned);
-    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending, missing }).map((b) => ({ ...b, go: go[b.id] }));
+    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending, concert: !!data.concert, missing }).map((b) => ({ ...b, go: go[b.id] }));
     const w = endButtonW(buttons.length);
     buttons.forEach((b, i) => {
       const x = (i - (buttons.length - 1) / 2) * (w + L.buttonGap);
