@@ -22,6 +22,7 @@ import {
   touchStyleFrom,
   defaultTouchStyle,
   loadTouchStyle,
+  controlsLabel,
   otherTouchStyle,
   storeTouchStyle,
 } from "../../lib/arni/touchSettings.js";
@@ -379,6 +380,13 @@ describe("touch style setting", () => {
   it("toggles between the two", () => {
     expect(otherTouchStyle("pad")).toBe("buttons");
     expect(otherTouchStyle("buttons")).toBe("pad");
+  });
+});
+
+describe("controlsLabel (Settings and the pause menu)", () => {
+  it("calls the move pad a joystick, as the launch sheet does", () => {
+    expect(controlsLabel("pad")).toBe("Controls: Joystick");
+    expect(controlsLabel("buttons")).toBe("Controls: Buttons");
   });
 });
 
