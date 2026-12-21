@@ -151,3 +151,37 @@ describe("Arni in a swirl", () => {
     expect(jumped.vy).toBeLessThan(-SWIRL.maxRise);
   });
 });
+
+describe("riding a swirl (a flat-ground simulation of Arni's own step)", () => {
+function rideHeight(r: number, spin: "cw"|"ccw", hold: "left"|"right"|"none", startDx?: number) {
+    const T = 64;
+    const sw = [{ tx: 20, ty: 10, r, spin }];
+    const floorY = 12 * T; // feet
+    let x = (20 + (startDx ?? (spin === "cw" ? -r - 1 : r + 1)) + 0.5) * T, y = floorY;
+    let s = initialPlayer();
+    let minY = y;
+    for (let t = 0; t < 4000; t += 16) {
+      const grounded = y >= floorY && s.vy >= 0;
+      const mid = { x, y: y - 39 };
+      const push = swirlPushAt(sw, mid.x, mid.y) ?? undefined;
+      const inp = { ...emptyInput(), right: hold === "right", left: hold === "left" };
+      s = stepPlayer(s, inp, { grounded, canStand: true, vx: s.vx, vy: s.vy, swirl: push }, 16).state;
+      x += s.vx * 0.016; y += s.vy * 0.016;
+      if (y > floorY) { y = floorY; }
+      minY = Math.min(minY, y);
+    }
+    return (floorY - minY) / T;
+  }
+  
+  it("a small swirl by the ground carries him 3 tiles up when he stands in its rising side, and 2 even at a run", () => {
+    expect(rideHeight(3, "cw", "none", -2)).toBeGreaterThan(3);
+    expect(rideHeight(3, "cw", "right")).toBeGreaterThan(2);
+  });
+  it("a large one lifts him higher, and the anticlockwise one is its mirror (rises on the right)", () => {
+    expect(rideHeight(5, "cw", "none", -3)).toBeGreaterThan(rideHeight(3, "cw", "none", -2));
+    expect(rideHeight(3, "ccw", "none", 2)).toBeCloseTo(rideHeight(3, "cw", "none", -2), 1);
+  });
+  it("stays well short of a lift that would fling him out of the level", () => {
+    expect(rideHeight(5, "cw", "none", -3)).toBeLessThan(7);
+  });
+});

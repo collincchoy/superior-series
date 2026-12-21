@@ -162,6 +162,7 @@ import { Platforms } from "./systems/Platforms.js";
 import { Sunflowers } from "./systems/Sunflowers.js";
 import { Icicles } from "./systems/Icicles.js";
 import { Wind } from "./systems/Wind.js";
+import { Swirls } from "./systems/Swirls.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
 import { Cutie } from "./systems/Cutie.js";
 import { CutieScout } from "./systems/CutieScout.js";
@@ -366,6 +367,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private water: Water | null = null;
   /** Arni 2 preview: water currents and the Lagoon's decoration. */
   private currents!: Currents;
+  /** Starry Encore: swirl currents (swirl.ts). */
+  private swirls!: Swirls;
   private lagoon: Lagoon | null = null;
   private boss!: Boss;
   /** A dev sandbox's own boss, if it has one. */
@@ -799,6 +802,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const waterDef = levelWater(def?.water, this.levelIndex < 0 && !this.hub ? DEV_WATER[this.devLevel] : undefined, isPreview());
     this.water = waterDef ? new Water(this, waterDef) : null;
     this.currents = new Currents(this);
+    this.swirls = new Swirls(this);
     this.lagoon = this.theme === "lagoon" ? new Lagoon(this, () => (this.water ? this.water.surfaceY() : null)) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
@@ -1625,6 +1629,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canSwim: hasPower(this.powers, "fins"),
         baby: this.isBaby(),
         water: this.swimWater(),
+        swirl: this.swirls.pushAt(this.arniRect()),
         current: this.currents.pushAt(this.arniRect(), this.water ? this.water.surfaceY() : null),
         canClimb: hasPower(this.powers, "claws"),
         wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1, this.isBaby()),

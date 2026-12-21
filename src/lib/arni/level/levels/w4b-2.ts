@@ -1,9 +1,44 @@
 /**
- * Starry Encore, level 2: Starry Night (Arni 2 preview only; docs/arni-encore-spec.md §3).
+ * Starry Encore, level 2: Starry Night (starry; Arni 2 preview only; docs/arni-encore-spec.md §3)
  *
- * PLACEHOLDER: borrows a World 3 map until the painted level is built, so the
- * world can be found, entered and finished end to end.
+ * A night walk up through a Van Gogh sky over a sleeping village: the world's
+ * finale, a little harder than Sunflowers. One new thing, the swirl currents
+ * (`(` `)` clockwise and anticlockwise, `/` `\\` their large kind; the char marks
+ * the centre, see ../legend.ts and ../../swirl.ts), taught one idea at a time:
+ *
+ * 1. A single small swirl by the start, over safe ground: walk into its left
+ *    (rising) side, ride up over the top, and it sets you down on a stone ledge
+ *    with egg 1. Nothing hunts you yet.
+ * 2. The village: rooftops (one-way branches), a Bunchling and a Peelback in the
+ *    street and a Spotter on the high roof. Checkpoint 1.
+ * 3. A pair of swirls across a thorn pit: the first carries you over its top into
+ *    the second, which sets you on the far side. Egg 2 floats over the second one.
+ * 4. Checkpoint 2 on the far lip, then a small anticlockwise swirl (it rises on the
+ *    right and carries you left) to a hidden ledge with egg 3.
+ * 5. The cypress: a big swirl lifts you from the street to a bough, past a
+ *    Bunchling, up to the cypress's crown where a Spotter lobs peels, and down its
+ *    far side bough by bough to checkpoint 3 and the last street.
+ * 6. The painting frame: the goal (LevelDef.goalArt "frame").
+ *
+ * Legend: see ../legend.ts (and testLevel.ts for a quick reference).
+ * Rules (checked by tests): equal row lengths, 3 eggs, the goal at the end, at least
+ * one checkpoint, and everything reachable.
  */
-import { LEVEL_W3_3 } from "./w3-3.js";
-
-export const LEVEL_W4B_2: readonly string[] = LEVEL_W3_3;
+export const LEVEL_W4B_2: readonly string[] = [
+  "............................................................................................................................................",
+  "............................................................................................................................................",
+  "............................................................................................................................................",
+  "..................................................................................................................s.........................",
+  "...............................................................................................................=====........................",
+  "..........................................................................................................o.o....#...#.g..#.................",
+  "........................................................................................................======...#...######.................",
+  ".......................................................s.........................................................#..........................",
+  "....................................................=======..................E............E.....................###..........o.o............",
+  "............................o.o.E.............oo.s......................................=====...................###........====.............",
+  "...........................#######...........======..................................................../........###.........................",
+  ".........................................................................(.....(.............).................#####........................",
+  "........................(...........................................oo.........................................#####........................",
+  "..P...o.o.o.............................C.............y.....y.o..s...................C........s..y.............#####......C........y..s..N..",
+  "#######################################################################^^^^^^^^^^^^#########################################################",
+  "############################################################################################################################################",
+];

@@ -507,6 +507,7 @@ function explore(
     hangOnly.add(k);
     lifts.set(k, u.bottom);
   }
+  const carry = new Map<string, { dir: 1 | -1; extra: number }>();
   // Swirl currents (Starry Encore): modelled as an updraft up the swirl's rising side (see swirl.ts), only where it's open air.
   for (const sw of level.swirls) {
     const col = swirlLiftColumn(sw);
@@ -518,6 +519,8 @@ function explore(
     spotMap.set(k, { tx: col.tx, ty: col.top });
     hangOnly.add(k);
     lifts.set(k, bottom);
+    // Over its top the swirl carries him on in its spin direction, further than the jump alone (never more than a tile short of its radius).
+    carry.set(k, { dir: sw.spin === "cw" ? 1 : -1, extra: Math.max(0, sw.r - 1) });
   }
   const spots = [...spotMap.values()].filter((c) => !holeOnly.has(key(c.tx, c.ty)));
   const runSpeed = opts.runSpeed;
@@ -583,7 +586,8 @@ function explore(
     let risePx = onWall ? kickPx : inLift ? jumpPx : onSpring(a) ? Math.max(springPx, chargedPx) : chargedPx;
     if (fuel) risePx = Math.max(risePx, JET_RISE * TILE_SIZE);
     if (goatSteps.has(aKey)) risePx = Math.max(risePx, goatPx);
-    const across = reach.across + (fuel ? JET_RISE : 0);
+    const swirlCarry = carry.get(aKey);
+    const acrossBase = reach.across + (fuel ? JET_RISE : 0);
     const hop = onWall ? Math.min(reach.rise, KICK_RISE) : reach.rise;
     for (const b of spots) {
       const k = key(b.tx, b.ty);
@@ -594,6 +598,7 @@ function explore(
       const to = liftBottom === undefined ? b : { tx: b.tx, ty: Math.min(Math.max(a.ty, b.ty), liftBottom) };
       const dx = Math.abs(to.tx - a.tx);
       const rise = a.ty - to.ty;
+      const across = swirlCarry && Math.sign(to.tx - a.tx) === swirlCarry.dir ? acrossBase + swirlCarry.extra : acrossBase;
       // Onto a goat: up to its cell and then over the goat itself.
       if (goatSteps.has(k) && rise * TILE_SIZE + GOAT_CLIMB_PX > risePx) continue;
       // Wings: jump, then glide down the drop (plus the jump's own height).

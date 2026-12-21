@@ -31,10 +31,10 @@ export const SWIRL = {
   inward: 0.2,
   /** Speed added to Arni's own at full push (px/s), sideways and vertically. */
   speed: 260,
-  /** Upward acceleration at full push (px/s²): like an updraft's, but gentler than gravity plus a jump. */
-  lift: 3000,
+  /** Upward acceleration at full push (px/s²): like an updraft's, enough to carry him up the rising side at a walk. */
+  lift: 4500,
   /** The fastest he rises in one (px/s). */
-  maxRise: 340,
+  maxRise: 420,
   /** Downward acceleration at full push (px/s²) on the falling side. */
   sink: 1200,
 } as const;
