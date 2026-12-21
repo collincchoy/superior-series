@@ -9,6 +9,7 @@
  * All Baddies egg: Arni 1 didn't count them. The coins aren't added up:
  * everyone gets the same welcome gift.
  */
+import { beatenBosses } from "./bosses.js";
 import { nextLevelId } from "./level/levels/index.js";
 import { RESET_KEY, emptySave, hasSave, storeSave, type LevelRecord, type SaveData, type StorageLike } from "./save.js";
 import * as v1 from "./saveV1.js";
@@ -40,7 +41,7 @@ export function convertV1(old: v1.SaveData): SaveData | null {
     unlock(nextLevelId(id));
   });
   if (!Object.keys(levels).length) return null;
-  return { ...emptySave(ids[0]), unlocked, levels, wallet: WELCOME_COINS };
+  return { ...emptySave(ids[0]), unlocked, levels, wallet: WELCOME_COINS, revealed: beatenBosses(levels) };
 }
 
 /** Make the Arni 2 save from the Arni 1 one, if there's none yet and the player hasn't reset. True if it did. */

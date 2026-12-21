@@ -140,6 +140,7 @@ export const DEV_SAVE_ACTIONS: readonly { action: DevAction; label: string }[] =
   { action: "nobrent", label: "Lose Brent" },
   { action: "concert", label: "Concert done (VIP pass)" },
   { action: "noconcert", label: "Concert not done" },
+  { action: "intros", label: "Replay hub introductions" },
   { action: "goat", label: "Goat mode on" },
   { action: "nogoat", label: "Goat mode off" },
 ];

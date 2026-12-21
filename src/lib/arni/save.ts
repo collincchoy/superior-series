@@ -11,7 +11,9 @@
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
 import { GOLDEN_BABY, babyById } from "./babies.js";
-import { eggsExpected, levelById, nextLevelId } from "./level/levels/index.js";
+import { beatenBosses } from "./bosses.js";
+import type { IntroId } from "./hubIntros.js";
+import { eggsExpected, levelById, nextLevelId, type WorldId } from "./level/levels/index.js";
 import { areaOfLevel, earnedEggs } from "./nest.js";
 import type { ClassicPower } from "./powerups.js";
 import { cleanShop } from "./shop.js";
@@ -23,6 +25,8 @@ export const V1_SAVE_KEY = "arni-save";
 /** Set by a reset: the Arni 1 progress must not be carried over again (carryOver.ts). */
 export const RESET_KEY = "arni-save-v2-reset";
 const VERSION = 2;
+/** Every hub introduction (hubIntros.ts `INTRO_IDS`; listed here so loading a save needs none of the hub). */
+const HUB_INTROS: readonly IntroId[] = ["shop", "wishBook", "trophies"];
 
 /** One finished run of a level. */
 export interface LevelResult {
@@ -128,6 +132,10 @@ export interface SaveData {
   roccoHome: boolean;
   /** The family photo from the end of the credits (familyPhoto.ts): it stands in the World Hub. */
   familyPhoto: boolean;
+  /** Worlds whose boss has had its trophy and next door shown off in the hub (hubIntros.ts). */
+  revealed: WorldId[];
+  /** Hub introductions made: the shop, the Wish Book, the trophy board (hubIntros.ts). */
+  introsSeen: IntroId[];
 }
 
 export interface StorageLike {
@@ -162,6 +170,8 @@ export function emptySave(firstLevelId: string): SaveData {
     hatched: {},
     hardUnlocked: false,
     roccoHome: false,
+    revealed: [],
+    introsSeen: [],
   };
 }
 
@@ -399,6 +409,9 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     hatched,
     hardUnlocked,
     roccoHome,
+    // A save from before the reveals: its bosses are old news.
+    revealed: Array.isArray(raw.revealed) ? beatenBosses(levels).filter((w) => (raw.revealed as unknown[]).indexOf(w) >= 0) : beatenBosses(levels),
+    introsSeen: Array.isArray(raw.introsSeen) ? HUB_INTROS.filter((id) => (raw.introsSeen as unknown[]).indexOf(id) >= 0) : [],
     // The buddy must be a hatched baby, or Rocco once he is home (buddy.ts decides who may become one).
     buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (roccoHome && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
   };

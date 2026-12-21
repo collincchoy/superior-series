@@ -10,10 +10,32 @@ import type { LevelContext } from "../context.js";
 
 const FONT = "system-ui, sans-serif";
 /** Down the screen: between the two floors, clear of the doors above and the nest below. */
-const HINT_Y = 300;
+export const HINT_Y = 300;
 /** The hub's "Welcome home" banner has that spot first. */
-const HINT_DELAY_MS = 2600;
+export const HINT_DELAY_MS = 2600;
 
+/** A big bouncing arrow. It bounces by its origin, so its owner is free to move it. */
+export function guideArrow(scene: Phaser.Scene, at: { x: number; y: number }): Phaser.GameObjects.Text {
+  const arrow = scene.add
+    .text(at.x, at.y, "▼", { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
+    .setOrigin(0.5, 1)
+    .setDepth(40);
+  scene.tweens.add({ targets: arrow, originY: 1.25, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut", onUpdate: () => arrow.updateDisplayOrigin() });
+  return arrow;
+}
+
+/** A line pinned to the screen, gently swelling. */
+export function guideHint(scene: Phaser.Scene, x: number, y: number, text: string, delayMs: number): Phaser.GameObjects.Text {
+  const hint = scene.add
+    .text(x, y, text, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 16, y: 8 }, align: "center", wordWrap: { width: 820 } })
+    .setOrigin(0.5, 0)
+    .setScrollFactor(0)
+    .setDepth(40)
+    .setAlpha(0);
+  scene.tweens.add({ targets: hint, alpha: 1, delay: delayMs, duration: 250 });
+  scene.tweens.add({ targets: hint, scale: { from: 0.9, to: 1 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+  return hint;
+}
 
 /**
  * World Hub's first-visit walkthrough (tour.ts): a bouncing arrow over where
@@ -34,21 +56,8 @@ export class TourGuide {
     }
     const target = step === "door" ? (this.up ?? this.door) : keeperTop(ctx);
     if (!target) return;
-    const arrow = scene.add
-      .text(target.x, target.y, "▼", { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
-      .setOrigin(0.5, 1)
-      .setDepth(40);
-    this.arrow = arrow;
-    // It bounces by its origin, so update() is free to move it.
-    scene.tweens.add({ targets: arrow, originY: 1.25, duration: 420, yoyo: true, repeat: -1, ease: "Sine.inOut", onUpdate: () => arrow.updateDisplayOrigin() });
-    const hint = scene.add
-      .text(VIEW_WIDTH / 2, HINT_Y, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#271f40", backgroundColor: "#fff6e0", padding: { x: 16, y: 8 }, align: "center", wordWrap: { width: 820 } })
-      .setOrigin(0.5, 0)
-      .setScrollFactor(0)
-      .setDepth(40)
-      .setAlpha(0);
-    scene.tweens.add({ targets: hint, alpha: 1, delay: HINT_DELAY_MS, duration: 250 });
-    scene.tweens.add({ targets: hint, scale: { from: 0.9, to: 1 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.arrow = guideArrow(scene, target);
+    guideHint(scene, VIEW_WIDTH / 2, HINT_Y, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, HINT_DELAY_MS);
   }
 
   /** The door step: over the mushroom while he's downstairs (`feetY`), over the World 1 door once he's up. */

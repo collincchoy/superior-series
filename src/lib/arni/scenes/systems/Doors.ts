@@ -9,6 +9,7 @@ import { spawnPoint } from "../../level/parseLevel.js";
 import type { SaveData } from "../../save.js";
 import { worldTrophyCount } from "../../trophyRow.js";
 import type { LevelContext } from "../context.js";
+import { sound } from "../sound.js";
 
 const FONT = "system-ui, sans-serif";
 
@@ -17,6 +18,8 @@ interface DoorView {
   state: DoorState;
   rect: Rect;
   prompt: Phaser.GameObjects.Text;
+  /** The trophy count over it, if it has one. */
+  count: Phaser.GameObjects.Text | null;
 }
 
 /**
@@ -56,7 +59,7 @@ export class Doors {
         .text(x, y - a.height - 42, world ? world.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
         .setOrigin(0.5)
         .setDepth(4);
-      if (state === "open") this.addCount(save, d.world, x, y - a.height);
+      const count = state === "open" ? this.addCount(save, d.world, x, y - a.height) : null;
       if (state === "locked") this.drawLock(x, y - 40);
       if (state === "soon") {
         img.setTint(0x9a90b0);
@@ -67,7 +70,7 @@ export class Doors {
         .setOrigin(0.5)
         .setDepth(30)
         .setVisible(false);
-      this.doors.push({ world: d.world, state, prompt, rect: { left: x - 36, right: x + 36, top: y - a.height, bottom: y } });
+      this.doors.push({ world: d.world, state, prompt, count, rect: { left: x - 36, right: x + 36, top: y - a.height, bottom: y } });
     }
   }
 
@@ -84,20 +87,20 @@ export class Doors {
       .text(x, y - h - 42, w ? w.name : "???", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 })
       .setOrigin(0.5)
       .setDepth(4);
-    this.addCount(save, world, x, y - h);
+    const count = this.addCount(save, world, x, y - h);
     const prompt = scene.add
       .text(x, y - h - 78, this.promptText("open", world), { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6, align: "center" })
       .setOrigin(0.5)
       .setDepth(30)
       .setVisible(false);
-    this.doors.push({ world, state: "open", prompt, rect: { left: x - 36, right: x + 36, top: y - h, bottom: y } });
+    this.doors.push({ world, state: "open", prompt, count, rect: { left: x - 36, right: x + 36, top: y - h, bottom: y } });
   }
 
   /** The world's trophies earned of possible ("11/15"), just under its name above the door. */
-  private addCount(save: SaveData, world: WorldId, x: number, top: number): void {
+  private addCount(save: SaveData, world: WorldId, x: number, top: number): Phaser.GameObjects.Text | null {
     const { earned, total } = worldTrophyCount(save, world);
-    if (total === 0) return;
-    this.ctx.host.add
+    if (total === 0) return null;
+    return this.ctx.host.add
       .text(x, top - 2, `${earned}/${total}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: earned === total ? "#ffd36a" : "#d6ccff", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(0.5, 1)
       .setDepth(4);
@@ -112,12 +115,36 @@ export class Doors {
     return "Coming soon…";
   }
 
-  private drawLock(x: number, y: number): void {
+  /**
+   * A door that has just opened, shown with its lock still on. The answer
+   * takes it off: the lock drops away in a burst of sparks. `x`: the door's middle.
+   */
+  relock(world: WorldId): { x: number; unlock: () => void } | null {
+    const d = this.doors.filter((v) => v.world === world && v.state === "open")[0];
+    if (!d) return null;
+    const x = (d.rect.left + d.rect.right) / 2;
+    const y = d.rect.bottom - 40;
+    const lock = this.drawLock(x, y);
+    d.count?.setVisible(false);
+    return {
+      x,
+      unlock: () => {
+        const scene = this.ctx.host;
+        sound(scene).play("unlock");
+        this.ctx.sparks(x, y, 24);
+        d.count?.setVisible(true);
+        scene.tweens.add({ targets: lock, y: 60, alpha: 0, duration: 420, ease: "Quad.in", onComplete: () => lock.destroy() });
+      },
+    };
+  }
+
+  private drawLock(x: number, y: number): Phaser.GameObjects.Graphics {
     const g = this.ctx.host.add.graphics().setDepth(4);
     g.lineStyle(7, 0x5c5470).strokeRoundedRect(x - 14, y - 28, 28, 30, 12);
     g.fillStyle(0xffd36a).fillRoundedRect(x - 21, y - 8, 42, 34, 7);
     g.lineStyle(3, 0x5c3a1a).strokeRoundedRect(x - 21, y - 8, 42, 34, 7);
     g.fillStyle(0x5c3a1a).fillCircle(x, y + 6, 5);
+    return g;
   }
 
   /** Two planks nailed across the door: not built yet. */

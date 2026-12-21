@@ -113,7 +113,7 @@ describe("dev panel: show every decoration", () => {
 describe("dev panel: save shortcuts", () => {
   it("offers every ?dev= save shortcut, each once", () => {
     const actions = DEV_SAVE_ACTIONS.map((a) => a.action).sort();
-    expect(actions).toEqual(["beat10", "brent", "concert", "goat", "goatking", "keep", "nobrent", "noconcert", "nogoat", "nokeep"]);
+    expect(actions).toEqual(["beat10", "brent", "concert", "goat", "goatking", "intros", "keep", "nobrent", "noconcert", "nogoat", "nokeep"]);
   });
 });
 
