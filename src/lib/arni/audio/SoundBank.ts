@@ -228,6 +228,17 @@ export class SoundBank {
     this.playing = null; // the scheduler starts the new song on its next tick
   }
 
+  /**
+   * Seconds since the current song started, on the audio clock (the clock the
+   * notes are scheduled on), or null when no song is playing yet. It can be a
+   * few ms negative right after playMusic(): the start is scheduled just ahead.
+   * Keeps counting past the song's end (songs loop), so stop it at the end.
+   */
+  songTime(): number | null {
+    if (!this.ctx || !this.playing || !this.wantSong) return null;
+    return this.ctx.currentTime - this.playing.start;
+  }
+
   stopMusic(): void {
     this.wantSong = null;
     this.playing = null;
