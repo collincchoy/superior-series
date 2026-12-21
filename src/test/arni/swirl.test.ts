@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SWIRL, swirlPush, swirlPushAt, swirlLiftColumn, type SwirlDef } from "../../lib/arni/swirl.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
+import { TUNING } from "../../lib/arni/tuning.js";
 import { stepPlayer, initialPlayer, type PlayerEnv } from "../../lib/arni/player.js";
 import { emptyInput } from "../../lib/arni/input.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
@@ -138,10 +139,17 @@ describe("Arni in a swirl", () => {
     expect(s.grounded).toBe(false);
   });
 
-  it("the falling side makes him drop faster, but no faster than a fall", () => {
-    const free = run({ x: 0, y: 0 }, false, 300).vy;
-    const sunk = run({ x: 0, y: 1 }, false, 300).vy;
-    expect(sunk).toBeGreaterThan(free);
+  it("the falling side carries him down, never slams him: it starts the drop, then holds it to a steady sink", () => {
+    const early = (swirl: { x: number; y: number }) => run(swirl, false, 64).vy;
+    expect(early({ x: 0, y: 1 })).toBeGreaterThan(early({ x: 0, y: 0 }));
+    expect(run({ x: 0, y: 1 }, false, 1000).vy).toBeCloseTo(SWIRL.maxSink, 0);
+    expect(SWIRL.maxSink).toBeLessThan(TUNING.maxFallSpeed / 2);
+  });
+
+  it("falling into one catches him, wherever in it he lands", () => {
+    let s = { ...initialPlayer(), grounded: false, vy: 1100 };
+    for (let t = 0; t < 250; t += 16) s = stepPlayer(s, emptyInput(), { grounded: false, canStand: true, vx: 0, vy: s.vy, swirl: { x: 0.3, y: 0 } }, 16).state;
+    expect(s.vy).toBeLessThanOrEqual(SWIRL.maxSink + 1);
   });
 
   it("he can still jump out of the lift: a jump faster than the lift is never slowed", () => {

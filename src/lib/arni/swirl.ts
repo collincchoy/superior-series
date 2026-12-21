@@ -37,6 +37,10 @@ export const SWIRL = {
   maxRise: 460,
   /** Downward acceleration at full push (px/s²) on the falling side. */
   sink: 1200,
+  /** The fastest he falls anywhere inside one (px/s): it carries him down its falling side instead of slamming him. */
+  maxSink: 420,
+  /** How hard it slows a faster fall to that (px/s²; more than gravity's pull). */
+  catch: 9000,
 } as const;
 
 const smooth = (t: number): number => {

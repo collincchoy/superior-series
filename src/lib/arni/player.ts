@@ -657,6 +657,8 @@ export function stepPlayer(
   } else if (env.swirl && env.swirl.y > 0 && !s.grounded) {
     s.vy = Math.min(tune.maxFallSpeed, s.vy + env.swirl.y * SWIRL.sink * dt);
   }
+  // Anywhere in one, a fall is caught and held to a gentle sink (a ground slam still goes through: it returned above).
+  if (env.swirl && !s.grounded && s.vy > SWIRL.maxSink) s.vy = approach(s.vy, SWIRL.maxSink, SWIRL.catch * dt);
 
   // Wings (power-up): holding JUMP on the way down glides.
   const glide = !!env.canGlide && !s.grounded && jumpNow && s.vy > 0 && !s.rising && !stunned;
