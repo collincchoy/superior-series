@@ -4,7 +4,6 @@ import { exitsToGoatStatue, GOAT_STATUE_HINT, GOAT_STATUE_TAUNT, goatStatueSpot,
 import { applyDevAction, devAction, hubDoors, withoutDevAction } from "../../lib/arni/hub.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
-import { KEEP_WORLD } from "../../lib/arni/level/levels/index.js";
 import { keepAssetList, KEEP_ART } from "../../lib/arni/keepArt.js";
 import { needsReskin } from "../../lib/arni/goatArt.js";
 import { emptySave } from "../../lib/arni/save.js";
@@ -24,10 +23,10 @@ describe("the hub goat statue (a decoration, worked out from the save)", () => {
     expect(decorAssetList().some((a) => a.key === statue.asset)).toBe(false);
   });
 
-  it("stands on the ground near the Keep's hub door (up on its branch)", () => {
-    const keep = hubDoors(parseLevel(HUB_LEVEL)).filter((d) => d.world === KEEP_WORLD)[0];
-    const keepDoorX = (keep.tx + 0.5) * 64;
-    expect(Math.abs(statue.x - keepDoorX)).toBeLessThan(4 * 64);
+  it("stands downstairs, by the shop", () => {
+    const hub = parseLevel(HUB_LEVEL);
+    expect(statue.groundTy).toBeGreaterThan(hubDoors(hub)[0].ty);
+    expect(statue.x).toBeLessThan((hub.spawns.filter((s) => s.kind === "shop")[0].tx + 0.5) * 64);
   });
 });
 

@@ -111,7 +111,7 @@ describe("statues made from sprites", () => {
 
 describe("where decorations stand in the World Hub", () => {
   const level = parseLevel(HUB_LEVEL);
-  const span = (x: number, w: number) => ({ left: x - w / 2, right: x + w / 2 });
+  const span = (x: number, w: number, ty: number) => ({ left: x - w / 2, right: x + w / 2, ty });
   const TILE = 64;
 
   it("inside the valley, on solid ground", () => {
@@ -128,14 +128,14 @@ describe("where decorations stand in the World Hub", () => {
 
   it("never in front of a door, the nest or the shop, nor on top of each other", () => {
     const fixed = [
-      ...hubDoors(level).map((d) => span((d.tx + 0.5) * TILE, 112)),
-      ...level.spawns.filter((s) => s.kind === "babyNest").map((s) => span((s.tx + 0.5) * TILE, 256)),
-      ...level.spawns.filter((s) => s.kind === "shop").map((s) => span((s.tx + 0.5) * TILE, 224)),
+      ...hubDoors(level).map((d) => span((d.tx + 0.5) * TILE, 112, d.ty)),
+      ...level.spawns.filter((s) => s.kind === "babyNest").map((s) => span((s.tx + 0.5) * TILE, 256, s.ty)),
+      ...level.spawns.filter((s) => s.kind === "shop").map((s) => span((s.tx + 0.5) * TILE, 224, s.ty)),
     ];
-    const boxes = DECORATIONS.filter((d) => !d.hang && !d.floor).map((d) => ({ id: d.id, ...span(d.x, d.width) }));
+    const boxes = DECORATIONS.filter((d) => !d.hang && !d.floor).map((d) => ({ id: d.id, ...span(d.x, d.width, d.groundTy) }));
     for (const b of boxes) {
-      for (const f of fixed) expect(b.right <= f.left || b.left >= f.right, `${b.id} overlaps a door, the nest or the shop`).toBe(true);
-      for (const o of boxes) if (o !== b) expect(b.right <= o.left || b.left >= o.right, `${b.id} overlaps ${o.id}`).toBe(true);
+      for (const f of fixed) expect(b.ty !== f.ty || b.right <= f.left || b.left >= f.right, `${b.id} overlaps a door, the nest or the shop`).toBe(true);
+      for (const o of boxes) if (o !== b) expect(b.ty !== o.ty || b.right <= o.left || b.left >= o.right, `${b.id} overlaps ${o.id}`).toBe(true);
     }
   });
 });

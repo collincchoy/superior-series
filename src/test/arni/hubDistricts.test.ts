@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
+import { VIEW_HEIGHT } from "../../lib/arni/constants";
 import { DECORATIONS, type DecorId } from "../../lib/arni/decorations";
+import { brentHubSpot } from "../../lib/arni/brent";
 import { hubDoors } from "../../lib/arni/hub";
-import { FURNITURE_SPOTS, TIME_BOARD, TROPHY_BOARD } from "../../lib/arni/hubLayout";
+import { LOWER_TY, UPPER_TY } from "../../lib/arni/hubFloors";
+import { FURNITURE_SPOTS, TIME_BOARD, TROPHY_BOARD, WISH_STAND, hubSpringFires } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
+import { TUNING } from "../../lib/arni/tuning";
 
 const T = 64;
 const level = parseLevel(HUB_LEVEL);
@@ -14,78 +18,102 @@ const doorX = (world: string) => {
   return (d.tx + 0.5) * T;
 };
 const decor = (id: DecorId) => DECORATIONS.filter((d) => d.id === id)[0];
+const spawnX = (kind: "babyNest" | "shop") => (level.spawns.filter((s) => s.kind === kind)[0].tx + 0.5) * T;
+const mushrooms: number[] = [];
+for (let tx = 0; tx < level.width; tx++) if (level.tiles[LOWER_TY + 1][tx] === "bounce") mushrooms.push(tx);
+const TROPHIES: [DecorId, string][] = [
+  ["rexStatue", "1"],
+  ["rexThrone", "2"],
+  ["bananaSplitStatue", "3"],
+  ["plantainStatue", "4"],
+  ["skyRexStatue", "5"],
+];
 
-/**
- * The hub in three districts (2026-12-10): Home (nest, nest keeper, board),
- * Main Street (the world doors, each with its own boss's trophy beside it, the
- * shop, the Goat Keep corner), and Nest Park at the far end (the baby rewards).
- */
-describe("hub districts", () => {
-  it("Home holds only the nest, its keeper, the two boards and the swing: no trophy or reward stands before door 1", () => {
-    const door1 = doorX("1");
-    expect(TROPHY_BOARD.x).toBeLessThan(door1);
-    // The Best Times board stands beside the trophy board.
-    expect(TIME_BOARD.x).toBeGreaterThan(TROPHY_BOARD.x);
-    expect(TIME_BOARD.x).toBeLessThan(door1);
-    for (const d of DECORATIONS) if (!d.hang) expect(d.x, d.id).toBeGreaterThan(door1);
+/** The hub on two floors (2026-12-21): the worlds upstairs, home, the shop and the rewards downstairs. */
+describe("hub floors", () => {
+  it("is about half as long as the old street, with home in the middle", () => {
+    expect(level.width).toBeLessThanOrEqual(56);
+    const start = level.playerStart.tx;
+    expect(Math.abs(start - level.width / 2)).toBeLessThanOrEqual(3);
+    // No more than about 5 seconds' run to either end.
+    expect((Math.max(start, level.width - start) * T) / TUNING.runSpeed).toBeLessThan(6);
   });
 
-  it("each boss's trophy stands right beside its own world's door, on the same ground", () => {
-    const pairs: [DecorId, string][] = [
-      ["rexStatue", "1"],
-      ["rexThrone", "2"],
-      ["bananaSplitStatue", "3"],
-      ["plantainStatue", "4"],
-      ["skyRexStatue", "5"],
-    ];
-    for (const [id, world] of pairs) {
-      const d = decor(id);
-      const door = doors.filter((x) => x.world === world)[0];
-      expect(d.x - doorX(world), `${id} is just right of door ${world}`).toBeGreaterThan(0);
-      expect(d.x - doorX(world), `${id} is just right of door ${world}`).toBeLessThanOrEqual(4.5 * T);
-      expect(d.groundTy, `${id} stands on door ${world}'s ground`).toBe(door.ty);
-    }
+  it("upstairs: every world's door, its boss's trophy, Brent and the hard mode door; nothing else", () => {
+    for (const d of doors) expect(d.ty, d.world).toBe(UPPER_TY);
+    const up = DECORATIONS.filter((d) => d.groundTy === UPPER_TY).map((d) => d.id);
+    expect(up.sort()).toEqual([...TROPHIES.map(([id]) => id), "hardDoor"].sort());
+    expect(brentHubSpot().ty).toBe(UPPER_TY);
+    expect(decor("hardDoor").x).toBeGreaterThan(decor("skyRexStatue").x);
   });
 
-  it("no other world's door stands between a trophy and its own door", () => {
-    const pairs: [DecorId, string][] = [
-      ["rexStatue", "1"],
-      ["rexThrone", "2"],
-      ["bananaSplitStatue", "3"],
-      ["plantainStatue", "4"],
-      ["skyRexStatue", "5"],
-    ];
-    for (const [id, world] of pairs) {
-      const lo = doorX(world);
-      const hi = decor(id).x;
+  it("each boss's trophy stands just right of its own door, with no other door between", () => {
+    for (const [id, world] of TROPHIES) {
+      const gap = decor(id).x - doorX(world);
+      expect(gap, id).toBeGreaterThan(0);
+      expect(gap, id).toBeLessThanOrEqual(4.5 * T);
       for (const d of doors) {
         const x = (d.tx + 0.5) * T;
-        if (d.world !== world) expect(x > lo && x < hi, `door ${d.world} splits ${id} from door ${world}`).toBe(false);
+        if (d.world !== world) expect(x > doorX(world) && x < decor(id).x, `door ${d.world} splits ${id}`).toBe(false);
       }
     }
   });
 
-  it("Nest Park: every standing baby reward is past the last world door and the hard mode door", () => {
-    const streetEnd = Math.max(doorX("5"), decor("hardDoor").x, decor("skyRexStatue").x);
+  it("downstairs, left to right: the photo and goat statue, the shop, home, then the Wish Book and the baby rewards", () => {
+    const home = [spawnX("babyNest"), TROPHY_BOARD.x, TIME_BOARD.x];
+    for (const id of ["goatStatue", "familyPhoto"] as const) expect(decor(id).x, id).toBeLessThan(spawnX("shop"));
+    for (const x of home) {
+      expect(x).toBeGreaterThan(spawnX("shop"));
+      expect(x).toBeLessThan(WISH_STAND.x);
+    }
+    for (const d of DECORATIONS) if (d.group === "babies" && !d.hang) expect(d.x, d.id).toBeGreaterThan(WISH_STAND.x);
+    for (const d of DECORATIONS) if (d.id !== "goldenArni") expect(d.x, d.id).toBeLessThan(decor("goldenArni").x);
+    for (const s of [TROPHY_BOARD, TIME_BOARD, WISH_STAND, ...FURNITURE_SPOTS]) expect(s.groundTy, s.id).toBe(LOWER_TY);
+  });
+
+  it("anything too tall for the gap between the floors stands in the open, past the end of the upper one", () => {
+    const gap = (LOWER_TY - UPPER_TY) * T;
     for (const d of DECORATIONS) {
-      if (d.group !== "babies" || d.hang) continue;
-      expect(d.x, d.id).toBeGreaterThan(streetEnd);
+      if (d.groundTy !== LOWER_TY || d.hang || d.height < gap - 40) continue;
+      for (let tx = Math.floor((d.x - d.width / 2) / T); tx <= Math.floor((d.x + d.width / 2 - 1) / T); tx++) expect(level.tiles[UPPER_TY + 1][tx], `${d.id} at ${tx}`).toBeNull();
     }
   });
 
-  it("the golden Arni is the park's finale: the last thing in the hub", () => {
-    const golden = decor("goldenArni");
-    for (const d of DECORATIONS) if (d !== golden) expect(d.x, d.id).toBeLessThan(golden.x);
+  it("both floors are on screen at once", () => {
+    const top = level.height * T - VIEW_HEIGHT;
+    // The upper doors with their names and prompts.
+    expect((UPPER_TY + 1) * T - 160 - 78 - 14).toBeGreaterThanOrEqual(top);
   });
+});
 
-  it("the hard mode door closes Main Street: after door 5 and its statue", () => {
-    expect(decor("hardDoor").x).toBeGreaterThan(decor("skyRexStatue").x);
-  });
-
-  it("furniture spots stay on Main Street (between door 1 and door 5)", () => {
-    for (const f of FURNITURE_SPOTS) {
-      expect(f.x, f.id).toBeGreaterThan(doorX("1"));
-      expect(f.x, f.id).toBeLessThan(doorX("5"));
+describe("getting between the floors", () => {
+  it("a mushroom each side of home, and a plain bounce clears the upper floor", () => {
+    expect(mushrooms).toHaveLength(2);
+    expect(mushrooms[0]).toBeLessThan(level.playerStart.tx);
+    expect(mushrooms[1]).toBeGreaterThan(level.playerStart.tx);
+    const rise = (TUNING.springVelocity * TUNING.springVelocity) / (2 * TUNING.gravity);
+    expect(rise).toBeGreaterThan((LOWER_TY - UPPER_TY) * T + 30);
+    // He comes up through a floor he can land on, with open air over it.
+    for (const tx of mushrooms) {
+      expect(level.tiles[UPPER_TY + 1][tx]).toBe("branch");
+      for (let ty = UPPER_TY + 2; ty <= LOWER_TY; ty++) expect(level.tiles[ty][tx]).toBeNull();
     }
+  });
+
+  it("stepping down: off either end, or through the gap over home; nothing stands over a gap", () => {
+    const floor = level.tiles[UPPER_TY + 1];
+    const gaps: number[] = [];
+    for (let tx = 2; tx < level.width - 2; tx++) if (floor[tx] === null) gaps.push(tx);
+    expect(gaps).toContain(2);
+    expect(gaps).toContain(level.width - 3);
+    expect(gaps.some((tx) => Math.abs(tx - level.playerStart.tx) <= 4)).toBe(true);
+    for (const d of DECORATIONS.filter((x) => x.groundTy === UPPER_TY)) for (const tx of gaps) expect((tx + 1) * T <= d.x - d.width / 2 || tx * T >= d.x + d.width / 2, d.id).toBe(true);
+    for (const d of doors) expect(gaps).not.toContain(d.tx);
+  });
+
+  it("walking over a hub mushroom doesn't launch him; hopping on it, or jumping off it, does", () => {
+    expect(hubSpringFires({ wasGrounded: true, jump: false })).toBe(false);
+    expect(hubSpringFires({ wasGrounded: false, jump: false })).toBe(true);
+    expect(hubSpringFires({ wasGrounded: true, jump: true })).toBe(true);
   });
 });

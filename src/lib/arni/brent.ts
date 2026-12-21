@@ -9,6 +9,7 @@
  */
 import { TILE_SIZE } from "./constants.js";
 import type { DialogueScript } from "./dialogue.js";
+import { UPPER_TY } from "./hubFloors.js";
 import type { SaveData } from "./save.js";
 
 /** His name, in one place. */
@@ -103,8 +104,7 @@ export function brentCue(arni: Box, foot: { x: number; y: number }): BrentCue {
 
 /** Where he waits in the hub: between the World 4 and World 5 doors (tile; feet on the row's bottom edge). */
 export function brentHubSpot(): { tx: number; ty: number } {
-  // On his own branch (hub row 8, cols 65–68) between the World 4 and World 5 doors.
-  return { tx: 66, ty: 7 };
+  return { tx: 36, ty: UPPER_TY };
 }
 
 /** The hub chat: nothing yet, "ready to rock?", then the Encore (not open yet: "Coming soon!"). */

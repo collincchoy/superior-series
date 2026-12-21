@@ -16,9 +16,12 @@ export interface Tile {
   ty: number;
 }
 
+/** A branch's top is 2 px down its tile, so his feet dip into it: allow a bit more than that. */
+const BRANCH_DIP = 8;
+
 /** The tile a body stands in: his middle, and the row his feet are in. */
 export function standingTile(body: { x: number; bottom: number }): Tile {
-  return { tx: Math.floor(body.x / TILE_SIZE), ty: Math.floor((body.bottom - 1) / TILE_SIZE) };
+  return { tx: Math.floor(body.x / TILE_SIZE), ty: Math.floor((body.bottom - BRANCH_DIP) / TILE_SIZE) };
 }
 
 /** `brent`: he is in the hub. `door`: hubStartDoor's answer. Null: the hub's usual start. */

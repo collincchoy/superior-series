@@ -7,18 +7,18 @@ describe("pause menu", () => {
   });
 
   it("in the World Hub there's no checkpoint, restart or level map to go back to", () => {
-    expect(pauseOptions("hub").map((o) => o.id)).toEqual(["resume", "music", "sfx"]);
+    expect(pauseOptions("hub").map((o) => o.id)).toEqual(["resume", "wishBook", "music", "sfx"]);
     expect(pauseOptions("level")).toEqual(PAUSE_OPTIONS);
   });
 
   it("in the World Hub with babies hatched, Buddies opens the Buddy Book (never in a level)", () => {
-    expect(pauseOptions("hub", { buddies: true }).map((o) => o.id)).toEqual(["resume", "buddies", "music", "sfx"]);
+    expect(pauseOptions("hub", { buddies: true }).map((o) => o.id)).toEqual(["resume", "buddies", "wishBook", "music", "sfx"]);
     expect(pauseOptions("level", { buddies: true })).toEqual(PAUSE_OPTIONS);
   });
 
   it("on touch screens, a Controls switch (pad / buttons) sits just above the music & sound toggles", () => {
     expect(pauseOptions("level", { controls: true }).map((o) => o.id)).toEqual(["resume", "checkpoint", "restart", "levels", "controls", "music", "sfx"]);
-    expect(pauseOptions("hub", { controls: true, buddies: true }).map((o) => o.id)).toEqual(["resume", "buddies", "controls", "music", "sfx"]);
+    expect(pauseOptions("hub", { controls: true, buddies: true }).map((o) => o.id)).toEqual(["resume", "buddies", "wishBook", "controls", "music", "sfx"]);
     expect(pauseOptions("level").map((o) => o.id)).not.toContain("controls");
   });
 

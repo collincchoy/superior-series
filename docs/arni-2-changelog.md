@@ -37,8 +37,8 @@ Status: `planned` → `building` → `done`
 - `planned` More decorations: the other sets' toys, and a night sky after hard mode.
 - `done` A livelier World Hub: babies roam the whole valley and sit on the decorations they unlocked, you can pet your buddy, Nana Tess and Barnaby tell you what's left to find, a board by the nest takes you straight to a level with missing trophies, and every world's door has its world's look.
 - `done` Each door shows how many trophies you've won in its world, and the hub starts you by the last door you used.
-- `done` A roomier World Hub in three parts: Home (the nest, Nana Tess and the board), Main Street (every door with its boss's trophy beside it, the shop, the Goat Keep corner and the hard mode door) and Nest Park (the baby rewards). Decorations you haven't earned yet show as a faint outline, with their caption only when you walk up.
-- `done` Barnaby's Wish Book: a sticker book of every hub decoration (open it from the shop). The ones you have are in colour, the rest are silhouettes that say how to get them, and secrets you haven't found stay "???".
+- `done` A new World Hub on two floors, half as long as before, with home in the middle. Upstairs: every world's door with its boss's trophy beside it, Brent, and the hard mode door. Downstairs: the shop, the goat statue and the family photo on one side, the Wish Book and the baby rewards on the other. Hop on a mushroom to bounce up; step off an end, or through the gap over home, to come down. Decorations you haven't earned yet show as a faint outline, with their caption only when you walk up.
+- `done` Barnaby's Wish Book: a sticker book of every hub decoration, on its own stand in the World Hub and in the pause menu there. The ones you have are in colour, the rest are silhouettes that say how to get them, and secrets you haven't found stay "???".
 
 ## New worlds
 - `done` World 3, Frozen Peaks: five new levels through slippery ice, thin ice that breaks under you, icicles that drop as you pass, and wind gusts that push you along or lift you up. Climb The Big Climb, explore the Icicle Caverns and outrun an avalanche in Avalanche Pass.

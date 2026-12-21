@@ -6,6 +6,7 @@ import type { SaveData } from "../save.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import { wishBook, wishCount, type WishEntry } from "../wishBook.js";
+import type { LevelScene } from "./LevelScene.js";
 import { sound } from "./sound.js";
 
 const FONT = "system-ui, sans-serif";
@@ -18,11 +19,12 @@ const SECTION_Y = [118, 290, 462];
 const ART_BOX = { w: 110, h: 72 };
 
 /**
- * Barnaby's Wish Book (Arni 2 preview), opened from his shop: a sticker book of
+ * Barnaby's Wish Book (Arni 2 preview), opened at its stand in the World Hub or
+ * from the hub's pause menu: a sticker book of
  * every hub decoration. Got ones in colour with a ★, wishes as a dark
  * silhouette with a counter where there is one, and secrets as "???" cards.
  * The picked card's line at the bottom says how to get it. ← → ↑ ↓ pick,
- * Esc (or ◀ Shop) goes back to the shop.
+ * Esc (or ◀ Back) goes back to the hub.
  */
 export class WishBookScene extends Phaser.Scene {
   private save!: SaveData;
@@ -51,7 +53,7 @@ export class WishBookScene extends Phaser.Scene {
     this.add.text(CX, 52, "Barnaby's Wish Book", { fontFamily: FONT, fontSize: "42px", fontStyle: "bold", color: "#24497a" }).setOrigin(0.5);
     const count = wishCount(this.save, showAll);
     this.add.text(CX + 490, 52, `★ ${count.got} / ${count.total}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#24497a" }).setOrigin(1, 0.5);
-    const back = this.add.text(CX - 490, 52, "◀ Shop", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#24497a" }).setOrigin(0, 0.5);
+    const back = this.add.text(CX - 490, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#24497a" }).setOrigin(0, 0.5);
     back.setInteractive({ useHandCursor: true }).on("pointerdown", () => this.close());
 
     let i = 0;
@@ -126,11 +128,13 @@ export class WishBookScene extends Phaser.Scene {
     if (best >= 0) this.select(best);
   }
 
-  /** Back to Barnaby's shop (still over the paused hub). */
+  /** Back to the hub, still paused underneath: it just carries on. */
   private close(): void {
     if (this.closing) return;
     this.closing = true;
     sound(this).play("menuSelect");
-    this.scene.start("shop");
+    const level = this.scene.get("level") as LevelScene;
+    this.scene.stop();
+    level.resumeFromPause();
   }
 }

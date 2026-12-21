@@ -5,6 +5,7 @@
  * buddy. Pure: the scenes (HubBabies, TrophyBoard, Buddy) only draw it.
  */
 import { DECORATIONS } from "./decorations.js";
+import { LOWER_TY } from "./hubFloors.js";
 import type { Level } from "./level/parseLevel.js";
 import type { SaveData } from "./save.js";
 
@@ -23,24 +24,39 @@ export interface HubSpot {
  * The missing-trophies board, a little right of the nest keeper: whip it,
  * pick a level, and it starts that level straight away.
  */
-export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 10.75 * T, width: 128, height: 160, groundTy: 11 };
+export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 25.75 * T, width: 128, height: 160, groundTy: LOWER_TY };
 
 /**
- * The Best Times board, beside the trophy board (Home, before door 1): a big
+ * The Best Times board, beside the trophy board (home): a big
  * stopwatch on a post. Whip it to see each level's best time, and share them
  * (TimesScene).
  */
-export const TIME_BOARD: HubSpot = { id: "timeBoard", x: 13.6875 * T, width: 112, height: 160, groundTy: 11 };
+export const TIME_BOARD: HubSpot = { id: "timeBoard", x: 29 * T, width: 112, height: 160, groundTy: LOWER_TY };
+
+/**
+ * Barnaby's Wish Book on its stand, between home and the baby rewards: whip
+ * it to see every decoration there is, and how to win the ones still missing
+ * (WishBookScene).
+ */
+export const WISH_STAND: HubSpot = { id: "wishStand", x: 35.25 * T, width: 96, height: 128, groundTy: LOWER_TY };
+
+/**
+ * Do the hub's mushrooms launch him? They sit in the floor he walks along
+ * between home and the shop, so only landing on one (or jumping off it) does:
+ * walking across never sends him upstairs by accident.
+ */
+export function hubSpringFires(o: { /** He was on the ground already last frame. */ wasGrounded: boolean; jump: boolean }): boolean {
+  return !o.wasGrounded || o.jump;
+}
 
 /**
  * Reserved for Milestone 7.6's shop depth (E3): hub furniture the player buys
  * stands on these, and nothing else in the hub may overlap them (the spacing
- * test counts them). On Main Street: under the branch left of World 3's hill,
- * and just past the goat statue.
+ * test counts them): one beside the shop, one at home.
  */
 export const FURNITURE_SPOTS: readonly HubSpot[] = [
-  { id: "furniture1", x: 36.5 * T, width: 96, height: 128, groundTy: 11 },
-  { id: "furniture2", x: 58.75 * T, width: 96, height: 128, groundTy: 11 },
+  { id: "furniture1", x: 9.75 * T, width: 96, height: 128, groundTy: LOWER_TY },
+  { id: "furniture2", x: 31.75 * T, width: 96, height: 128, groundTy: LOWER_TY },
 ];
 
 /** The tile Arni stands on to use the board (and comes back to after closing it). */
@@ -60,7 +76,7 @@ const SOLID = ["ground", "bounce"];
 
 /**
  * The top of the ground at each tile column (px, y down): the first ground or
- * bounce tile from the top. Babies walk along it, over the Keep's hill too.
+ * bounce tile from the top. Babies walk along it; the hub's upper floor is branches, so they keep to the lower one.
  */
 export function surfaceRow(level: Level): number[] {
   const out: number[] = [];
@@ -99,13 +115,13 @@ export interface Perch {
 }
 
 /**
- * Where a baby can sit: on top of every decoration this save has unlocked (the
+ * Where a baby can sit: on top of every decoration downstairs this save has unlocked (the
  * swing hangs, so it has no top). Locked ones have a signpost, not a seat.
  */
 export function perchSpots(unlocked: readonly string[]): Perch[] {
   const out: Perch[] = [];
   for (const d of DECORATIONS) {
-    if (d.hang || unlocked.indexOf(d.id) < 0) continue;
+    if (d.hang || d.groundTy !== LOWER_TY || unlocked.indexOf(d.id) < 0) continue;
     out.push({ id: d.id, x: d.x, y: (d.groundTy + 1) * T - d.height + 8 });
   }
   return out;

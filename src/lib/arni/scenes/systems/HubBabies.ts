@@ -18,7 +18,7 @@ const MS_PER_PX = 12;
 
 /**
  * The hatched babies in the World Hub (Arni 2 preview): they roam the whole
- * valley, over the Keep's hill too, and now and then hop up to sit on top of a
+ * lower floor, and now and then hop up to sit on top of a
  * decoration the player has unlocked. The choices are pure (hubLayout.ts); this
  * only walks them. One tween per walk, no per-frame allocation.
  */
@@ -65,7 +65,7 @@ export class HubBabies {
         onUpdate: (tw) => {
           const p = tw.getValue() ?? 0;
           const x = fromX + (step.x - fromX) * p;
-          // Follows the ground (up and down the hill), hopping as it goes.
+          // Follows the ground, hopping as it goes.
           const base = fromY + (this.groundAt(x) - fromY) * Math.min(1, p * 4);
           img.setPosition(x, base - Math.abs(Math.sin(p * hops * Math.PI)) * 10);
         },

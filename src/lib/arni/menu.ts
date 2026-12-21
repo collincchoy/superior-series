@@ -1,6 +1,6 @@
 /** Pause menu model. */
 
-export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "hub" | "buddies" | "controls" | "music" | "sfx";
+export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "hub" | "buddies" | "wishBook" | "controls" | "music" | "sfx";
 
 export const PAUSE_OPTIONS: readonly { id: PauseOptionId; label: string }[] = [
   { id: "resume", label: "Keep Playing" },
@@ -23,6 +23,9 @@ const HUB_OPTION = { id: "hub", label: "Return to World Hub" } as const;
 /** World Hub only, once a baby has hatched: open the Buddy Book without walking to the nest. */
 const BUDDIES_OPTION = { id: "buddies", label: "Buddies" } as const;
 
+/** World Hub only: what's still to win, without walking to its stand. */
+const WISH_OPTION = { id: "wishBook", label: "Wish Book" } as const;
+
 /** Touch screens only: switch the left thumb between the move pad and the ◀ ▶ ▼ buttons. */
 const CONTROLS_OPTION = { id: "controls", label: "Controls" } as const;
 
@@ -36,7 +39,7 @@ export function pauseOptions(
     list = [resume, { id: restart.id, label: "Restart Show" }, HUB_OPTION, music, sfx];
   } else if (where === "hub") {
     const hub = PAUSE_OPTIONS.filter((o) => HUB_PAUSE.indexOf(o.id) >= 0);
-    list = opts.buddies ? [hub[0], BUDDIES_OPTION, ...hub.slice(1)] : hub;
+    list = [hub[0], ...(opts.buddies ? [BUDDIES_OPTION] : []), WISH_OPTION, ...hub.slice(1)];
   } else if (opts.movedIn) list = PAUSE_OPTIONS.map((o) => (o.id === "levels" ? HUB_OPTION : o));
   if (!opts.controls) return list;
   const at = list.findIndex((o) => o.id === "music");

@@ -144,7 +144,8 @@ import { NO_RUN_TREATS, catchWithTreat, enterLevel, type RunTreats } from "../tr
 import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
 import { arrivalTile, standingTile, type Tile } from "../hubArrival.js";
-import { shouldPet } from "../hubLayout.js";
+import { hubSpringFires, shouldPet } from "../hubLayout.js";
+import { WishStand } from "./systems/WishStand.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
@@ -290,6 +291,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private shopStall: ShopStall | null = null;
   private trophyBoard: TrophyBoard | null = null;
   private timeBoard: TimeBoard | null = null;
+  private wishStand: WishStand | null = null;
+  private tourGuide: TourGuide | null = null;
   private decorations: Decorations | null = null;
   /** Arni 2 preview: what Arni wears and the shop upgrades he owns. */
   private outfit: Outfit | null = null;
@@ -847,6 +850,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.petHeld = true;
     this.lastPetAt = -9999;
     this.decorations = null;
+    this.wishStand = null;
+    this.tourGuide = null;
     this.outfit = preview ? new Outfit(this, lookOf(preview, goatSkinLoaded(this))) : null;
     if (this.hub) {
       const loaded = loadPreviewSave(gameStorage());
@@ -868,12 +873,14 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.trophyBoard.onOpen = () => this.openOverlay("board");
       this.timeBoard = new TimeBoard(this, save);
       this.timeBoard.onOpen = () => this.openOverlay("times");
+      this.wishStand = new WishStand(this, save, showsAllDecor(location.search, sessionStore()));
+      this.wishStand.onOpen = () => this.openOverlay("wishBook");
       const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       this.brentHub = isPreview() && brentWhere(save) === "hub" ? new BrentHub(this) : null;
       if (this.brentHub) this.brentHub.onEncore = () => this.enterEncore();
       if (isPreview() && keeperTalkDue(save, data.hub ?? {})) this.keeperWalk = newKeeperWalk();
-      if (step) new TourGuide(this, step, eggsLeftToHatch(save));
+      if (step) this.tourGuide = new TourGuide(this, step, eggsLeftToHatch(save));
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
       const at = arrivalTile(data.hub ?? {}, this.level, { brent: !!this.brentHub, door: startDoor });
       if (at) {
@@ -931,7 +938,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.sunflowers.addArniCollider();
 
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, worldW, worldH);
+    // The hub's two floors fit on one screen, so its camera only moves sideways.
+    cam.setBounds(0, this.hub ? worldH - VIEW_HEIGHT : 0, worldW, this.hub ? VIEW_HEIGHT : worldH);
     cam.startFollow(this.view, true, 0.12, 0.08);
     cam.setDeadzone(60, 140);
 
@@ -1061,7 +1069,9 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.shopStall && this.shopStall.update(use)) usedElsewhere = true;
     if (!this.dying && this.trophyBoard && this.trophyBoard.update(use)) usedElsewhere = true;
     if (!this.dying && this.timeBoard && this.timeBoard.update(use)) usedElsewhere = true;
+    if (!this.dying && this.wishStand && this.wishStand.update(use)) usedElsewhere = true;
     if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
+    this.tourGuide?.update(this.body.bottom);
     if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 
     if (!this.dying) {
@@ -1444,7 +1454,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Buddy Book (or Nana Tess's guide); at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times" | "photo", data?: HatchStartData | BookStartData): void {
+  private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times" | "photo" | "wishBook", data?: HatchStartData | BookStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");
@@ -1456,6 +1466,12 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   openBookFromPause(): void {
     sound(this).duck(false);
     this.scene.launch("book", {} satisfies BookStartData);
+  }
+
+  /** The hub pause menu's Wish Book, the same way. */
+  openWishBookFromPause(): void {
+    sound(this).duck(false);
+    this.scene.launch("wishBook", {});
   }
 
   openPause(): void {
@@ -1646,6 +1662,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Head bumped a block while rising (amber cracks open).
     if (b.blocked.up && this.lastSetVy < 0) this.blocks.bonk(this.lastSetVy);
 
+    const wasGrounded = this.player.grounded;
     const { state, events } = stepPlayer(
       this.player,
       input,
@@ -1680,6 +1697,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     const swimUp = padSwimsUp(state, this.touchInput.up);
     if (this.registry.get(HUD_KEYS.padSwimUp) !== swimUp) this.registry.set(HUD_KEYS.padSwimUp, swimUp);
 
+    if (this.blocks.springHit && this.hub && !hubSpringFires({ wasGrounded, jump: input.jump || input.up })) this.blocks.springHit = null;
     if (this.blocks.springHit) {
       this.player = applySpring(this.player, input.jump || input.up, this.isBaby());
       this.blocks.bounceFx(this.blocks.springHit);

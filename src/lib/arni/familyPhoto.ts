@@ -6,6 +6,7 @@
  * "familyPhoto") and WHIP opens it big (PhotoScene). Pure: the scenes draw it.
  */
 import { VIEW_WIDTH } from "./constants.js";
+import { LOWER_TY } from "./hubFloors.js";
 import type { SaveData } from "./save.js";
 
 export type FamilyMember = "dad" | "mom" | "madi" | "makayla" | "ella";
@@ -105,7 +106,7 @@ export function awardFamilyPhoto(s: SaveData): SaveData {
 }
 
 /** The tile Arni stands on to look at the photo (and comes back to after): below its easel. */
-export const PHOTO_SPOT = { tx: 56, ty: 11 } as const;
+export const PHOTO_SPOT = { tx: 7, ty: LOWER_TY } as const;
 
 /** Just right of the easel: where Arni stands at the end of the credits, so the new photo is in full view. */
-export const PHOTO_BESIDE_SPOT = { tx: 57, ty: 11 } as const;
+export const PHOTO_BESIDE_SPOT = { tx: 8, ty: LOWER_TY } as const;
