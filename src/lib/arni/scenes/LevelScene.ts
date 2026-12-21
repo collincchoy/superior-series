@@ -124,6 +124,11 @@ import { Boss } from "./systems/Boss.js";
 import { ExitGate } from "./systems/ExitGate.js";
 import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
+import { BrentHub } from "./systems/BrentHub.js";
+import { BrentShip } from "./systems/BrentShip.js";
+import { DialogueBox } from "./systems/DialogueBox.js";
+import { MEET_BRENT, brentHubSpot, brentShowsOnShip, brentWhere, meetBrent as saveMetBrent } from "../brent.js";
+import type { DialogueScript } from "../dialogue.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
 import { TrophyBoard } from "./systems/TrophyBoard.js";
@@ -223,7 +228,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBoard?: boolean; atTimes?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Beside Brent (the Encore, coming back from it). */ atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -376,6 +381,13 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private keepDoor: KeepDoor | null = null;
   private holeHintAt = -Infinity;
   private melting = false;
+  /** A scripted talk is open (the dialogue box): the level holds still and Arni can't act. */
+  private dialogueHold = false;
+  private dialogueBox: DialogueBox | null = null;
+  private brentShip: BrentShip | null = null;
+  private brentHub: BrentHub | null = null;
+  /** After a talk closes: JUMP/WHIP are ignored until let go, so the press that closed it doesn't act. */
+  private eatPress = false;
   /** The camera is between a staged boss fight's stages. */
   private stageHold = false;
   /** A chase level's opening: the wall shows itself before Arni can move (null once it's over, or in other levels). */
@@ -816,6 +828,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.doors = null;
     this.babyNest = null;
+    this.brentHub = null;
     this.shopStall = null;
     this.trophyBoard = null;
     this.timeBoard = null;
@@ -844,10 +857,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.timeBoard.onOpen = () => this.openOverlay("times");
       const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
+      this.brentHub = isPreview() && brentWhere(save) === "hub" ? new BrentHub(this) : null;
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atBrent && this.brentHub ? brentHubSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -864,6 +878,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.keepDoor = doorAt ? new KeepDoor(this, doorAt) : null;
     this.melting = false;
     this.stageHold = false;
+    this.dialogueHold = false;
+    this.eatPress = false;
+    this.dialogueBox = isPreview() ? new DialogueBox(this, () => ({ x: this.body.center.x, y: this.body.top })) : null;
+    this.brentShip = null;
+    const brentAt = isPreview() && !this.hub ? this.level.spawns.filter((s) => s.kind === "brent")[0] : undefined;
+    if (brentAt && brentShowsOnShip(loadPreviewSave(gameStorage()), true)) {
+      const ship = new BrentShip(this, brentAt);
+      ship.onTalk = () => this.meetBrent(ship);
+      this.brentShip = ship;
+    }
     if (this.keepDoor) {
       this.keepDoor.onMeltStart = (focus) => this.holdForMelt(focus);
       this.keepDoor.onMeltEnd = () => this.endMelt();
@@ -917,7 +941,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     this.startChaseIntro();
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBoard && !data.hub?.atTimes) this.levelBanner("World Hub", "Welcome home");
+    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBrent && !data.hub?.atBoard && !data.hub?.atTimes) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
     // The base slam, taught once in the first level where it matters (preview only).
     if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
@@ -977,6 +1001,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (!this.chaseIntro) this.updateCamera();
       return;
     }
+    if (this.dialogueHold) {
+      this.tickDialogue();
+      this.updateCamera();
+      return;
+    }
     if (this.exiting || this.melting || this.stageHold) this.chase?.hush();
     if (dt === 0 || this.exiting || this.melting || this.stageHold) {
       this.updateCamera();
@@ -1007,6 +1036,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     let usedElsewhere = false;
     if (!this.dying && this.doors && this.doors.update(use)) usedElsewhere = true;
     if (!this.dying && this.babyNest && this.babyNest.update(use)) usedElsewhere = true;
+    if (!this.dying && this.brentHub && this.brentHub.update(use)) usedElsewhere = true;
+    if (!this.dying && this.brentShip) this.brentShip.update(use);
     if (!this.dying && this.shopStall && this.shopStall.update(use)) usedElsewhere = true;
     if (!this.dying && this.trophyBoard && this.trophyBoard.update(use)) usedElsewhere = true;
     if (!this.dying && this.timeBoard && this.timeBoard.update(use)) usedElsewhere = true;
@@ -1237,6 +1268,34 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     }
     this.physics.world.resume();
     this.cameras.main.startFollow(this.view, true, 0.12, 0.08);
+  }
+
+  /** A scripted talk opens: hold everything still (like the exit gate) until its last line is dismissed. */
+  private holdForDialogue(script: DialogueScript, onClose: () => void): void {
+    const box = this.dialogueBox;
+    if (!box) return;
+    this.dialogueHold = true;
+    this.body.setVelocity(0, 0);
+    this.physics.world.pause();
+    box.show(script, () => {
+      this.dialogueHold = false;
+      this.eatPress = true;
+      this.physics.world.resume();
+      onClose();
+    });
+  }
+
+  /** While the box is open: it gets the frame time and the buttons. */
+  private tickDialogue(): void {
+    const keys = this.keys;
+    const input = mergeInputs(inputFromPressed((name) => keys.get(name)?.isDown ?? false), this.touchInput);
+    this.dialogueBox?.update(Math.min(50, this.game.loop.delta), input.jump || input.attack, input.special);
+  }
+
+  /** Arni talks to Brent on the ship: saved as met right away, then the meeting plays. */
+  private meetBrent(ship: BrentShip): void {
+    updatePreviewSave(gameStorage(), saveMetBrent);
+    this.holdForDialogue(MEET_BRENT, () => ship.vanish());
   }
 
   /** The door is open: back to playing. */
@@ -1479,7 +1538,15 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   /** Keyboard and on-screen touch buttons combined. */
   private readInput(): PlayerInput {
     const keyboard = inputFromPressed((name) => this.keys.get(name)?.isDown ?? false);
-    return mergeInputs(keyboard, this.touchInput);
+    const input = mergeInputs(keyboard, this.touchInput);
+    if (this.eatPress && !this.dialogueHold) {
+      // The press that closed a talk: nothing acts on it until JUMP and WHIP are let go.
+      if (input.jump || input.attack) {
+        input.jump = false;
+        input.attack = false;
+      } else this.eatPress = false;
+    }
+    return input;
   }
 
   // ── Arni ──────────────────────────────────────────────────────────

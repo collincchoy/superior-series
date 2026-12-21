@@ -31,6 +31,7 @@ import { keepExtraAssetList } from "../keepExtraArt.js";
 import { scatterAssetList } from "../intro.js";
 import { roccoAssetList } from "../ending.js";
 import { nestKeeperAssetList } from "../nestKeeper.js";
+import { brentAssetList } from "../brent.js";
 import { perkAssetList } from "../perkArt.js";
 import { hubDoorAssetList } from "../hubDoorArt.js";
 import { WORLD_AREA } from "../nest.js";
@@ -103,6 +104,7 @@ export class BootScene extends Phaser.Scene {
       for (const a of megaArniAssetList()) svg(a);
       for (const a of keepExtraAssetList()) svg(a);
       for (const a of nestKeeperAssetList()) svg(a);
+      for (const a of brentAssetList()) svg(a);
       for (const a of perkAssetList()) svg(a);
       for (const a of hubDoorAssetList()) svg(a);
       for (const a of accessoryAssetList()) svg(a);
