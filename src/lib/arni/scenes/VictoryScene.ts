@@ -391,7 +391,7 @@ export class VictoryScene extends Phaser.Scene {
     this.scene.stop();
     this.scene.stop("hud");
     this.scene.stop("level");
-    this.scene.start("ending");
+    this.scene.start("ending", {}); // explicit: with none, a scene keeps its old data (a rewatch)
   }
 
   /** The level map (in the World Hub: this level's world list). With `next`, Arni walks on to that level and it starts. */

@@ -126,6 +126,8 @@ export interface SaveData {
    * when the credits finish; until then it replays as a first viewing.
    */
   roccoHome: boolean;
+  /** The family photo from the end of the credits (familyPhoto.ts): it stands in the World Hub. */
+  familyPhoto: boolean;
 }
 
 export interface StorageLike {
@@ -147,6 +149,7 @@ export function emptySave(firstLevelId: string): SaveData {
     brentFound: false,
     encoreFound: false,
     concertDone: false,
+    familyPhoto: false,
     goatModeUnlocked: false,
     goatModeOn: false,
     hard: {},
@@ -383,6 +386,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     brentFound: bool(raw.brentFound),
     encoreFound: bool(raw.encoreFound),
     concertDone: bool(raw.concertDone),
+    familyPhoto: bool(raw.familyPhoto),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),
     hard: cleanRecords(raw.hard, levelIds),

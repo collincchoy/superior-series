@@ -10,6 +10,7 @@ Status: `planned` → `building` → `done`
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
 - `done` A new intro before the World Hub if you've already beaten Rex: he escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
 - `done` Beating Rex on his throne for the first time, he runs out the back of his factory; "Rex got away… again!" is for replays.
+- `done` The credits are a show now: Makayla, Ella and Madi each act out a scene beside their names, the bosses make their entrances from every side, the minions chase through, and a little helper does the heavy lifting. At the very end the family comes together for a hug, and a gold frame turns them into a photograph.
 - `done` A new ending once you beat Rex for good: the Golden Egg hatches, the World Hub throws a party, and the credits roll. If the game closes before it's over, it plays again next time you come home.
 
 ## Start menu
@@ -190,6 +191,8 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` A Best Times board in the World Hub, beside the trophy board: whip it to see every level's best time, jump into a level to beat it, or share your times with a friend.
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `done` Missed a trophy? Try again right from the end card.
+- `done` Watch the credits to the very end to win the family photo: it stands on an easel in the World Hub, and whipping it opens it up close, where you can watch the credits again.
+- `done` Skipping the ending is gentler: a tap skips just the Golden Egg's hatch (you still meet Rocco), taps turn the party cards, and in the credits you hold to fast-forward, just like an old video tape.
 - `done` The ending unlocks a Hard mode door in the World Hub (coming soon).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.
 

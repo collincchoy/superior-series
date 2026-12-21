@@ -93,6 +93,7 @@ import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { markSlamHintSeen, slamHintDue, slamHintText } from "../slamHint.js";
 import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
+import { PHOTO_SPOT } from "../familyPhoto.js";
 import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
@@ -233,7 +234,7 @@ export interface LevelStartData {
    * World Hub, the Arni 2 hub (preview only), instead of a level.
    * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Beside Brent (the Encore, coming back from it). */ atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
+  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Beside Brent (the Encore, coming back from it). */ atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; /** Below the family photo's easel. */ atPhoto?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
 }
 
 export type DevLevel = DevSandbox;
@@ -730,7 +731,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     // Sky Rex was beaten but the app closed before the ending was saved: the hub plays it first.
     if (this.hub && isPreview() && endingOwed(loadPreviewSave(gameStorage()), true)) {
       this.scene.stop("hud");
-      this.scene.start("ending");
+      this.scene.start("ending", {}); // explicit: with none, a scene keeps its old data (a rewatch)
       return;
     }
     this.levelIndex = this.hub ? -1 : (data.levelIndex ?? 0);
@@ -861,6 +862,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.babyNest.onBook = () => this.openOverlay("book");
       this.babyNest.onTalk = () => this.openOverlay("book", { guide: true } satisfies BookStartData);
       this.decorations = new Decorations(this, save, showsAllDecor(location.search, sessionStore()));
+      this.decorations.onPhoto = () => this.openOverlay("photo");
       new Furniture(this, save);
       this.shopStall = new ShopStall(this, save);
       this.shopStall.onOpen = () => this.openOverlay("shop");
@@ -876,7 +878,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atBrent && this.brentHub ? brentHubSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
+      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atBrent && this.brentHub ? brentHubSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : data.hub?.atPhoto ? PHOTO_SPOT : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -957,7 +959,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     this.startChaseIntro();
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBrent && !data.hub?.atBoard && !data.hub?.atTimes) this.levelBanner("World Hub", "Welcome home");
+    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBrent && !data.hub?.atBoard && !data.hub?.atTimes && !data.hub?.atPhoto) this.levelBanner("World Hub", "Welcome home");
     if (this.hub && data.hub?.party) this.partyConfetti();
     // The base slam, taught once in the first level where it matters (preview only).
     if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
@@ -1437,7 +1439,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   }
 
   /** At the nest: the hatch (eggs waiting) or the Buddy Book (or Nana Tess's guide); at the stall, the shop. Over the paused valley. */
-  private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times", data?: HatchStartData | BookStartData): void {
+  private openOverlay(key: "hatch" | "book" | "shop" | "board" | "times" | "photo", data?: HatchStartData | BookStartData): void {
     if (this.won || this.scene.isActive(key)) return;
     this.scene.pause();
     sound(this).play("menuSelect");

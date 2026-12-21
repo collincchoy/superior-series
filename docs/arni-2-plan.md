@@ -45,7 +45,7 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 - **Ending, decided 2026-12-09 (Milestone 7):**
   1. Sky Rex is beaten, and the Golden Egg hatches in a scripted hatch.
   2. Rocco becomes a buddy, with his roar beam on SPECIAL.
-  3. Title cards for the hub party, then a short credits scroll ("Made by Collin & Claude", ideas and testing by the kids (names are placeholders for now), and the cast of bosses and babies).
+  3. Title cards for the hub party, then the credits (reworked 2026-12-21, `credits.ts`): "Made by Collin", quality assurance by Makayla, Ella and Madi Maas, each acting out a scene beside her name as pixel art; the bosses, minions and babies in motion; and a small helper at the sides as the only nod to Claude. Then the family finale (`familyPhoto.ts`): a hug, a gold frame, and the pixels turn into a smooth photo, which is a World Hub collectable (`save.familyPhoto`). Skipping (2026-12-21): a tap skips only the hatch animation, to Rocco hatched; taps turn the cards; in the credits, holding fast-forwards at 8× with an old VCR look (`vcr.ts`) and stops when the family finale starts, where it can be held again. The credits can't be skipped outright, so nobody misses the photo. Same on every viewing.
   4. Back in the hub, with confetti and the Sky Rex statue.
   5. The save records `hardUnlocked`. The hard mode door appears, showing "coming soon" until Milestone 8.
   - Statues for Banana Split, Captain Plantain and Sky Rex join the hub decorations in Milestone 7.
@@ -79,6 +79,7 @@ An All Baddies egg won in Arni 2 is kept on moving in. The paragraph below is th
 | **Trophy hall / decorations** | Things appear on their own at milestones (see below). |
 | **Goat statue** | Hidden until the goat dungeon is found. Once goat mode is unlocked, whipping it toggles **goat mode** on and off (before that it hints "Beat the Goat King to wake me!"). |
 | **Hard mode door** | Shows up after the ending. |
+| **Family photo** | On an easel past the goat statue once the credits have played to the end. WHIP opens it up close, with "Watch the credits" and Back. |
 
 **Three districts (2026-12-10).** The hub got crowded as worlds were added, so it was re-laid out and widened from 86 to 101 tiles:
 - **Home** (the start): the nest with the raptor swing over it, the nest keeper and the missing-trophies board. Nothing else.

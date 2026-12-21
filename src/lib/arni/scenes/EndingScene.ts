@@ -2,33 +2,32 @@ import Phaser from "phaser";
 import { CHIRPS } from "../audio/sfx.js";
 import { GOLDEN_BABY } from "../babies.js";
 import { CRACK_KEYS, BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
-import { BOSS_INFO } from "../bossInfo.js";
 import { perkDescription } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { ENDING_SONG } from "../decorations.js";
 import {
   GOLDEN_HATCH,
+  canFastForward,
   completeEnding,
   rescueRocco,
-  creditsPlan,
-  creditsScroll,
   endingAutoAdvanceMs,
   endingCards,
+  endingHint,
   endingTap,
-  layoutCredits,
-  paradeBabies,
-  paradeX,
   partyBabies,
   type EndingCard,
   type EndingStage,
-  type LaidEntry,
 } from "../ending.js";
+import { awardFamilyPhoto } from "../familyPhoto.js";
 import { freshPress } from "../input.js";
-import type { SaveData } from "../save.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
+import { tapeSpeed, vcrJitter } from "../vcr.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
+import { CreditsRoll } from "./systems/CreditsRoll.js";
+import { FamilyFinale } from "./systems/FamilyFinale.js";
+import { VcrOverlay } from "./systems/VcrOverlay.js";
 
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
@@ -38,19 +37,23 @@ const GROUND_Y = 560;
 const ROCCO_SCALE = 230 / BABY_LOAD_SIZE;
 /** The egg is drawn a little bigger than a normal one: it is the Golden Egg. */
 const EGG_SCALE = 1.35;
-/** Where the parade babies walk, from the top of their credits row (px), and how big they are. */
-const PARADE_FEET = 170;
-const PARADE_SCALE = 0.45;
+
+export interface EndingStartData {
+  /** Just the credits again, from the family photo in the hub. */
+  rewatch?: boolean;
+}
 
 /**
  * The ending (Arni 2 Milestone 7, preview only), after Sky Rex: the Golden
  * Egg hatches (a scripted hatch with a golden shell), Rocco is saved and
- * becomes the buddy, the party title cards play, then the credits scroll, then
- * Arni is back in the hub with confetti. What can be skipped and when, the
- * cards and the credits are all decided in ending.ts; this only draws them.
+ * becomes the buddy, the party title cards play, then the credits roll
+ * (CreditsRoll) and the family photo is taken (FamilyFinale), then Arni is
+ * back in the hub with confetti. What can be skipped and when, and the cards,
+ * are decided in ending.ts; this only draws them.
  *
- * The first viewing can't be tapped past the hatch; later ones are skipped
- * with one tap. Rocco is saved at the pop; the ending counts as seen
+ * A tap skips the hatch's animation (to Rocco, hatched) and turns the cards;
+ * holding fast-forwards the credits, like an old video tape. `rewatch` (the family photo in the hub) starts at
+ * the credits and goes back to the photo. Rocco is saved at the pop; the ending counts as seen
  * (`hardUnlocked`) only when the credits finish. Closing the game before that
  * is safe: Rocco is kept, and the hub plays the ending again (endingOwed).
  */
@@ -64,16 +67,20 @@ export class EndingScene extends Phaser.Scene {
   private hint: Phaser.GameObjects.Text | null = null;
   private cards: EndingCard[] = [];
   private cardIndex = 0;
-  private scroller: Phaser.GameObjects.Container | null = null;
-  private creditsMs = 0;
-  private creditsTotal = 0;
-  private walkers: Phaser.GameObjects.Image[] = [];
+  private roll: CreditsRoll | null = null;
+  private finale: FamilyFinale | null = null;
+  private rewatch = false;
+  /** How long the credits' current press has been held (ms); null: nothing pressed. */
+  private heldMs: number | null = null;
+  private vcr: VcrOverlay | null = null;
+  /** How much of the credits and the photo has played (ms), for the tape's counter. */
+  private tapeMs = 0;
 
   constructor() {
     super("ending");
   }
 
-  create(): void {
+  create(data?: EndingStartData): void {
     const save = loadPreviewSave(gameStorage());
     this.first = !save.hardUnlocked;
     this.stage = "hatch";
@@ -81,8 +88,10 @@ export class EndingScene extends Phaser.Scene {
     this.finished = false;
     this.timers = [];
     this.box = null;
-    this.scroller = null;
-    this.walkers = [];
+    this.roll = null;
+    this.finale = null;
+    this.rewatch = !!data?.rewatch;
+    this.heldMs = null;
     this.cardIndex = 0;
     this.cards = endingCards(partyBabies(save));
     sound(this).stopMusic();
@@ -91,39 +100,78 @@ export class EndingScene extends Phaser.Scene {
       .text(VIEW_WIDTH - 30, VIEW_HEIGHT - 20, "", { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#d6ccff", stroke: "#271f40", strokeThickness: 4 })
       .setOrigin(1, 1)
       .setDepth(100);
+    this.vcr = new VcrOverlay(this);
+    this.tapeMs = 0;
+    this.tweens.timeScale = 1;
     this.refreshHint();
 
-    const tap = freshPress(() => this.tap());
-    this.input.on("pointerdown", this.tap, this);
     const kb = this.input.keyboard;
-    kb?.on("keydown-ENTER", tap);
-    kb?.on("keydown-SPACE", tap);
-    kb?.on("keydown-ESC", tap);
+    const release = () => {
+      this.heldMs = null;
+    };
+    this.input.on("pointerdown", this.press, this);
+    this.input.on("pointerup", release);
+    this.input.on("pointerupoutside", release);
+    for (const key of ["ENTER", "SPACE", "ESC", "X"]) {
+      kb?.on(`keydown-${key}`, freshPress(() => this.press()));
+      kb?.on(`keyup-${key}`, release);
+    }
+    // Switching away mid-press: the let-go never arrives.
+    this.game.events.on(Phaser.Core.Events.BLUR, release);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.input.off("pointerdown", this.tap, this);
+      this.input.off("pointerdown", this.press, this);
+      this.input.off("pointerup", release);
+      this.input.off("pointerupoutside", release);
+      this.game.events.off(Phaser.Core.Events.BLUR, release);
       kb?.removeAllListeners();
       this.clearTimers();
+      sound(this).duck(false);
     });
 
-    this.playHatch();
+    if (this.rewatch) {
+      sound(this).playMusic(ENDING_SONG);
+      this.startCredits();
+    } else this.playHatch();
   }
 
   update(_time: number, delta: number): void {
-    if (this.stage !== "credits" || !this.scroller || this.finished) return;
-    this.creditsMs += delta;
-    const sc = creditsScroll(this.creditsMs, this.creditsTotal);
-    this.scroller.setY(VIEW_HEIGHT - sc.offset);
-    const n = this.walkers.length;
-    for (let i = 0; i < n; i++) this.walkers[i].setX(paradeX(i, this.creditsMs, n));
-    if (sc.done) this.finish();
+    if (this.finished || !canFastForward(this.stage)) return;
+    if (this.heldMs !== null) this.heldMs += delta;
+    const speed = tapeSpeed(this.heldMs);
+    this.runTape(speed, delta);
+    const ms = delta * speed;
+    this.tapeMs += ms;
+    if (this.stage === "credits" && this.roll?.update(ms)) this.startFinale();
+    else if (this.stage === "finale" && this.finale?.update(ms)) this.finish();
   }
 
-  // ── Taps ──────────────────────────────────────────────────────────
+  // ── Taps and holds ────────────────────────────────────────────────
+
+  /** In the credits a press is held to fast-forward; before them it's a tap, at once. */
+  private press(): void {
+    if (this.finished) return;
+    if (canFastForward(this.stage)) this.heldMs = 0;
+    else this.tap();
+  }
+
+  /** The look and sound of the tape at this speed (1: just playing). */
+  private runTape(speed: number, delta: number): void {
+    const fast = speed > 1;
+    if (this.tweens.timeScale !== speed) {
+      this.tweens.timeScale = speed;
+      sound(this).duck(fast);
+    }
+    if (fast) this.box?.setX(vcrJitter(this.vcr?.show(delta, this.tapeMs) ?? 0));
+    else {
+      this.vcr?.hide();
+      this.box?.setX(0);
+    }
+  }
 
   private tap(): void {
     if (this.finished) return;
-    const action = endingTap(this.first, this.stage, this.hatchDone);
-    if (action === "skipAll") this.finish();
+    const action = endingTap(this.stage, this.hatchDone);
+    if (action === "skipHatch") this.skipHatch();
     else if (action === "next") this.next();
   }
 
@@ -142,8 +190,7 @@ export class EndingScene extends Phaser.Scene {
   }
 
   private refreshHint(): void {
-    const action = endingTap(this.first, this.stage, this.hatchDone);
-    this.hint?.setText(action === "skipAll" ? "Tap to skip ▶▶" : action === "next" ? "Tap to continue ▶" : "");
+    this.hint?.setText(endingHint(this.stage, this.hatchDone));
   }
 
   private later(ms: number, fn: () => void): void {
@@ -199,6 +246,7 @@ export class EndingScene extends Phaser.Scene {
     // A golden flash fills the screen just before the pop.
     this.later(t.flashMs, () => {
       const flash = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0xfff3b0, 0).setOrigin(0).setDepth(50);
+      this.flash = flash;
       this.tweens.add({ targets: flash, alpha: { from: 0, to: 0.95 }, duration: 200, yoyo: true, onComplete: () => flash.destroy() });
       this.tweens.add({ targets: glow, fillAlpha: 0.7, scale: 1.6, duration: 400 });
       sound(this).play("glintSuper");
@@ -206,14 +254,37 @@ export class EndingScene extends Phaser.Scene {
     this.later(t.popMs, () => this.pop(egg, cracks, glow));
     this.later(t.cardMs, () => this.showRoccoCard());
     this.later(t.chirpMs, () => this.chirp());
-    this.later(t.doneMs, () => {
-      this.hatchDone = true;
-      this.refreshHint();
-      this.autoAdvance();
-    });
+    this.later(t.doneMs, () => this.hatched());
+  }
+
+  /** The hatch is over (played or skipped): the next tap goes on. */
+  private hatched(): void {
+    this.hatchDone = true;
+    this.refreshHint();
+    this.autoAdvance();
+  }
+
+  /** Straight to the end of the hatch: Rocco out of his egg, with his name card. */
+  private skipHatch(): void {
+    this.clearTimers();
+    const box = this.newBox();
+    box.add(this.add.image(CX, GROUND_Y + 40, "hub-nest").setOrigin(0.5, 1).setScale(1.5));
+    box.add(this.add.circle(CX, GROUND_Y - 100, 150, 0xffd36a, 0.3).setScale(1.5));
+    this.flash?.destroy();
+    updatePreviewSave(gameStorage(), rescueRocco);
+    this.rocco = this.add.image(CX, GROUND_Y, babyKey(GOLDEN_BABY.id)).setOrigin(0.5, 1).setScale(ROCCO_SCALE);
+    box.add(this.rocco);
+    this.confetti(box, CX, GROUND_Y - 100, 70);
+    sound(this).play("eggPop");
+    sound(this).playMusic(ENDING_SONG);
+    this.showRoccoCard();
+    this.chirp();
+    this.hatched();
   }
 
   private rocco: Phaser.GameObjects.Image | null = null;
+  /** The golden flash just before the pop (outside the box, over everything). */
+  private flash: Phaser.GameObjects.Rectangle | null = null;
 
   private pop(egg: Phaser.GameObjects.Image, cracks: Phaser.GameObjects.Image[], glow: Phaser.GameObjects.Arc): void {
     const box = this.box;
@@ -307,78 +378,40 @@ export class EndingScene extends Phaser.Scene {
     if (ms !== null) this.later(ms, () => this.next());
   }
 
-  // ── 3. The credits ────────────────────────────────────────────────
+  // ── 3. The credits, then the family photo ─────────────────────────
 
   private startCredits(): void {
     this.stage = "credits";
-    this.newBox();
     this.clearTimers();
-    const save = loadPreviewSave(gameStorage());
-    const laid = layoutCredits(creditsPlan(save));
-    this.creditsTotal = laid.total;
-    this.creditsMs = 0;
-    const scroller = this.add.container(0, VIEW_HEIGHT);
-    this.scroller = scroller;
-    this.box?.add(scroller);
-    for (const l of laid.entries) this.drawEntry(scroller, l, save);
+    this.roll = new CreditsRoll(this, this.newBox(), loadPreviewSave(gameStorage()));
+    this.refreshHint();
   }
 
-  private drawEntry(scroller: Phaser.GameObjects.Container, l: LaidEntry, save: SaveData): void {
-    const e = l.entry;
-    const text = (t: string, size: number, color: string, y: number) =>
-      scroller.add(this.add.text(CX, y, t, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color, stroke: "#271f40", strokeThickness: Math.round(size / 8), align: "center" }).setOrigin(0.5, 0));
-    switch (e.kind) {
-      case "title":
-        text(e.text, 64, "#ffd36a", l.y);
-        return;
-      case "heading":
-        text(e.text, 40, "#ffffff", l.y);
-        return;
-      case "line":
-        text(e.text, 32, "#d6ccff", l.y + 4);
-        return;
-      case "gap":
-        return;
-      case "boss": {
-        const info = BOSS_INFO[e.boss];
-        const pic = this.textures.exists(info.victoryArt.texture) ? this.add.image(CX - 150, l.y + l.height - 10, info.victoryArt.texture).setOrigin(0.5, 1) : null;
-        if (pic) {
-          pic.setScale(Math.min(1, 130 / pic.height, 150 / pic.width));
-          scroller.add(pic);
-        }
-        scroller.add(this.add.text(CX - 60, l.y + l.height / 2, info.name, { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 5 }).setOrigin(0, 0.5));
-        return;
-      }
-      case "parade": {
-        // A row of babies walking left to right (moved every frame in update).
-        const ids = paradeBabies(save);
-        const row = this.add.container(0, l.y);
-        scroller.add(row);
-        ids.forEach((id) => {
-          const key = babyKey(id);
-          if (!this.textures.exists(key)) return;
-          const img = this.add.image(-200, PARADE_FEET, key).setOrigin(0.5, 1).setScale(PARADE_SCALE);
-          row.add(img);
-          this.walkers.push(img);
-        });
-        return;
-      }
-    }
+  private startFinale(): void {
+    this.stage = "finale";
+    // The tape stops here: the family's moment plays properly unless it's held again.
+    this.heldMs = null;
+    this.roll = null;
+    this.finale = new FamilyFinale(this, this.newBox());
+    // Saved the moment it's developed, so closing the app on the last screen keeps it.
+    this.finale.onPhoto = () => updatePreviewSave(gameStorage(), awardFamilyPhoto);
+    this.refreshHint();
   }
 
   // ── The way out ───────────────────────────────────────────────────
 
-  /** Back to the hub with confetti. */
+  /** Back to the hub with confetti (or to the photo, after a rewatch). */
   private finish(): void {
     if (this.finished) return;
     this.finished = true;
+    this.runTape(1, 0);
     this.clearTimers();
-    // Seen to the end (or a replay skipped): now it counts. completeEnding keeps a buddy already chosen.
+    // Seen to the end (or skipped): now it counts. completeEnding keeps a buddy already chosen.
     updatePreviewSave(gameStorage(), completeEnding);
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(400, 27, 20, 51);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start("level", { hub: { party: true } } satisfies LevelStartData);
+      this.scene.start("level", { hub: this.rewatch ? { atPhoto: true } : { party: true } } satisfies LevelStartData);
     });
   }
 }

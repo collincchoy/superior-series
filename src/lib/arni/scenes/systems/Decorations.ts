@@ -12,6 +12,7 @@ import { isPreview } from "../../preview.js";
 import type { LevelContext } from "../context.js";
 import { goatSkinLoaded, reloadSkins } from "../BootScene.js";
 import { sound } from "../sound.js";
+import { PROMPT_STYLE } from "./FramedPhoto.js";
 
 const FONT = "system-ui, sans-serif";
 /** A locked decoration's outline: a pale silhouette, barely there. */
@@ -57,6 +58,10 @@ export class Decorations {
   private statueBubble: Phaser.GameObjects.Text | null = null;
   /** The skin is being switched: ignore more presses. */
   private switching = false;
+  private photo: Rect | null = null;
+  private photoPrompt: Phaser.GameObjects.Text | null = null;
+  /** Arni pressed WHIP at the family photo. */
+  onPhoto: (() => void) | null = null;
   private prompt: Phaser.GameObjects.Text | null = null;
   private wasPressed = true; // ignore a button still held from the screen before
   /** Each decoration spot's caption, shown while Arni is near it. */
@@ -91,8 +96,8 @@ export class Decorations {
         return;
       }
       const img = scene.add.image(d.x, ground, art).setOrigin(0.5, 1).setDepth(d.floor ? 5 : 3);
-      // The jukebox and the statue have a "WHIP for…" prompt above them: the caption goes over it.
-      const interactive = d.id === "goatStatue" || d.id === "jukebox";
+      // The jukebox, the statue and the family photo have a "WHIP for…" prompt above them: the caption goes over it.
+      const interactive = d.id === "goatStatue" || d.id === "jukebox" || d.id === "familyPhoto";
       this.addCaption(d, show.text, ground - d.height - (interactive ? 66 : 30));
       if (d.id === "goatStatue") {
         this.statueImg = img;
@@ -102,6 +107,10 @@ export class Decorations {
           .setOrigin(0.5)
           .setDepth(30)
           .setVisible(false);
+      }
+      if (d.id === "familyPhoto") {
+        this.photo = { left: d.x - d.width / 2, right: d.x + d.width / 2, top: ground - d.height, bottom: ground };
+        this.photoPrompt = scene.add.text(d.x, ground - d.height - 30, "WHIP for a closer look", PROMPT_STYLE).setOrigin(0.5).setDepth(30).setVisible(false);
       }
       if (d.id === "jukebox") {
         this.jukebox = { left: d.x - d.width / 2, right: d.x + d.width / 2, top: ground - d.height, bottom: ground };
@@ -161,6 +170,14 @@ export class Decorations {
       if (here && fresh) {
         used = true;
         this.playNext();
+      }
+    }
+    if (this.photo) {
+      const here = overlaps(arni, this.photo);
+      this.photoPrompt?.setVisible(here);
+      if (here && fresh) {
+        used = true;
+        this.onPhoto?.();
       }
     }
     if (this.statue) {
