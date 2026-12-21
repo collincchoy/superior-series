@@ -6,12 +6,15 @@ import {
   padButtons,
   padDirection,
   padInput,
+  padSwimsUp,
   stepPad,
   touchFrame,
   type PadState,
   type TouchPoint,
 } from "../../lib/arni/touch.js";
+import { SWIM } from "../../lib/arni/tuning.js";
 import { emptyInput } from "../../lib/arni/input.js";
+import { initialPlayer, stepPlayer } from "../../lib/arni/player.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../../lib/arni/constants.js";
 import {
   bootTouchStyle,
@@ -77,7 +80,7 @@ describe("padDirection (angle → direction)", () => {
     expect(dirAt(100)).toBe("down");
   });
 
-  it("straight up does nothing (the pad never jumps)", () => {
+  it("straight up does nothing on land (the pad never jumps there)", () => {
     expect(dirAt(-90)).toBe("none");
   });
 
@@ -99,7 +102,7 @@ describe("padDirection (angle → direction)", () => {
 });
 
 describe("padInput", () => {
-  it("never presses up or jump", () => {
+  it("never presses jump, nor up outside the swimming directions", () => {
     for (const d of ["none", "left", "right", "down", "downLeft", "downRight"] as const) {
       const i = padInput(d);
       expect(i.up || i.jump, d).toBe(false);
@@ -110,6 +113,80 @@ describe("padInput", () => {
     expect(padInput("downRight")).toEqual({ ...emptyInput(), down: true, right: true });
     expect(padInput("downLeft")).toEqual({ ...emptyInput(), down: true, left: true });
     expect(padInput("down")).toEqual({ ...emptyInput(), down: true });
+  });
+});
+
+describe("swimming: up on the pad swims up", () => {
+  const swimDir = (deg: number, dist = 60) => stepPad(null, [push(deg, dist)], true)?.dir;
+
+  it("straight up and the up diagonals are there in the water", () => {
+    expect(swimDir(-90)).toBe("up");
+    expect(swimDir(-45)).toBe("upRight");
+    expect(swimDir(-135)).toBe("upLeft");
+  });
+
+  it("the other directions stay as they are on land, small upward drift included", () => {
+    for (const deg of [0, 15, -20, 45, 90, 135, 180, -160]) expect(swimDir(deg), String(deg)).toBe(dirAt(deg));
+    expect(swimDir(-90, PAD.deadIn - 2)).toBe("none");
+  });
+
+  it("presses up (plus the side on a diagonal)", () => {
+    expect(padInput("up")).toEqual({ ...emptyInput(), up: true });
+    expect(padInput("upLeft")).toEqual({ ...emptyInput(), up: true, left: true });
+    expect(padInput("upRight")).toEqual({ ...emptyInput(), up: true, right: true });
+    expect(touchFrame("pad", [push(-90)], null, { swimUp: true }).input.up).toBe(true);
+    expect(touchFrame("pad", [push(-90)], null).input.up).toBe(false);
+  });
+
+  it("a thumb already held up starts swimming on entering the water, and stops back on land", () => {
+    const land = stepPad(null, [push(-60)]);
+    expect(land?.dir).toBe("right");
+    const wet = stepPad(land, [push(-60)], true);
+    expect(wet?.dir).toBe("upRight");
+    expect(stepPad(wet, [push(-60)], false)?.dir).toBe("right");
+    expect(stepPad(stepPad(null, [push(-90)], true), [push(-90)], false)?.dir).toBe("none");
+  });
+
+  it("padSwimsUp: while swimming, and until a hop out that up started stops rising", () => {
+    const p = initialPlayer();
+    expect(padSwimsUp({ ...p, swimming: true }, false)).toBe(true);
+    expect(padSwimsUp(p, true)).toBe(false);
+    expect(padSwimsUp({ ...p, rising: true }, true)).toBe(true);
+    expect(padSwimsUp({ ...p, rising: true }, false)).toBe(false); // a normal jump on land
+  });
+
+  it("held up from deep water, Arni strokes and hops out as high as with JUMP held", () => {
+    const BODY = 78;
+    const run = (press: "pad" | "jump") => {
+      let s = initialPlayer();
+      let feet = 200; // the water line is at 0, y down
+      let top = feet;
+      let up = false;
+      let pad: PadState | null = null;
+      const events: string[] = [];
+      for (let i = 0; i < 240 && !(top < 0 && s.vy > 0); i++) {
+        const frame = touchFrame("pad", press === "pad" ? [push(-90)] : [jumpAt()], pad, { swimUp: padSwimsUp(s, up) });
+        pad = frame.pad;
+        up = frame.input.up;
+        // A frame of dry input first, as the stick only learns he's swimming from the frame before.
+        const r = stepPlayer(s, i === 0 ? emptyInput() : frame.input, { grounded: false, canStand: true, vx: 0, vy: s.vy, water: { submerged: Math.max(0, Math.min(1, feet / BODY)) } }, 1000 / 60);
+        s = r.state;
+        events.push(...r.events);
+        feet += s.vy / 60;
+        top = Math.min(top, feet);
+      }
+      return { top, events };
+    };
+    const jumpAt = () => {
+      const b = padButtons().find((x) => x.id === "jump")!;
+      return finger(1, b.x, b.y);
+    };
+    const pad = run("pad");
+    expect(pad.events).toContain("stroke");
+    expect(pad.events).toContain("surfaceHop");
+    expect(pad.top).toBeLessThan(-100);
+    // Bobbing back in, the pad learns he's swimming a frame after JUMP would: at most one frame of hop apart.
+    expect(Math.abs(pad.top - run("jump").top)).toBeLessThan(SWIM.hopSpeed / 60);
   });
 });
 

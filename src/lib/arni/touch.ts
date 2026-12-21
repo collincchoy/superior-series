@@ -10,11 +10,12 @@
  * - "pad" (the default with the Arni 2 preview on; off, it's always "buttons"): one move pad. The thumb lands anywhere on the left and
  *   pushes (the pad floats to it, but stays leashed to its corner); the angle picks left / right / down, and the diagonals press both,
  *   so slide (running + down) and a super jump with a heading (crawl-charge +
- *   JUMP) are one thumb roll instead of two buttons under one thumb.
+ *   JUMP) are one thumb roll instead of two buttons under one thumb. In the water, pushing up swims up like JUMP.
  * - "buttons": the original ◀ ▶ ▼ buttons.
  */
 import { VIEW_HEIGHT } from "./constants.js";
 import { emptyInput, type Action, type PlayerInput } from "./input.js";
+import type { PlayerState } from "./player.js";
 
 export interface TouchButton {
   id: Extract<Action, "left" | "right" | "down" | "jump" | "attack" | "special">;
@@ -90,7 +91,7 @@ export interface TouchPoint {
   downY: number;
 }
 
-export type PadDir = "none" | "left" | "right" | "down" | "downLeft" | "downRight";
+export type PadDir = "none" | "left" | "right" | "down" | "downLeft" | "downRight" | "up" | "upLeft" | "upRight";
 
 /**
  * The pad while a thumb holds it: which finger (its pointer slot, and where that touch landed),
@@ -140,9 +141,10 @@ export const PAD = {
 /**
  * Direction arcs, in degrees from pointing right, with screen y down (90 = straight down).
  * The diagonals are as wide as straight down, so a slide is as easy to hit as a crouch.
- * The arc straight up does nothing: the pad never jumps (JUMP is its own button).
+ * The arc straight up does nothing: on land the pad never jumps (JUMP is its own button).
  */
-const ARCS: readonly { dir: Exclude<PadDir, "none">; from: number; to: number }[] = [
+type PadArc = { dir: Exclude<PadDir, "none">; from: number; to: number };
+const ARCS: readonly PadArc[] = [
   { dir: "right", from: -75, to: 22.5 },
   { dir: "downRight", from: 22.5, to: 67.5 },
   { dir: "down", from: 67.5, to: 112.5 },
@@ -150,23 +152,45 @@ const ARCS: readonly { dir: Exclude<PadDir, "none">; from: number; to: number }[
   { dir: "left", from: 157.5, to: 255 },
 ];
 
+/** In the water: the same, with up and its diagonals cut out of the top. */
+const SWIM_ARCS: readonly PadArc[] = [
+  { dir: "right", from: -27.5, to: 22.5 },
+  { dir: "downRight", from: 22.5, to: 67.5 },
+  { dir: "down", from: 67.5, to: 112.5 },
+  { dir: "downLeft", from: 112.5, to: 157.5 },
+  { dir: "left", from: 157.5, to: 207.5 },
+  { dir: "upLeft", from: 207.5, to: 247.5 },
+  { dir: "up", from: 247.5, to: 292.5 },
+  { dir: "upRight", from: 292.5, to: 332.5 },
+];
+
+/**
+ * Whether the pad's up works now: while Arni swims, and (when up is already held) until the hop out of
+ * the water stops rising, as letting go sooner would cut the hop short. Never on land.
+ */
+export function padSwimsUp(p: Pick<PlayerState, "swimming" | "rising">, upHeld: boolean): boolean {
+  return p.swimming || (upHeld && p.rising);
+}
+
 const mod360 = (a: number) => ((a % 360) + 360) % 360;
 const inArc = (deg: number, from: number, to: number) => mod360(deg - from) < mod360(to - from);
 
 /** The direction for a push of `dist` px at `deg`, given the direction held last frame (for stickiness). */
-export function padDirection(deg: number, dist: number, prev: PadDir): PadDir {
+export function padDirection(deg: number, dist: number, prev: PadDir, swimUp = false): PadDir {
+  const arcs = swimUp ? SWIM_ARCS : ARCS;
   if (dist < (prev === "none" ? PAD.deadIn : PAD.deadOut)) return "none";
   if (prev !== "none") {
-    const held = ARCS.find((a) => a.dir === prev);
+    const held = arcs.find((a) => a.dir === prev);
     if (held && inArc(deg, held.from - PAD.stickyDeg, held.to + PAD.stickyDeg)) return prev;
   }
-  return ARCS.find((a) => inArc(deg, a.from, a.to))?.dir ?? "none";
+  return arcs.find((a) => inArc(deg, a.from, a.to))?.dir ?? "none";
 }
 
 export function padInput(dir: PadDir): PlayerInput {
   const input = emptyInput();
-  input.left = dir === "left" || dir === "downLeft";
-  input.right = dir === "right" || dir === "downRight";
+  input.left = dir === "left" || dir === "downLeft" || dir === "upLeft";
+  input.right = dir === "right" || dir === "downRight" || dir === "upRight";
+  input.up = dir === "up" || dir === "upLeft" || dir === "upRight";
   input.down = dir === "down" || dir === "downLeft" || dir === "downRight";
   return input;
 }
@@ -179,8 +203,8 @@ const leash = (pad: PadState) => {
 
 const inPadZone = (p: TouchPoint) => p.downX <= PAD.zoneMaxX && p.downY >= PAD.zoneMinY;
 
-/** Advance the pad one frame from the fingers on screen: keep its finger, or take a new one that landed in its zone. */
-export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): PadState | null {
+/** Advance the pad one frame from the fingers on screen: keep its finger, or take a new one that landed in its zone. `swimUp`: see padSwimsUp. */
+export function stepPad(prev: PadState | null, points: readonly TouchPoint[], swimUp = false): PadState | null {
   const held = prev ? points.find((p) => p.id === prev.pointerId && p.downX === prev.downX && p.downY === prev.downY) : undefined;
   const f = held ?? points.find(inPadZone);
   if (!f) return null;
@@ -204,7 +228,7 @@ export function stepPad(prev: PadState | null, points: readonly TouchPoint[]): P
     dy = f.y - pad.ay;
     dist = Math.hypot(dx, dy);
   }
-  pad.dir = padDirection((Math.atan2(dy, dx) * 180) / Math.PI, dist, pad.dir);
+  pad.dir = padDirection((Math.atan2(dy, dx) * 180) / Math.PI, dist, pad.dir, swimUp);
   return pad;
 }
 
@@ -225,10 +249,11 @@ export function touchFrame(
   style: TouchStyle,
   points: readonly TouchPoint[],
   prevPad: PadState | null,
-  opts: { specialEnabled?: boolean } = {},
+  /** swimUp: pushing the pad up swims up (padSwimsUp). */
+  opts: { specialEnabled?: boolean; swimUp?: boolean } = {},
 ): { input: PlayerInput; pad: PadState | null } {
   if (style === "buttons") return { input: inputFromTouches(points, opts), pad: null };
-  const pad = stepPad(prevPad, points);
+  const pad = stepPad(prevPad, points, opts.swimUp);
   const input = padInput(pad?.dir ?? "none");
   const buttons = padButtons();
   for (const p of points) {

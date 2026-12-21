@@ -28,6 +28,8 @@ export const HUD_KEYS = {
   powerGranted: "powerGranted",
   /** Buttons currently pressed on the touch controls (shared object, written by the HUD each frame). */
   touchInput: "touchInput",
+  /** Pushing the move pad up swims up now (touch.ts padSwimsUp): the level writes it when it changes. */
+  padSwimUp: "padSwimUp",
   /** Keys held (Arni 2 levels with locked doors); -1 hides the counter. */
   keys: "keys",
   /** Rocco's roar beam is charged (Arni 2 preview): SPECIAL shows his icon. */
@@ -163,7 +165,7 @@ export class HudScene extends Phaser.Scene {
 
   // ── Touch controls ────────────────────────────────────────────
 
-  private pad: { container: Phaser.GameObjects.Container; base: Phaser.GameObjects.Arc; knob: Phaser.GameObjects.Arc } | null = null;
+  private pad: { container: Phaser.GameObjects.Container; base: Phaser.GameObjects.Arc; knob: Phaser.GameObjects.Arc; upMark: Phaser.GameObjects.Text } | null = null;
   /** The move pad's thumb, carried frame to frame (touch.ts stepPad). */
   private padState: PadState | null = null;
 
@@ -204,7 +206,7 @@ export class HudScene extends Phaser.Scene {
     });
   }
 
-  /** The move pad: a base with ◀ ▶ ▼ marks, and a knob that follows the thumb. */
+  /** The move pad: a base with ◀ ▶ ▼ marks (and ▲ in the water), and a knob that follows the thumb. */
   private createPad(): void {
     const base = this.add.circle(0, 0, PAD.r, 0xffffff, 0.12).setStrokeStyle(5, 0xffffff, 0.5);
     const mark = (text: string, x: number, y: number) =>
@@ -214,9 +216,10 @@ export class HudScene extends Phaser.Scene {
         .setAlpha(0.8);
     const edge = PAD.r - 26;
     const marks = [mark("◀", -edge, 0), mark("▶", edge, 0), mark("▼", 0, edge)];
-    const container = this.add.container(PAD.restX, PAD.restY, [base, ...marks]).setDepth(50);
+    const upMark = mark("▲", 0, -edge).setVisible(false);
+    const container = this.add.container(PAD.restX, PAD.restY, [base, ...marks, upMark]).setDepth(50);
     const knob = this.add.circle(PAD.restX, PAD.restY, PAD.knobR, 0xffffff, 0.35).setStrokeStyle(4, 0xffffff, 0.7).setDepth(51);
-    this.pad = { container, base, knob };
+    this.pad = { container, base, knob, upMark };
   }
 
   private setTouchVisible(on: boolean): void {
@@ -242,7 +245,9 @@ export class HudScene extends Phaser.Scene {
     const points = this.input.manager.pointers
       .filter((p) => p.isDown && p.wasTouch)
       .map((p) => ({ id: p.id, x: p.x, y: p.y, downX: p.downX, downY: p.downY }));
-    const frame = touchFrame(style, points, this.padState, { specialEnabled: !!face });
+    const swimUp = this.registry.get(HUD_KEYS.padSwimUp) === true;
+    this.pad?.upMark.setVisible(swimUp);
+    const frame = touchFrame(style, points, this.padState, { specialEnabled: !!face, swimUp });
     this.padState = frame.pad;
     Object.assign(shared, frame.input);
     for (const b of this.touchButtons) {

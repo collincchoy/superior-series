@@ -113,7 +113,7 @@ import { activateCheckpoint, initialProgress, respawnTile, type Progress } from 
 import { COIN_TROPHY, trophies } from "../victory.js";
 import type { VictoryData } from "./VictoryScene.js";
 import { songForLevel } from "../audio/music.js";
-import { mergeInputs } from "../touch.js";
+import { mergeInputs, padSwimsUp } from "../touch.js";
 import { BABY, MEGA, TUNING } from "../tuning.js";
 import { bodyRectInto, centerX, type LevelContext } from "./context.js";
 import { HUD_EVENTS, HUD_KEYS, isTouchMode, touchStyle } from "./HudScene.js";
@@ -986,6 +986,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.registry.set(HUD_KEYS.powerGranted, this.hudGranted);
     this.touchInput = emptyInput(); // the HUD writes pressed touch buttons into this each frame
     this.registry.set(HUD_KEYS.touchInput, this.touchInput);
+    this.registry.set(HUD_KEYS.padSwimUp, false);
     this.registry.set(HUD_KEYS.bossHits, -1); // hidden until the fight starts
     this.scene.launch("hud");
   }
@@ -1643,6 +1644,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     );
     this.player = state;
     this.powers = burnJetFuel(this.powers, state.jetting, state.grounded, dtMs);
+    const swimUp = padSwimsUp(state, this.touchInput.up);
+    if (this.registry.get(HUD_KEYS.padSwimUp) !== swimUp) this.registry.set(HUD_KEYS.padSwimUp, swimUp);
 
     if (this.blocks.springHit) {
       this.player = applySpring(this.player, input.jump || input.up, this.isBaby());
