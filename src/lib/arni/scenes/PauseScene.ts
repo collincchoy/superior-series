@@ -4,8 +4,10 @@ import { currentBuddy, perkIcon, speciesPerkName } from "../buddy.js";
 import { isPreview } from "../preview.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
+import { hubReturn } from "../hub.js";
+import { levelTitle } from "../mapNodes.js";
 import { moveSelection, pauseOptions, type PauseOptionId } from "../menu.js";
-import type { LevelScene } from "./LevelScene.js";
+import type { LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
 import { isTouchMode, touchStyle, TOUCH_STYLE_KEY } from "./HudScene.js";
@@ -33,8 +35,16 @@ export class PauseScene extends Phaser.Scene {
     // Preview: who's tagging along, so the buddy's power is never more than a pause away.
     const save = isPreview() ? loadPreviewSave(gameStorage()) : null;
     const buddy = save ? currentBuddy(save) : null;
-    const line = buddy ? 36 : 0;
-    const top = VIEW_HEIGHT / 2 - 120 + line / 2;
+    const level = this.scene.get("level") as LevelScene;
+    // Preview: which level this is, under the title.
+    const title = save ? levelTitle(level.playing, save.movedIn) : null;
+    const buddyLine = buddy ? 36 : 0;
+    const line = buddyLine + (title ? 42 : 0);
+    const hasBabies = !!save && Object.keys(save.hatched).length > 0;
+    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, movedIn: !!save?.movedIn, controls: canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
+    // With a level's name the panel is taller, so it hugs its buttons and sits mid-screen (even with Controls and a buddy).
+    const below = main.length * (BUTTON_H + GAP) + (title ? 70 : 142);
+    const top = title ? (VIEW_HEIGHT - below + 130 + line) / 2 : VIEW_HEIGHT / 2 - 120 + line / 2;
 
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0).setInteractive(); // eat clicks
     this.add
@@ -42,12 +52,16 @@ export class PauseScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(1);
 
-    const level = this.scene.get("level") as LevelScene;
-    const hasBabies = !!save && Object.keys(save.hatched).length > 0;
-    const main = pauseOptions(level.inHub ? "hub" : "level", { buddies: hasBabies, controls: canChooseTouchStyle(isPreview(), isTouchMode(this.registry)) }).filter((o) => !TOGGLES.includes(o.id));
+    if (title) {
+      this.add
+        .text(cx, top - 58 - buddyLine, title, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff" })
+        .setOrigin(0.5)
+        .setDepth(1);
+    }
+
     // The panel fits the buttons (World Hub's menu is shorter).
     const panelTop = top - 130 - line;
-    const panelBottom = top + main.length * (BUTTON_H + GAP) + 142;
+    const panelBottom = top + below;
     this.add
       .rectangle(cx, (panelTop + panelBottom) / 2, BUTTON_W + 80, panelBottom - panelTop, 0x3a2f66, 0.95)
       .setStrokeStyle(6, 0xffd36a);
@@ -144,6 +158,11 @@ export class PauseScene extends Phaser.Scene {
       this.scene.stop("hud");
       this.scene.stop("level");
       this.scene.start("select", { world: level.world } satisfies SelectStartData);
+      return;
+    }
+    if (id === "hub") {
+      this.scene.stop("hud");
+      level.scene.restart({ hub: hubReturn(level.world) } satisfies LevelStartData);
       return;
     }
     if (id === "buddies") {

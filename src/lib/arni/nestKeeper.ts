@@ -14,7 +14,7 @@ import { SPECIES_PLURAL } from "./nest.js";
 import { AREA_SPECIES, BABY_AREAS, type Baby, type BabyArea, type BabySpecies } from "./babies.js";
 import { BOOK_TITLE } from "./bookLayout.js";
 import type { PerkIconKey } from "./perkArt.js";
-import type { SaveData } from "./save.js";
+import { eggsRescued, type SaveData } from "./save.js";
 import type { TourStep } from "./tour.js";
 
 /** Her name, in one place: the walkthrough's bubbles and the hub use it. */
@@ -134,7 +134,10 @@ export interface GuidePage {
   species?: GuideSpecies[];
 }
 
-/** Nana Tess's talk about buddies, a page at a time. `open`: the areas whose world door has opened. */
+/**
+ * Nana Tess's talk about buddies, a page at a time. `open`: the areas whose world door has opened.
+ * Before the first egg it's just what buddies are and how to earn one; the rest waits until there's a baby to use it on.
+ */
 export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] {
   const buddy = currentBuddy(s);
   // One entry per kind (Starry Encore's babies are pterodactyls too): known once any of its worlds is open.
@@ -144,7 +147,7 @@ export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] 
     const known = BABY_AREAS.some((area) => AREA_SPECIES[area] === sp && open.indexOf(area) >= 0);
     return { species: sp, label: known ? SPECIES_PLURAL[sp] : "???", icon: known ? perkIcon(sp) : null, perk: known ? speciesPerkName(sp) : "A secret!", summary: known ? perkSummary(sp) : "Open its world to find out.", known };
   });
-  return [
+  const pages: GuidePage[] = [
     {
       kind: "intro",
       title: "Your buddy",
@@ -172,4 +175,5 @@ export function buddyGuide(s: SaveData, open: readonly BabyArea[]): GuidePage[] 
       text: `Use the nest to open the ${BOOK_TITLE}. Tap a baby to see its power, then Make buddy.${buddy ? ` Right now ${buddy.name} is your buddy.` : ""}`,
     },
   ];
+  return eggsRescued(s) > 0 ? pages : pages.filter((p) => p.kind === "intro" || p.kind === "eggs");
 }

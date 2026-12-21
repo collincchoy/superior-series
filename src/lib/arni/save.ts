@@ -3,8 +3,8 @@
  *
  * It keys everything by level id ("w1-3"), remembers *which* eggs were
  * rescued (each one is a baby dino), and keeps a coin wallet. It is entirely
- * separate from the live game's save (saveV1.ts): it never reads or writes
- * that key. How players' v1 progress carries into v2 is decided at release.
+ * separate from the live game's save (saveV1.ts) and never writes that key.
+ * carryOver.ts reads it once, to start a v2 save from the player's v1 progress.
  *
  * Corrupt, missing or blocked storage always falls back to a fresh save rather
  * than breaking the game.
@@ -18,8 +18,10 @@ import { cleanShop } from "./shop.js";
 import type { Trophies } from "./victory.js";
 
 export const SAVE_KEY = "arni-save-v2";
-/** The live game's save key (saveV1.ts). v2 never touches it; tests check that. */
+/** The live game's save key (saveV1.ts). v2 never writes it; tests check that. */
 export const V1_SAVE_KEY = "arni-save";
+/** Set by a reset: the Arni 1 progress must not be carried over again (carryOver.ts). */
+export const RESET_KEY = "arni-save-v2-reset";
 const VERSION = 2;
 
 /** One finished run of a level. */
@@ -95,6 +97,8 @@ export interface SaveData {
   introSeen: boolean;
   /** World Hub's first-visit tour is over (tour.ts). */
   tourDone: boolean;
+  /** Arni has walked over to Nana Tess on the first visit, and she explained buddies (keeperWalk.ts). */
+  keeperTalkSeen: boolean;
   /** The one-time base-slam hint has been shown (slamHint.ts). */
   slamHintSeen: boolean;
   /** The end card has explained the stopwatch challenge once (levelTimes.ts). */
@@ -148,6 +152,7 @@ export function emptySave(firstLevelId: string): SaveData {
     hard: {},
     introSeen: false,
     tourDone: false,
+    keeperTalkSeen: false,
     slamHintSeen: false,
     stopwatchIntroSeen: false,
     movedIn: false,
@@ -383,6 +388,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     tourDone: bool(raw.tourDone),
+    keeperTalkSeen: bool(raw.keeperTalkSeen),
     slamHintSeen: bool(raw.slamHintSeen),
     stopwatchIntroSeen: bool(raw.stopwatchIntroSeen),
     movedIn: bool(raw.movedIn),
@@ -394,22 +400,40 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   };
 }
 
+/** The stored save as parsed, or null if there's none to use: missing, corrupt, another version, or blocked storage. */
+function readSave(storage: StorageLike) {
+  try {
+    const raw = storage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data: unknown = JSON.parse(raw);
+    return isObj(data) && data.version === VERSION ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Is there a save to continue (the start menu)? One that would load as a fresh game doesn't count. */
+export function hasSave(storage: StorageLike): boolean {
+  return readSave(storage) !== null;
+}
+
 /** Load the save for a game whose levels are `levelIds`, in play order. */
 export function loadSave(storage: StorageLike, levelIds: readonly string[]): SaveData {
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return emptySave(levelIds[0]);
-    const data: unknown = JSON.parse(raw);
-    if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
-    return normalize(data, levelIds);
+    const data = readSave(storage);
+    return data ? normalize(data, levelIds) : emptySave(levelIds[0]);
   } catch {
-    // Corrupt JSON or blocked storage: a fresh save.
     return emptySave(levelIds[0]);
   }
 }
 
-/** Wipe the v2 (preview) save: the next load starts fresh. Never touches the live v1 save. */
-export function resetSave(storage: { removeItem(key: string): void }): void {
+/** Wipe the v2 (preview) save: the next load starts fresh, and v1 progress isn't carried over again. Never touches the live v1 save. */
+export function resetSave(storage: { setItem(key: string, value: string): void; removeItem(key: string): void }): void {
+  try {
+    storage.setItem(RESET_KEY, "1");
+  } catch {
+    // Storage full or blocked: still try to wipe the save.
+  }
   try {
     storage.removeItem(SAVE_KEY);
   } catch {

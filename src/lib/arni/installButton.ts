@@ -1,8 +1,12 @@
 /**
  * Arni's "Install App" button (the shared <install-guide>) sits over the
  * game as page markup, so it must only show on a menu screen, never mid-level.
+ * On the start menu it takes the place under Settings (installRect).
  * Typed structurally so tests can pass a fake Phaser game.
  */
+import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
+import { START_BUTTON, startButtonY, startMenuOptions } from "./startMenu.js";
+
 interface Emitter {
   on(event: string, fn: () => void): unknown;
   once(event: string, fn: () => void): unknown;
@@ -11,6 +15,32 @@ interface Emitter {
 export interface SceneHost {
   events: Emitter;
   scene: { getScene(key: string): { events: Emitter } | null };
+}
+
+/** The screen the button shows on: the start menu in the Arni 2 preview, the level map in the live game (it has no start menu). */
+export function installScene(preview: boolean): "startMenu" | "select" {
+  return preview ? "startMenu" : "select";
+}
+
+export interface PageRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** Where the button goes on the page so it reads as the start menu's last button, given where the game picture is. */
+export function installRect(picture: PageRect): PageRect & { fontSize: number } {
+  const sx = picture.width / VIEW_WIDTH;
+  const sy = picture.height / VIEW_HEIGHT;
+  const y = startButtonY(startMenuOptions(true).length);
+  return {
+    left: picture.left + (VIEW_WIDTH / 2 - START_BUTTON.w / 2) * sx,
+    top: picture.top + (y - START_BUTTON.h / 2) * sy,
+    width: START_BUTTON.w * sx,
+    height: START_BUTTON.h * sy,
+    fontSize: START_BUTTON.fontSize * sy,
+  };
 }
 
 /** Calls `onChange(true)` while scene `key` is running and `onChange(false)` once it stops or sleeps. */

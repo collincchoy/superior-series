@@ -9,7 +9,7 @@ import { PERK_TABLE, compareToBuddy, perkIcon, perkLadder, perkSummary, speciesP
 import { RARITY_ORDER, RARITY_STYLE, rarityRank } from "../../lib/arni/rarity.js";
 import { BOOK_TITLE, TAB_MIN_LABEL_W, bookTabLabel, firstSelection, tabLayout } from "../../lib/arni/bookLayout.js";
 import { buddyGuide, keeperAction, nearestZone } from "../../lib/arni/nestKeeper.js";
-import { emptySave } from "../../lib/arni/save.js";
+import { emptySave, recordWin } from "../../lib/arni/save.js";
 
 const SPECIES: BabySpecies[] = ["raptor", "bolt", "woolly", "plesio", "ptero", "goat"];
 const pick = (species: BabySpecies, rarity: Rarity) => {
@@ -177,7 +177,8 @@ describe("the book's first selection on a page", () => {
 });
 
 describe("Nana Tess explains buddies", () => {
-  const s = emptySave("w1-1");
+  // An egg earned: before that she keeps it to two pages (newStart.test.ts).
+  const s = recordWin(emptySave("w1-1"), "w1-1", { eggs: [], coins: 0, trophies: { goal: true, eggs: false, coins: false, foes: false } }, "w1-2");
 
   it("in a few short pages", () => {
     const pages = buddyGuide(s, ["jungle"]);

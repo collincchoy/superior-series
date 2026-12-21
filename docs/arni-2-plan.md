@@ -56,6 +56,14 @@ Players finished the 10 v1 levels several times. What they say and what we see:
 
 It's a small walkable level built with the normal `LevelScene` and its physics, so moving around is the same as playing.
 
+**Changed 2026-12-21: everyone starts in the hub.** There is no old level map and no "Move into the World Hub" button with Arni 2 on. The start menu's button goes to the story, then the hub:
+
+- **New player:** a 3-card story (Rex took the eggs), Arni walks to Nana Tess, two pages on buddies and eggs, then the World 1 door. The first level's egg gives the first buddy.
+- **Arni 1 player, all 10 beaten:** the "Rex escaped!" story, then the guided hatch of the eggs they earned.
+- **Arni 1 player part way:** the new player's story, then the guided hatch.
+
+An All Baddies egg won in Arni 2 is kept on moving in. The paragraph below is the earlier plan.
+
 **Getting there (decided 2026-12-05):** the 10 existing levels stay on today's level map. Once all 10 are beaten (preview on), the level map shows a **"Move into the World Hub"** button (the "Rex escaped!" intro plays here). From then on the hub *is* the start screen, and the old level map is gone; Worlds 1–2 are replayed through their hub doors. The save records that the move happened.
 
 - The preview save is separate and starts fresh, so testing the move means beating the 10 levels in preview. For quick testing, add a preview-only dev shortcut (e.g. `?preview=on&dev=beat10`) that marks the 10 levels beaten in the *preview* save.
@@ -187,6 +195,7 @@ The roster already fits exactly: every world has **10 commons + 4 rares + 1 supe
 
 - The end screen shows the 3 trophy medals (below). An earned accolade whose egg hasn't hatched shows the egg on its medal, **wobbling, with "Tap to hatch!" under it**. Tapping the medal plays the full hatch moment for that egg (tap to skip ahead), then the card comes back with the baby popping onto the medal. Enter or Space hatches the next waiting egg, then takes the main button once none are left. Missing medals are greyed out with a hint ("2 of 3 eggs this run", "3 bananas got away").
 - **Decided 2026-12-08** (replacing "hatch right away"): the hatch started by itself a second after the card opened, so the card was barely seen and the hatch wasn't the player's choice. Now the card is read first and the player starts the reward. Any of the level's waiting eggs can hatch here, a new one or one left at the nest on an earlier visit.
+- **Decided 2026-12-21:** a playtester never noticed the tap and ran on without seeing a baby. Tapping still works, but leaving the card (Next Level, World Hub or Map, not Retry) now hatches all of the level's waiting eggs together in one quick scene (`hatchParty.ts`, at most 4 s), ending on a buddy choice. Enter and Space take the main button. This replaces "Next or Map" and "Enter hatches" in the points above and below.
 - **Left without tapping, skipped or interrupted** (Next or Map, Skip, or quitting the game) → the egg waits at the nest. The nest keeper hatches waiting eggs any time, and "Hatch them all!" plus the group photo stays for a backlog of more than 3.
 
 ### Showing what's left
@@ -545,6 +554,8 @@ Decided with the user, one question at a time. Milestone 9 goes before Milestone
 | Names | "Nana Tess" is **final**. The user sends the testers' names for `CREDITS_TESTERS` before release |
 | Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
 | Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
+
+**Carry-over built 2026-12-21** (`carryOver.ts`), with the preview on too: it runs at boot when there's an Arni 1 save and no Arni 2 one, so the start menu says Continue. Reset Progress leaves a marker so the old progress doesn't come back. To try it, the dev panel has "Start over from the Arni 1 save". Part-way players go to the hub as well (this replaces "carries on from the level map" above).
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 

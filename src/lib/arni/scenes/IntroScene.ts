@@ -3,7 +3,7 @@ import { ASSETS } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { introCards, type IntroCard } from "../intro.js";
 import { freshPress } from "../input.js";
-import { updatePreviewSave } from "../saveStore.js";
+import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
@@ -13,9 +13,9 @@ import { trophyMedal } from "./systems/TrophyMedal.js";
 const FONT = "system-ui, sans-serif";
 
 /**
- * The "Rex escaped!" title cards (Arni 2 preview), played once when Arni
- * moves into the World Hub: Rex escaped with all the eggs, they scattered,
- * bring them home. Tap, Enter or Space for the next card; Skip ends
+ * The story's title cards (Arni 2 preview), played once before the World Hub
+ * first opens: Rex ran off with all the eggs, they scattered, bring them home
+ * (intro.ts picks the cards). Tap, Enter or Space for the next card; Skip ends
  * it. Then World Hub opens, the nest keeper leads the walkthrough (tour.ts),
  * and the save remembers the intro was seen.
  */
@@ -33,7 +33,7 @@ export class IntroScene extends Phaser.Scene {
     this.index = 0;
     this.card = null;
     this.done = false;
-    this.cards = introCards();
+    this.cards = introCards(loadPreviewSave(gameStorage()));
     sound(this).playMusic("volcano");
     this.show(this.cards[0]);
 

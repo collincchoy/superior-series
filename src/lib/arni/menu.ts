@@ -1,6 +1,6 @@
 /** Pause menu model. */
 
-export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "buddies" | "controls" | "music" | "sfx";
+export type PauseOptionId = "resume" | "checkpoint" | "restart" | "levels" | "hub" | "buddies" | "controls" | "music" | "sfx";
 
 export const PAUSE_OPTIONS: readonly { id: PauseOptionId; label: string }[] = [
   { id: "resume", label: "Keep Playing" },
@@ -17,6 +17,9 @@ export type PauseContext = "level" | "hub";
 
 const HUB_PAUSE: readonly PauseOptionId[] = ["resume", "music", "sfx"];
 
+/** Once moved into the World Hub (preview), a level's way out is the hub: it takes the Level Map's place. */
+const HUB_OPTION = { id: "hub", label: "Return to World Hub" } as const;
+
 /** World Hub only, once a baby has hatched: open the Buddy Book without walking to the nest. */
 const BUDDIES_OPTION = { id: "buddies", label: "Buddies" } as const;
 
@@ -25,13 +28,13 @@ const CONTROLS_OPTION = { id: "controls", label: "Controls" } as const;
 
 export function pauseOptions(
   where: PauseContext,
-  opts: { buddies?: boolean; controls?: boolean } = {},
+  opts: { buddies?: boolean; controls?: boolean; movedIn?: boolean } = {},
 ): readonly { id: PauseOptionId; label: string }[] {
   let list: readonly { id: PauseOptionId; label: string }[] = PAUSE_OPTIONS;
   if (where === "hub") {
     const hub = PAUSE_OPTIONS.filter((o) => HUB_PAUSE.indexOf(o.id) >= 0);
     list = opts.buddies ? [hub[0], BUDDIES_OPTION, ...hub.slice(1)] : hub;
-  }
+  } else if (opts.movedIn) list = PAUSE_OPTIONS.map((o) => (o.id === "levels" ? HUB_OPTION : o));
   if (!opts.controls) return list;
   const at = list.findIndex((o) => o.id === "music");
   return [...list.slice(0, at), CONTROLS_OPTION, ...list.slice(at)];

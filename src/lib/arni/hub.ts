@@ -1,6 +1,6 @@
 /**
- * World Hub, the Arni 2 hub (preview only): when you can move in, which
- * screen the game starts on, which world doors are open. Everything here is
+ * World Hub, the Arni 2 hub (preview only): moving in, which screen the game
+ * starts on, which world doors are open. Everything here is
  * worked out from the v2 save; only the move itself is stored (`movedIn`).
  * See docs/arni-2-plan.md, "Structure: World Hub".
  */
@@ -20,45 +20,21 @@ export function v1Beaten(s: SaveData): boolean {
   return V1_LEVEL_IDS.every((id) => !!s.levels[id]);
 }
 
-/** The level map shows "Move into the World Hub". */
-export function canMoveIn(s: SaveData): boolean {
-  return v1Beaten(s) && !s.movedIn;
-}
-
-/** Most eggs Arni brings when moving in: a goal and a clutch egg per v1 level. */
-export const MOVE_IN_EGGS_MAX = 2 * V1_LEVEL_IDS.length;
-
 /**
- * Move into the World Hub. Rex ran off with the clutch, but Arni's v1 progress
- * turns into accolade eggs (docs/arni-2-plan.md, "Moving in and v1
- * carry-over"): a goal egg for every beaten v1 level, plus a clutch egg where
- * All Eggs was won in one run, and enemies never (v1 didn't track it), so at
- * most MOVE_IN_EGGS_MAX. Eggs found, coins and the rest stay as they were.
+ * Arni lives in the World Hub from the first launch of Arni 2: a new player,
+ * and one carried over from Arni 1 (carryOver.ts), whose eggs are waiting to
+ * hatch. Everything earned so far stays as it is.
  */
 export function moveIn(s: SaveData): SaveData {
-  const levels = { ...s.levels };
-  let eggs = 0;
-  for (const id of V1_LEVEL_IDS) {
-    const rec = levels[id];
-    if (!rec) continue;
-    const goal = rec.trophies.goal && eggs < MOVE_IN_EGGS_MAX;
-    if (goal) eggs++;
-    const clutch = rec.trophies.eggs && eggs < MOVE_IN_EGGS_MAX;
-    if (clutch) eggs++;
-    // foes is always cleared, even if one was won in the preview before moving
-    // in: the move-in story hands over goal and clutch eggs only, so a foes
-    // trophy here would be an enemies egg the intro never counted.
-    levels[id] = { ...rec, trophies: { ...rec.trophies, goal, eggs: clutch, foes: false } };
-  }
-  return { ...s, levels, movedIn: true };
+  return s.movedIn ? s : { ...s, movedIn: true };
 }
 
 export type StartScreen = "select" | "intro" | "hub";
 
-/** Where the game opens. With the preview off it's always today's level map. */
+/** The player's home screen: the World Hub, after the story once. With the preview off it's always the level map. */
 export function startScreen(s: SaveData, preview: boolean): StartScreen {
-  if (!preview || !s.movedIn) return "select";
-  return s.introSeen ? "hub" : "intro";
+  if (!preview) return "select";
+  return s.movedIn && s.introSeen ? "hub" : "intro";
 }
 
 // ── Dev shortcut ────────────────────────────────────────────────────
@@ -212,6 +188,12 @@ export function totalEggs(keepFound: boolean, encoreFound = false): number {
     eggCounts[k] = n;
   }
   return eggCounts[k];
+}
+
+/** Back to the hub from a world: in front of its door, or beside Brent for Starry Encore, which has none. */
+export function hubReturn(world: WorldId | undefined): { door?: WorldId; atBrent?: boolean } {
+  if (!world) return {};
+  return world === ENCORE_WORLD ? { atBrent: true } : { door: world };
 }
 
 /** sessionStorage key: the last hub door Arni went through this visit. */

@@ -1,8 +1,8 @@
 /**
  * The end screen's trophies (Arni 2 preview, Milestone 5.5). Each earned
- * accolade whose egg hasn't hatched shows an egg the player taps to hatch
- * (Enter hatches the first one); hatched ones show their baby; missing ones
- * are greyed out with a hint. Pure: the victory scene and the hatch scene only draw it.
+ * accolade whose egg hasn't hatched shows an egg: tap it to hatch it here, or
+ * leave the card and they all hatch together (hatchParty.ts). Hatched ones show
+ * their baby; missing ones are greyed out with a hint. Pure: the victory scene and the hatch scene only draw it.
  * Design: docs/arni-2-plan.md, "Hatching: tap the trophy, on the end screen".
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, type Accolade } from "./accolades.js";
@@ -67,11 +67,6 @@ function gotThisRun(accolade: Accolade, run: RunTally): boolean {
 /** The note under a trophy on the end screen: only an egg still to hatch gets one (no baby names or hints, to keep the card calm). */
 export function slotNote(slot: EndSlot): string | undefined {
   return slot.state === "egg" ? "Tap to hatch!" : undefined;
-}
-
-/** The egg Enter or Space hatches: the first still waiting. None once all have hatched (the keys go to the main button). */
-export function nextEgg(slots: readonly EndSlot[]): EndSlot | undefined {
-  return slots.find((s) => s.state === "egg");
 }
 
 /** The 3 slots for a level, from the save as it stands now. Any unhatched egg can hatch here, a new one or one left waiting at the nest. */
