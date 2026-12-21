@@ -321,6 +321,12 @@ export function nextLevelId(id: string): string | null {
   return next.id;
 }
 
+/** The last level of its world (secret worlds too): the World Hub comes next, not another level. */
+export function endsWorld(index: number): boolean {
+  if (index < 0 || index >= LEVELS.length) return false;
+  return !LEVELS.some((l, i) => i > index && l.world === LEVELS[index].world);
+}
+
 /**
  * Next Level from this index into LEVELS: the next level in play order, if the game shows it; else null.
  * Preview, before moving into the World Hub (`movedIn` false): only v1's ten levels are drawable, so the

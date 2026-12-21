@@ -15,6 +15,10 @@ Status: `planned` → `building` → `done`
 ## World Hub
 - `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
 - `done` Walk up to a world's door and whip to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
+- `done` The first time you arrive in the World Hub, Arni walks over to Nana Tess by himself and she tells you all about buddies.
+- `done` Finish a world and you come home to the World Hub, by that world's door. Next Level shows the level map first: Arni walks to the next stop, then it starts (press to skip the walk).
+- `done` Leave the end card and every egg you earned hatches together, in a few seconds (press to hurry). Then meet the new babies side by side, see how many are still to find, and make one your buddy or keep the one you have.
+- `done` The pause menu says which level you're playing, and its way out is Return to World Hub.
 - `done` The World Hub counts every coin you've saved and every baby you've rescued.
 - `done` Rescued eggs come home to the nest in the World Hub. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
@@ -119,7 +123,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Power-ups tick before they run out, and you can see fire and pound on Arni himself.
 
 ## Buddies & rewards
-- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
+- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. They hatch on your way out of the level, or tap a trophy on the end screen to hatch its egg on its own.
 - `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
 - `done` Hunting the last bananas? "10 left!" and "3 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
 - `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.

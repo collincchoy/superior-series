@@ -214,6 +214,12 @@ export function totalEggs(keepFound: boolean, encoreFound = false): number {
   return eggCounts[k];
 }
 
+/** Back to the hub from a world: in front of its door, or beside Brent for Starry Encore, which has none. */
+export function hubReturn(world: WorldId | undefined): { door?: WorldId; atBrent?: boolean } {
+  if (!world) return {};
+  return world === ENCORE_WORLD ? { atBrent: true } : { door: world };
+}
+
 /** sessionStorage key: the last hub door Arni went through this visit. */
 export const LAST_DOOR_KEY = "arni-last-door";
 

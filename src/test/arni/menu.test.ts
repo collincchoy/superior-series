@@ -22,6 +22,14 @@ describe("pause menu", () => {
     expect(pauseOptions("level").map((o) => o.id)).not.toContain("controls");
   });
 
+  it("once moved into the World Hub, a level's way out is the hub, not the level map", () => {
+    const at = (l: ReturnType<typeof pauseOptions>) => l.find((o) => o.id === "levels" || o.id === "hub");
+    expect(at(pauseOptions("level", { movedIn: true }))).toEqual({ id: "hub", label: "Return to World Hub" });
+    expect(at(pauseOptions("level"))).toEqual({ id: "levels", label: "Level Map" });
+    expect(pauseOptions("level", { movedIn: true, controls: true }).map((o) => o.id)).toEqual(["resume", "checkpoint", "restart", "hub", "controls", "music", "sfx"]);
+    expect(at(pauseOptions("hub", { movedIn: true }))).toBeUndefined();
+  });
+
   it("moves selection and wraps around", () => {
     expect(moveSelection(0, 1, 3)).toBe(1);
     expect(moveSelection(2, 1, 3)).toBe(0);

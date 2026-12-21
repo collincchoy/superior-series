@@ -44,7 +44,12 @@ export interface VictoryText {
 }
 
 /** What the victory screen says and shows, by how the level ended (and, for a boss level, which boss: Rex by default). */
-export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean }): VictoryText {
+export function victoryText(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean; /** The world is done: the World Hub is next, not another level. */ toHub?: boolean }): VictoryText {
+  const text = howItEnded(opts);
+  return opts.toHub ? { ...text, blurb: text.blurb.replace(/on to the next level!/i, "Off to the World Hub!") } : text;
+}
+
+function howItEnded(opts: { goal: "boss" | "nest"; finale: boolean; secret?: boolean; boss?: BossId; movedIn?: boolean }): VictoryText {
   const nest = { texture: "goal-nest", scale: 1 };
   if (opts.secret) {
     // Out through a secret exit (Avalanche Pass's cave): a level beaten all the same.
@@ -177,7 +182,7 @@ export const ENDING_LABEL = "The ending ▶";
 /** Through Starry Night's painting frame: the spin into the concert. */
 export const CONCERT_LABEL = "Into the painting ▶";
 
-export type EndButtonId = "map" | "retry" | "next" | "keepExit" | "ending" | "concert";
+export type EndButtonId = "map" | "retry" | "next" | "hub" | "keepExit" | "ending" | "concert";
 
 export interface EndButton {
   id: EndButtonId;
@@ -195,16 +200,16 @@ export function endButtonW(count: number): number {
 /**
  * The end card's buttons, left to right: Map, Retry (preview: only while the
  * level still has a missing trophy), then the main action on the right (on to
- * the next level, along a secret trail, or out of the Keep after the Goat
+ * the next level, along a secret trail, home to the World Hub at the end of a world, or out of the Keep after the Goat
  * King). With nowhere to go next, Map is the main button, or Retry when
  * a trophy is missing. After Sky Rex and out of the Keep there is no Retry.
  */
-export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean; concert?: boolean; missing?: boolean }): EndButton[] {
+export function endButtons(o: { next: boolean; secret: boolean; toStatue: boolean; ending?: boolean; concert?: boolean; missing?: boolean; /** The world is done (moved into the World Hub): home, instead of the next world's first level. */ toHub?: boolean }): EndButton[] {
   // Beating Sky Rex: the ending is the way on (it ends in the hub), so it is the only button.
   if (o.ending) return [{ id: "ending", label: ENDING_LABEL, main: true }];
   // Out through Starry Night's painting frame: into the painting, to the concert (it ends back in the hub by Brent).
   if (o.concert) return [{ id: "concert", label: CONCERT_LABEL, main: true }];
-  const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : null;
+  const go: EndButton | null = o.toStatue ? { id: "keepExit", label: KEEP_EXIT_LABEL, main: true } : o.next ? { id: "next", label: o.secret ? "Follow it ▶" : "Next Level ▶", main: true } : o.toHub ? { id: "hub", label: "World Hub ▶", main: true } : null;
   const retry = o.missing && !o.toStatue;
   if (go) return retry ? [{ id: "map", label: "Map", main: false }, { id: "retry", label: "Retry", main: false }, go] : [{ id: "map", label: "Map", main: false }, go];
   return retry ? [{ id: "map", label: "Map", main: false }, { id: "retry", label: "Retry", main: true }] : [{ id: "map", label: "Map", main: true }];

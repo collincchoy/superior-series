@@ -5,14 +5,17 @@ import { COIN_TROPHY, ENDCARD, endButtonW, endButtons, endCardLayout, timeRowLay
 import { isPreview } from "../preview.js";
 import { exitsToGoatStatue } from "../goatStatue.js";
 import { awardsEggs, type Accolade } from "../accolades.js";
-import { endSlots, medalLook, nextEgg, slotNote, type EndSlot } from "../endHatch.js";
+import { endSlots, medalLook, slotNote, type EndSlot } from "../endHatch.js";
+import { eggsToHatch } from "../hatchParty.js";
+import { hubReturn } from "../hub.js";
 import { freshPress } from "../input.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
 import type { HatchStartData } from "./HatchScene.js";
+import { PARTY_DONE, type HatchPartyData } from "./HatchPartyScene.js";
 import type { Goal } from "../goal.js";
 import type { BossId } from "../bossDef.js";
-import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, nextLevelIndex } from "../level/levels/index.js";
+import { LIVE_LEVEL_COUNT, LEVEL_IDS, LEVELS, endsWorld, nextLevelIndex } from "../level/levels/index.js";
 import type { DevLevel, LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound } from "./sound.js";
@@ -60,7 +63,8 @@ export class VictoryScene extends Phaser.Scene {
     this.devLevel = data.devLevel;
     this.hatchOpen = false;
     this.leaving = false;
-    this.hatchNext = () => false;
+    this.waiting = () => [];
+    this.redraw = null;
     const cx = VIEW_WIDTH / 2;
     const cy = VIEW_HEIGHT / 2;
     this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.65).setOrigin(0).setInteractive();
@@ -71,7 +75,9 @@ export class VictoryScene extends Phaser.Scene {
     // Beating Rex on his throne (v1's last level) is the big finale.
     const finale = data.levelIndex === LIVE_LEVEL_COUNT - 1;
     const movedIn = isPreview() && loadPreviewSave(gameStorage()).movedIn;
-    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss, movedIn });
+    // The end of a world (once moved in): home to the World Hub, not on into the next world. A secret exit still leads on.
+    const toHub = movedIn && !data.secretTo && endsWorld(data.levelIndex);
+    const { title, blurb, goalTrophy, goalIcon, art } = victoryText({ goal: data.goal, finale, secret: data.secret, boss: data.boss, movedIn, toHub });
     const heading = this.add
       .text(0, 0, title, { fontFamily: FONT, fontSize: data.secret ? "40px" : finale ? "44px" : "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 9 })
       .setOrigin(0.5);
@@ -108,15 +114,19 @@ export class VictoryScene extends Phaser.Scene {
     // Buttons: Map on the left, the main action on the right.
     // A secret exit leads on to its own level (Goat Keep); otherwise the next in play order.
     const secretNext = data.secretTo ? LEVEL_IDS.indexOf(data.secretTo) : -1;
-    const next = secretNext >= 0 ? secretNext : nextLevelIndex(data.levelIndex, isPreview(), movedIn);
+    const next = secretNext >= 0 ? secretNext : toHub ? null : nextLevelIndex(data.levelIndex, isPreview(), movedIn);
     // Out of Goat Keep after the Goat King: straight to the hub's statue, which has something to say.
     const toStatue = isPreview() && exitsToGoatStatue(levelId);
     const go: Record<EndButtonId, () => void> = {
       map: () => this.toMap(data.levelIndex),
       retry: () => this.goTo(data.levelIndex),
       next: () => {
-        if (next !== null) this.goTo(next);
+        if (next === null) return;
+        // Preview: by way of the level map, where Arni walks to the next stop. A secret trail goes straight there.
+        if (isPreview() && secretNext < 0) this.toMap(data.levelIndex, next);
+        else this.goTo(next);
       },
+      hub: () => this.toHub(data.levelIndex),
       keepExit: () => this.toGoatStatue(),
       ending: () => this.toEnding(),
       concert: () => spinIntoConcert(this),
@@ -124,7 +134,7 @@ export class VictoryScene extends Phaser.Scene {
     // Preview: Retry while the level still has a trophy missing in the save (this run included).
     const trophyRow = isPreview() && levelId !== undefined && data.levelIndex >= 0 ? levelTrophies(loadPreviewSave(gameStorage()), levelId) : null;
     const missing = !!trophyRow && trophyRow.some((t) => !t.earned);
-    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending, concert: !!data.concert, missing }).map((b) => ({ ...b, go: go[b.id] }));
+    const buttons = endButtons({ next: next !== null, secret: secretNext >= 0, toStatue, ending: !!data.ending, concert: !!data.concert, missing, toHub }).map((b) => ({ ...b, go: go[b.id] }));
     const w = endButtonW(buttons.length);
     buttons.forEach((b, i) => {
       const x = (i - (buttons.length - 1) / 2) * (w + L.buttonGap);
@@ -142,15 +152,15 @@ export class VictoryScene extends Phaser.Scene {
         if (this.hatchOpen || this.leaving) return;
         this.leaving = true;
         sound(this).play("menuSelect");
-        b.go();
+        this.leave(b);
       });
     });
     const main = buttons.find((b) => b.main) ?? buttons[0];
-    // Enter and Space hatch the next waiting egg first, then take the main button. Ignored while a hatch plays over the card.
+    // Enter and Space take the main button. Ignored while a hatch plays over the card.
     const confirm = freshPress(() => {
-      if (this.hatchOpen || this.leaving || this.hatchNext()) return;
+      if (this.hatchOpen || this.leaving) return;
       this.leaving = true;
-      main.go();
+      this.leave(main);
     });
     const kb = this.input.keyboard;
     kb?.on("keydown-ENTER", confirm);
@@ -262,12 +272,9 @@ export class VictoryScene extends Phaser.Scene {
       layer.removeAll(true);
       const slots = endSlots(loadPreviewSave(gameStorage()), levelId, count);
       slots.forEach((slot, i) => this.drawSlot(layer, slot, xs[i], endCaption(slot.accolade, count, slot.thisRun), popped === slot.accolade && slot.state === "baby", hatch, narrow));
-      this.hatchNext = () => {
-        const egg = nextEgg(slots);
-        if (egg) hatch(egg);
-        return !!egg;
-      };
+      this.waiting = () => eggsToHatch(slots);
     };
+    this.redraw = draw;
     draw();
   }
 
@@ -275,8 +282,29 @@ export class VictoryScene extends Phaser.Scene {
   private hatchOpen = false;
   /** A button was taken: no more presses. */
   private leaving = false;
-  /** Hatch the first waiting egg on the card; false when none is left. */
-  private hatchNext: () => boolean = () => false;
+  /** The eggs on the card still to hatch. */
+  private waiting: () => string[] = () => [];
+  /** Draw the medals again, from the save (null on a card without egg medals). */
+  private redraw: (() => void) | null = null;
+
+  /**
+   * A button was pressed: any eggs still waiting hatch together first
+   * (HatchPartyScene), then the button does its thing. Not on Retry, which
+   * stays quick: they hatch on the way out for real.
+   */
+  private leave(b: { id: EndButtonId; go: () => void }): void {
+    const eggs = b.id === "retry" ? [] : this.waiting();
+    if (!eggs.length) {
+      b.go();
+      return;
+    }
+    this.events.off(PARTY_DONE); // one left from a card abandoned mid-hatch (the scene is reused)
+    this.events.once(PARTY_DONE, () => {
+      this.redraw?.();
+      b.go();
+    });
+    this.scene.launch("hatchParty", { eggs } satisfies HatchPartyData);
+  }
 
   /**
    * Collin's time as the 4th medal: lit (gold ring, full colour) when this run
@@ -340,6 +368,14 @@ export class VictoryScene extends Phaser.Scene {
     level.scene.restart({ levelIndex, devLevel: this.devLevel } satisfies LevelStartData);
   }
 
+  /** The world is done: the hub, in front of its door. */
+  private toHub(levelIndex: number): void {
+    const level = this.scene.get("level") as LevelScene;
+    this.scene.stop();
+    this.scene.stop("hud");
+    level.scene.restart({ hub: hubReturn(LEVELS[levelIndex].world) } satisfies LevelStartData);
+  }
+
   /** Out of the Keep: the hub, in front of the goat statue (LevelScene has it taunt Arni). */
   private toGoatStatue(): void {
     const level = this.scene.get("level") as LevelScene;
@@ -356,11 +392,11 @@ export class VictoryScene extends Phaser.Scene {
     this.scene.start("ending");
   }
 
-  /** The level map (in the World Hub: this level's world list). */
-  private toMap(levelIndex: number): void {
+  /** The level map (in the World Hub: this level's world list). With `next`, Arni walks on to that level and it starts. */
+  private toMap(levelIndex: number, next?: number): void {
     this.scene.stop();
     this.scene.stop("hud");
     this.scene.stop("level");
-    this.scene.start("select", { world: levelIndex >= 0 ? LEVELS[levelIndex].world : undefined } satisfies SelectStartData);
+    this.scene.start("select", { world: levelIndex >= 0 ? LEVELS[levelIndex].world : undefined, advance: next === undefined ? undefined : { from: levelIndex, to: next } } satisfies SelectStartData);
   }
 }

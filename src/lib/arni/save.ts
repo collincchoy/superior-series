@@ -95,6 +95,8 @@ export interface SaveData {
   introSeen: boolean;
   /** World Hub's first-visit tour is over (tour.ts). */
   tourDone: boolean;
+  /** Arni has walked over to Nana Tess on the first visit, and she explained buddies (keeperWalk.ts). */
+  keeperTalkSeen: boolean;
   /** The one-time base-slam hint has been shown (slamHint.ts). */
   slamHintSeen: boolean;
   /** The end card has explained the stopwatch challenge once (levelTimes.ts). */
@@ -148,6 +150,7 @@ export function emptySave(firstLevelId: string): SaveData {
     hard: {},
     introSeen: false,
     tourDone: false,
+    keeperTalkSeen: false,
     slamHintSeen: false,
     stopwatchIntroSeen: false,
     movedIn: false,
@@ -383,6 +386,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     hard: cleanRecords(raw.hard, levelIds),
     introSeen: bool(raw.introSeen),
     tourDone: bool(raw.tourDone),
+    keeperTalkSeen: bool(raw.keeperTalkSeen),
     slamHintSeen: bool(raw.slamHintSeen),
     stopwatchIntroSeen: bool(raw.stopwatchIntroSeen),
     movedIn: bool(raw.movedIn),
