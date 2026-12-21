@@ -3,7 +3,7 @@ import { goatSkinLoaded } from "./BootScene.js";
 import { tileTextureKey } from "../assets.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { BABIES, type Baby } from "../babies.js";
-import { babyKey } from "../babyAssets.js";
+import { babyKey, babyScale } from "../babyAssets.js";
 import { ACCESSORY_LOAD_SCALE, accessoryAnchor, accessoryById, accessoryKey, accessoryPlacement, accessorySpecies } from "../buddyAccessories.js";
 import { currentBuddy } from "../buddy.js";
 import { trailKey, TRAILS } from "../cosmetics.js";
@@ -195,7 +195,7 @@ export class ShopScene extends Phaser.Scene {
     const box = this.add.container(x, y);
     if (!acc || !baby) return box;
     const k = 1.6;
-    const body = this.add.image(0, 0, babyKey(baby.id)).setOrigin(0.5, 1).setDisplaySize(64 * k, 64 * k);
+    const body = this.add.image(0, 0, babyKey(baby.id)).setOrigin(0.5, 1).setScale(babyScale(baby.id, 64 * k));
     const a = accessoryPlacement(accessoryAnchor(accessorySpecies(baby.species, goatSkinLoaded(this)), acc.anchor, baby.art.feature, baby.art.size), { x: 0, y: 0, flip: false, angle: 0, sx: k, sy: k });
     const art = this.add.image(a.x, a.y, accessoryKey(acc.id)).setOrigin(acc.originX, acc.originY).setScale((k * (baby.art.size ?? 1)) / ACCESSORY_LOAD_SCALE);
     box.add(acc.behind ? [art, body] : [body, art]);

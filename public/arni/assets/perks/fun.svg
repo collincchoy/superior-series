@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- Just for fun (the special-edition buddies): a big heart, no power -->
+  <path d="M32 56 Q8 40 8 23 Q8 10 20 10 Q28 10 32 19 Q36 10 44 10 Q56 10 56 23 Q56 40 32 56 Z" fill="#ff6f91" stroke="#271f40" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M16 24 Q16 17 22 17" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+</svg>

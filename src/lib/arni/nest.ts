@@ -95,6 +95,7 @@ export function areaProgress(s: SaveData, area: BabyArea): { hatched: number; to
 }
 
 export const SPECIES_PLURAL: Record<BabySpecies, string> = {
+  friend: "Special Edition",
   raptor: "Raptors",
   bolt: "Bolt-babies",
   woolly: "Woollies",

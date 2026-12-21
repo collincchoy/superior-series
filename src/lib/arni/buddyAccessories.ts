@@ -51,6 +51,8 @@ const SPOTS: Record<BabySpecies, Record<AccessoryAnchor, Pt>> = {
   ptero: { neck: { x: 33, y: 37.5 }, above: { x: 34, y: 5 }, back: { x: 24, y: 38 } },
   goat: { neck: { x: 41, y: 45 }, above: { x: 43, y: 5 }, back: { x: 28, y: 39 } },
   parasaur: { neck: { x: 37, y: 40 }, above: { x: 44, y: 5 }, back: { x: 23, y: 41 } },
+  // The pixel people at buddy size (unlike the babies, they face the front).
+  friend: { neck: { x: 32, y: 34 }, above: { x: 32, y: -3 }, back: { x: 29, y: 36 } },
   golden: { neck: { x: 40, y: 37 }, above: { x: 44, y: 1 }, back: { x: 24, y: 36 } },
 };
 
@@ -62,10 +64,10 @@ const LONG_NECK_LIFT = 7;
 
 /**
  * The art kind a buddy is drawn as: its own species, or in goat mode (every
- * baby is drawn as a goat kid) a goat. `goatSkin` is the skin the scene has loaded.
+ * baby is drawn as a goat kid; the special-edition people stay people) a goat. `goatSkin` is the skin the scene has loaded.
  */
 export function accessorySpecies(species: BabySpecies, goatSkin: boolean): BabySpecies {
-  return goatSkin ? "goat" : species;
+  return goatSkin && species !== "friend" ? "goat" : species;
 }
 
 /**

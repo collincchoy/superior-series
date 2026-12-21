@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 import type { Baby } from "../../babies.js";
 import { BUDDY_REST_GAP, BUDDY_SIZE, radarGoal, type RadarKind } from "../../buddy.js";
 import { ACCESSORY_LOAD_SCALE, accessoryAnchor, accessoryById, accessoryKey, accessoryPlacement, accessorySpecies, type BuddyAccessory } from "../../buddyAccessories.js";
-import { BABY_LOAD_SIZE, babyKey } from "../../babyAssets.js";
+import { babyKey, babyScale, walkKeys } from "../../babyAssets.js";
 import { CHIRPS } from "../../audio/sfx.js";
 import type { Spot } from "../../foesLeft.js";
 import { followStep, followTarget, Trail } from "../../follow.js";
@@ -10,13 +10,14 @@ import { goatSkinLoaded } from "../BootScene.js";
 import type { LevelContext } from "../context.js";
 import { sound } from "../sound.js";
 
-const SCALE = BUDDY_SIZE / BABY_LOAD_SIZE;
 /** The buddy is where Arni was this long ago (so it trails along the same path). */
 const LAG_MS = 260;
 /** …and behind him, clear of his tail (buddy.ts). */
 const BEHIND = BUDDY_REST_GAP;
 /** Arni standing still this long: the buddy plays its quirk. */
 const IDLE_QUIRK_MS = 2200;
+/** A walking frame of the special-edition buddies shows this long. */
+const STEP_MS = 140;
 
 /** The radar arrow's colour for what it points at. */
 const RADAR_COLOR: Record<RadarKind, number> = { egg: 0x7df9ff, minion: 0xff9a3c, exit: 0x8cff8c };
@@ -29,6 +30,10 @@ const RADAR_COLOR: Record<RadarKind, number> = { egg: 0x7df9ff, minion: 0xff9a3c
  */
 export class Buddy {
   private img: Phaser.GameObjects.Image;
+  /** Its usual size. */
+  private readonly scale: number;
+  /** The special-edition buddies' two walking frames (the babies have just the one sprite). */
+  private readonly steps: readonly string[] | null;
   private trail = new Trail(LAG_MS);
   private stillMs = 0;
   private lastX = 0;
@@ -51,7 +56,9 @@ export class Buddy {
     accessoryId: string | null = null,
   ) {
     const scene = ctx.host;
-    this.img = scene.add.image(start.x - BEHIND, start.y, babyKey(baby.id)).setOrigin(0.5, 1).setScale(SCALE).setDepth(9);
+    this.scale = babyScale(baby.id, BUDDY_SIZE);
+    this.steps = walkKeys(baby.id);
+    this.img = scene.add.image(start.x - BEHIND, start.y, babyKey(baby.id)).setOrigin(0.5, 1).setScale(this.scale).setDepth(9);
     if (!scene.textures.exists(babyKey(baby.id))) this.img.setVisible(false);
     if (withRadar) this.radar = scene.add.graphics().setDepth(31);
     const def = accessoryById(accessoryId);
@@ -72,7 +79,12 @@ export class Buddy {
     const target = followTarget(this.trail.head()!, BEHIND);
     const dx = target.x - img.x;
     const next = followStep(img, target, dtMs);
+    const stepped = Math.abs(next.x - img.x) > 0.5;
     img.setPosition(next.x, next.y);
+    if (this.steps) {
+      const key = stepped ? this.steps[Math.floor(now / STEP_MS) % this.steps.length] : babyKey(this.baby.id);
+      if (img.texture.key !== key) img.setTexture(key);
+    }
     if (this.heldFacing === null && Math.abs(dx) > 2) img.setFlipX(dx < 0);
 
     const moved = Math.abs(arni.x - this.lastX) + Math.abs(arni.y - this.lastY) > 1;
@@ -93,7 +105,7 @@ export class Buddy {
     if (!a) return;
     const img = this.img;
     const size = this.baby.art.size ?? 1;
-    const p = accessoryPlacement(a.at, { x: img.x, y: img.y, flip: img.flipX, angle: img.angle, sx: Math.abs(img.scaleX) / SCALE, sy: Math.abs(img.scaleY) / SCALE });
+    const p = accessoryPlacement(a.at, { x: img.x, y: img.y, flip: img.flipX, angle: img.angle, sx: Math.abs(img.scaleX) / this.scale, sy: Math.abs(img.scaleY) / this.scale });
     a.img
       .setPosition(p.x, p.y)
       .setFlipX(p.flip)
@@ -106,7 +118,7 @@ export class Buddy {
   quirk(): void {
     const scene = this.ctx.host;
     sound(scene).play(CHIRPS[this.baby.species], this.baby.voice);
-    scene.tweens.add({ targets: this.img, scaleY: SCALE * 1.15, scaleX: SCALE * 0.9, duration: 120, yoyo: true, repeat: 1 });
+    scene.tweens.add({ targets: this.img, scaleY: this.scale * 1.15, scaleX: this.scale * 0.9, duration: 120, yoyo: true, repeat: 1 });
     scene.tweens.add({ targets: this.img, angle: { from: -10, to: 10 }, duration: 140, yoyo: true, repeat: 1, onComplete: () => this.img.setAngle(0) });
   }
 

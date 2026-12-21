@@ -5,7 +5,7 @@
  * (`PerkState`) and call these.
  * Design: docs/arni-babies.md, "Buddies are individual babies" and "The Buddy Book".
  */
-import { AREA_LABEL, GOLDEN_BABY, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabySpecies, type Rarity } from "./babies.js";
+import { AREA_LABEL, GOLDEN_BABY, SPECIAL_BABIES, SPECIES_PERK as SPECIES_PERK_TEXT, babiesIn, babyById, type Baby, type BabyArea, type BabyHome, type BabySpecies, type Rarity } from "./babies.js";
 import { TILE_SIZE } from "./constants.js";
 import { initialHealth, isInvulnerable, type DamageResult, type Health } from "./health.js";
 import { TILE_PROPS } from "./level/legend.js";
@@ -31,7 +31,10 @@ export const BUDDY_REST_GAP = 82;
 
 export type Perk = "magnet" | "radar" | "fluff" | "tough" | "catch" | "sureFooted" | "encore" | "roar";
 
-const SPECIES_PERK: Record<BabySpecies, Perk> = {
+/** What a kind of buddy says it does: its power, or `fun` for the special-edition buddies, which have none. */
+type PerkLook = Perk | "fun";
+
+const SPECIES_PERK: Record<BabySpecies, PerkLook> = {
   raptor: "magnet",
   bolt: "radar",
   woolly: "fluff",
@@ -40,13 +43,14 @@ const SPECIES_PERK: Record<BabySpecies, Perk> = {
   goat: "sureFooted",
   parasaur: "encore",
   golden: "roar",
+  friend: "fun",
 };
 
-/** Common, rare and super-rare babies do their power better and better (Rocco is legendary and counts as super). */
+/** Common, rare and super-rare babies do their power better and better (Rocco is legendary and counts as super; the special-edition buddies have no power to grow). */
 export type PerkTier = "common" | "rare" | "super";
 
 export function perkTier(r: Rarity): PerkTier {
-  return r === "common" ? "common" : r === "rare" ? "rare" : "super";
+  return r === "common" || r === "special" ? "common" : r === "rare" ? "rare" : "super";
 }
 
 /**
@@ -96,6 +100,8 @@ export function canBeBuddy(s: SaveData, babyId: string): boolean {
   const b = babyById(babyId);
   // Rocco is never in a level egg: he is yours once the ending has played.
   if (b === GOLDEN_BABY) return hasRocco(s);
+  // The special-edition ones come from a secret code.
+  if (b && b.area === "special") return s.gifts.some((id) => id === b.id);
   return !!b && hatchedIds(s).indexOf(babyId) >= 0;
 }
 
@@ -115,7 +121,8 @@ export function currentBuddy(s: SaveData): Baby | null {
 }
 
 export function buddyPerk(b: Baby | null): Perk | null {
-  return b ? SPECIES_PERK[b.species] : null;
+  const look = b ? SPECIES_PERK[b.species] : "fun";
+  return look === "fun" ? null : look;
 }
 
 /** A level run's perk state for this buddy (none for no buddy). */
@@ -435,7 +442,8 @@ export function catchFall(st: PerkState, spot: TilePos | null): { state: PerkSta
 
 // ── What a perk says ────────────────────────────────────────────────
 
-const PERK_NAME: Record<Perk, string> = {
+const PERK_NAME: Record<PerkLook, string> = {
+  fun: "Just for fun",
   magnet: "Coin magnet",
   radar: "Egg radar",
   fluff: "Fluff guard",
@@ -458,6 +466,8 @@ export function perkAbility(b: Baby): string {
   const perk = SPECIES_PERK[b.species];
   const n = PERK_TABLE[perkTier(b.rarity)];
   switch (perk) {
+    case "fun":
+      return "comes along just for fun";
     case "magnet":
       return `pulls coins within ${n.magnetTiles} tiles${n.magnetAmber ? ", and amber power-ups too" : ""}`;
     case "radar":
@@ -495,14 +505,14 @@ export interface BookSlot {
 }
 
 export interface BookPage {
-  area: BabyArea | "finale";
+  area: BabyHome;
   label: string;
   /** "Raptors 4/15". */
   counter: string;
   slots: BookSlot[];
 }
 
-/** One page per area shown (the areas whose world door has opened), babies in roster order, then Rocco's page once he is home. */
+/** One page per area shown (the areas whose world door has opened), babies in roster order, then Rocco's page once he is home and the special-edition buddies whose codes were used. */
 export function bookPages(s: SaveData, areas: readonly BabyArea[]): BookPage[] {
   const hatched = hatchedIds(s);
   const pages: BookPage[] = areas.map((area) => {
@@ -516,12 +526,16 @@ export function bookPages(s: SaveData, areas: readonly BabyArea[]): BookPage[] {
     };
   });
   if (hasRocco(s)) pages.push({ area: "finale", label: "The Golden Egg", counter: setCounter(GOLDEN_BABY.species, 1, 1), slots: [{ baby: GOLDEN_BABY, hatched: true }] });
+  // Only the ones you have: an empty slot would give away that there are more codes.
+  const gifts = SPECIAL_BABIES.filter((b) => s.gifts.indexOf(b.id) >= 0);
+  if (gifts.length) pages.push({ area: "special", label: "Special Edition", counter: setCounter("friend", gifts.length, gifts.length), slots: gifts.map((baby) => ({ baby, hatched: true })) });
   return pages;
 }
 
 // ── Perks at a glance (the Buddy Book, the hatch card, Nana Tess) ───
 
-const PERK_SUMMARY: Record<Perk, string> = {
+const PERK_SUMMARY: Record<PerkLook, string> = {
+  fun: "No power, just great company.",
   magnet: "Pulls nearby coins straight to you.",
   radar: "Points the way to eggs, then the last banana, then the exit.",
   fluff: "A fluffy guard blocks hits before they hurt you.",
@@ -532,7 +546,8 @@ const PERK_SUMMARY: Record<Perk, string> = {
   roar: "Press SPECIAL to roar a mega beam that clears the way.",
 };
 
-const PERK_ICON: Record<Perk, PerkIconKey> = {
+const PERK_ICON: Record<PerkLook, PerkIconKey> = {
+  fun: "perk-fun",
   magnet: "perk-magnet",
   radar: "perk-radar",
   fluff: "perk-fluff",
@@ -585,16 +600,17 @@ function rungText(perk: Perk, n: PerkNumbers): string {
   }
 }
 
-/** How the power grows with rarity, a rung per tier (none for Rocco's roar). */
+/** How the power grows with rarity, a rung per tier (none for Rocco's roar, or for no power). */
 export function perkLadder(species: BabySpecies): PerkRung[] {
   const perk = SPECIES_PERK[species];
-  if (perk === "roar") return [];
+  if (perk === "roar" || perk === "fun") return [];
   return PERK_TIERS.map((tier) => ({ tier, text: rungText(perk, PERK_TABLE[tier]) }));
 }
 
 /** The hatch card's note about a new baby next to your buddy, or null when there's nothing worth saying. */
 export function compareToBuddy(baby: Baby, buddy: Baby | null): string | null {
   if (!buddy || buddy.id === baby.id) return null;
+  if (!buddyPerk(buddy)) return `${buddy.name}, your buddy, is just for fun. ${baby.name} has ${speciesPerkName(baby.species)}!`;
   if (baby.species !== buddy.species) return `${buddy.name}, your buddy, has ${speciesPerkName(buddy.species)} instead.`;
   const rank = (b: Baby) => PERK_TIERS.indexOf(perkTier(b.rarity));
   return rank(baby) > rank(buddy) ? `Stronger ${speciesPerkName(baby.species)} than ${buddy.name}!` : null;

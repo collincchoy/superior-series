@@ -153,7 +153,7 @@ describe("E4: the goat kid is sure-footed", () => {
     for (const b of BABIES.filter((x) => x.species === "goat")) {
       expect(perkDescription(b)).toMatch(/^Sure-footed:/);
       expect(perkAbility(b)).toMatch(/knock/i);
-      expect(perkAbility(b)).toMatch({ common: /half as hard/, rare: /a quarter as hard/, super: /don't push you at all/, legendary: /never/ }[b.rarity]);
+      expect(perkAbility(b)).toMatch({ common: /half as hard/, rare: /a quarter as hard/, super: /don't push you at all/, legendary: /never/, special: /never/ }[b.rarity]);
       expect(perkAbility(b)).not.toMatch(/golden|heart/i);
     }
   });
