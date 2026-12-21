@@ -10,10 +10,13 @@ export interface Arena {
   /** First and last walkable columns inside the arena. */
   leftTx: number;
   rightTx: number;
-  /** Row Arni and Rex stand in. */
+  /** Row the gate and Arni stand in: the main floor. The boss's spot (`rex`) is on it too, or on a step up to MAX_POST_RISE rows over it. */
   floorTy: number;
   rex: TilePos;
 }
+
+/** A boss's spot may be raised this many rows over the arena's main floor (the gate's row). */
+export const MAX_POST_RISE = 2;
 
 /** Arni's x past which the fight starts and the gate rises. */
 export function arenaTriggerX(a: Arena): number {
@@ -25,11 +28,13 @@ export function findArena(level: Level): Arena | null {
   if (level.spawns.filter((s) => s.kind === "rex").length > 1) return findArenas(level)[0] ?? null;
   const rex = level.spawns.find((s) => s.kind === "rex");
   if (!rex) return null;
-  const gate = level.spawns.find((s) => s.kind === "gate" && s.ty === rex.ty && s.tx < rex.tx);
+  const gates = level.spawns.filter((s) => s.kind === "gate" && s.tx < rex.tx);
+  // On his row, or a little below it: Captain Plantain's post is on a raised stern over the main deck.
+  const gate = gates.find((s) => s.ty === rex.ty) ?? gates.find((s) => s.ty > rex.ty && s.ty <= rex.ty + MAX_POST_RISE);
   if (!gate) throw new Error("Rex's arena needs a gate '|' on the same row, to Rex's left");
   let right = rex.tx;
   while (right + 1 < level.width && !isSolidTile(level, right + 1, rex.ty)) right++;
-  return { gateTx: gate.tx, leftTx: gate.tx + 1, rightTx: right, floorTy: rex.ty, rex: { tx: rex.tx, ty: rex.ty } };
+  return { gateTx: gate.tx, leftTx: gate.tx + 1, rightTx: right, floorTy: gate.ty, rex: { tx: rex.tx, ty: rex.ty } };
 }
 
 /**
@@ -41,6 +46,7 @@ export function findArenas(level: Level): Arena[] {
   const gates = level.spawns.filter((s) => s.kind === "gate");
   const used = new Set<Spawn>();
   const arenas: Arena[] = [];
+  if (level.spawns.filter((s) => s.kind === "rex").length === 1) return [findArena(level)!];
   for (const rex of level.spawns.filter((s) => s.kind === "rex")) {
     let gate: Spawn | null = null;
     for (const g of gates) if (g.ty === rex.ty && g.tx < rex.tx && (!gate || g.tx > gate.tx)) gate = g;

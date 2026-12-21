@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Sky Rex's missed cannonball: dulled iron and a faded scarf stripe, cracked, its fuse out. -->
+  <circle cx="16" cy="17" r="12" fill="#565664" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="16" cy="17" r="12" fill="none" stroke="#2a2a34" stroke-width="1.4"/>
+  <path d="M6 15 Q16 11 26 15 L26 20 Q16 16 6 20 Z" fill="#b8604e"/>
+  <path d="M18 6 L14 13 L19 17 L15 23" fill="none" stroke="#0a0a10" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 17 L24 19 M14 13 L10 14" fill="none" stroke="#0a0a10" stroke-width="2" stroke-linecap="round"/>
+</svg>

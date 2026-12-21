@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { groundTheme, themed, thinIceTexture, tileTextureKey } from "../../assets.js";
 import { hitAmber, breakTile, bonkTile, digTargets, digTile, slamTargets, whipTargets, withTile, type TileHit } from "../../blocks.js";
-import type { Rect } from "../../combat.js";
+import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { TILE_PROPS, isSpringTile, type TileKind } from "../../level/legend.js";
 import { tileCenter, tileVariant } from "../../level/parseLevel.js";
@@ -58,6 +58,8 @@ export class Blocks {
   onPoundSwitch: ((tx: number, ty: number) => void) | null = null;
   /** The pending break/gone timers of thin ice that is cracking, so a slam can bring them forward. */
   private poundSwitches: TileSprite[] = [];
+  /** Crates a cannonball has cracked: the next one breaks them. */
+  private crackedCrates = new Set<string>();
   private iceTimers = new Map<string, Phaser.Time.TimerEvent[]>();
   /** Arni walked into a locked door (Mechanisms decides whether it opens). */
   onDoorBump: ((tx: number, ty: number) => void) | null = null;
@@ -311,6 +313,43 @@ export class Blocks {
       this.refreshFaces(t.tx, t.ty);
       this.ctx.host.cameras.main.shake(60, 0.003);
     }
+  }
+
+  /** A cannonball ran into a crate (Captain Plantain's deck): the first cracks it, the second (or one that smashes through) breaks it. */
+  knockCrate(tx: number, ty: number, smash = false): void {
+    const sprite = this.sprites.get(key(tx, ty));
+    if (!sprite || this.ctx.level.tiles[ty]?.[tx] !== "crate") return;
+    if (smash || this.crackedCrates.has(key(tx, ty))) {
+      this.crackedCrates.delete(key(tx, ty));
+      this.strike({ tx, ty, kind: "crate" });
+      return;
+    }
+    this.crackedCrates.add(key(tx, ty));
+    sprite.setTint(0xb58a68).setAngle(tx % 2 === 0 ? 4 : -4);
+    this.ctx.dust(sprite.x, sprite.y, 6);
+    sound(this.ctx.host).play("crumble");
+  }
+
+  /** Put a crate back where one was, whole again. A broken one waits while Arni, or `other` (the boss), is standing there. */
+  restoreCrate(tx: number, ty: number, other: () => Rect | null): void {
+    this.crackedCrates.delete(key(tx, ty));
+    const { host: scene } = this.ctx;
+    const now = this.ctx.level.tiles[ty]?.[tx] ?? null;
+    if (now === "crate") this.sprites.get(key(tx, ty))?.clearTint().setAngle(0);
+    if (now !== null) return;
+    const cell = { left: tx * TILE_SIZE, right: (tx + 1) * TILE_SIZE, top: ty * TILE_SIZE, bottom: (ty + 1) * TILE_SIZE };
+    const boss = other();
+    if (overlaps(this.ctx.arniRect(), cell) || (boss && overlaps(boss, cell))) {
+      scene.time.delayedCall(500, () => this.restoreCrate(tx, ty, other));
+      return;
+    }
+    this.ctx.level = withTile(this.ctx.level, tx, ty, "crate");
+    this.createTile("crate", tx, ty);
+    this.refreshFaces(tx, ty);
+    const sprite = this.sprites.get(key(tx, ty))!;
+    sprite.setAlpha(0);
+    scene.tweens.add({ targets: sprite, alpha: 1, duration: 300 });
+    this.ctx.dust(sprite.x, sprite.y, 8);
   }
 
   /** Dig claws: the snow and sand blocks one shovel swoop clears (ahead, or below with ↓). */

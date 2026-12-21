@@ -29,6 +29,12 @@ export const CANNON = {
   skipMaxVy: 240,
   /** And this share of its forward speed. */
   skipKeepVx: 0.93,
+  /** A high lob falls this hard (px/s²), so it goes up steeply and comes down on its mark. */
+  lobGravity: 1100,
+  /** A missed ball lies on the deck as a dud this long (ms) before it fades: whip it back at him. */
+  dudMs: 4000,
+  /** A straight shot flies this much faster than the same gun's arcing one. */
+  straightBoost: 1.25,
 } as const;
 
 export interface Ball {
@@ -48,6 +54,12 @@ export interface Ball {
   roll?: boolean;
   /** Captain Plantain's skipper: bounces left off the water's surface (it skips like a stone). */
   skips?: number;
+  /** A straight shot: no arc in the air. */
+  flat?: boolean;
+  /** Falls this hard in the air instead of `CANNON.gravity` (a high lob). */
+  fall?: number;
+  /** A missed ball lying on the deck: harmless, and Arni's to whip back until it fades. */
+  dud?: boolean;
 }
 
 interface Pt {
@@ -74,14 +86,46 @@ export function launchBall(from: Pt, to: Pt, speed: number): Ball {
   return { x: from.x, y: from.y, ...v, reflected: false, sunk: false, ageMs: 0 };
 }
 
-/** A roller, set off from `from` along the floor toward `dir` (it drops to the floor first). */
-export function rollBall(from: Pt, dir: -1 | 1, speed: number): Ball {
-  return { x: from.x, y: from.y, vx: dir * speed, vy: 0, reflected: false, sunk: false, ageMs: 0, roll: true };
+/** A straight shot at `to`: flat and fast, no arc, so it goes exactly where the cannon points. */
+export function straightBall(from: Pt, to: Pt, speed: number): Ball {
+  return { x: from.x, y: from.y, ...aimed(from, to, speed), reflected: false, sunk: false, ageMs: 0, flat: true };
 }
 
-/** A skipper, fired at a point on the water's surface: it skips off it `skips` times, then sinks. */
+/** A high lob that comes down on `to` (a spot marked on the deck) `ms` after it is fired. */
+export function highLob(from: Pt, to: Pt, ms: number): Ball {
+  const t = ms / 1000;
+  const g = CANNON.lobGravity;
+  return { x: from.x, y: from.y, vx: (to.x - from.x) / t, vy: (to.y - from.y) / t - 0.5 * g * t, reflected: false, sunk: false, ageMs: 0, fall: g };
+}
+
+/** A missed ball comes to rest on the deck (its top at `floorTop`) as a dud. */
+export function dudBall(b: Ball, floorTop: number): Ball {
+  return { x: b.x, y: floorTop - CANNON.size / 2, vx: 0, vy: 0, reflected: false, sunk: false, ageMs: 0, maxAgeMs: CANNON.dudMs, dud: true };
+}
+
+/** Does it stay on the floor as a dud when it misses? A cannonball or a skipper does; not a roller, a bomb, its shards or a ball Arni whipped. */
+export function leavesDud(b: Ball): boolean {
+  return !b.reflected && !b.roll && b.fuseMs === undefined && b.size === undefined;
+}
+
+/** Does it break a crate and keep going? A roller, a skipper (while it's skipping) and a ball Arni whipped do; a cannonball only cracks it and stops. */
+export function smashesCrates(b: Ball): boolean {
+  return !b.sunk && (b.reflected || b.roll === true || b.skips !== undefined);
+}
+
+/** A whipped dud sent flat along the deck toward `dir` (the roof: it can't reach a Rex who is up in the air). */
+export function kickDud(b: Ball, dir: -1 | 1): Ball {
+  return { x: b.x, y: b.y, vx: dir * CANNON.reflectSpeed, vy: 0, reflected: true, sunk: false, ageMs: 0 };
+}
+
+/** A roller, set off from `from` along the floor toward `dir` (it drops to the floor first). */
+export function rollBall(from: Pt, dir: -1 | 1, speed: number): Ball {
+  return { x: from.x, y: from.y, vx: dir * speed, vy: 0, reflected: false, sunk: false, ageMs: 0, roll: true, fall: CANNON.lobGravity };
+}
+
+/** A skipper, fired at a point on the water's surface: it flies straight there, skips off it `skips` times, then sinks. */
 export function skipBall(from: Pt, to: Pt, speed: number, skips: number): Ball {
-  return { ...aimed(from, to, speed), x: from.x, y: from.y, reflected: false, sunk: false, ageMs: 0, skips };
+  return { ...aimed(from, to, speed), x: from.x, y: from.y, reflected: false, sunk: false, ageMs: 0, skips, flat: true };
 }
 
 /**
@@ -89,10 +133,12 @@ export function skipBall(from: Pt, to: Pt, speed: number, skips: number): Ball {
  * under it (px), or null over a gap (other balls ignore it).
  */
 export function stepBall(b: Ball, dtMs: number, wet: boolean, floorTop: number | null = null): Ball {
+  if (b.dud) return { ...b, ageMs: b.ageMs + dtMs };
   const dt = dtMs / 1000;
   let { vx, vy } = b;
   let sunk = b.sunk;
   let skips = b.skips;
+  let flat = b.flat;
   // A skipper on its way up out of the water, or still with skips left, isn't slowed by it.
   const skipping = skips !== undefined && !b.reflected && !sunk && wet && (vy <= 0 || skips > 0);
   if (b.reflected) {
@@ -102,9 +148,11 @@ export function stepBall(b: Ball, dtMs: number, wet: boolean, floorTop: number |
       vy = -Math.min(CANNON.skipMaxVy, Math.max(CANNON.skipMinVy, vy * CANNON.skipKeep));
       vx *= CANNON.skipKeepVx;
       skips -= 1;
+      flat = undefined;
     } else vy += CANNON.gravity * CANNON.skipGravityMult * dt;
   } else if (b.roll && !wet && !sunk) {
-    vy += CANNON.gravity * dt;
+    // It drops off a step like the iron it is.
+    vy += (b.fall ?? CANNON.gravity) * dt;
     const half = (b.size ?? CANNON.size) / 2;
     if (floorTop !== null && vy >= 0 && b.y + half + vy * dt >= floorTop) {
       return { ...b, x: b.x + vx * dt, y: floorTop - half, vx, vy: 0, ageMs: b.ageMs + dtMs };
@@ -117,10 +165,13 @@ export function stepBall(b: Ball, dtMs: number, wet: boolean, floorTop: number |
   } else if (sunk) {
     vx = 0;
     vy += CANNON.gravity * dt;
-  } else {
+  } else if (b.fall !== undefined) {
+    // The exact arc (not the frame-by-frame one), so a lob lands on its mark at any frame rate.
+    return { ...b, x: b.x + vx * dt, y: b.y + vy * dt + 0.5 * b.fall * dt * dt, vy: vy + b.fall * dt, ageMs: b.ageMs + dtMs };
+  } else if (!b.flat) {
     vy += CANNON.gravity * (skips !== undefined ? CANNON.skipGravityMult : 1) * dt;
   }
-  return { ...b, x: b.x + vx * dt, y: b.y + vy * dt, vx, vy, sunk, ageMs: b.ageMs + dtMs, ...(skips !== undefined ? { skips } : {}) };
+  return { ...b, x: b.x + vx * dt, y: b.y + vy * dt, vx, vy, sunk, ageMs: b.ageMs + dtMs, ...(skips !== undefined ? { skips, flat } : {}) };
 }
 
 export function ballRect(b: Ball): Rect {
@@ -128,18 +179,20 @@ export function ballRect(b: Ball): Rect {
   return { left: b.x - h, right: b.x + h, top: b.y - h, bottom: b.y + h };
 }
 
-/** Can it hurt Arni? Not a whipped ball, not a sunk one. */
+/** Can it hurt Arni? Not a whipped ball, a sunk one or a dud. */
 export function ballDangerous(b: Ball): boolean {
-  return !b.reflected && !b.sunk;
+  return !b.reflected && !b.sunk && !b.dud;
 }
 
-/** Can Arni whip it back? A live plain ball or skipper, in air or water (not a roller, a bomb or a shard). */
+/** Can Arni whip it back? A dud, or a live plain ball or skipper, in air or water (not a roller, a bomb or a shard). */
 export function canReflect(b: Ball): boolean {
   return !b.reflected && !b.sunk && !b.roll && b.fuseMs === undefined && b.size === undefined;
 }
 
 export function reflectBall(b: Ball, target: Pt): Ball {
-  return { ...b, ...aimed(b, target, CANNON.reflectSpeed), reflected: true, sunk: false };
+  // A dud starts its flight afresh: its time on the deck doesn't count against it.
+  const from: Ball = b.dud ? { x: b.x, y: b.y, vx: 0, vy: 0, reflected: false, sunk: false, ageMs: 0 } : b;
+  return { ...from, ...aimed(b, target, CANNON.reflectSpeed), reflected: true, sunk: false };
 }
 
 export function ballExpired(b: Ball): boolean {
@@ -200,7 +253,7 @@ export type TrailKind = "smoke" | "bubbles";
  * bubbles underwater but no smoke in the air: the smoke marks a ball still coming at Arni.
  */
 export function ballTrail(b: Ball, wet: boolean): TrailKind | null {
-  if (b.sunk || b.size !== undefined) return null;
+  if (b.sunk || b.dud || b.size !== undefined) return null;
   if (wet) return "bubbles";
   return b.reflected ? null : "smoke";
 }
