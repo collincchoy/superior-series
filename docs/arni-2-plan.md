@@ -73,20 +73,20 @@ An All Baddies egg won in Arni 2 is kept on moving in. The paragraph below is th
 | Place | What it does |
 | --- | --- |
 | **World doors** (1–5) | Walk up and press WHIP to open that world's level list (today's `LevelSelectScene`, filtered to one world). A door opens when you beat the previous world's boss. |
-| **Goat Keep's door** (3-B) | Hidden until the Keep is found, then it appears, already open, up on the branch beside World 3's hill (reached by the bounce pad). |
+| **Goat Keep's door** (3-B) | Hidden until the Keep is found, then it appears, already open, upstairs between the World 3 and World 4 doors. |
 | **The nest** | Hatched babies wander around. The **nest keeper** (a new friendly grown-up dino) stands here: she hatches any eggs you skipped on the end screen, lets you pick your **buddy**, and opens the Nest Book. |
 | **Shop** | A coin trader (an old Bunchling who switched sides?) sells cosmetics and upgrades. |
 | **Trophy hall / decorations** | Things appear on their own at milestones (see below). |
 | **Goat statue** | Hidden until the goat dungeon is found. Once goat mode is unlocked, whipping it toggles **goat mode** on and off (before that it hints "Beat the Goat King to wake me!"). |
 | **Hard mode door** | Shows up after the ending. |
-| **Family photo** | On an easel past the goat statue once the credits have played to the end. WHIP opens it up close, with "Watch the credits" and Back. |
+| **Family photo** | On an easel between the goat statue and the shop once the credits have played to the end. WHIP opens it up close, with "Watch the credits" and Back. |
 
-**Three districts (2026-12-10).** The hub got crowded as worlds were added, so it was re-laid out and widened from 86 to 101 tiles:
-- **Home** (the start): the nest with the raptor swing over it, the nest keeper and the missing-trophies board. Nothing else.
-- **Main Street**: the world doors, each with **its own boss's trophy just to its right** (Rex's statue by door 1, his empty throne by door 2, Banana Split on the hill by door 3, Captain Plantain by door 4, Sky Rex by door 5), Barnaby's shop between doors 1 and 2, the Goat Keep corner (branch door, bounce pad, goat statue) past the hill, both furniture spots, and the hard mode door closing the street.
-- **Nest Park** (the far end): the baby rewards together: jukebox, treehouse, bolt conveyor, fountain, and the golden Arni last of all.
+**Two floors (2026-12-21).** The hub had grown into one 101-tile street that took about 18 seconds to run along, with the start near one end. It is now 56 tiles on two floors, five rows apart, with the start in the middle, and both floors fit on one screen (the hub's camera only moves sideways):
+- **Upstairs** (a one-way floor of branches): the world doors, each with **its own boss's trophy just to its right**, Goat Keep's door between 3 and 4, Brent between 4 and 5, and the hard mode door.
+- **Downstairs**, left to right: the goat statue, the family photo, Barnaby's shop, **home** (the nest with the raptor swing over it, Nana Tess, the trophy and Best Times boards, the start), the Wish Book on its stand, then the baby rewards, with the golden Arni last. The treehouse is as tall as the gap, so it stands past the end of the upper floor.
+- **Getting about:** a mushroom each side of home bounces Arni up through the upper floor. Walking across one does nothing; he has to land on it or jump off it. He comes down off either end, or through the gap over home. Babies roam (and sit) downstairs only.
 
-`hubDistricts.test.ts` keeps it that way.
+`hubDistricts.test.ts` keeps it that way. This replaces the three districts of 2026-12-10.
 
 **WHIP is the "use" button (decided 2026-12-08).** Doors, the nest, the shop, the jukebox and the goat statue all answer to WHIP only. ↑ was dropped because ↑/W also jumps, so hopping about walked Arni through doors by accident.
 
@@ -274,7 +274,7 @@ Decorations are worked out from the save by a pure function, so nothing extra is
 
 Every decoration still to earn has a **faint outline** of itself where it will stand (a pale silhouette; the "?" signposts were too noisy, replaced 2026-12-10): walking up to it shows what unlocks it ("Someday… Rescue 25 babies"), and walking past an unlocked decoration shows the achievement it marks. Secret ones (the goat statue, the hard mode door) get no outline until they're found.
 
-**Barnaby's Wish Book (2026-12-10):** a sticker book of every decoration, opened from the shop (★ Wish Book button, or B). One page each for boss trophies, baby rewards and secrets: got ones in colour, the rest as silhouettes with how to get them and a counter for the baby milestones; secrets not found yet are "???" cards with a nudge that names nothing. Built from the save (`wishBook.ts`); the Nest Book stays for babies and buddies only.
+**Barnaby's Wish Book (2026-12-10):** a sticker book of every decoration, on its own stand between home and the baby rewards, and in the hub's pause menu (moved out of the shop 2026-12-21, where it was easy to miss). One page each for boss trophies, baby rewards and secrets: got ones in colour, the rest as silhouettes with how to get them and a counter for the baby milestones; secrets not found yet are "???" cards with a nudge that names nothing. Built from the save (`wishBook.ts`); the Nest Book stays for babies and buddies only.
 
 ## Goats 🐐
 

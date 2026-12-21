@@ -46,6 +46,8 @@ describe("landing in the World Hub", () => {
     const at = standingTile({ x: 70.3 * T, bottom: 12 * T });
     expect(at).toEqual({ tx: 70, ty: 11 });
     expect(land({ at }, "1")).toEqual(at);
+    // Upstairs too: a branch's top sits 2 px down its tile.
+    expect(standingTile({ x: 10.5 * T, bottom: 7 * T + 2 })).toEqual({ tx: 10, ty: 6 });
   });
 
   it("every asked-for spot beats the last door; a plain return uses it", () => {

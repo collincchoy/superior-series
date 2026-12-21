@@ -1,30 +1,34 @@
 /**
- * The World Hub (Arni 2, preview only): a small safe level to walk
- * around, in three districts (2026-12-10). Home: the babies' nest (`n`) and
- * the start. Main Street: a door into each world (`D`, World 1–5 from left
- * to right), each with its boss's trophy beside it (decorations.ts), and
- * Barnaby's shop (`$`). Nest Park, past the hard mode door: the baby rewards.
- * Goat Keep's door (world 3-B) stands up on the branch beside World 3's
- * hill, over the bounce pad, shown only once the Keep is found. Brent
- * (preview, once met on the ship) waits on his own little branch between the
- * World 4 and World 5 doors, up off the street.
+ * The World Hub (Arni 2, preview only): a small safe level to walk around, on
+ * two floors (2026-12-21), with the start in the middle.
+ * Upstairs, a one-way floor of branches: a door into each world (`D`, World
+ * 1-5 from left to right, Goat Keep's between 3 and 4 once it's found), each
+ * with its boss's trophy beside it, Brent (once met on the ship) between the
+ * World 4 and 5 doors, and the hard mode door.
+ * Downstairs, left to right: the goat statue and the family photo, Barnaby's
+ * shop (`$`), home (the babies' nest `n`, Nana Tess, the boards and the
+ * start), the Wish Book and the baby rewards. The treehouse is as tall as the
+ * gap between the floors, so it stands past the end of the upper one.
+ * A mushroom (`U`) each side of home bounces Arni up through the upper floor;
+ * he steps down off either end, or through the gap over home. Walking across
+ * one doesn't launch him (hubLayout.ts hubSpringFires).
  * No minions, hazards, pickups or goal; the bottom row is solid, so nobody
  * can fall out. Where each decoration stands: decorations.ts.
  * Legend: see ../legend.ts.
  */
 export const HUB_LEVEL: readonly string[] = [
-  "##.................................................................................................##",
-  "##.................................................................................................##",
-  "##.................................................................................................##",
-  "##.................................................................................................##",
-  "##.................................................................................................##",
-  "##.................................................................................................##",
-  "##................................................D................................................##",
-  "##.=====........................................=====..............................................##",
-  "##................................=====..........................====..............................##",
-  "##........................................D........................................................##",
-  "##.......................................#######...................................................##",
-  "##..n........P..D.......$....D.........##########.............D.......D............................##",
-  "##################################################U##################################################",
-  "#####################################################################################################",
+  "##....................................................##",
+  "##....................................................##",
+  "##....................................................##",
+  "##....................................................##",
+  "##....................................................##",
+  "##....................................................##",
+  "##...D.....D......D........D..D........D..............##",
+  "##..====================..=====================.......##",
+  "##....................................................##",
+  "##....................................................##",
+  "##....................................................##",
+  "##...........$.....n.......P..........................##",
+  "################U################U######################",
+  "########################################################",
 ];

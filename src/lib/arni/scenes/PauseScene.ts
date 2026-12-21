@@ -187,6 +187,10 @@ export class PauseScene extends Phaser.Scene {
       level.openBookFromPause();
       return;
     }
+    if (id === "wishBook") {
+      level.openWishBookFromPause();
+      return;
+    }
     if (id === "checkpoint") level.restartFromCheckpoint();
     level.resumeFromPause();
   }

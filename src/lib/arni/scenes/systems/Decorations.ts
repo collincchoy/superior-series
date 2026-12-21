@@ -1,7 +1,7 @@
 import Phaser from "phaser";
 import { SONGS, type SongId } from "../../audio/music.js";
 import { overlaps, type Rect } from "../../combat.js";
-import { TILE_SIZE } from "../../constants.js";
+import { TILE_SIZE, VIEW_HEIGHT } from "../../constants.js";
 import { DECORATIONS, decorAsset, decorShowcase, heardSongs, nextSong, type DecorId, type Decoration } from "../../decorations.js";
 import { needsReskin } from "../../goatArt.js";
 import { GOAT_STATUE_TAUNT, pressGoatStatue } from "../../goatStatue.js";
@@ -142,6 +142,8 @@ export class Decorations {
       .setOrigin(0.5, 1)
       .setDepth(29)
       .setVisible(false);
+    // Tall statues upstairs: keep the caption under the top of the screen.
+    label.setY(Math.max(bottomY, this.ctx.level.height * TILE_SIZE - VIEW_HEIGHT + 8 + label.height));
     this.captions.push({ rect: { left: d.x - half, right: d.x + half, top, bottom: ground }, label });
   }
 

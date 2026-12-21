@@ -134,27 +134,18 @@ describe("Brent on the ship", () => {
 });
 
 describe("Brent in the hub", () => {
-  it("stands on a small branch of his own between the World 4 and World 5 doors, up off Main Street", () => {
+  it("stands upstairs between the World 4 and World 5 doors, clear of both", () => {
     const hub = parseLevel(HUB_LEVEL);
     const doors = hubDoors(hub);
     const w4 = doors.filter((d) => d.world === "4")[0];
     const w5 = doors.filter((d) => d.world === "5")[0];
     const { tx, ty } = brentHubSpot();
-    expect(tx).toBeGreaterThan(w4.tx);
-    expect(tx).toBeLessThan(w5.tx);
-    // Up off the street (the ground under the doors is free), on a one-way branch...
-    expect(ty).toBeLessThan(w4.ty);
+    expect(ty).toBe(w4.ty);
     expect(hub.tiles[ty + 1][tx]).toBe("branch");
-    expect(hub.tiles[ty + 1][tx + 1]).toBe("branch");
-    // ...that is his alone: a short branch with open air above it.
-    let left = tx;
-    while (hub.tiles[ty + 1][left - 1] === "branch") left--;
-    let right = tx;
-    while (hub.tiles[ty + 1][right + 1] === "branch") right++;
-    expect(right - left + 1).toBeLessThanOrEqual(5);
-    for (let y = ty - 2; y <= ty; y++) for (let x = left; x <= right; x++) expect(hub.tiles[y][x]).toBeNull();
-    // Low enough to jump up to from the street (no higher than the hub's other branches).
-    expect(w4.ty - ty).toBeLessThanOrEqual(4);
+    // WHIP by him never also opens a door (a door's reach is 36 px either side).
+    const r = brentReach({ x: (tx + 0.5) * 64, y: (ty + 1) * 64 });
+    expect(r.left).toBeGreaterThan((w4.tx + 0.5) * 64 + 36);
+    expect(r.right).toBeLessThanOrEqual((w5.tx + 0.5) * 64 - 36);
   });
 
   it("asks if Arni is ready to rock, then let's go; walking away starts over", () => {
