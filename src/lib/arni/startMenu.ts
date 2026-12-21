@@ -11,17 +11,17 @@ export interface MenuOption<Id extends string> {
   danger?: boolean;
 }
 
-export type StartMenuId = "continue" | "newGame" | "settings";
+export type StartMenuId = "continue" | "newGame" | "code" | "settings";
 export type SettingsId = "music" | "sfx" | "controls" | "reset";
 export type ConfirmId = "keep" | "erase";
 
-/** Continue with a save, New Game without one: never both, so New Game can't erase anything. */
+/** Continue with a save, New Game without one: never both, so New Game can't erase anything. The code button is for unlockCodes.ts. */
 export function startMenuOptions(hasSave: boolean): readonly MenuOption<StartMenuId>[] {
-  return [hasSave ? { id: "continue", label: "Continue Game" } : { id: "newGame", label: "New Game" }, { id: "settings", label: "Settings" }];
+  return [hasSave ? { id: "continue", label: "Continue Game" } : { id: "newGame", label: "New Game" }, { id: "code", label: "Got a secret code?" }, { id: "settings", label: "Settings" }];
 }
 
 /** The start menu's buttons (game pixels): one column down the middle. */
-export const START_BUTTON = { w: 440, h: 76, top: 400, step: 100, fontSize: 30 } as const;
+export const START_BUTTON = { w: 440, h: 72, top: 376, step: 86, fontSize: 30 } as const;
 
 export function startButtonY(i: number): number {
   return START_BUTTON.top + i * START_BUTTON.step;

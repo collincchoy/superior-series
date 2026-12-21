@@ -25,8 +25,8 @@ const ids = (list: readonly { id: string }[]) => list.map((o) => o.id);
 
 describe("start menu", () => {
   it("offers Continue with a save and New Game without one, never both", () => {
-    expect(ids(startMenuOptions(true))).toEqual(["continue", "settings"]);
-    expect(ids(startMenuOptions(false))).toEqual(["newGame", "settings"]);
+    expect(ids(startMenuOptions(true))).toEqual(["continue", "code", "settings"]);
+    expect(ids(startMenuOptions(false))).toEqual(["newGame", "code", "settings"]);
   });
 
   it("opens at launch in the preview only", () => {
@@ -47,10 +47,11 @@ describe("start menu", () => {
 
   it("puts the install button in the next place under Settings, the size of the menu's own buttons", () => {
     const y = startButtonY(startMenuOptions(true).length);
-    expect(y).toBeGreaterThan(startButtonY(1));
+    expect(y).toBeGreaterThan(startButtonY(2));
+    expect(startButtonY(1) - startButtonY(0)).toBeGreaterThan(START_BUTTON.h);
     const full = installRect({ left: 0, top: 0, width: 1280, height: 720 });
     expect(full).toMatchObject({ left: 640 - START_BUTTON.w / 2, top: y - START_BUTTON.h / 2, width: START_BUTTON.w, height: START_BUTTON.h });
-    expect(full.top + full.height).toBeLessThan(720);
+    expect(full.top + full.height).toBeLessThan(700);
   });
 
   it("scales the install button with the game picture, wherever that sits on the page", () => {
