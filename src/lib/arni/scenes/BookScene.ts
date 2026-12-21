@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import { AREA_LABEL, AREA_SPECIES, BABIES, SPECIES_LABEL, type Baby, type BabyArea, type BabySpecies } from "../babies.js";
-import { BABY_LOAD_SIZE, babyKey } from "../babyAssets.js";
+import { BABY_LOAD_SIZE, babyKey, babyScale } from "../babyAssets.js";
 import { CHIRPS } from "../audio/sfx.js";
 import { BOOK_TITLE, TAB_MIN_LABEL_W, bookTabLabel, firstSelection, tabLayout } from "../bookLayout.js";
 import { bookPages, canBeBuddy, currentBuddy, perkAbility, perkIcon, perkLadder, perkSummary, setBuddy, speciesPerkName, type BookPage } from "../buddy.js";
@@ -191,7 +191,7 @@ export class BookScene extends Phaser.Scene {
       strip.add(this.add.text(x0 + 280, 60, "No buddy yet: tap a baby,\nthen Make buddy", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: INK, align: "center" }).setOrigin(0.5));
       return;
     }
-    strip.add(this.add.image(x0 + 44, 96, babyKey(b.id)).setOrigin(0.5, 1).setScale(68 / BABY_LOAD_SIZE));
+    strip.add(this.add.image(x0 + 44, 96, babyKey(b.id)).setOrigin(0.5, 1).setScale(babyScale(b.id, 68)));
     strip.add(this.add.text(x0 + 88, 42, `Your buddy: ${b.name} ★`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: INK }).setOrigin(0, 0.5));
     strip.add(this.add.image(x0 + 100, 76, perkIcon(b.species)).setDisplaySize(26, 26));
     strip.add(this.add.text(x0 + 118, 76, `${speciesPerkName(b.species)} · ${RARITY_STYLE[b.rarity].label}`, { fontFamily: FONT, fontSize: "19px", color: "#8a5a2a" }).setOrigin(0, 0.5));
@@ -216,8 +216,9 @@ export class BookScene extends Phaser.Scene {
       const hatched = p.slots.filter((s) => s.hatched).length;
       const count = `${hatched}/${p.slots.length}`;
       const species = p.slots[0].baby.species;
-      // Rocco has no silhouette (there's only one of him): his tab shows him.
-      const icon = this.add.image(x - w / 2 + 26, TAB_Y + 22, species === "golden" ? babyKey(p.slots[0].baby.id) : `silhouette-${species}`).setOrigin(0.5, 1).setScale(40 / BABY_LOAD_SIZE).setAlpha(on ? 1 : 0.7);
+      // Rocco and the special-edition buddies have no silhouette: their tab shows one of them.
+      const shown = species === "golden" || species === "friend" ? p.slots[0].baby.id : null;
+      const icon = this.add.image(x - w / 2 + 26, TAB_Y + 22, shown ? babyKey(shown) : `silhouette-${species}`).setOrigin(0.5, 1).setScale(shown ? babyScale(shown, 40) : 40 / BABY_LOAD_SIZE).setAlpha(on ? 1 : 0.7);
       box.add(icon);
       if (w >= TAB_MIN_LABEL_W) {
         box.add(this.add.text(x - w / 2 + 50, TAB_Y - 11, bookTabLabel(p.area), { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: INK }).setOrigin(0, 0.5));
@@ -239,7 +240,7 @@ export class BookScene extends Phaser.Scene {
       box.add(frame);
       this.shine(box, frame, slot.baby.rarity, x, y);
       if (slot.hatched) {
-        box.add(this.add.image(x, y + 26, babyKey(slot.baby.id)).setOrigin(0.5, 1).setScale(84 / BABY_LOAD_SIZE));
+        box.add(this.add.image(x, y + 26, babyKey(slot.baby.id)).setOrigin(0.5, 1).setScale(babyScale(slot.baby.id, 84)));
         box.add(this.add.text(x, y + 32, slot.baby.name, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: INK }).setOrigin(0.5, 0));
         if (this.save.buddy === slot.baby.id) {
           box.add(this.add.text(x - CELL_W / 2 + 18, y - CELL_H / 2 + 16, "★", { fontFamily: FONT, fontSize: "30px", color: "#ff8a00", stroke: INK, strokeThickness: 4 }).setOrigin(0.5));
@@ -303,7 +304,7 @@ export class BookScene extends Phaser.Scene {
       box.add(this.add.text(cx - chipW / 2 + 10, cy + 10, rung.text, { fontFamily: FONT, fontSize: "19px", color: INK, lineSpacing: -3 }).setOrigin(0, 0.5));
     });
     if (!ladder.length) {
-      box.add(this.add.text(LEFT.x0 + 58, BANNER_TOP + 100, "Rocco is the one and only Legendary baby.", { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: "#b07d00" }).setOrigin(0, 0.5));
+      box.add(this.add.text(LEFT.x0 + 58, BANNER_TOP + 100, page.area === "special" ? "Unlocked with a secret code. Only a few exist!" : "Rocco is the one and only Legendary baby.", { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: "#b07d00" }).setOrigin(0, 0.5));
     }
   }
 
@@ -375,7 +376,7 @@ export class BookScene extends Phaser.Scene {
     }
 
     if (fromUser) sound(this).play(CHIRPS[b.species], b.voice);
-    const pic = this.add.image(cx, DETAIL.top + 176, babyKey(b.id)).setOrigin(0.5, 1).setScale(150 / BABY_LOAD_SIZE);
+    const pic = this.add.image(cx, DETAIL.top + 176, babyKey(b.id)).setOrigin(0.5, 1).setScale(babyScale(b.id, 150));
     d.add(pic);
     if (fromUser) this.tweens.add({ targets: pic, y: pic.y - 18, duration: 160, yoyo: true, ease: "Quad.out" });
     d.add(this.add.text(cx, DETAIL.top + 200, b.name, { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 }).setOrigin(0.5));
@@ -383,7 +384,7 @@ export class BookScene extends Phaser.Scene {
 
     d.add(this.add.image(tx + 16, DETAIL.top + 284, perkIcon(b.species)).setDisplaySize(32, 32));
     d.add(this.add.text(tx + 40, DETAIL.top + 284, speciesPerkName(b.species), { fontFamily: FONT, fontSize: "23px", fontStyle: "bold", color: "#7df9ff" }).setOrigin(0, 0.5));
-    const ability = b.species === "golden" ? perkSummary("golden") : perkAbility(b);
+    const ability = b.species === "golden" || b.species === "friend" ? perkSummary(b.species) : perkAbility(b);
     d.add(this.add.text(tx, DETAIL.top + 302, ability.charAt(0).toUpperCase() + ability.slice(1) + (ability.endsWith(".") ? "" : "."), { fontFamily: FONT, fontSize: "19px", color: "#ffffff", wordWrap: { width: wrap } }));
     d.add(this.add.text(tx, DETAIL.top + 392, b.personality, { fontFamily: FONT, fontSize: "18px", fontStyle: "italic", color: "#d6ccff", wordWrap: { width: wrap } }));
 
@@ -394,7 +395,7 @@ export class BookScene extends Phaser.Scene {
   private badge(d: Phaser.GameObjects.Container, cx: number, y: number, b: Baby): void {
     const style = RARITY_STYLE[b.rarity];
     const pill = this.add.text(0, y, style.label.toUpperCase(), { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: style.badgeText, backgroundColor: style.badgeBg, padding: { x: 10, y: 4 } }).setOrigin(0, 0.5);
-    const where = b.species === "golden" ? "The Golden Egg" : AREA_LABEL[b.area as BabyArea];
+    const where = b.species === "golden" ? "The Golden Egg" : b.area === "special" ? "Secret code" : AREA_LABEL[b.area as BabyArea];
     const rest = this.add.text(0, y, `${SPECIES_LABEL[b.species]} · ${where}`, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#d6ccff" }).setOrigin(0, 0.5);
     const total = pill.width + 10 + rest.width;
     pill.setX(cx - total / 2);
@@ -492,7 +493,7 @@ export class BookScene extends Phaser.Scene {
     }
     shown.forEach((b, i) => {
       const cx = x + 64 + i * 140;
-      g.add(this.add.image(cx, y + 130, babyKey(b.id)).setOrigin(0.5, 1).setScale(120 / BABY_LOAD_SIZE));
+      g.add(this.add.image(cx, y + 130, babyKey(b.id)).setOrigin(0.5, 1).setScale(babyScale(b.id, 120)));
       g.add(this.add.text(cx, y + 138, b.name, { fontFamily: FONT, fontSize: "19px", fontStyle: "bold", color: INK }).setOrigin(0.5, 0));
       if (i === 0 && buddy) g.add(this.add.text(cx - 46, y + 18, "★", { fontFamily: FONT, fontSize: "32px", color: "#ff8a00", stroke: INK, strokeThickness: 4 }).setOrigin(0.5));
     });

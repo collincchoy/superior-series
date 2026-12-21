@@ -6,7 +6,8 @@
  * They're rasterized big (babies 192px, shells 3×) for the hatch close-up;
  * the hub draws babies at a third of that.
  */
-import { AREA_SPECIES, babiesIn, type BabyArea, type Rarity } from "./babies.js";
+import { AREA_SPECIES, babiesIn, type BabyArea, type Rarity, type SpecialBabyId } from "./babies.js";
+import { FAMILY_ART, type FamilyArtKey } from "./familyArt.js";
 
 export interface BabyAsset {
   key: string;
@@ -21,7 +22,33 @@ export const BABY_LOAD_SIZE = 192;
 /** Shells are 44×52 art, loaded at 3×. */
 export const SHELL_SCALE = 3;
 
-export const babyKey = (id: string): string => `baby-${id}`;
+/** The special-edition buddies wear the credits' pixel people, which are loaded already: standing, and two walking frames. */
+const SPECIAL_ART: Record<SpecialBabyId, { stand: FamilyArtKey; walk: readonly FamilyArtKey[] }> = {
+  madi: { stand: FAMILY_ART.madiStand, walk: [FAMILY_ART.madiWalk1, FAMILY_ART.madiWalk2] },
+  ella: { stand: FAMILY_ART.ellaStand, walk: [FAMILY_ART.ellaWalk1, FAMILY_ART.ellaWalk2] },
+  makayla: { stand: FAMILY_ART.makaylaStand, walk: [FAMILY_ART.makaylaWalk1, FAMILY_ART.makaylaWalk2] },
+};
+/** A pixel person drawn 1:1 with a baby this many px across is as tall as the baby (their canvas is mostly empty above). */
+const SPECIAL_LOAD_SIZE = 256;
+
+const special = (id: string) => (Object.prototype.hasOwnProperty.call(SPECIAL_ART, id) ? SPECIAL_ART[id as SpecialBabyId] : null);
+
+/** A buddy's standing sprite. */
+export function babyKey(id: string): string {
+  const s = special(id);
+  return s ? s.stand : `baby-${id}`;
+}
+
+/** Its walking frames, or null: the babies glide and hop on their one sprite. */
+export function walkKeys(id: string): readonly string[] | null {
+  const s = special(id);
+  return s ? s.walk : null;
+}
+
+/** The scale that draws this buddy's sprite `px` tall (a pixel person as tall as a baby would be). Feet are at the bottom edge either way. */
+export function babyScale(id: string, px: number): number {
+  return px / (special(id) ? SPECIAL_LOAD_SIZE : BABY_LOAD_SIZE);
+}
 
 export interface ShellKeys {
   whole: string;

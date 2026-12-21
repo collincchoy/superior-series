@@ -10,7 +10,7 @@
  * than breaking the game.
  */
 import { ACCOLADES, accoladeKey, accoladesEarned, awardsEggs, parseAccoladeKey } from "./accolades.js";
-import { GOLDEN_BABY, babyById } from "./babies.js";
+import { GOLDEN_BABY, SPECIAL_BABIES, babyById, type SpecialBabyId } from "./babies.js";
 import { beatenBosses } from "./bosses.js";
 import type { IntroId } from "./hubIntros.js";
 import { eggsExpected, levelById, nextLevelId, type WorldId } from "./level/levels/index.js";
@@ -136,6 +136,8 @@ export interface SaveData {
   revealed: WorldId[];
   /** Hub introductions made: the shop, the Wish Book, the trophy board (hubIntros.ts). */
   introsSeen: IntroId[];
+  /** The special-edition buddies unlocked with a secret code (unlockCodes.ts), in the order the codes were typed. */
+  gifts: SpecialBabyId[];
 }
 
 export interface StorageLike {
@@ -158,6 +160,7 @@ export function emptySave(firstLevelId: string): SaveData {
     encoreFound: false,
     concertDone: false,
     familyPhoto: false,
+    gifts: [],
     goatModeUnlocked: false,
     goatModeOn: false,
     hard: {},
@@ -362,6 +365,14 @@ function cleanHatched(v: unknown, levels: Record<string, LevelRecord>): Record<s
   return rekeyOldHatches(out, levels);
 }
 
+/** Special-edition buddies that exist, each once. */
+function cleanGifts(v: unknown): SpecialBabyId[] {
+  const out: SpecialBabyId[] = [];
+  if (!Array.isArray(v)) return out;
+  for (const id of v as unknown[]) for (const b of SPECIAL_BABIES) if (b.id === id && out.indexOf(b.id) < 0) out.push(b.id);
+  return out;
+}
+
 /** Fill in missing fields and drop anything that doesn't fit the current game. */
 function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): SaveData {
   const base = emptySave(levelIds[0]);
@@ -384,6 +395,9 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   const treats = isObj(raw.treats) ? { feather: bool(raw.treats.feather), heart: bool(raw.treats.heart) } : base.treats;
   const hardUnlocked = bool(raw.hardUnlocked);
   const roccoHome = bool(raw.roccoHome) || hardUnlocked;
+  const gifts = cleanGifts(raw.gifts);
+  // The buddy must be a hatched baby, Rocco once he is home, or a special-edition one whose code was used (buddy.ts decides who may become one).
+  const buddies = Object.keys(hatched).map((k) => hatched[k]).concat(roccoHome ? [GOLDEN_BABY.id] : [], gifts);
   return {
     ...base,
     unlocked,
@@ -412,8 +426,8 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     // A save from before the reveals: its bosses are old news.
     revealed: Array.isArray(raw.revealed) ? beatenBosses(levels).filter((w) => (raw.revealed as unknown[]).indexOf(w) >= 0) : beatenBosses(levels),
     introsSeen: Array.isArray(raw.introsSeen) ? HUB_INTROS.filter((id) => (raw.introsSeen as unknown[]).indexOf(id) >= 0) : [],
-    // The buddy must be a hatched baby, or Rocco once he is home (buddy.ts decides who may become one).
-    buddy: typeof raw.buddy === "string" && (Object.keys(hatched).some((k) => hatched[k] === raw.buddy) || (roccoHome && raw.buddy === GOLDEN_BABY.id)) ? raw.buddy : null,
+    gifts,
+    buddy: typeof raw.buddy === "string" && buddies.indexOf(raw.buddy) >= 0 ? raw.buddy : null,
   };
 }
 
@@ -432,6 +446,17 @@ function readSave(storage: StorageLike) {
 /** Is there a save to continue (the start menu)? One that would load as a fresh game doesn't count. */
 export function hasSave(storage: StorageLike): boolean {
   return readSave(storage) !== null;
+}
+
+/**
+ * Continue rather than New Game? Not for a save that holds only a secret
+ * code's gift: typed in before ever playing, the first game is still to start.
+ */
+export function canContinue(storage: StorageLike): boolean {
+  const raw = readSave(storage);
+  if (!raw) return false;
+  const giftOnly = cleanGifts(raw.gifts).length > 0 && !bool(raw.movedIn) && !(isObj(raw.levels) && Object.keys(raw.levels).length > 0);
+  return !giftOnly;
 }
 
 /** Load the save for a game whose levels are `levelIds`, in play order. */

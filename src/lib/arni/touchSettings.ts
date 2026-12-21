@@ -18,6 +18,11 @@ export function otherTouchStyle(s: TouchStyle): TouchStyle {
   return s === "pad" ? "buttons" : "pad";
 }
 
+/** The switch's words in Settings and the pause menu. Players know the move pad as the joystick. */
+export function controlsLabel(s: TouchStyle): string {
+  return `Controls: ${s === "pad" ? "Joystick" : "Buttons"}`;
+}
+
 export function loadTouchStyle(storage: StorageLike): TouchStyle {
   try {
     const raw = storage.getItem(KEY);

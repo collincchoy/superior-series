@@ -35,8 +35,8 @@ describe("baby roster", () => {
 
   it("every baby is its area's species", () => {
     for (const b of BABIES) {
-      expect(b.area, b.id).not.toBe("finale");
-      if (b.area !== "finale") expect(b.species, b.id).toBe(AREA_SPECIES[b.area]);
+      expect(["finale", "special"], b.id).not.toContain(b.area);
+      if (b.area !== "finale" && b.area !== "special") expect(b.species, b.id).toBe(AREA_SPECIES[b.area]);
     }
   });
 

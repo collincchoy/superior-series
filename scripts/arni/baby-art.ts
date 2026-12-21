@@ -474,6 +474,8 @@ function geoFor(species: BabySpecies, feature?: string): Geo {
     case "goat": return goat(feature);
     case "parasaur": return parasaur(feature);
     case "golden": return golden();
+    // The special-edition buddies are pixel people from the credits (scripts/arni/family-draw.ts), never drawn here.
+    case "friend": throw new Error("special-edition buddies have no baby art");
   }
 }
 

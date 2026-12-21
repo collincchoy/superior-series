@@ -3,7 +3,7 @@
  * always fit the panel, short tab labels, and which baby is picked first on a
  * page.
  */
-import type { BabyArea } from "./babies.js";
+import type { BabyHome } from "./babies.js";
 import type { BookSlot } from "./buddy.js";
 
 export const BOOK_TITLE = "Buddy Book";
@@ -22,7 +22,7 @@ export function tabLayout(n: number, left: number, right: number, gap: number): 
   return Array.from({ length: n }, (_, i) => ({ x: start + i * (w + gap) + w / 2, w }));
 }
 
-const TAB_LABEL: Record<BabyArea | "finale", string> = {
+const TAB_LABEL: Record<BabyHome, string> = {
   jungle: "Jungle",
   factory: "Factory",
   peaks: "Peaks",
@@ -31,9 +31,10 @@ const TAB_LABEL: Record<BabyArea | "finale", string> = {
   goat: "Goat Keep",
   gallery: "Encore",
   finale: "Rocco",
+  special: "Special",
 };
 
-export function bookTabLabel(area: BabyArea | "finale"): string {
+export function bookTabLabel(area: BabyHome): string {
   return TAB_LABEL[area];
 }
 

@@ -6,7 +6,7 @@ import { hasSave, resetSave } from "../save.js";
 import { loadPreviewSave } from "../saveStore.js";
 import { CONFIRM_OPTIONS, settingsRows, type ConfirmId, type SettingsId } from "../startMenu.js";
 import { gameStorage } from "../storage.js";
-import { otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
+import { controlsLabel, otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
 import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
 import { isTouchMode, touchStyle, TOUCH_STYLE_KEY } from "./HudScene.js";
 import { sound, soundBank } from "./sound.js";
@@ -78,7 +78,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private label(id: SettingsId, plain: string): string {
-    if (id === "controls") return `Controls: ${touchStyle(this.registry) === "pad" ? "Pad" : "Buttons"}`;
+    if (id === "controls") return controlsLabel(touchStyle(this.registry));
     if (id !== "music" && id !== "sfx") return plain;
     const on = soundBank(this)?.settings[id] !== false;
     return `${id === "music" ? "♪ Music" : "Sounds"}: ${on ? "On" : "Off"}`;

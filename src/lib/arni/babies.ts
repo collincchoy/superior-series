@@ -10,12 +10,12 @@
 export const BABY_AREAS = ["jungle", "factory", "peaks", "lagoon", "sky", "goat", "gallery"] as const;
 export type BabyArea = (typeof BABY_AREAS)[number];
 
-export type BabySpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero" | "goat" | "parasaur" | "golden";
+export type BabySpecies = "raptor" | "bolt" | "woolly" | "plesio" | "ptero" | "goat" | "parasaur" | "golden" | "friend";
 
-export type Rarity = "common" | "rare" | "super" | "legendary";
+export type Rarity = "common" | "rare" | "super" | "legendary" | "special";
 
 /** Which species hatches in each area (and is that area's buddy). */
-export const AREA_SPECIES: Record<BabyArea, Exclude<BabySpecies, "golden">> = {
+export const AREA_SPECIES: Record<BabyArea, Exclude<BabySpecies, "golden" | "friend">> = {
   jungle: "raptor",
   factory: "bolt",
   peaks: "woolly",
@@ -56,6 +56,7 @@ export const SPECIES_LABEL: Record<BabySpecies, string> = {
   goat: "Goat kid",
   parasaur: "Parasaur",
   golden: "Plush T. rex",
+  friend: "Best friend",
 };
 
 /** The buddy perk is per species (decided in arni-2-plan.md). */
@@ -68,6 +69,7 @@ export const SPECIES_PERK: Record<BabySpecies, string> = {
   goat: "Sure-footed: a hit doesn't knock you back, and headwinds and screams push you half as hard (rarer goats feel them even less)",
   parasaur: "Encore: when a hit takes your last heart, a trumpet toot gets you back up right where you are",
   golden: "Roar beam: press SPECIAL, Rocco's three tummy lights flash, he roars and fires a mega beam that clears the way (use it as often as you like)",
+  friend: "Just for fun: no power, just great company",
 };
 
 /**
@@ -142,11 +144,14 @@ export interface BabyArt {
   size?: number;
 }
 
+/** Where a buddy comes from: a world's eggs, the finale (Rocco), or a secret code (`special`). */
+export type BabyHome = BabyArea | "finale" | "special";
+
 export interface Baby {
   id: string;
   name: string;
   species: BabySpecies;
-  area: BabyArea | "finale";
+  area: BabyHome;
   rarity: Rarity;
   look: string;
   personality: string;
@@ -917,6 +922,40 @@ export const GOLDEN_BABY: Baby = {
   art: { body: "#5cb8ee", belly: "#d6eefc", accent: "#2f6f9f", pattern: "patches", patternColor: "#8fd0f6", eyes: "bead", mouth: "teeth", wear: ["sparkles"] },
 };
 
+export type SpecialBabyId = "madi" | "ella" | "makayla";
+
+/**
+ * The special-edition buddies, one per secret code (unlockCodes.ts). For looks
+ * only: they have no power, and they aren't among the 90. They wear the pixel
+ * people from the credits (babyAssets.ts), so `art` only gives their colours.
+ */
+export const SPECIAL_BABIES: readonly (Baby & { id: SpecialBabyId })[] = [
+  {
+    id: "madi", name: "Madi", species: "friend", area: "special", rarity: "special",
+    look: "Pixel-perfect: long brown hair with golden ends, a dark buttoned top and light jeans.",
+    personality: "Always up for just one more level.",
+    quirk: "Hops on the spot, ready to go.",
+    idle: "hop", voice: 1.0,
+    art: { body: "#2b2f42", belly: "#a9c6de", accent: "#4b3022", eyes: "big", mouth: "smile" },
+  },
+  {
+    id: "ella", name: "Ella", species: "friend", area: "special", rarity: "special",
+    look: "Pixel-perfect: long dark hair with minty ends, a cream sweater and blue jeans.",
+    personality: "Knows a secret, and might even share it.",
+    quirk: "Hops on the spot, looking around for secrets.",
+    idle: "hop", voice: 1.12,
+    art: { body: "#f3ead3", belly: "#466a96", accent: "#9fe3c4", eyes: "big", mouth: "smile" },
+  },
+  {
+    id: "makayla", name: "Makayla", species: "friend", area: "special", rarity: "special",
+    look: "Pixel-perfect: dark hair with bright orange ends, a pink sweater and a huge grin.",
+    personality: "The biggest grin in the whole valley.",
+    quirk: "Hops on the spot, grinning.",
+    idle: "hop", voice: 1.25,
+    art: { body: "#f6cfd3", belly: "#2b2836", accent: "#f0a53c", eyes: "big", mouth: "grin" },
+  },
+];
+
 /**
  * Rocco's buddy ability (the roar beam), as timing and art data for the game.
  * The three tummy lights come on one at a time, all three flash, he roars,
@@ -942,5 +981,6 @@ export function babiesIn(a: BabyArea): Baby[] {
 }
 
 export function babyById(id: string): Baby | undefined {
-  return id === GOLDEN_BABY.id ? GOLDEN_BABY : BABIES.find((b) => b.id === id);
+  if (id === GOLDEN_BABY.id) return GOLDEN_BABY;
+  return BABIES.find((b) => b.id === id) ?? SPECIAL_BABIES.find((b) => b.id === id);
 }
