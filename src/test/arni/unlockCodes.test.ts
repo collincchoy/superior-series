@@ -1,9 +1,13 @@
 import { describe, it, expect } from "vitest";
+import { babyById } from "../../lib/arni/babies.js";
 import { setBuddy } from "../../lib/arni/buddy.js";
+import { carryOverV1 } from "../../lib/arni/carryOver.js";
 import { canContinue, emptySave, hasSave, resetSave, type SaveData } from "../../lib/arni/save.js";
 import { loadPreviewSave, updatePreviewSave } from "../../lib/arni/saveStore.js";
-import { startScreen } from "../../lib/arni/hub.js";
-import { CODE_KEYS, CODE_LENGTH, UNLOCK_CODES, canEquipNow, codeKey, redeemCode, type UnlockCode } from "../../lib/arni/unlockCodes.js";
+import * as v1 from "../../lib/arni/saveV1.js";
+import { moveIn, startScreen } from "../../lib/arni/hub.js";
+import { tourStep } from "../../lib/arni/tour.js";
+import { CODE_KEYS, CODE_LENGTH, UNLOCK_CODES, codeKey, giftHint, redeemCode, type UnlockCode } from "../../lib/arni/unlockCodes.js";
 import { VIEW_WIDTH } from "../../lib/arni/constants.js";
 
 class FakeStorage {
@@ -65,10 +69,41 @@ describe("unlock codes", () => {
     expect(s.buddy).toBe("pip");
   });
 
-  it("offers to swap on the spot only once the hub's tour is over (its first hatch picks the first buddy)", () => {
-    expect(canEquipNow(redeemed("MADI"), "madi")).toBe(false);
-    expect(canEquipNow({ ...redeemed("MADI"), tourDone: true }, "madi")).toBe(true);
-    expect(canEquipNow({ ...redeemed("MADI"), tourDone: true, buddy: "madi" }, "madi")).toBe(false);
+  it("the reward says where to find the buddy: after the first hatch, or in the Buddy Book right away", () => {
+    const madi = babyById("madi")!;
+    expect(giftHint(redeemed("MADI"), madi)).toBe("Hatch your first baby, then find Madi in the Buddy Book!");
+    expect(giftHint(redeemed("MADI", { ...fresh(), hatched: { "w1-1#goal": "pip" } }), madi)).toBe("Find Madi any time in the Buddy Book!");
+  });
+});
+
+describe("a player who beat all of Arni 1 (the launch sheet's kids)", () => {
+  const veteran = () => {
+    const st = new FakeStorage();
+    const best: v1.SaveData["best"] = {};
+    v1.V1_LEVEL_IDS.forEach((_, i) => (best[i] = { eggs: 3, coins: 5, trophies: { rex: true, eggs: true, coins: true } }));
+    v1.storeSave(st, { version: 1, unlocked: v1.V1_LEVEL_IDS.length, best });
+    // At launch, before the start menu.
+    expect(carryOverV1(st)).toBe(true);
+    return st;
+  };
+  const redeem = (st: FakeStorage) => updatePreviewSave(st, (s) => redeemed("MADI", s));
+
+  it("code first: still Continue, the story, and Nana Tess's guided first hatch", () => {
+    const st = veteran();
+    const before = loadPreviewSave(st);
+    redeem(st);
+    expect(canContinue(st)).toBe(true);
+    const s = updatePreviewSave(st, moveIn);
+    expect(s).toEqual({ ...before, movedIn: true, gifts: ["madi"] });
+    expect(startScreen(s, true)).toBe("intro");
+    expect(s.buddy).toBeNull();
+    expect(tourStep(s)).toBe("nest");
+  });
+
+  it("game first: a code typed halfway leaves the guide where it was", () => {
+    const st = veteran();
+    const step = tourStep(updatePreviewSave(st, moveIn));
+    expect(tourStep(redeem(st))).toBe(step);
   });
 });
 

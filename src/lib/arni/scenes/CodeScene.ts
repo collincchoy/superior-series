@@ -2,14 +2,11 @@ import Phaser from "phaser";
 import { CHIRPS } from "../audio/sfx.js";
 import type { Baby } from "../babies.js";
 import { babyKey, babyScale } from "../babyAssets.js";
-import { BOOK_TITLE } from "../bookLayout.js";
-import { setBuddy } from "../buddy.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { freshPress } from "../input.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
-import type { MenuOption } from "../startMenu.js";
 import { gameStorage } from "../storage.js";
-import { CODE_KEYS, CODE_LENGTH, canEquipNow, codeKey, redeemCode } from "../unlockCodes.js";
+import { CODE_KEYS, CODE_LENGTH, codeKey, giftHint, redeemCode } from "../unlockCodes.js";
 import { sound } from "./sound.js";
 import { menuBackdrop, menuButtons } from "./systems/MenuButtons.js";
 
@@ -24,11 +21,9 @@ const CONFETTI = [0xffd36a, 0xff6f91, 0x7df9ff, 0x8be05a, 0xffffff];
 
 /** Passed to scene.start("code", …). */
 export interface CodeData {
-  /** Show this buddy as unlocked instead of the keys. `made`: it was just made the buddy. */
-  reward?: { baby: Baby; already: boolean; made?: boolean };
+  /** Show this buddy as unlocked instead of the keys. */
+  reward?: { baby: Baby; already: boolean };
 }
-
-type RewardId = "make" | "done";
 
 /**
  * "Got a secret code?" (Arni 2 preview only, from the start menu): four letters
@@ -51,7 +46,7 @@ export class CodeScene extends Phaser.Scene {
     this.checking = false;
     this.letters = [];
     menuBackdrop(this, VIEW_WIDTH, VIEW_HEIGHT);
-    if (data.reward) this.showReward(data.reward.baby, data.reward.already, !!data.reward.made);
+    if (data.reward) this.showReward(data.reward.baby, data.reward.already);
     else this.showKeys();
   }
 
@@ -147,9 +142,9 @@ export class CodeScene extends Phaser.Scene {
 
   // ── The reward ─────────────────────────────────────────────────────
 
-  private showReward(b: Baby, already: boolean, made: boolean): void {
+  private showReward(b: Baby, already: boolean): void {
     this.add.rectangle(CX, VIEW_HEIGHT / 2, 860, 690, 0x3a2f66, 0.95).setStrokeStyle(8, 0xff6f91);
-    const title = made ? `${b.name} is your buddy now!` : already ? `You already have ${b.name}!` : "Code redeemed!";
+    const title = already ? `You already have ${b.name}!` : "Code redeemed!";
     this.add
       .text(CX, 74, title, { fontFamily: FONT, fontSize: "56px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
       .setOrigin(0.5);
@@ -164,42 +159,26 @@ export class CodeScene extends Phaser.Scene {
     const scale = babyScale(b.id, 256);
     const pic = this.add.image(CX, feet, babyKey(b.id)).setOrigin(0.5, 1).setScale(scale);
     const hop = () => this.tweens.add({ targets: pic, y: feet - 22, duration: 260, yoyo: true, repeat: -1, repeatDelay: 700, ease: "Quad.out" });
-    if (already || made) hop();
+    if (already) hop();
     else {
       pic.setScale(0);
       this.tweens.add({ targets: pic, scale, duration: 600, ease: "Back.out", onComplete: hop });
     }
 
     this.add
-      .text(CX, 436, already || made ? b.name : `You got ${b.name}!`, { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 })
+      .text(CX, 436, already ? b.name : `You got ${b.name}!`, { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#ffffff", stroke: "#271f40", strokeThickness: 6 })
       .setOrigin(0.5);
     this.add
       .text(CX, 482, "SPECIAL EDITION BUDDY", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#271f40", backgroundColor: "#ff6f91", padding: { x: 14, y: 5 } })
       .setOrigin(0.5);
 
-    const save = loadPreviewSave(gameStorage());
-    const canMake = canEquipNow(save, b.id);
-    const hint = made || save.buddy === b.id ? "Ready to follow you into every level." : save.tourDone ? `Find ${b.name} any time in the ${BOOK_TITLE}, at the nest.` : `${b.name} will be waiting in the ${BOOK_TITLE}, at the nest.`;
-    this.add.text(CX, 520, hint, { fontFamily: FONT, fontSize: "24px", color: "#d6ccff" }).setOrigin(0.5);
+    this.add.text(CX, 520, giftHint(loadPreviewSave(gameStorage()), b), { fontFamily: FONT, fontSize: "24px", color: "#d6ccff" }).setOrigin(0.5);
 
-    const options: MenuOption<RewardId>[] = [{ id: "done", label: canMake ? "Not now" : "Back to menu" }];
-    if (canMake) options.unshift({ id: "make", label: `Make ${b.name} my buddy` });
-    const step = 74;
-    const top = canMake ? 572 : 604;
-    menuButtons(
-      this,
-      options.map((o, i) => ({ ...o, x: CX, y: top + i * step, w: 460, h: 64 })),
-      (id) => {
-        if (id === "done") return this.leave();
-        updatePreviewSave(gameStorage(), (s) => setBuddy(s, b.id));
-        this.scene.restart({ reward: { baby: b, already, made: true } } satisfies CodeData);
-      },
-      () => this.leave(),
-    );
+    menuButtons(this, [{ id: "done", label: "Back to menu", x: CX, y: 604, w: 460, h: 64 }], () => this.leave(), () => this.leave());
 
-    sound(this).play(already && !made ? "menuSelect" : "hatchFanfare");
+    sound(this).play(already ? "menuSelect" : "hatchFanfare");
     this.time.delayedCall(500, () => sound(this).play(CHIRPS[b.species], b.voice));
-    if (!already && !made) this.confetti();
+    if (!already) this.confetti();
   }
 
   private confetti(): void {

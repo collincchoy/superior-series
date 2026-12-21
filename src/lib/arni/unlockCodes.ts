@@ -4,8 +4,9 @@
  * nothing else in the game needs one. Pure; drawn by scenes/CodeScene.ts.
  */
 import { SPECIAL_BABIES, type Baby, type SpecialBabyId } from "./babies.js";
-import { canBeBuddy } from "./buddy.js";
+import { BOOK_TITLE } from "./bookLayout.js";
 import { VIEW_WIDTH } from "./constants.js";
+import { hatchedBabies } from "./nest.js";
 import type { SaveData } from "./save.js";
 
 export type UnlockCode = "MADI" | "ELLA" | "MAKA";
@@ -30,11 +31,12 @@ export function redeemCode(s: SaveData, typed: string): Redeemed {
 }
 
 /**
- * May the reward screen offer "Make buddy"? Not before the hub's tour is over:
- * its first hatch picks the first buddy, and having one already would skip it.
+ * Where the reward screen says to find the buddy. It's only ever made the
+ * buddy in the Buddy Book, which opens after the first hatch, so a code can't
+ * skip Nana Tess's introduction to buddies.
  */
-export function canEquipNow(s: SaveData, babyId: string): boolean {
-  return s.tourDone && s.buddy !== babyId && canBeBuddy(s, babyId);
+export function giftHint(s: SaveData, baby: Baby): string {
+  return hatchedBabies(s).length > 0 ? `Find ${baby.name} any time in the ${BOOK_TITLE}!` : `Hatch your first baby, then find ${baby.name} in the ${BOOK_TITLE}!`;
 }
 
 /** What's typed so far, after one more key (a letter or "Backspace", from the keyboard or the on-screen keys). */
