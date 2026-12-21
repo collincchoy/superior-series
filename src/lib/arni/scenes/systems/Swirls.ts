@@ -1,4 +1,3 @@
-import type Phaser from "phaser";
 import type { Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
 import { GALLERY_ART } from "../../galleryArt.js";
@@ -27,8 +26,8 @@ export class Swirls {
       const scale = (2 * s.r * TILE_SIZE) / ART_SIZE;
       const turn = s.spin === "cw" ? 360 : -360;
       const layers: [string, number, number][] = [
-        [GALLERY_ART.swirl1, 0.5, TURN_MS],
-        [GALLERY_ART.swirl2, 0.3, TURN_MS * 1.6],
+        [GALLERY_ART.swirl1, 0.8, TURN_MS],
+        [GALLERY_ART.swirl2, 0.45, TURN_MS * 1.6],
       ];
       for (const [key, alpha, ms] of layers) {
         if (!scene.textures.exists(key)) continue;

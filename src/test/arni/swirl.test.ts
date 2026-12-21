@@ -93,10 +93,13 @@ describe("swirlLiftColumn (what the reachability model credits)", () => {
     expect(swirlLiftColumn(ccw).tx).toBeGreaterThan(ccw.tx);
   });
   it("stays inside the disc", () => {
-    for (const s of [cw, ccw]) {
+    for (const s of [cw, ccw, { ...cw, r: 3 }]) {
       const c = swirlLiftColumn(s);
       expect(Math.hypot(c.tx - s.tx, c.top - s.ty)).toBeLessThanOrEqual(s.r);
+      expect(Math.hypot(c.tx - s.tx, c.bottom - s.ty)).toBeLessThanOrEqual(s.r);
       expect(c.bottom).toBeGreaterThan(c.top);
+      // only a little above the centre: a ride at a run (below) peaks about this high
+      expect(s.ty - c.top).toBeLessThanOrEqual(Math.ceil(s.r * 0.4));
     }
   });
 });

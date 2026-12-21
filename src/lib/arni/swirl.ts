@@ -32,9 +32,9 @@ export const SWIRL = {
   /** Speed added to Arni's own at full push (px/s), sideways and vertically. */
   speed: 260,
   /** Upward acceleration at full push (px/s²): like an updraft's, enough to carry him up the rising side at a walk. */
-  lift: 4500,
+  lift: 5200,
   /** The fastest he rises in one (px/s). */
-  maxRise: 420,
+  maxRise: 460,
   /** Downward acceleration at full push (px/s²) on the falling side. */
   sink: 1200,
 } as const;
@@ -83,11 +83,15 @@ export function swirlPushAt(swirls: readonly SwirlDef[], x: number, y: number): 
 /**
  * What the reachability model credits a swirl with: a lift column up its rising
  * side (the left for clockwise, the right for anticlockwise), as an updraft's:
- * Arni rides up it to `top` and leaves like a jump from there. It sits well
- * inside the disc, so the model never promises more than the swirl gives.
+ * Arni rides up it to `top` and leaves like a jump from there. The column's
+ * bottom is as low as the disc goes there (he can step into it from the ground);
+ * its top is only a little above the centre (about a third of the radius), because
+ * that is as high as a ride at a run reliably takes him (swirl.test.ts rides it).
+ * The model never promises more than the swirl gives.
  */
 export function swirlLiftColumn(s: SwirlDef): { tx: number; top: number; bottom: number } {
   const off = Math.max(1, Math.round(s.r * 0.6));
   const half = Math.max(1, Math.floor(Math.sqrt(Math.max(0, s.r * s.r - off * off)) * 0.8));
-  return { tx: s.tx + (s.spin === "cw" ? -off : off), top: s.ty - half, bottom: s.ty + half };
+  const up = Math.max(1, Math.floor(s.r * 0.35));
+  return { tx: s.tx + (s.spin === "cw" ? -off : off), top: s.ty - up, bottom: s.ty + half };
 }
