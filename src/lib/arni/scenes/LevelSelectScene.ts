@@ -1,12 +1,14 @@
-import { MAP_ROW_Y, MEDAL_ABOVE, MEDAL_R, MOVE_IN_HEIGHT, MOVE_IN_STROKE, NODE_R, MOVE_IN_PULSE, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY, moveInButtonY } from "../mapLabels.js";
+import { MAP_ROW_Y, MEDAL_ABOVE, MEDAL_R, NODE_R, SUMMARY_LINE_Y, WORLD_ROW_Y, mapTitleY } from "../mapLabels.js";
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
-import { ENCORE_WORLD, LEVELS, WORLDS, oldMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
-import { canMoveIn, levelListFor, moveIn } from "../hub.js";
+import { ENCORE_WORLD, LEVELS, WORLDS, liveMapLevels, worldLabel, type WorldId } from "../level/levels/index.js";
+import { MAP_ADVANCE, advanceSlots, type MapAdvance } from "../mapAdvance.js";
+import { hubReturn, levelListFor } from "../hub.js";
+import { goHome } from "./home.js";
 import { freshPress } from "../input.js";
 import { tapOnLevel } from "../mapTap.js";
 import { needsReskin } from "../goatArt.js";
-import { loadLevelMap, loadPreviewSave, updatePreviewSave, type MapEntry } from "../saveStore.js";
+import { loadLevelMap, loadPreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
 import { levelTrophies, trophySummary } from "../trophyRow.js";
@@ -37,12 +39,13 @@ const got = (yes: boolean): number => (yes ? 0x4a3a7a : 0x2a2148);
 
 /** Passed to scene.start("select", …). */
 export interface SelectStartData {
-  notice?: string;
   /**
    * One world's levels, opened through its World Hub door (preview only).
-   * Ignored until the player has moved into the World Hub.
+   * Without it the preview goes home to the hub.
    */
   world?: WorldId;
+  /** From the end card's Next Level (preview): Arni walks from the beaten level to the next, which then starts. */
+  advance?: MapAdvance;
 }
 
 interface Node {
@@ -72,6 +75,10 @@ export class LevelSelectScene extends Phaser.Scene {
   private selected = 0;
   /** Touch: the level a first tap selected; a second tap on it plays. */
   private armed: number | null = null;
+  /** Arni is walking to the next level (places on this screen): choosing waits, and a press starts it at once. */
+  private advance: MapAdvance | null = null;
+  /** A level is starting: only once. */
+  private leaving = false;
   /** The preview save as this visit began (the trophy medals read it). */
   private previewSave = emptySave("");
   private marker!: Phaser.GameObjects.Image;
@@ -82,15 +89,13 @@ export class LevelSelectScene extends Phaser.Scene {
 
   create(data: SelectStartData = {}): void {
     const preview = isPreview();
-    const movedIn = preview && loadPreviewSave(gameStorage()).movedIn;
-    if (movedIn && (!data.world || levelListFor(data.world).length === 0)) {
-      // The old map is gone once you've moved in: World Hub is home.
-      this.scene.start("level", { hub: {} } satisfies LevelStartData);
+    if (preview && (!data.world || levelListFor(data.world).length === 0)) {
+      // The whole-game map is the live game's: with Arni 2 on, the World Hub is home.
+      goHome(this);
       return;
     }
-    this.world = movedIn && data.world ? data.world : null;
-    const save = preview ? loadPreviewSave(gameStorage()) : null;
-    this.shown = this.world ? levelListFor(this.world) : oldMapLevels(preview, !!movedIn, !!save?.goatKeepFound, !!save?.encoreFound);
+    this.world = preview && data.world ? data.world : null;
+    this.shown = this.world ? levelListFor(this.world) : liveMapLevels();
     this.map = loadLevelMap(gameStorage(), preview);
     if (preview) this.previewSave = loadPreviewSave(gameStorage());
     this.nodes = [];
@@ -102,6 +107,9 @@ export class LevelSelectScene extends Phaser.Scene {
     this.shown.forEach((i, slot) => {
       if (this.open(i)) this.selected = slot;
     });
+    this.leaving = false;
+    this.advance = preview ? advanceSlots(this.shown, data.advance, (i) => this.open(i)) : null;
+    if (this.advance) this.selected = this.advance.from;
 
     this.add.image(0, 0, "bg-sky").setOrigin(0).setDisplaySize(VIEW_WIDTH, VIEW_HEIGHT);
     const theme = this.world ? LEVELS[this.shown[0]].theme : null;
@@ -152,11 +160,10 @@ export class LevelSelectScene extends Phaser.Scene {
     if (preview) this.addPreviewBadge();
     if (this.world) this.addBackButton();
     if (this.world === ENCORE_WORLD && preview && this.previewSave.concertDone) this.addConcertButton();
-    else if (preview && canMoveIn(loadPreviewSave(gameStorage()))) this.addMoveInButton();
-    if (data.notice) this.showNotice(data.notice);
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
     this.tweens.add({ targets: this.marker, y: "-=10", duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.select(this.selected, false);
+    if (this.advance) this.walkOn(this.advance);
 
     this.add
       .text(VIEW_WIDTH / 2, VIEW_HEIGHT - 22, this.world ? "← → choose · Enter / Space to play · Esc: back to the World Hub" : "← → choose · Enter / Space to play · or tap a level", { fontFamily: FONT, fontSize: "20px", color: "#ffffff", stroke: "#271f40", strokeThickness: 4 })
@@ -175,8 +182,8 @@ export class LevelSelectScene extends Phaser.Scene {
         kb.on("keydown-DOWN", () => step(5));
       }
       // Fresh presses only: a key held from the screen before mustn't start a level or leave.
-      kb.on("keydown-ENTER", freshPress(() => this.play(this.selected)));
-      kb.on("keydown-SPACE", freshPress(() => this.play(this.selected)));
+      kb.on("keydown-ENTER", freshPress(() => this.play(this.advance ? this.advance.to : this.selected)));
+      kb.on("keydown-SPACE", freshPress(() => this.play(this.advance ? this.advance.to : this.selected)));
       if (this.world) kb.on("keydown-ESC", freshPress(() => this.backToHub()));
       this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => kb.removeAllListeners());
     }
@@ -201,8 +208,12 @@ export class LevelSelectScene extends Phaser.Scene {
       .setStrokeStyle(6, open ? 0xffd36a : 0x6b5b9a);
     if (open) {
       circle.setInteractive({ useHandCursor: true });
-      circle.on("pointerover", () => this.select(slot));
+      circle.on("pointerover", () => !this.advance && this.select(slot));
       circle.on("pointerdown", (p: Phaser.Input.Pointer) => {
+        if (this.advance) {
+          this.play(this.advance.to);
+          return;
+        }
         const tap = tapOnLevel({ touch: isPreview() && p.wasTouch, armed: this.armed, slot });
         this.armed = tap.armed;
         if (tap.play) this.play(slot);
@@ -267,28 +278,6 @@ export class LevelSelectScene extends Phaser.Scene {
     this.nodes.push({ slot, index: i, x, y, circle });
   }
 
-  /**
-   * Arni 2 preview, all 10 levels beaten: move into the World Hub. The
-   * "Rex escaped!" intro plays, then the hub becomes the start screen.
-   */
-  private addMoveInButton(): void {
-    const x = VIEW_WIDTH / 2;
-    const y = moveInButtonY();
-    const bg = this.add.rectangle(x, y, 400, MOVE_IN_HEIGHT, 0xffd36a).setStrokeStyle(MOVE_IN_STROKE, 0xffffff).setInteractive({ useHandCursor: true }).setDepth(15);
-    const label = this.add.text(x, y, "Move into the World Hub ▶", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#271f40" }).setOrigin(0.5).setDepth(15);
-    this.tweens.add({ targets: [bg, label], scale: MOVE_IN_PULSE, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
-    let going = false;
-    const go = () => {
-      if (going) return;
-      going = true;
-      sound(this).play("menuSelect");
-      updatePreviewSave(gameStorage(), moveIn);
-      this.scene.start("intro");
-    };
-    bg.on("pointerdown", go);
-    this.input.keyboard?.on("keydown-N", freshPress(go));
-  }
-
   /** One world's list: back out to the World Hub, in front of this world's door. */
   private addBackButton(): void {
     const x = 160;
@@ -315,7 +304,7 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private backToHub(): void {
     sound(this).play("menuSelect");
-    this.scene.start("level", { hub: { door: this.world ?? undefined } } satisfies LevelStartData);
+    this.scene.start("level", { hub: hubReturn(this.world ?? undefined) } satisfies LevelStartData);
   }
 
   /**
@@ -351,17 +340,9 @@ export class LevelSelectScene extends Phaser.Scene {
       resetSave(gameStorage());
       sound(this).play("menuSelect");
       // A reset save is out of goat mode: reload the dino skin if goat mode was showing.
-      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, { notice: "Preview save reset" });
-      else this.scene.restart({ notice: "Preview save reset" } satisfies SelectStartData);
+      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, { to: "menu" });
+      else this.scene.start("startMenu");
     });
-  }
-
-  private showNotice(text: string): void {
-    const t = this.add
-      .text(VIEW_WIDTH / 2, 130, text, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 6 })
-      .setOrigin(0.5)
-      .setDepth(20);
-    this.tweens.add({ targets: t, alpha: 0, delay: 1500, duration: 600, onComplete: () => t.destroy() });
   }
 
   /** Small Music / Sounds switches in the top-left corner. */
@@ -382,13 +363,24 @@ export class LevelSelectScene extends Phaser.Scene {
     make("sfx", 255);
   }
 
+  /** Next Level: Arni walks along the dots to the next stop, and its level starts. */
+  private walkOn(a: MapAdvance): void {
+    const M = MAP_ADVANCE;
+    this.time.delayedCall(M.waitMs, () => {
+      this.select(a.to, true, M.walkMs);
+      this.tweens.add({ targets: this.marker, angle: { from: -8, to: 8 }, duration: M.walkMs / 8, yoyo: true, repeat: 3, ease: "Sine.inOut", onComplete: () => this.marker.setAngle(0) });
+    });
+    this.time.delayedCall(M.waitMs + M.walkMs + M.arriveMs, () => this.play(a.to));
+  }
+
   private step(delta: number): void {
+    if (this.advance) return;
     this.armed = null;
     const target = Phaser.Math.Clamp(this.selected + delta, 0, this.shown.length - 1);
     if (this.open(this.shown[target])) this.select(target);
   }
 
-  private select(slot: number, animate = true): void {
+  private select(slot: number, animate = true, ms = 180): void {
     if (animate && slot !== this.selected) sound(this).play("menuMove");
     this.selected = slot;
     const n = this.nodes[slot];
@@ -396,8 +388,8 @@ export class LevelSelectScene extends Phaser.Scene {
     for (const other of this.nodes) other.circle.setScale(other.slot === slot ? 1.15 : 1);
     if (animate) {
       this.tweens.killTweensOf(this.marker);
-      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - this.markerLift(), duration: 180, ease: "Quad.out" });
-      this.tweens.add({ targets: this.marker, y: `-=10`, delay: 180, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+      this.tweens.add({ targets: this.marker, x: n.x, y: n.y - this.markerLift(), duration: ms, ease: ms > 180 ? "Sine.inOut" : "Quad.out" });
+      this.tweens.add({ targets: this.marker, y: `-=10`, delay: ms, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     } else {
       this.marker.setPosition(n.x, n.y - this.markerLift());
     }
@@ -415,7 +407,8 @@ export class LevelSelectScene extends Phaser.Scene {
 
   private play(slot: number): void {
     const i = this.shown[slot];
-    if (!this.open(i)) return;
+    if (this.leaving || !this.open(i)) return;
+    this.leaving = true;
     sound(this).play("menuSelect");
     this.scene.start("level", { levelIndex: i } satisfies LevelStartData);
   }

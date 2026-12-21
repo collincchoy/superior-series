@@ -3,10 +3,12 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { introCards, scatterAssetList, SCATTER_SPECIES } from "../../lib/arni/intro.js";
 import { ACCOLADES } from "../../lib/arni/accolades.js";
+import { markV1Beaten } from "../../lib/arni/hub.js";
+import { emptySave } from "../../lib/arni/save.js";
 import { ASSETS } from "../../lib/arni/assets.js";
 
 describe("the move-in intro", () => {
-  const cards = introCards();
+  const cards = introCards(markV1Beaten(emptySave("w1-1")));
 
   it("is the 4 story cards", () => {
     expect(cards.length).toBe(4);

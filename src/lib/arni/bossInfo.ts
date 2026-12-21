@@ -23,7 +23,9 @@ export interface BossInfo {
   victoryArt: { texture: string; scale: number };
   /** Beating it on the game's last level (v1's Rex on his throne). */
   finale?: { title: string; blurb: string };
-  /** The same level replayed after moving in (the boss escaped in the story, so "for good" no longer fits). */
+  /** Beating it for the first time from the World Hub (Arni 2): the story goes on, he escapes. */
+  finaleFirst?: { title: string; blurb: string };
+  /** The same level replayed (the boss escaped in the story, so "for good" no longer fits). */
   finaleAgain?: { title: string; blurb: string };
 }
 
@@ -35,6 +37,7 @@ export const BOSS_INFO: Record<BossId, BossInfo> = {
     victoryBlurb: "Rex will be back…\non to the next level!",
     victoryArt: { texture: "rex-defeated", scale: 0.75 },
     finale: { title: "Rex is beaten for good!", blurb: "You saved every\nbanana. Hooray!" },
+    finaleFirst: { title: "You beat Rex!", blurb: "But he ran out the back\nof his factory…" },
     finaleAgain: { title: "Rex got away… again!", blurb: "You beat him once more.\nHe'll be back!" },
   },
   bananaSplit: {

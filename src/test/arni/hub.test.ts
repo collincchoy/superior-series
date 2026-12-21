@@ -1,6 +1,5 @@
 import { describe, it, expect } from "vitest";
 import {
-  canMoveIn,
   devAction,
   hubInteract,
   withoutDevAction,
@@ -9,12 +8,11 @@ import {
   levelListFor,
   markV1Beaten,
   moveIn,
-  MOVE_IN_EGGS_MAX,
   startScreen,
   totalEggs,
   v1Beaten,
 } from "../../lib/arni/hub.js";
-import { eggsRescued, emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
+import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
 import { V1_LEVEL_IDS } from "../../lib/arni/saveV1.js";
 import { waitingEggs } from "../../lib/arni/nest.js";
 import { KEEP_WORLD, LEVELS, WORLDS, eggsExpected, type WorldId } from "../../lib/arni/level/levels/index.js";
@@ -32,83 +30,26 @@ function beat(s: SaveData, ids: readonly string[]): SaveData {
 }
 
 describe("moving into the World Hub", () => {
-  it("needs all 10 v1 levels beaten", () => {
+  it("knows when all 10 v1 levels are beaten", () => {
     const fresh = emptySave("w1-1");
     expect(v1Beaten(fresh)).toBe(false);
-    expect(canMoveIn(fresh)).toBe(false);
-    const nine = beat(fresh, V1_LEVEL_IDS.slice(0, 9));
-    expect(v1Beaten(nine)).toBe(false);
-    const ten = beat(fresh, V1_LEVEL_IDS);
-    expect(v1Beaten(ten)).toBe(true);
-    expect(canMoveIn(ten)).toBe(true);
+    expect(v1Beaten(beat(fresh, V1_LEVEL_IDS.slice(0, 9)))).toBe(false);
+    expect(v1Beaten(beat(fresh, V1_LEVEL_IDS))).toBe(true);
   });
 
-  it("happens once: after moving in the button is gone", () => {
-    const moved = moveIn(beat(emptySave("w1-1"), V1_LEVEL_IDS));
-    expect(moved.movedIn).toBe(true);
-    expect(canMoveIn(moved)).toBe(false);
+  it("?dev=beat10 then moving in gives the 10 goal eggs", () => {
+    const moved = moveIn(markV1Beaten(emptySave("w1-1")));
+    expect(waitingEggs(moved)).toEqual(V1_LEVEL_IDS.map((id) => `${id}#goal`));
   });
 
-  describe("the eggs Arni held onto", () => {
-    const all = { eggs: [true, true, true], coins: 5, trophies: { goal: true, eggs: true, coins: false, foes: true } };
-    // Levels 1–3 fully cleared in one run (every baddie too), level 4 with two eggs, the rest with one.
-    const played = (): SaveData => {
-      let s = beat(emptySave("w1-1"), V1_LEVEL_IDS);
-      for (const id of V1_LEVEL_IDS.slice(0, 3)) s = recordWin(s, id, all, null);
-      return recordWin(s, V1_LEVEL_IDS[3], { ...win, eggs: [true, true, false] }, null);
-    };
-
-    it("a goal egg for every beaten v1 level, plus clutch where All Eggs was won, and enemies never", () => {
-      const moved = moveIn(played());
-      const want: string[] = [];
-      V1_LEVEL_IDS.forEach((id, i) => {
-        want.push(`${id}#goal`);
-        if (i < 3) want.push(`${id}#clutch`);
-      });
-      expect(waitingEggs(moved)).toEqual(want);
-      expect(eggsRescued(moved)).toBe(13);
-      for (const id of V1_LEVEL_IDS) expect(moved.levels[id].trophies.foes).toBe(false);
-    });
-
-    it("gives at most 20 eggs, and the 10 goal eggs when no level was fully cleared", () => {
-      expect(MOVE_IN_EGGS_MAX).toBe(20);
-      let s = beat(emptySave("w1-1"), V1_LEVEL_IDS);
-      for (const id of V1_LEVEL_IDS) s = recordWin(s, id, all, null);
-      expect(waitingEggs(moveIn(s))).toHaveLength(20);
-      expect(waitingEggs(moveIn(beat(emptySave("w1-1"), V1_LEVEL_IDS)))).toHaveLength(10);
-    });
-
-    it("?dev=beat10 then moving in gives the 10 goal eggs", () => {
-      const moved = moveIn(markV1Beaten(emptySave("w1-1")));
-      expect(waitingEggs(moved)).toEqual(V1_LEVEL_IDS.map((id) => `${id}#goal`));
-    });
-
-    it("leaves coins, eggs found, the goal and All Eggs trophies and unlocks alone", () => {
-      const before = played();
-      const moved = moveIn(before);
-      expect(moved.wallet).toBe(before.wallet);
-      expect(moved.unlocked).toEqual(before.unlocked);
-      for (const id of V1_LEVEL_IDS) {
-        expect(moved.levels[id].trophies.goal).toBe(true);
-        expect(moved.levels[id].trophies.eggs).toBe(before.levels[id].trophies.eggs);
-        expect(moved.levels[id].eggs).toEqual(before.levels[id].eggs);
-      }
-    });
-
-    it("leaves other worlds' accolades alone", () => {
-      const s = recordWin(played(), "w3-1", all, null);
-      expect(moveIn(s).levels["w3-1"].trophies.foes).toBe(true);
-    });
-  });
-
-  it("decides the start screen: level map, then the intro once, then the hub", () => {
+  it("decides the home screen: the story once, then the hub (the live game: the level map)", () => {
     const fresh = emptySave("w1-1");
     expect(startScreen(fresh, false)).toBe("select");
-    expect(startScreen(fresh, true)).toBe("select");
-    const moved = moveIn(beat(fresh, V1_LEVEL_IDS));
-    expect(startScreen(moved, false)).toBe("select"); // preview off: the live game, always
+    const moved = moveIn(fresh);
+    expect(startScreen(moved, false)).toBe("select");
     expect(startScreen(moved, true)).toBe("intro");
     expect(startScreen({ ...moved, introSeen: true }, true)).toBe("hub");
+    expect(moveIn(moved)).toBe(moved);
   });
 });
 
@@ -131,7 +72,6 @@ describe("dev shortcut ?dev=beat10", () => {
     const before = recordWin(emptySave("w1-1"), "w1-2", { ...win, coins: 30 }, "w1-3");
     const after = markV1Beaten(before);
     expect(v1Beaten(after)).toBe(true);
-    expect(canMoveIn(after)).toBe(true);
     for (const id of V1_LEVEL_IDS) expect(after.unlocked).toContain(id);
     expect(after.levels["w1-2"]).toEqual(before.levels["w1-2"]);
     expect(after.levels["w2-5"].trophies.goal).toBe(true);

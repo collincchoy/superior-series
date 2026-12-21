@@ -3,6 +3,7 @@ import { VIEW_HEIGHT, VIEW_WIDTH } from "./constants.js";
 import { SoundBank } from "./audio/SoundBank.js";
 import { PHYSICS_FPS } from "./frameTiming.js";
 import { resolvePreview } from "./preview.js";
+import { carryOverV1 } from "./carryOver.js";
 import { applyDevAction, devAction, withoutDevAction } from "./hub.js";
 import { updatePreviewSave } from "./saveStore.js";
 import { IntroScene } from "./scenes/IntroScene.js";
@@ -23,6 +24,7 @@ import { HudScene, TOUCH_MODE_KEY, TOUCH_STYLE_KEY } from "./scenes/HudScene.js"
 import { bootTouchStyle } from "./touchSettings.js";
 import { LevelScene } from "./scenes/LevelScene.js";
 import { LevelSelectScene } from "./scenes/LevelSelectScene.js";
+import { HatchPartyScene } from "./scenes/HatchPartyScene.js";
 import { StartMenuScene } from "./scenes/StartMenuScene.js";
 import { SettingsScene } from "./scenes/SettingsScene.js";
 import { PauseScene } from "./scenes/PauseScene.js";
@@ -33,6 +35,8 @@ import { VictoryScene } from "./scenes/VictoryScene.js";
 export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   // Unreleased Arni 2 content shows only with the preview on (see preview.ts).
   const preview = resolvePreview(location.search, gameStorage());
+  // A player from Arni 1: their Arni 2 save is made from their progress, once (before anything reads it).
+  if (preview) carryOverV1(gameStorage());
   // QA shortcuts live in the dev panel (devPanel.ts: hold the top-left corner, or press `).
   // The old ?dev= params still work, in the *preview* save: beat10 / goat / nogoat / keep / nokeep / goatking.
   const dev = preview ? devAction(location.search) : null;
@@ -67,7 +71,7 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [new BootScene(baseUrl, levelJump()), StartMenuScene, SettingsScene, LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, EndingScene, ConcertScene, PaintingSpinScene, BookScene, ShopScene, BoardScene, TimesScene, WishBookScene],
+    scene: [new BootScene(baseUrl, levelJump()), StartMenuScene, SettingsScene, LevelSelectScene, IntroScene, LevelScene, HudScene, PauseScene, VictoryScene, HatchScene, HatchPartyScene, EndingScene, ConcertScene, PaintingSpinScene, BookScene, ShopScene, BoardScene, TimesScene, WishBookScene],
   });
 
   // Touch devices (phones/tablets) get on-screen controls from the start;

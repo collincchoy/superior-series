@@ -21,21 +21,3 @@ export const MEDAL_R = 20;
 export const MEDAL_ABOVE = 28;
 /** The top of the highest trophy medals (slot 2 of the first row sits at MAP_ROW_Y[0], with no offset). */
 export const MEDAL_TOP = MAP_ROW_Y[0] - NODE_R - MEDAL_ABOVE - MEDAL_R;
-
-/** "Move into the World Hub" button: height, outline width, and its pulse scale (it grows 6%). */
-export const MOVE_IN_HEIGHT = 40;
-export const MOVE_IN_STROKE = 5;
-export const MOVE_IN_PULSE = 1.06;
-
-/** Half the button's height at the top of its pulse, outline included. */
-export function moveInHalfHeight(): number {
-  return ((MOVE_IN_HEIGHT + MOVE_IN_STROKE) * MOVE_IN_PULSE) / 2;
-}
-
-/**
- * Centre y of the move-in button: it fits in the gap between the summary line and the first row's
- * medals, with the same margin above and below, even at the top of its pulse.
- */
-export function moveInButtonY(): number {
-  return Math.round((SUMMARY_LINE_BOTTOM + MEDAL_TOP) / 2);
-}

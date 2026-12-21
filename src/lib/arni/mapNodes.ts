@@ -1,5 +1,5 @@
 import type { Theme } from "./assets.js";
-import { ENCORE_WORLD, KEEP_WORLD, type WorldId } from "./level/levels/index.js";
+import { ENCORE_WORLD, KEEP_WORLD, LEVELS, type WorldId } from "./level/levels/index.js";
 
 const NODE_COLOURS: Record<Theme, number> = {
   volcano: 0xd06a3c,
@@ -24,4 +24,12 @@ export function nodeColour(theme: Theme): number {
 /** A level's label in its world's list (Arni 2 preview): "3-1" … "5-5", "K-1" … for Goat Keep, and "E-1", "E-2" for Starry Encore. `ordinal` counts from 1. */
 export function worldLevelLabel(world: WorldId, ordinal: number): string {
   return `${world === KEEP_WORLD ? "K" : world === ENCORE_WORLD ? "E" : world}-${ordinal}`;
+}
+
+/** A level's name in the pause menu, numbered as the map it's on shows it: "3-1 · …" in a world's list, "Level 3 · …" on the old map. Null for a sandbox. */
+export function levelTitle(index: number, movedIn: boolean): string | null {
+  const def = LEVELS[index];
+  if (!def) return null;
+  const ordinal = LEVELS.filter((l, i) => i <= index && l.world === def.world).length;
+  return `${movedIn ? worldLevelLabel(def.world, ordinal) : `Level ${def.number}`} · ${def.name}`;
 }

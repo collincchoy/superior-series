@@ -82,6 +82,8 @@ import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
 import { LAST_DOOR_KEY, findEncore, findGoatKeep, hubDoors, hubInteract, levelListFor, hubStartDoor, totalEggs } from "../hub.js";
+import { keeperTalkDue, keeperWalkStep, markKeeperTalk, newKeeperWalk, type KeeperWalk } from "../keeperWalk.js";
+import { keeperSpot } from "../nestKeeper.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
 import type { HatchStartData } from "./HatchScene.js";
 import type { BookStartData } from "./BookScene.js";
@@ -404,6 +406,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private won = false;
   private startedAt = 0;
   private dying = false;
+  /** The first visit to the hub: Arni is walking over to Nana Tess by himself (keeperWalk.ts). */
+  private keeperWalk: KeeperWalk | null = null;
   /** The queued respawn after a death spin; the pause menu's "Back to Checkpoint" cancels it. */
   private respawnTimer: Phaser.Time.TimerEvent | null = null;
   /** Out of hearts and not respawned yet: the Power Pack's power comes back with him. */
@@ -840,6 +844,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.shopStall = null;
     this.trophyBoard = null;
     this.timeBoard = null;
+    this.keeperWalk = null;
     this.petHeld = true;
     this.lastPetAt = -9999;
     this.decorations = null;
@@ -867,6 +872,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       this.brentHub = isPreview() && brentWhere(save) === "hub" ? new BrentHub(this) : null;
       if (this.brentHub) this.brentHub.onEncore = () => this.enterEncore();
+      if (isPreview() && keeperTalkDue(save, data.hub ?? {})) this.keeperWalk = newKeeperWalk();
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
       const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
@@ -1029,7 +1035,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     Object.assign(this.hudGranted, this.powers.grantedMs);
     if (isPreview()) this.powerCues(dt);
 
-    const input = this.dying ? emptyInput() : this.readInput();
+    const input = this.dying ? emptyInput() : this.keeperWalk ? this.walkToKeeper(this.keeperWalk, dt) : this.readInput();
     this.platforms.update(dt);
     this.sunflowers.update(dt);
     this.blocks.updateBalloons(dt);
@@ -1140,6 +1146,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       trophies: earned,
       foes,
       newAccolades: newly,
+      beaten: !!before && !!levelId && !!before.levels[levelId],
       levelIndex: this.levelIndex,
       devLevel: this.devLevel,
       goal: this.goal,
@@ -1333,7 +1340,26 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     return this.hub;
   }
 
-  /** The world of the level being played (for the pause menu's Level Map). */
+  /** One step of the walk over to Nana Tess: what Arni does this frame. Beside her, her buddy guide opens and he's the player's again. */
+  private walkToKeeper(walk: KeeperWalk, dtMs: number): PlayerInput {
+    const nest = this.level.spawns.filter((s) => s.kind === "babyNest")[0];
+    const at = nest ? keeperSpot(spawnPoint(nest.tx, nest.ty)) : { x: this.body.center.x };
+    const step = keeperWalkStep(walk, dtMs, this.body.center.x, at.x);
+    this.keeperWalk = step.talk ? null : step.walk;
+    if (step.talk) {
+      updatePreviewSave(gameStorage(), markKeeperTalk);
+      this.eatPress = true;
+      this.openOverlay("book", { guide: true } satisfies BookStartData);
+    }
+    return step.input;
+  }
+
+  /** The level being played, an index into LEVELS (-1 in the hub or a sandbox). */
+  get playing(): number {
+    return this.levelIndex;
+  }
+
+  /** The world of the level being played (for the pause menu's way out). */
   get world(): WorldId | undefined {
     return this.levelIndex >= 0 ? LEVELS[this.levelIndex].world : undefined;
   }

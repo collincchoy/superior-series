@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { endSlots, hatchMode, hatchQueue, medalLook, newAccolades, nextEgg, slotHint } from "../../lib/arni/endHatch.js";
+import { endSlots, hatchMode, hatchQueue, medalLook, newAccolades, slotHint } from "../../lib/arni/endHatch.js";
 import { hatchEgg, hatchNext, waitingEggs } from "../../lib/arni/nest.js";
-import { emptySave, recordWin, type SaveData } from "../../lib/arni/save.js";
+import { emptySave, recordWin } from "../../lib/arni/save.js";
 import { pinnedBaby } from "../../lib/arni/pinned.js";
 import type { Trophies } from "../../lib/arni/victory.js";
 
@@ -21,24 +21,6 @@ describe("which accolades are new this run", () => {
   });
   it("the throne (no eggs) never has accolade eggs", () => {
     expect(newAccolades(undefined, T({ goal: true }), "w3b-4")).toEqual([]);
-  });
-});
-
-describe("the egg Enter hatches on the end screen (each egg also hatches when its trophy is tapped)", () => {
-  it("is the first egg still waiting, in goal, clutch, enemies order", () => {
-    const s = recordWin(emptySave("w1-1"), "w1-1", win({ eggs: true, foes: true }), null);
-    expect(nextEgg(endSlots(s, "w1-1", run0))?.key).toBe("w1-1#goal");
-    const one: SaveData = { ...s, hatched: { "w1-1#goal": "ember" } };
-    expect(nextEgg(endSlots(one, "w1-1", run0))?.key).toBe("w1-1#clutch");
-  });
-  it("counts an egg left from an earlier visit (it waited at the nest)", () => {
-    const s = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
-    expect(nextEgg(endSlots(s, "w1-1", run0))?.accolade).toBe("goal");
-  });
-  it("is none once every earned egg has hatched (Enter goes on to the main button)", () => {
-    const base = recordWin(emptySave("w1-1"), "w1-1", win({}), null);
-    const s: SaveData = { ...base, hatched: { "w1-1#goal": "ember" } };
-    expect(nextEgg(endSlots(s, "w1-1", run0))).toBeUndefined();
   });
 });
 
@@ -145,4 +127,3 @@ describe("hatch scene mode from its start data", () => {
     expect(hatchMode({ eggs: [] })).toEqual({ kind: "nest" });
   });
 });
-const run0 = { eggs: 3, eggsTotal: 3, foesLeft: 0 };

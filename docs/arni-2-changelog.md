@@ -8,8 +8,8 @@ Status: `planned` → `building` → `done`
 
 ## Story
 - `done` Rex escaped and stole the dino eggs! Every egg you find is a baby dino rescued.
-- `done` A new intro when you move into the World Hub: Rex escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
-- `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
+- `done` A new intro before the World Hub if you've already beaten Rex: he escapes with all the eggs, they scatter across the land (and they're not all dinos!), and you set out to bring them home. Then Nana Tess, the nest keeper, shows you how to hatch your first egg, make it your buddy, and hatch the rest for a group photo, before you head through the World 1 door.
+- `done` Beating Rex on his throne for the first time, he runs out the back of his factory; "Rex got away… again!" is for replays.
 - `done` A new ending once you beat Rex for good: the Golden Egg hatches, the World Hub throws a party, and the credits roll. If the game closes before it's over, it plays again next time you come home.
 
 ## Start menu
@@ -18,8 +18,12 @@ Status: `planned` → `building` → `done`
 - `done` The Install App button is on the start menu, under Settings, instead of the level map.
 
 ## World Hub
-- `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
+- `done` The World Hub is home from the very first launch: you walk around it instead of using a level map. A new player gets a short story (Rex took the eggs!), then Arni walks over to Nana Tess, who explains buddies and points to World 1. The first egg from the first level becomes the first buddy.
 - `done` Walk up to a world's door and whip to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
+- `done` The first time you arrive in the World Hub, Arni walks over to Nana Tess by himself and she tells you all about buddies.
+- `done` Finish a world and you come home to the World Hub, by that world's door. Next Level shows the level map first: Arni walks to the next stop, then it starts (press to skip the walk).
+- `done` Leave the end card and every egg you earned hatches together, in a few seconds (press to hurry). Then meet the new babies side by side, see how many are still to find, and make one your buddy or keep the one you have.
+- `done` The pause menu says which level you're playing, and its way out is Return to World Hub.
 - `done` The World Hub counts every coin you've saved and every baby you've rescued.
 - `done` Rescued eggs come home to the nest in the World Hub. Hatch them one by one: wobble, crack, pop, and meet a surprise baby dino.
 - `done` Lots of eggs waiting? After three, hatch them all at once for a big group photo.
@@ -127,7 +131,7 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Power-ups tick before they run out, and you can see fire and pound on Arni himself.
 
 ## Buddies & rewards
-- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. Tap its trophy on the end screen to hatch it right there, or leave it and it waits at the nest.
+- `done` Earn up to 3 eggs in every level: reach the exit (or beat the boss), find all 3 eggs in one go, and beat every banana. They hatch on your way out of the level, or tap a trophy on the end screen to hatch its egg on its own.
 - `done` Beat every banana in a level to win its rare egg, and each world's boss level holds its super-rare.
 - `done` Hunting the last bananas? "10 left!" and "3 left!" flash up, and the last one gets a LAST ONE sign over its head. Bananas left behind before a boss? You get a warning while you can still go back.
 - `done` Every level has 3 trophies: Clear, 3/3 eggs and All baddies. They look the same everywhere (on the level list, at the start of a level and on the end screen), so you can see at a glance what's left to earn.
@@ -149,8 +153,8 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` New perks and upgrades: the Plesiosaur's **Tough powers** let your power survive a hit (two for a rare one; a super-rare one's comes back at each checkpoint), **Sticky Powers** keeps your power through a game over, and with **Lucky Amber** a beaten baddie sometimes drops a power bubble.
 - `done` Buddies with clearer powers: the goat kid keeps you sure-footed, the bolt-baby sniffs out whatever trophy you're still missing, and the Plesiosaur keeps your power through a hit.
 - `planned` Played Arni 1? You start Arni 2 with a 100-coin welcome gift to spend at Barnaby's.
-- `planned` Your Arni 1 progress carries over: the levels you unlocked stay unlocked, and if you beat all 10 you can move into the World Hub straight away.
-- `building` Your Arni 1 progress turns into eggs: one for each level you beat, and one more for each level where you found all 3 eggs. (The rule is built for moving in; carrying over the real Arni 1 save comes at release.)
+- `done` Your Arni 1 progress carries over: beaten and unlocked levels stay that way, you get 100 coins to start with, and the start menu says Continue. Reset Progress really starts from nothing. The Arni 1 save itself is never changed.
+- `done` Your Arni 1 progress turns into eggs waiting for Nana Tess: one for each level you beat, and one more for each level where you found all 3 eggs.
 - `done` 84 baby dinos to rescue, and every one is different: its own name, look, personality and silly habit (Pip waves at everything, Snooze falls asleep standing up, Squeaker tries to scream and only squeaks).
 - `done` A sparkly or golden shell means a rare or super-rare baby is about to hatch.
 - `done` Each world's egg has its own shell, so you can tell which kind of baby you rescued.
