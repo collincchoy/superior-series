@@ -394,16 +394,29 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
   };
 }
 
+/** The stored save as parsed, or null if there's none to use: missing, corrupt, another version, or blocked storage. */
+function readSave(storage: StorageLike) {
+  try {
+    const raw = storage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const data: unknown = JSON.parse(raw);
+    return isObj(data) && data.version === VERSION ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Is there a save to continue (the start menu)? One that would load as a fresh game doesn't count. */
+export function hasSave(storage: StorageLike): boolean {
+  return readSave(storage) !== null;
+}
+
 /** Load the save for a game whose levels are `levelIds`, in play order. */
 export function loadSave(storage: StorageLike, levelIds: readonly string[]): SaveData {
   try {
-    const raw = storage.getItem(SAVE_KEY);
-    if (!raw) return emptySave(levelIds[0]);
-    const data: unknown = JSON.parse(raw);
-    if (!isObj(data) || data.version !== VERSION) return emptySave(levelIds[0]);
-    return normalize(data, levelIds);
+    const data = readSave(storage);
+    return data ? normalize(data, levelIds) : emptySave(levelIds[0]);
   } catch {
-    // Corrupt JSON or blocked storage: a fresh save.
     return emptySave(levelIds[0]);
   }
 }

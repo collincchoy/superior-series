@@ -546,6 +546,8 @@ Decided with the user, one question at a time. Milestone 9 goes before Milestone
 | Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
 | Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
 
+**Start menu at release (noted 2026-12-21):** the start menu shows Continue only when `hasSave()` finds an Arni 2 save, and Reset Progress deletes that save. Once the Arni 1 carry-over exists, two things need handling: an Arni 1 player with no Arni 2 save yet should see **Continue**, not New Game; and a reset must not bring the Arni 1 progress back (it would look like a first launch again).
+
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 
 ## Open questions (resolved)
