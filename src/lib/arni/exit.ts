@@ -45,3 +45,25 @@ export function eggsHome(eggsFound: readonly boolean[]): EggsHome {
   const stepInMs = last ? last.atMs + EXIT.flightMs : EXIT.leadMs;
   return { flights, stepInMs, doneMs: stepInMs + EXIT.stepInMs };
 }
+
+/** How a level's goal is drawn: the stone gate, or a painting frame (Starry Encore's finale; LevelDef.goalArt). */
+export type GoalArt = "gate" | "frame";
+
+export function goalArtOf(def: { goalArt?: GoalArt } | undefined): GoalArt {
+  return def?.goalArt ?? "gate";
+}
+
+/** The painting frame (gallery goal-frame art: an easel, feet on the bottom edge). */
+export const FRAME_GOAL = {
+  width: 144,
+  height: 120,
+  /** Half the width Arni must reach into: the picture, not the carved edge. */
+  halfOpening: 50,
+  /** How tall the touch area is, from the easel's feet up. */
+  openingHeight: 100,
+} as const;
+
+/** Where Arni has to be to go into the painting (feet at `y`, centred on `x`). */
+export function framePortalRect(x: number, y: number): Rect {
+  return { left: x - FRAME_GOAL.halfOpening, right: x + FRAME_GOAL.halfOpening, top: y - FRAME_GOAL.openingHeight, bottom: y };
+}

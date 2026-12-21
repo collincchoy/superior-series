@@ -122,6 +122,7 @@ import { sound } from "./sound.js";
 import { Blocks } from "./systems/Blocks.js";
 import { Boss } from "./systems/Boss.js";
 import { ExitGate } from "./systems/ExitGate.js";
+import { goalArtOf } from "../exit.js";
 import { Doors } from "./systems/Doors.js";
 import { BabyNest } from "./systems/BabyNest.js";
 import { BrentHub } from "./systems/BrentHub.js";
@@ -820,7 +821,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.boss.onDefeated = () => this.win();
     this.exiting = false;
     this.physics.world.resume();
-    this.nest = new ExitGate(this);
+    this.nest = new ExitGate(this, undefined, false, goalArtOf(def));
     this.nest.onEnter = () => this.freezeForExit();
     this.nest.onReached = () => this.win();
     const secretAt = def?.secretExit || (this.levelIndex < 0 && !this.hub) ? findSecretExit(this.level) : null;

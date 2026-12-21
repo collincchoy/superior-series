@@ -2,7 +2,8 @@ import type Phaser from "phaser";
 import { ASSETS, spawnTextureKey } from "../../assets.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { EXIT, eggsHome, portalRect } from "../../exit.js";
+import { EXIT, FRAME_GOAL, eggsHome, framePortalRect, portalRect, type GoalArt } from "../../exit.js";
+import { GALLERY_ART } from "../../galleryArt.js";
 import { EXIT_ART, EXIT_SWIRL_OFFSET, exitAssetList } from "../../exitArt.js";
 import { findNest } from "../../goal.js";
 import { spawnPoint, type TilePos } from "../../level/parseLevel.js";
@@ -26,6 +27,8 @@ export class ExitGate {
   private centre = { x: 0, y: 0 };
   /** A secret cave: it echoes with bleats while Arni can hear it. */
   private cave = false;
+  /** A painting frame stands here rather than the gate. */
+  private frame = false;
   private echoMs = 0;
   /** Called the moment Arni steps in: freeze the level. */
   onEnter: (() => void) | null = null;
@@ -36,10 +39,16 @@ export class ExitGate {
     private ctx: LevelContext,
     at: TilePos | null = findNest(ctx.level),
     cave = false,
+    /** "frame": a painting on an easel instead of the stone gate (LevelDef.goalArt). */
+    art: GoalArt = "gate",
   ) {
     if (!at) return;
     const scene = ctx.host;
     const { x, y } = spawnPoint(at.tx, at.ty);
+    if (art === "frame" && !cave && scene.textures.exists(GALLERY_ART.goalFrame)) {
+      this.drawFrame(x, y);
+      return;
+    }
     if (cave) {
       this.drawCave(x, y);
       return;
@@ -73,6 +82,16 @@ export class ExitGate {
       .setDepth(4.1);
     this.rect = portalRect(x, y);
     this.centre = { x: cx, y: cy };
+  }
+
+  /** The painting frame: it glows softly and the eggs fly into the picture. */
+  private drawFrame(x: number, y: number): void {
+    const scene = this.ctx.host;
+    const img = scene.add.image(x, y, GALLERY_ART.goalFrame).setOrigin(0.5, 1).setDepth(4);
+    scene.tweens.add({ targets: img, scale: 1.03, duration: 1200, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    this.rect = framePortalRect(x, y);
+    this.centre = { x, y: y - FRAME_GOAL.height * 0.5 };
+    this.frame = true;
   }
 
   /**
@@ -166,12 +185,21 @@ export class ExitGate {
     scene.tweens.add({ targets: label, y: label.y - 40, alpha: 0, delay: 250, duration: 600, onComplete: () => label.destroy() });
   }
 
+  /**
+   * Hook for the painting-frame goal: what happens once the eggs are home. The level ends with
+   * Arni stepping through; the spin into the painting (a later change) replaces this.
+   */
+  protected intoPainting(): void {
+    this.ctx.enterGate(this.centre.x, this.centre.y, EXIT.stepInMs);
+  }
+
   /** Arni shrinks into the gate in a flash. */
   private stepIn(): void {
     const scene = this.ctx.host;
     this.ctx.sparks(this.centre.x, this.centre.y, 30);
     scene.cameras.main.flash(300, 255, 246, 214);
     sound(scene).play("powerUp");
-    this.ctx.enterGate(this.centre.x, this.centre.y, EXIT.stepInMs);
+    if (this.frame) this.intoPainting();
+    else this.ctx.enterGate(this.centre.x, this.centre.y, EXIT.stepInMs);
   }
 }

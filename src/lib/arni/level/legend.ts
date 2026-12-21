@@ -3,6 +3,8 @@
  * Tiles live in the grid; spawns are entities placed on top of an empty cell.
  */
 
+import type { SwirlSpin } from "../swirl.js";
+
 export const TILE_KINDS = [
   "ground", // volcanic basalt
   "branch", // tree branch — one-way platform (jump up through it)
@@ -177,6 +179,18 @@ export const AMBER_CHARS: Record<string, PowerUpKind> = {
   l: "fins", // swim fins ("flippers")
   r: "baby", // Baby Arni ("rompers")
   x: "mega", // Mega Arni (the giant "x"; timed, 10 s)
+};
+
+/**
+ * Swirl currents (Starry Encore): the char marks the centre cell, which stays empty.
+ * `(` `)` are small (radius 3 tiles), `/` `\\` large (5): the opening stroke curls
+ * the way it spins, `(` clockwise and `)` anticlockwise.
+ */
+export const SWIRL_CHARS: Record<string, { r: number; spin: SwirlSpin }> = {
+  "(": { r: 3, spin: "cw" },
+  ")": { r: 3, spin: "ccw" },
+  "/": { r: 5, spin: "cw" },
+  "\\": { r: 5, spin: "ccw" },
 };
 
 export const EMPTY_CHARS = new Set([".", " "]);

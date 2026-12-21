@@ -1,8 +1,10 @@
+import type { SwirlDef } from "../swirl.js";
 import { TILE_SIZE } from "../constants.js";
 import {
   AMBER_CHARS,
   EMPTY_CHARS,
   PLAYER_START_CHAR,
+  SWIRL_CHARS,
   SPAWN_CHARS,
   TILE_CHARS,
   type PowerUpKind,
@@ -28,6 +30,8 @@ export interface Level {
   playerStart: TilePos;
   /** Power-ups inside amber blocks, keyed "tx,ty". Amber not listed holds coins. */
   amberContents: Record<string, PowerUpKind>;
+  /** Swirl currents (Starry Encore): see swirl.ts. */
+  swirls: SwirlDef[];
 }
 
 export const TILE_VARIANTS = [
@@ -50,6 +54,7 @@ export function parseLevel(rows: readonly string[]): Level {
   const spawns: Spawn[] = [];
   const starts: TilePos[] = [];
   const amberContents: Record<string, PowerUpKind> = {};
+  const swirls: SwirlDef[] = [];
 
   rows.forEach((row, ty) => {
     if (row.length !== width) {
@@ -69,6 +74,9 @@ export function parseLevel(rows: readonly string[]): Level {
       } else if (ch in SPAWN_CHARS) {
         tileRow.push(null);
         spawns.push({ kind: SPAWN_CHARS[ch], tx, ty });
+      } else if (ch in SWIRL_CHARS) {
+        tileRow.push(null);
+        swirls.push({ tx, ty, ...SWIRL_CHARS[ch] });
       } else if (ch === PLAYER_START_CHAR) {
         tileRow.push(null);
         starts.push({ tx, ty });
@@ -87,7 +95,7 @@ export function parseLevel(rows: readonly string[]): Level {
     );
   }
 
-  return { width, height: rows.length, tiles, spawns, playerStart: starts[0], amberContents };
+  return { width, height: rows.length, tiles, spawns, playerStart: starts[0], amberContents, swirls };
 }
 
 /**

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
-import { EXIT, eggsHome, portalRect } from "../../lib/arni/exit.js";
+import { EXIT, FRAME_GOAL, eggsHome, framePortalRect, goalArtOf, portalRect } from "../../lib/arni/exit.js";
+import { GALLERY_ART, galleryAssetList } from "../../lib/arni/galleryArt.js";
+import { levelById } from "../../lib/arni/level/levels/index.js";
 import { exitAssetList } from "../../lib/arni/exitArt.js";
 
 describe("the exit gate (Arni 2: where a level without a boss ends)", () => {
@@ -33,5 +35,26 @@ describe("bringing the eggs home", () => {
     const none = eggsHome([false, false, false]);
     expect(none.flights).toEqual([]);
     expect(none.doneMs).toBeLessThanOrEqual(1000);
+  });
+});
+
+describe("the painting-frame goal (a LevelDef.goalArt option)", () => {
+  it("is the gate unless a level asks for the frame, and only Starry Night does", () => {
+    expect(goalArtOf({})).toBe("gate");
+    expect(goalArtOf({ goalArt: "frame" })).toBe("frame");
+    expect(goalArtOf(undefined)).toBe("gate");
+    expect(levelById("w4b-2")?.goalArt).toBe("frame");
+    expect(levelById("w4b-1")?.goalArt).toBeUndefined();
+  });
+
+  it("is touched inside the picture, feet on the ground, within the painted frame's size", () => {
+    const art = galleryAssetList().filter((a) => a.key === GALLERY_ART.goalFrame)[0];
+    expect(FRAME_GOAL.width).toBe(art.width);
+    expect(FRAME_GOAL.height).toBe(art.height);
+    const r = framePortalRect(1000, 600);
+    expect(r.bottom).toBe(600);
+    expect((r.left + r.right) / 2).toBe(1000);
+    expect(r.right - r.left).toBeLessThan(art.width);
+    expect(600 - r.top).toBeLessThan(art.height);
   });
 });

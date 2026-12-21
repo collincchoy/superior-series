@@ -6,6 +6,7 @@
  * pose. Gravity lives here (the body has Arcade gravity disabled) so jump
  * arcs are fully controlled and testable.
  */
+import { SWIRL } from "./swirl.js";
 import { SLAM_MIN_AIR_PX } from "./slam.js";
 import type { PlayerInput } from "./input.js";
 import { BABY, CURRENT, MEGA, SWIM, TUNING as T } from "./tuning.js";
@@ -92,6 +93,8 @@ export interface PlayerEnv {
   canJet?: boolean;
   /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
   wind?: { x: number; y: number };
+  /** The swirl current where Arni is (Starry Encore; see swirl.ts): x and y in about -1…1, sideways like a tailwind and vertically like an updraft (up) or a gentle fall (down). */
+  swirl?: { x: number; y: number };
   /** Has swim fins: fast swimming in any direction. */
   canSwim?: boolean;
   /** How Arni sits in water (preview only; none when dry): the fraction of him under, and the surface's own vertical speed (px/s, negative = rising). */
@@ -573,7 +576,7 @@ export function stepPlayer(
   } else {
     const max = s.pose === "crouch" ? tune.crawlSpeed : tune.runSpeed;
     const icy = s.grounded && !!env.icy;
-    const target = dir * max * (icy ? tune.iceSpeedMult : 1) + (env.wind ? env.wind.x * tune.windSpeed : 0);
+    const target = dir * max * (icy ? tune.iceSpeedMult : 1) + (env.wind ? env.wind.x * tune.windSpeed : 0) + (env.swirl ? env.swirl.x * SWIRL.speed : 0);
     let accel = s.grounded
       ? dir !== 0 ? tune.groundAccel : tune.groundDecel
       : dir !== 0 ? tune.airAccel : tune.airDecel;
@@ -644,6 +647,15 @@ export function stepPlayer(
     const from = s.grounded ? 0 : s.vy; // no "stick to the ground" pull against the lift
     s.vy = Math.max(-tune.windMaxRise, from + env.wind.y * tune.windLift * dt);
     if (s.vy < 0) s.grounded = false;
+  }
+
+  // Swirl current: lifts on its rising side (never slowing a jump that is already faster), sinks on its falling side.
+  if (env.swirl && env.swirl.y < 0) {
+    const from = s.grounded ? 0 : s.vy;
+    if (from > -SWIRL.maxRise) s.vy = Math.max(-SWIRL.maxRise, from + env.swirl.y * SWIRL.lift * dt);
+    if (s.vy < 0) s.grounded = false;
+  } else if (env.swirl && env.swirl.y > 0 && !s.grounded) {
+    s.vy = Math.min(tune.maxFallSpeed, s.vy + env.swirl.y * SWIRL.sink * dt);
   }
 
   // Wings (power-up): holding JUMP on the way down glides.

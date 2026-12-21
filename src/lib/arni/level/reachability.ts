@@ -20,6 +20,7 @@ import { isEnemyKind } from "../combat.js";
 import { FAINTED, GOAT_CLIMB_PX, GOAT_HEADROOM_PX, grazesOn } from "../goats.js";
 import { TILE_PROPS, isSpringTile, type TileKind } from "./legend.js";
 import type { Level } from "./parseLevel.js";
+import { swirlLiftColumn } from "../swirl.js";
 
 export interface JumpReach {
   /** Tiles Arni can climb with a normal jump. */
@@ -505,6 +506,18 @@ function explore(
     spotMap.set(k, { tx: u.tx, ty: u.ty });
     hangOnly.add(k);
     lifts.set(k, u.bottom);
+  }
+  // Swirl currents (Starry Encore): modelled as an updraft up the swirl's rising side (see swirl.ts), only where it's open air.
+  for (const sw of level.swirls) {
+    const col = swirlLiftColumn(sw);
+    if (!isAir(level.tiles[col.top]?.[col.tx] ?? null)) continue;
+    let bottom = col.top;
+    while (bottom < col.bottom && isAir(level.tiles[bottom + 1]?.[col.tx] ?? null)) bottom++;
+    const k = key(col.tx, col.top);
+    if (spotMap.has(k)) continue;
+    spotMap.set(k, { tx: col.tx, ty: col.top });
+    hangOnly.add(k);
+    lifts.set(k, bottom);
   }
   const spots = [...spotMap.values()].filter((c) => !holeOnly.has(key(c.tx, c.ty)));
   const runSpeed = opts.runSpeed;

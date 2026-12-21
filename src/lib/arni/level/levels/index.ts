@@ -18,6 +18,7 @@ import { LEVEL_10, LEVEL_10_PREVIEW } from "./level10.js";
 
 export type { Theme } from "../../assets.js";
 import type { Theme } from "../../assets.js";
+import type { GoalArt } from "../../exit.js";
 import type { BossId } from "../../bossDef.js";
 import { FINALE_STAGES, type StageDef } from "../../bossStages.js";
 import type { ChaseDef } from "../../chase.js";
@@ -112,6 +113,8 @@ export interface LevelDef {
   theme: Theme;
   /** How the level ends: a boss arena, or the goal nest (`N`). Must match the level text. */
   goal: "boss" | "nest";
+  /** How the goal is drawn: the stone gate (default) or a painting frame (Starry Encore's finale). */
+  goalArt?: GoalArt;
   /** Who waits in the arena at the end (boss levels only). */
   boss?: BossId;
   /** The boss starts on a throne, guarded by the minions in the arena (Rex's Throne). */
@@ -269,7 +272,7 @@ export const LEVELS: readonly LevelDef[] = [
   secretLevel(KEEP_WORLD, "w3b-4", 29, "The Goat King's Throne", "keep", LEVEL_W3B_4, { goal: "boss", boss: "goatKing", bossOnThrone: true, difficulty: 8 }),
   // Starry Encore (secret, through Brent in the hub): placeholders until the painted levels are built.
   secretLevel(ENCORE_WORLD, "w4b-1", 30, "Sunflowers", "sunflowers", LEVEL_W4B_1),
-  secretLevel(ENCORE_WORLD, "w4b-2", 31, "Starry Night", "starry", LEVEL_W4B_2),
+  secretLevel(ENCORE_WORLD, "w4b-2", 31, "Starry Night", "starry", LEVEL_W4B_2, { goalArt: "frame" }),
 ];
 
 /** The map a level plays on: its `previewRows` when the preview is on and it has some, else its `rows`. */

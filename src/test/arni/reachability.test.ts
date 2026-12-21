@@ -261,3 +261,36 @@ describe("reachability with powers (Arni 2)", () => {
     expect(unreachableThings(parseLevel(KEYS_TEST_LEVEL), jumpReach())).toEqual([]);
   });
 });
+
+describe("swirl currents", () => {
+  // A clockwise swirl (radius 5) beside a ledge far too high to jump to. Its lift column is 3 tiles left of its centre.
+  const level = (swirl: string, at = 10) =>
+    parseLevel([
+      "...........................",
+      "...........................",
+      "...........................",
+      "...........................",
+      "...........E...............",
+      "...........####............",
+      "...........................",
+      "...........................",
+      "...........................",
+      `${".".repeat(at)}${swirl}${".".repeat(26 - at)}`,
+      "...........................",
+      "...........................",
+      "P.........................o",
+      "###########################",
+    ]);
+
+  it("a swirl lifts Arni to a ledge he could never jump to", () => {
+    expect(unreachableThings(level("."), jumpReach()).map((u) => u.what)).toEqual(["egg"]);
+    const withSwirl = level("/");
+    expect(withSwirl.swirls).toHaveLength(1);
+    expect(unreachableThings(withSwirl, jumpReach())).toEqual([]);
+  });
+
+  it("only from its rising side: at the far left, an anticlockwise swirl lifts beside the ledge's side, a clockwise one does not", () => {
+    expect(unreachableThings(level("\\", 4), jumpReach())).toEqual([]);
+    expect(unreachableThings(level("/", 4), jumpReach()).map((u) => u.what)).toEqual(["egg"]);
+  });
+});
