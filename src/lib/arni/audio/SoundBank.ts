@@ -7,7 +7,8 @@
  * created on the first tap/click/keypress. The context is suspended while
  * the tab is hidden and closed (with every listener removed) on destroy().
  */
-import { noteToFreq, songEvents, SONGS, type NoteEvent, type SongId } from "./music.js";
+import { noteToFreq, ringingAt, songEvents, SONGS, type Instrument, type NoteEvent, type Song, type SongId } from "./music.js";
+import { CROWD_LEVEL, RELEASE_S, ROCK_RATE, renderCrowd, renderVoice, rockVoices, voiceKey, voiceLevel, type CrowdSound, type RockVoice, type Stereo } from "./rockKit.js";
 import { loadSoundSettings, storeSoundSettings, toggle, type SoundSettings } from "./settings.js";
 import { bleatFor } from "./bleats.js";
 import { SFX, type SoundId } from "./sfx.js";
@@ -24,6 +25,8 @@ const AMBIENCE_CUTOFF_HZ = 140;
 const THUNDER_MAX = 0.22;
 const BROWN_S = 4;
 const BROWN_FADE_S = 0.05;
+/** The rock band goes through its own compressor (as a record would), then up to sit above the chip tunes: at the concert the music is the point. */
+const ROCK_MAKEUP = 1.9;
 const SCHEDULE_EVERY_MS = 25;
 const LOOKAHEAD_S = 0.15;
 /** Sounds that repeat a lot get a little random pitch so they don't grate. */
@@ -49,6 +52,16 @@ export class SoundBank {
   private bed: { gain: GainNode; src: AudioBufferSourceNode } | null = null;
   private bedLevel = 0;
   private brown: AudioBuffer | null = null;
+  /** The rock band's sounds (rockKit.ts), rendered by prepareRock or on first use. */
+  private rock = new Map<string, AudioBuffer>();
+  private rockQueue: { song: SongId; voices: RockVoice[] } | null = null;
+  private rockBus: DynamicsCompressorNode | null = null;
+  /** The part Arni plays at the concert (the lead and the big chords), on its own fader into the bus. */
+  private arniPart: GainNode | null = null;
+  /** A paused rock song, and how far in it was. */
+  private held: { id: SongId; at: number } | null = null;
+  /** The rock band's notes that are sounding or about to, so a pause can stop them. */
+  private live = new Set<{ src: AudioBufferSourceNode; g: GainNode }>();
 
   constructor(private storage: StorageLike) {
     this.settings = loadSoundSettings(storage);
@@ -224,6 +237,7 @@ export class SoundBank {
 
   playMusic(id: SongId): void {
     this.wantSong = id;
+    this.held = null;
     if (this.playing?.id === id) return;
     this.playing = null; // the scheduler starts the new song on its next tick
   }
@@ -235,6 +249,7 @@ export class SoundBank {
    * Keeps counting past the song's end (songs loop), so stop it at the end.
    */
   songTime(): number | null {
+    if (this.held) return this.held.at;
     if (!this.ctx || !this.playing || !this.wantSong) return null;
     return this.ctx.currentTime - this.playing.start;
   }
@@ -242,22 +257,174 @@ export class SoundBank {
   stopMusic(): void {
     this.wantSong = null;
     this.playing = null;
+    this.held = null;
+  }
+
+  /** Freeze the concert's song where it is (songTime() stands still), silencing the band. Only rock songs: the others just duck. */
+  pauseMusic(): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.playing) return;
+    const song: Song = SONGS[this.playing.id];
+    if (song.kit !== "rock") return;
+    this.held = { id: this.playing.id, at: ctx.currentTime - this.playing.start };
+    this.playing = null;
+    const now = ctx.currentTime;
+    this.live.forEach(({ src, g }) => {
+      g.gain.cancelScheduledValues(now);
+      g.gain.setTargetAtTime(0, now, 0.012);
+      src.stop(now + 0.07);
+    });
+    this.live.clear();
+  }
+
+  musicPaused(): boolean {
+    return this.held !== null;
+  }
+
+  /** Carry on from where pauseMusic() stopped, picking up the notes that were ringing. */
+  resumeMusic(): void {
+    const ctx = this.ctx;
+    const held = this.held;
+    if (!ctx || !held) return;
+    this.held = null;
+    const now = ctx.currentTime + 0.05;
+    this.playing = { id: held.id, start: now - held.at, until: now };
+    const song = SONGS[held.id];
+    for (const ev of ringingAt(song, held.at)) this.scheduleRock(ev, this.playing.start + ev.time, song, held.at - ev.time);
   }
 
   private schedule = (): void => {
     const ctx = this.ctx;
-    if (!ctx || ctx.state !== "running" || !this.wantSong) return;
+    if (!ctx || ctx.state !== "running" || !this.wantSong || this.held) return;
     if (!this.playing) {
       const start = ctx.currentTime + 0.05;
       this.playing = { id: this.wantSong, start, until: start };
     }
-    const song = SONGS[this.playing.id];
+    const song: Song = SONGS[this.playing.id];
     const from = this.playing.until - this.playing.start;
     const to = ctx.currentTime + LOOKAHEAD_S - this.playing.start;
     if (to <= from) return;
-    for (const ev of songEvents(song, from, to)) this.scheduleNote(ev, this.playing.start + ev.time);
+    for (const ev of songEvents(song, from, to)) {
+      if (song.kit === "rock") this.scheduleRock(ev, this.playing.start + ev.time, song);
+      else this.scheduleNote(ev, this.playing.start + ev.time);
+    }
     this.playing.until = this.playing.start + to;
   };
+
+  // ── The rock band ──────────────────────────────────────────────
+
+  /**
+   * Render a rock song's sounds ahead of time, a few milliseconds' worth per
+   * call (once a frame), so it can start without a hitch. True once they're all
+   * ready. False while audio is still locked: nothing can be made before the
+   * first tap, so call it again.
+   */
+  prepareRock(id: SongId, budgetMs = 6): boolean {
+    if (!this.ctx) return false;
+    if (!this.rockQueue || this.rockQueue.song !== id) this.rockQueue = { song: id, voices: rockVoices(SONGS[id]) };
+    const { voices } = this.rockQueue;
+    const until = performance.now() + budgetMs;
+    while (voices.length && performance.now() < until) this.rockBuffer(voices.pop()!);
+    return voices.length === 0;
+  }
+
+  /** Let the rock band's sounds go (about 10 MB). */
+  releaseRock(): void {
+    this.setArniPart(1);
+    this.rock.clear();
+    this.rockQueue = null;
+  }
+
+  /** The concert's crowd and stage sounds; `level` scales their usual loudness. */
+  playCrowd(id: CrowdSound, level = 1): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.settings.sfx || ctx.state !== "running") return;
+    let buf = this.rock.get(id);
+    if (!buf) this.rock.set(id, (buf = this.stereoBuffer(renderCrowd(id))));
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    g.gain.value = CROWD_LEVEL[id] * level;
+    src.connect(g).connect(this.sfxGain);
+    src.start();
+  }
+
+  /** One sound from the rock band right now, let go after `seconds` (the concert's lesson). It must be one of the song's own. */
+  playRock(instrument: Instrument, note: string, seconds: number): void {
+    const ctx = this.ctx;
+    const buf = this.rock.get(voiceKey(instrument, note));
+    if (!ctx || !buf || ctx.state !== "running") return;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    const at = ctx.currentTime;
+    g.gain.setValueAtTime(voiceLevel(instrument, note), at);
+    g.gain.setTargetAtTime(0, at + seconds, 0.06);
+    src.connect(g).connect(this.rockOut());
+    src.start();
+  }
+
+  /** How much of Arni's part is in the mix, 0 to 1: it drops when he misses, and comes straight back when he plays. */
+  setArniPart(level: number): void {
+    if (!this.ctx) return;
+    this.rockOut();
+    this.arniPart!.gain.setTargetAtTime(level, this.ctx.currentTime, 0.015);
+  }
+
+  private rockOut(): AudioNode {
+    const ctx = this.ctx!;
+    if (!this.rockBus) {
+      this.rockBus = ctx.createDynamicsCompressor();
+      this.rockBus.threshold.value = -12;
+      this.rockBus.ratio.value = 4;
+      this.rockBus.attack.value = 0.008;
+      this.rockBus.release.value = 0.15;
+      const makeup = ctx.createGain();
+      makeup.gain.value = ROCK_MAKEUP;
+      this.rockBus.connect(makeup).connect(this.musicGain);
+      this.arniPart = ctx.createGain();
+      this.arniPart.connect(this.rockBus);
+    }
+    return this.rockBus;
+  }
+
+  private stereoBuffer(data: Stereo): AudioBuffer {
+    const buf = this.ctx!.createBuffer(2, data[0].length, ROCK_RATE);
+    buf.getChannelData(0).set(data[0]);
+    buf.getChannelData(1).set(data[1]);
+    return buf;
+  }
+
+  private rockBuffer(v: RockVoice): AudioBuffer {
+    let buf = this.rock.get(v.key);
+    if (!buf) this.rock.set(v.key, (buf = this.stereoBuffer(renderVoice(v.instrument, v.note, v.seconds))));
+    return buf;
+  }
+
+  /** `into`: join the note this many seconds after it began (coming back from a pause). */
+  private scheduleRock(ev: NoteEvent, at: number, song: Song, into = 0): void {
+    const ctx = this.ctx!;
+    const bus = this.rockOut();
+    const key = voiceKey(ev.instrument, ev.note);
+    // Normally ready (prepareRock); the jukebox renders each sound as it comes up.
+    const buf = this.rock.get(key) || this.rockBuffer(rockVoices(song).filter((v) => v.key === key)[0]);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const g = ctx.createGain();
+    const level = voiceLevel(ev.instrument, ev.note);
+    g.gain.setValueAtTime(level, at + into);
+    if (ev.instrument !== "drums") {
+      // Let go of the string at the end of the note.
+      g.gain.setValueAtTime(level, at + ev.duration);
+      g.gain.linearRampToValueAtTime(0, at + ev.duration + RELEASE_S);
+    }
+    src.connect(g).connect(ev.instrument === "lead" || ev.instrument === "guitar" ? this.arniPart! : bus);
+    src.start(at + into, into);
+    if (ev.instrument !== "drums") src.stop(at + ev.duration + RELEASE_S + 0.01);
+    const voice = { src, g };
+    this.live.add(voice);
+    src.onended = () => this.live.delete(voice);
+  }
 
   private scheduleNote(ev: NoteEvent, at: number): void {
     const ctx = this.ctx!;
@@ -320,6 +487,7 @@ export class SoundBank {
 /** A silent stand-in (e.g. if a scene runs without the game's SoundBank). */
 export const SILENT = {
   play: () => {},
+  playCrowd: () => {},
   ambience: () => {},
   thunder: () => {},
   playMusic: () => {},

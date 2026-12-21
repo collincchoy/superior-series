@@ -30,6 +30,12 @@ describe("pause menu", () => {
     expect(at(pauseOptions("hub", { movedIn: true }))).toBeUndefined();
   });
 
+  it("at the concert: keep playing, start the show again, or go back to the hub (no checkpoint, no map)", () => {
+    expect(pauseOptions("concert").map((o) => o.id)).toEqual(["resume", "restart", "hub", "music", "sfx"]);
+    expect(pauseOptions("concert").find((o) => o.id === "restart")?.label).toBe("Restart Show");
+    expect(pauseOptions("concert", { movedIn: true, buddies: true })).toEqual(pauseOptions("concert"));
+  });
+
   it("moves selection and wraps around", () => {
     expect(moveSelection(0, 1, 3)).toBe(1);
     expect(moveSelection(2, 1, 3)).toBe(0);

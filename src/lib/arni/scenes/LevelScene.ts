@@ -1454,7 +1454,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   openPause(): void {
     if (this.won || !this.sys.isActive() || this.scene.isActive("pause")) return;
     this.scene.pause();
-    this.scene.launch("pause");
+    this.scene.launch("pause", {}); // {}: Phaser would keep the concert's data otherwise
     sound(this).play("pause");
     sound(this).duck(true);
   }
