@@ -508,6 +508,48 @@ export const SONGS = {
   },
 
   /**
+   * Dreamy and swirling — Starry Encore (world 4-B, Sunflowers and Starry
+   * Night). An original waltzing-feel tune in D major, 104 bpm, 8 bars:
+   * D · Bm · G · A · D · F#m · G · A. The lead rolls up and down the chord
+   * like a brush stroke circling a star; the bass breathes on the beats.
+   */
+  starryEncore: {
+    bpm: 104,
+    tracks: [
+      {
+        instrument: "lead",
+        pattern: [
+          "D5 . F#5 . A5 - - . F#5 . A5 . B5 . A5 .",
+          "F#5 - - . D5 . F#5 . B5 - - . A5 . F#5 .",
+          "G5 . B5 . D5 . G5 . B5 - - . A5 . G5 .",
+          "A5 - - . E5 . C#5 . E5 - - - . . . .",
+          "D5 . F#5 . A5 . F#5 . D5 . E5 . F#5 - - .",
+          "C#5 . F#5 . A5 - - . G#5 . F#5 . C#5 . . .",
+          "B4 . D5 . G5 - - . E5 . D5 . B4 . D5 .",
+          "C#5 . E5 . A5 - - . G5 . E5 . C#5 . E5 .",
+        ].join(" | "),
+      },
+      {
+        instrument: "bass",
+        pattern: [
+          lilt("D2", "A2"),
+          lilt("B1", "F#2"),
+          lilt("G2", "D3"),
+          lilt("A2", "E3"),
+          lilt("D2", "A2"),
+          lilt("F#2", "C#3"),
+          lilt("G2", "D3"),
+          lilt("A2", "E3"),
+        ].join(" | "),
+      },
+      {
+        instrument: "drums",
+        pattern: [...Array(7).fill("k . . . h . . . s . . . h . h ."), "k . . . h . . . s . h . s . s s"].join(" | "),
+      },
+    ],
+  },
+
+  /**
    * Big and dramatic — the final boss, Sky Rex. Rex's theme remixed: E minor,
    * 168 bpm, 8 bars. Bars 1–4 are Rex's own tune (his stomping octave bass
    * included), Em · Em · C · B. Bars 5–8 are the remix: the melody climbs
@@ -818,7 +860,7 @@ export function songForLevel(theme: Theme): SongId {
   // World 5 (Milestone 7). Sky Rex's level asks for FINAL_BOSS_SONG itself, the way the ship fight keeps the boss tune.
   // The airship (Sky Rex's level) plays it for the run-up along the deck, before the fight.
   if (theme === "sky" || theme === "airship") return "sky";
-  // Starry Encore borrows the Sky tune until it has its own (the encore song is saved for the concert).
-  if (theme === "sunflowers" || theme === "starry") return "sky";
+  // Starry Encore has its own tune (the encore song is saved for the concert).
+  if (theme === "sunflowers" || theme === "starry") return "starryEncore";
   return theme === "factory" ? "factory" : theme === "peaks" ? "peaks" : theme === "keep" ? "goatKeep" : "volcano";
 }
