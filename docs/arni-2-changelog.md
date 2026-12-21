@@ -195,6 +195,8 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Each level's third trophy is now for beating every baddie, instead of collecting 40 coins (most levels didn't hold that many).
 - `done` Missed a trophy? Try again right from the end card.
 - `done` Watch the credits to the very end to win the family photo: it stands on an easel in the World Hub, and whipping it opens it up close, where you can watch the credits again.
+- `done` When the credits end you're back in the World Hub right beside your new family photo, which pops up in a burst of sparks.
+- `done` Switching goat mode leaves you at the goat statue, and picking a new buddy from the pause menu leaves you where you were standing.
 - `done` Skipping the ending is gentler: a tap skips just the Golden Egg's hatch (you still meet Rocco), taps turn the party cards, and in the credits you hold to fast-forward, just like an old video tape.
 - `done` The ending unlocks a Hard mode door in the World Hub (coming soon).
 - `planned` Hard mode: after the ending, replay every level with more enemies, at night, for gold trophies.

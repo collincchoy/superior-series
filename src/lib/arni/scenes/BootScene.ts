@@ -38,7 +38,7 @@ import { galleryAssetList } from "../galleryArt.js";
 import { perkAssetList } from "../perkArt.js";
 import { hubDoorAssetList } from "../hubDoorArt.js";
 import { WORLD_AREA } from "../nest.js";
-import { bootLanding, type Landing } from "../startMenu.js";
+import { bootLanding, landingArrival, type Landing } from "../startMenu.js";
 import { goHome } from "./home.js";
 import { isPreview } from "../preview.js";
 import { PREVIEW_SANDBOXES, isConcertJump, isEndingJump, parseLevelJump } from "../devTools.js";
@@ -160,7 +160,10 @@ export class BootScene extends Phaser.Scene {
       return;
     }
     // Arni 2 preview: a launch opens the start menu. An art reload mid-visit goes where it was asked to.
-    if (bootLanding(isPreview(), this.reskin ?? undefined) === "menu") this.scene.start("startMenu");
+    const landing = bootLanding(isPreview(), this.reskin ?? undefined);
+    const hub = landingArrival(landing);
+    if (hub) this.scene.start("level", { hub } satisfies LevelStartData);
+    else if (landing === "menu") this.scene.start("startMenu");
     else goHome(this);
   }
 }
@@ -175,7 +178,7 @@ export function goatSkinLoaded(scene: Phaser.Scene): boolean {
 
 interface ReskinData {
   reskin: true;
-  /** Where to go once reloaded: the start menu, or the player's home screen. */
+  /** Where to go once reloaded. */
   to: Landing;
 }
 
@@ -183,7 +186,7 @@ interface ReskinData {
  * After goat mode is switched (the hub's goat statue, a reset save): stop
  * every scene and boot again, which reloads just the textures that have a
  * goat in the new skin (everything else is still loaded) and goes to the
- * player's home screen, or the start menu with `to: "menu"` (never a dev jump). Use goatArt.needsReskin to
+ * player's home screen, or where `to` says (never a dev jump). Use goatArt.needsReskin to
  * decide; whatever changes goatModeOn must end with the skin matching the save.
  */
 export function reloadSkins(scene: Phaser.Scene, opts: { to?: Landing } = {}): void {

@@ -2,6 +2,8 @@
  * The start menu and its settings screen (Arni 2 preview only): which buttons
  * each shows. Pure; drawn by scenes/StartMenuScene.ts and scenes/SettingsScene.ts.
  */
+import type { HubArrival } from "./hub.js";
+
 export interface MenuOption<Id extends string> {
   id: Id;
   label: string;
@@ -42,15 +44,20 @@ export const CONFIRM_OPTIONS: readonly MenuOption<ConfirmId>[] = [
   { id: "erase", label: "Erase Everything", danger: true },
 ];
 
-/** The start menu, or the player's home screen (hub.ts startScreen). */
-export type Landing = "menu" | "home";
+/** The start menu, the player's home screen (hub.ts startScreen), or the hub at the goat statue. */
+export type Landing = "menu" | "home" | "statue";
 
 /**
  * Where a boot ends up. A launch opens the menu (preview only). An art reload
  * (`reload`, see BootScene.reloadSkins) goes where it says: the goat statue
- * goes back to the hub, a reset from Settings back to the menu.
+ * keeps Arni in front of it, a reset from Settings back to the menu.
  */
 export function bootLanding(preview: boolean, reload?: { to: Landing }): Landing {
   if (!preview) return "home";
   return reload ? reload.to : "menu";
+}
+
+/** The hub spot a landing asks for; null when it isn't one. */
+export function landingArrival(landing: Landing): HubArrival | null {
+  return landing === "statue" ? { atGoatStatue: true } : null;
 }

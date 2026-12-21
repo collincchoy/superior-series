@@ -383,7 +383,7 @@ export class VictoryScene extends Phaser.Scene {
     const level = this.scene.get("level") as LevelScene;
     this.scene.stop();
     this.scene.stop("hud");
-    level.scene.restart({ hub: { atGoatStatue: true } } satisfies LevelStartData);
+    level.scene.restart({ hub: { atGoatStatue: true, taunt: true } } satisfies LevelStartData);
   }
 
   /** Sky Rex is beaten: on to the ending (it ends back in the hub). */

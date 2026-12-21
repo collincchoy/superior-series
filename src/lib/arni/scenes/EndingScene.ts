@@ -13,6 +13,7 @@ import {
   endingAutoAdvanceMs,
   endingCards,
   endingHint,
+  endingReturn,
   endingTap,
   partyBabies,
   type EndingCard,
@@ -411,7 +412,7 @@ export class EndingScene extends Phaser.Scene {
     sound(this).play("menuSelect");
     this.cameras.main.fadeOut(400, 27, 20, 51);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.start("level", { hub: this.rewatch ? { atPhoto: true } : { party: true } } satisfies LevelStartData);
+      this.scene.start("level", { hub: endingReturn(this.rewatch) } satisfies LevelStartData);
     });
   }
 }

@@ -563,16 +563,17 @@ export class BookScene extends Phaser.Scene {
     else this.close();
   }
 
-  /** Back to the World Hub. A new buddy restarts it at the nest (so the buddy is there to follow); otherwise it just carries on. */
+  /** Back to the World Hub. A new buddy restarts it where Arni stands (so the buddy is there to follow); otherwise it just carries on. */
   private close(): void {
     if (this.closing) return;
     this.closing = true;
     sound(this).play("menuSelect");
     this.sys.settings.data = {};
     if (this.save.buddy !== this.buddyAtOpen) {
+      const at = (this.scene.get("level") as LevelScene).arniTile;
       this.scene.stop("hud");
       this.scene.stop("level");
-      this.scene.start("level", { hub: { atNest: true } } satisfies LevelStartData);
+      this.scene.start("level", { hub: { at } } satisfies LevelStartData);
       return;
     }
     const level = this.scene.get("level") as LevelScene;

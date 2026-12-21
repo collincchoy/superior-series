@@ -81,7 +81,7 @@ import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { LAST_DOOR_KEY, findEncore, findGoatKeep, hubDoors, hubInteract, levelListFor, hubStartDoor, totalEggs } from "../hub.js";
+import { LAST_DOOR_KEY, choseSpot, findEncore, findGoatKeep, hubInteract, levelListFor, hubStartDoor, totalEggs, type HubArrival } from "../hub.js";
 import { keeperTalkDue, keeperWalkStep, markKeeperTalk, newKeeperWalk, type KeeperWalk } from "../keeperWalk.js";
 import { keeperSpot } from "../nestKeeper.js";
 import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../tour.js";
@@ -93,8 +93,6 @@ import { loadPreviewSave, saveWin, updatePreviewSave } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { markSlamHintSeen, slamHintDue, slamHintText } from "../slamHint.js";
 import { SLAM_MIN_AIR_PX, airBelowFeet, canSlam, slamShockwave, slamTouchesIceAndSwitches } from "../slam.js";
-import { PHOTO_SPOT } from "../familyPhoto.js";
-import { goatStatueSpot } from "../goatStatue.js";
 import { gameStorage, sessionStore } from "../storage.js";
 import { parseLevel, spawnPoint, type Level, type TilePos } from "../level/parseLevel.js";
 import { addCoins, collectEgg, initialScore, type Score } from "../pickups.js";
@@ -131,7 +129,7 @@ import { BabyNest } from "./systems/BabyNest.js";
 import { BrentHub } from "./systems/BrentHub.js";
 import { BrentShip } from "./systems/BrentShip.js";
 import { DialogueBox } from "./systems/DialogueBox.js";
-import { MEET_BRENT, brentHubSpot, brentShowsOnShip, brentWhere, meetBrent as saveMetBrent } from "../brent.js";
+import { MEET_BRENT, brentShowsOnShip, brentWhere, meetBrent as saveMetBrent } from "../brent.js";
 import type { DialogueScript } from "../dialogue.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
@@ -145,7 +143,8 @@ import type { DevSandbox } from "../devTools.js";
 import { NO_RUN_TREATS, catchWithTreat, enterLevel, type RunTreats } from "../treats.js";
 import { NO_UPGRADES, grantPackPower, grantStartPower, minionDrop, upgradesOf, type Upgrades } from "../shop.js";
 import { Buddy } from "./systems/Buddy.js";
-import { boardSpot, shouldPet, timeBoardSpot } from "../hubLayout.js";
+import { arrivalTile, standingTile, type Tile } from "../hubArrival.js";
+import { shouldPet } from "../hubLayout.js";
 import { RoccoBeam } from "./systems/RoccoBeam.js";
 import { canRoar, cooldownSeconds } from "../roccoBeam.js";
 import { endingOwed, endingPlays } from "../ending.js";
@@ -232,9 +231,8 @@ export interface LevelStartData {
   devLevel?: DevLevel;
   /**
    * World Hub, the Arni 2 hub (preview only), instead of a level.
-   * `door`: start in front of this world's door. `atNest`: start at the nest.
    */
-  hub?: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; /** Beside Brent (the Encore, coming back from it). */ atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; /** Below the family photo's easel. */ atPhoto?: boolean; /** Back from the ending: confetti and the party's music. */ party?: boolean };
+  hub?: HubArrival;
 }
 
 export type DevLevel = DevSandbox;
@@ -876,9 +874,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (this.brentHub) this.brentHub.onEncore = () => this.enterEncore();
       if (isPreview() && keeperTalkDue(save, data.hub ?? {})) this.keeperWalk = newKeeperWalk();
       if (step) new TourGuide(this, step, eggsLeftToHatch(save));
-      const spot = (kind: "babyNest" | "shop") => this.level.spawns.filter((s) => s.kind === kind)[0];
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
-      const at = data.hub?.atGoatStatue ? goatStatueSpot() : data.hub?.atBrent && this.brentHub ? brentHubSpot() : data.hub?.atNest ? spot("babyNest") : data.hub?.atShop ? spot("shop") : data.hub?.atBoard ? boardSpot() : data.hub?.atTimes ? timeBoardSpot() : data.hub?.atPhoto ? PHOTO_SPOT : hubDoors(this.level).filter((d) => d.world === startDoor)[0];
+      const at = arrivalTile(data.hub ?? {}, this.level, { brent: !!this.brentHub, door: startDoor });
       if (at) {
         this.placeArniAt(at);
         const p = spawnPoint(at.tx, at.ty);
@@ -959,8 +956,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (def) this.levelBanner(def.name, `Level ${def.number}`);
     this.startChaseIntro();
     if (this.hub && data.hub?.party) this.levelBanner("The party's on!", "Hooray!");
-    else if (this.hub && !data.hub?.door && !data.hub?.atNest && !data.hub?.atShop && !data.hub?.atGoatStatue && !data.hub?.atBrent && !data.hub?.atBoard && !data.hub?.atTimes && !data.hub?.atPhoto) this.levelBanner("World Hub", "Welcome home");
-    if (this.hub && data.hub?.party) this.partyConfetti();
+    else if (data.hub && !data.hub.door && !choseSpot(data.hub)) this.levelBanner("World Hub", "Welcome home");
+    if (this.hub && data.hub?.party) {
+      this.partyConfetti();
+      this.decorations?.unveil("familyPhoto");
+    }
     // The base slam, taught once in the first level where it matters (preview only).
     if (def && !this.hub && slamHintDue(loadPreviewSave(gameStorage()), levelRows(def, isPreview()), isPreview())) {
       this.time.delayedCall(3200, () => {
@@ -974,7 +974,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       this.time.delayedCall(1500, () => this.banner(said, { x: this.cameras.main.worldView.centerX, y: this.body.top - 60 }));
     }
     // Out of Goat Keep after the Goat King: the statue wakes and taunts Arni.
-    if (data.hub?.atGoatStatue) this.decorations?.taunt();
+    if (data.hub?.taunt) this.decorations?.taunt();
     sound(this).playMusic(this.hub ? (data.hub?.party ? ENDING_SONG : hubSong(songForLevel(this.theme))) : songForLevel(this.theme));
     sound(this).duck(false);
 
@@ -1335,6 +1335,11 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
 
   enterGate(x: number, y: number, ms: number): void {
     this.tweens.add({ targets: this.view, x, y: y + 30, scale: 0.15, alpha: 0, angle: 200, duration: ms, ease: "Quad.in" });
+  }
+
+  /** The tile Arni stands in. */
+  get arniTile(): Tile {
+    return standingTile({ x: this.body.center.x, bottom: this.body.bottom });
   }
 
   /** In World Hub (the hub) rather than a level. */

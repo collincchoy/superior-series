@@ -2,7 +2,7 @@ import Phaser from "phaser";
 import { SONGS, type SongId } from "../../audio/music.js";
 import { overlaps, type Rect } from "../../combat.js";
 import { TILE_SIZE } from "../../constants.js";
-import { DECORATIONS, decorAsset, decorShowcase, heardSongs, nextSong, type Decoration } from "../../decorations.js";
+import { DECORATIONS, decorAsset, decorShowcase, heardSongs, nextSong, type DecorId, type Decoration } from "../../decorations.js";
 import { needsReskin } from "../../goatArt.js";
 import { GOAT_STATUE_TAUNT, pressGoatStatue } from "../../goatStatue.js";
 import type { SaveData } from "../../save.js";
@@ -15,6 +15,8 @@ import { sound } from "../sound.js";
 import { PROMPT_STYLE } from "./FramedPhoto.js";
 
 const FONT = "system-ui, sans-serif";
+/** How long the hub is in view before a new decoration pops up. */
+const UNVEIL_MS = 1300;
 /** A locked decoration's outline: a pale silhouette, barely there. */
 const OUTLINE_TINT = 0xffffff;
 const OUTLINE_ALPHA = 0.3;
@@ -58,6 +60,8 @@ export class Decorations {
   private statueBubble: Phaser.GameObjects.Text | null = null;
   /** The skin is being switched: ignore more presses. */
   private switching = false;
+  /** The unlocked decorations' pictures (the hanging one aside). */
+  private readonly images: Partial<Record<DecorId, Phaser.GameObjects.Image>> = {};
   private photo: Rect | null = null;
   private photoPrompt: Phaser.GameObjects.Text | null = null;
   /** Arni pressed WHIP at the family photo. */
@@ -96,6 +100,7 @@ export class Decorations {
         return;
       }
       const img = scene.add.image(d.x, ground, art).setOrigin(0.5, 1).setDepth(d.floor ? 5 : 3);
+      this.images[d.id] = img;
       // The jukebox, the statue and the family photo have a "WHIP for…" prompt above them: the caption goes over it.
       const interactive = d.id === "goatStatue" || d.id === "jukebox" || d.id === "familyPhoto";
       this.addCaption(d, show.text, ground - d.height - (interactive ? 66 : 30));
@@ -155,6 +160,21 @@ export class Decorations {
     }
     ghost(scene.add.image(d.x, ground, art).setOrigin(0.5, 1));
     this.addCaption(d, text, ground - d.height - 30);
+  }
+
+  /** A decoration just won makes its entrance: it pops up out of the ground in a burst of sparks. */
+  unveil(id: DecorId): void {
+    const img = this.images[id];
+    if (!img) return;
+    const scene = this.ctx.host;
+    const { scaleX, scaleY } = img;
+    img.setScale(0);
+    scene.time.delayedCall(UNVEIL_MS, () => {
+      scene.tweens.add({ targets: img, scaleX, scaleY, duration: 520, ease: "Back.out" });
+      sound(scene).play("hatchFanfare");
+      this.ctx.dust(img.x, img.y, 12);
+      this.ctx.sparks(img.x, img.y - img.height / 2, 24);
+    });
   }
 
   /** `pressed`: WHIP held this frame. The jukebox plays on the press, not the hold. */
@@ -251,9 +271,9 @@ export class Decorations {
     this.ctx.dust(x, bottom, 14);
     this.ctx.sparks(x, top + 40, 14);
     if (this.statueImg) scene.tweens.add({ targets: this.statueImg, scaleY: 0.94, duration: 90, yoyo: true });
-    // Let the puff show, then reload the textures in the new skin (back to the hub).
+    // Let the puff show, then reload the textures in the new skin (back to this statue).
     scene.time.delayedCall(450, () => {
-      if (needsReskin(goatSkinLoaded(scene), result.save, isPreview())) reloadSkins(scene);
+      if (needsReskin(goatSkinLoaded(scene), result.save, isPreview())) reloadSkins(scene, { to: "statue" });
       else this.switching = false;
     });
   }

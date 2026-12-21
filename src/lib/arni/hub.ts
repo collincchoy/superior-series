@@ -201,6 +201,32 @@ export function hubReturn(world: WorldId | undefined): { door?: WorldId; atBrent
   return world === ENCORE_WORLD ? { atBrent: true } : { door: world };
 }
 
+/** Where (and how) the hub opens; {} is a plain visit. */
+export interface HubArrival {
+  /** In front of this world's door. */
+  door?: WorldId;
+  atNest?: boolean;
+  atShop?: boolean;
+  atGoatStatue?: boolean;
+  /** Beside Brent (the Encore, coming back from it). */
+  atBrent?: boolean;
+  atBoard?: boolean;
+  atTimes?: boolean;
+  /** Below the family photo's easel (beside it, with `party`). */
+  atPhoto?: boolean;
+  /** This very tile: he stays where he was. */
+  at?: { tx: number; ty: number };
+  /** Back from the ending: confetti, the party's music and the new photo's big entrance. */
+  party?: boolean;
+  /** Out of the Keep after the Goat King: the statue wakes and taunts Arni. */
+  taunt?: boolean;
+}
+
+/** The hub was asked to open at a spot of its own (not a door, nor the usual start). */
+export function choseSpot(h: HubArrival): boolean {
+  return !!(h.atNest || h.atShop || h.atGoatStatue || h.atBrent || h.atBoard || h.atTimes || h.atPhoto || h.at);
+}
+
 /** sessionStorage key: the last hub door Arni went through this visit. */
 export const LAST_DOOR_KEY = "arni-last-door";
 
@@ -209,10 +235,10 @@ export const LAST_DOOR_KEY = "arni-last-door";
  * preview) the last one used this visit. Not on the walkthrough's first visit,
  * nor right after the ending, nor when a spot (nest, shop, statue) was asked for.
  */
-export function hubStartDoor(o: { hub: { door?: WorldId; atNest?: boolean; atShop?: boolean; atGoatStatue?: boolean; atBrent?: boolean; atBoard?: boolean; atTimes?: boolean; atPhoto?: boolean; party?: boolean }; last: string | null; save: SaveData }): WorldId | undefined {
+export function hubStartDoor(o: { hub: HubArrival; last: string | null; save: SaveData }): WorldId | undefined {
   const h = o.hub;
   if (h.door) return h.door;
-  if (h.atNest || h.atShop || h.atGoatStatue || h.atBrent || h.atBoard || h.atTimes || h.atPhoto || h.party || tourStep(o.save)) return undefined;
+  if (choseSpot(h) || h.party || tourStep(o.save)) return undefined;
   const known = WORLDS.filter((w) => w.id === o.last)[0];
   return known ? known.id : undefined;
 }
