@@ -167,6 +167,8 @@ export interface BossDef<S> {
    * (health and phase kept; what he was in the middle of is dropped). Default: the state as it is.
    */
   carry?(s: S): S;
+  /** Did this hit reach a checkpoint: a point a game over goes back to, instead of the stage's start? Default: never. */
+  checkpoint?(before: S, after: S): boolean;
   /** Draw speed lines behind the boss right now (Sky Rex's split dash). Default: never. */
   speedLines?(s: S): boolean;
   /** Wearing a rocket pack right now, and how (Sky Rex on the roof). Default: null, never. */
@@ -236,7 +238,7 @@ export interface BossInstance {
   guardsBeaten(): void;
   /** A stage of a staged fight ended: carry health and phase into the next stage, and remember that as where a restart goes back to. */
   carry(): void;
-  /** A game over in a staged fight: back to the state the current stage began in (the whole fight's start in the first stage). */
+  /** A game over in a staged fight: back to the state the current stage began in (the whole fight's start in the first stage), or to a checkpoint reached since. */
   restartStage(): void;
   vulnerable(): boolean;
   harmless(): boolean;
@@ -282,6 +284,7 @@ export function instantiate<S>(def: BossDef<S>, tuning: TuningInput, opts: { thr
     },
     hit(how) {
       const out = def.hit(state, how);
+      if (out.result === "hit" && def.checkpoint?.(state, out.state)) stageStart = def.carry ? def.carry(out.state) : out.state;
       state = out.state;
       return out.result;
     },

@@ -12,13 +12,8 @@ describe("the 'Whip it!' prompt", () => {
     expect(promptDud(st({ landed: 9 }), after)).toBe(true);
     expect(promptDud(st({ landed: 9, whipped: true }), after)).toBe(false);
   });
-  it("Sky Rex: only once a few duds have gone unused", () => {
-    const after = dudHintAfter("skyRex")!;
-    expect(promptDud(st({ landed: 2 }), after)).toBe(false);
-    expect(promptDud(st({ landed: 3 }), after)).toBe(true);
-  });
   it("no other boss has one", () => {
-    for (const b of ["rex", "bananaSplit", "goatKing"] as const) expect(dudHintAfter(b)).toBeNull();
+    for (const b of ["skyRex", "rex", "bananaSplit", "goatKing"] as const) expect(dudHintAfter(b)).toBeNull();
   });
 });
 

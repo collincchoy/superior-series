@@ -29,6 +29,8 @@ export const PLANTAIN_ART = {
   cannonball: "plantain-cannonball",
   /** A missed ball lying on the deck: cracked and smoking, no lit fuse. */
   dud: "plantain-dud",
+  /** His roller: spiked, so it reads as one to jump, not to whip (44×44). */
+  spiked: "plantain-spiked",
   /** Phase 3's slow, sinking banana. */
   depthBanana: "plantain-depth-banana",
   /** A banana pirate of his crew (64×80, faces left, feet at the bottom edge): walking, slashing, and hanging from a rope. */
@@ -61,7 +63,7 @@ export function plantainAssetList(): PlantainAsset[] {
     t(T.deckTop), t(T.deckTopLeft), t(T.deckTopRight), t(T.deckTopSolo), t(T.deckFill),
     t(T.plankMid), t(T.plankLeft), t(T.plankRight), t(T.plankSolo),
     a(A.idle, 128, 160), a(A.fire, 128, 160), a(A.stunned, 128, 160), a(A.hurt, 128, 160), a(A.nest, 128, 160), a(A.defeated, 128, 160),
-    a(A.cannonball, 32, 32), a(A.dud, 32, 32),
+    a(A.cannonball, 32, 32), a(A.dud, 32, 32), a(A.spiked, 44, 44),
     a(A.depthBanana, 32, 32),
     a(A.pirate, 64, 80), a(A.pirateSlash, 64, 80), a(A.pirateSwing, 64, 80), a(A.rope, 12, 64),
     a(A.bgSky, 1280, 720),
