@@ -1,18 +1,22 @@
 /**
  * Captain Plantain, World 4's boss (Arni 2 preview only): a pirate banana on
  * his ship, firing banana cannonballs. Nothing he does hurts him: Arni must
- * WHIP a cannonball back at him (it stuns him), then stomp or whip him while
- * he is stunned. Three phases, each a number of such hits:
+ * stun him first, by WHIPPING a cannonball back at him or stomping him off his
+ * rope, then stomp or whip him while he is stunned. A ball that misses lies on
+ * the deck as a dud for a few seconds, and a dud can be whipped at him too, so
+ * dodging makes ammo. Up close he fires straight; from afar he lobs high onto
+ * a marked spot. Three phases, each a number of such hits:
  *   1. a dry deck: two balls, then a ROLLER along the deck (jump it; it can't
- *      be whipped back, and it drops into the hold, so the hold is cover),
- *   2. knee-deep, the low deck (the hold) flooded: a ball, then a SKIPPER that
- *      hops off the water at Arni (jump it, or whip it back like a ball),
- *   3. the whole deck under water, Captain Plantain up in the crow's nest: a
- *      volley of balls, then a RAKE of three skippers across the surface
- *      (dive under them), with depth bananas sinking from above.
+ *      be whipped back),
+ *   2. the main deck knee-deep: a ball, then a SKIPPER that hops off the water
+ *      at Arni (jump it, or whip it back like a ball),
+ *   3. everything under water, Captain Plantain up in the crow's nest: a
+ *      volley of balls (misses sink to the deck as duds), then a RAKE of three
+ *      skippers across the surface (dive under them), with depth bananas
+ *      sinking from above.
  * In phases 1 and 2 he is never still: he paces his post while he reloads,
- * and after every second shot he swings across the hold on a rope to the
- * other deck (never down onto Arni), so his shots come from both sides.
+ * and after every second shot he swings on a rope from the raised stern to the
+ * bow, or back (never down onto Arni), so his shots come from both sides.
  * Between phases a warning (the surface pulses, a rumble) comes first, then
  * the flood advances through the level's stepped water program. All timings,
  * health and the difficulty input live here, pure.
@@ -40,20 +44,25 @@ export const PLANTAIN = {
   /** Stunned this long, per phase (index = phase - 1). Phase 3 is longest: Arni may need to swim over. Today's; `plantainConfig` tightens them. */
   stunMs: [4200, 4000, 6500] as readonly number[],
   size: { width: 112, height: 150 },
-  /** The crow's nest, relative to his home post on the deck (tiles): left and up. */
-  nest: { dxTiles: -4, riseTiles: 4 },
-  /** His second post, on the bow deck across the hold: this far from his home post (tiles; w4-5). */
+  /** The crow's nest, relative to his home post on the stern (tiles): left (the mast, mid-deck) and up. */
+  nest: { dxTiles: -7, riseTiles: 3 },
+  /** His second post, on the main deck by the bow: this far from his home post (tiles; w4-5). */
   bowDxTiles: -13.5,
   /** He paces his post while he reloads: this fast (px/s), at most this far from it (px). */
   paceSpeed: 55,
   paceRange: 24,
-  /** His rope swing across the hold (ms), and how high its arc lifts him (px). */
+  /** His rope swing across the deck (ms), and how high its arc lifts him (px). */
   swingMs: 1100,
-  swingArc: 70,
+  swingArc: 60,
   /** He lands up to this far either side of a post (px) when Arni is standing on it. */
   landSlack: 104,
   /** He swings to the other deck after this many shots from one post. */
   shotsPerPost: 2,
+  /** Arni further off than this (px) gets a high lob, `lobMs` in the air, instead of a straight shot. */
+  lobBeyond: 7 * TILE_SIZE,
+  lobMs: 1300,
+  /** This far (px) off his post he isn't pacing any more (he was knocked off his rope): he swings back to it. */
+  strayed: 80,
   /** A roller's speed along the deck (px/s). */
   rollSpeed: 270,
   /** How many times a skipper skips off the water. */
@@ -62,6 +71,10 @@ export const PLANTAIN = {
   skipAimShare: 0.3,
   /** But never closer than this (px), so it always skips forward rather than bouncing on the spot. */
   skipMinDx: 96,
+  /** From the stern it is aimed at least this many times as far as the stern's edge (from the muzzle), or it would clip the edge on its way down. */
+  skipOverEdge: 2.15,
+  /** The cannon's mouth is this far (px) in front of his middle (scenes/systems/Boss.ts fires from there). */
+  muzzleDx: 60,
   /** Phase 3's rake: this many skippers, this far apart (ms), each aimed a little further along. */
   rakeCount: 3,
   rakeGapMs: 260,
@@ -70,8 +83,14 @@ export const PLANTAIN = {
 /** The bow post, relative to his home post (px). */
 export const BOW_DX = PLANTAIN.bowDxTiles * TILE_SIZE;
 
+/** The stern (his home post) stands this far over the main deck (px; w4-5). */
+export const STERN_RISE = TILE_SIZE;
+
+/** The stern's edge, relative to his home post (px; w4-5). */
+export const STERN_EDGE_DX = -3.5 * TILE_SIZE;
+
 export type Post = "stern" | "bow";
-export type Shot = "ball" | "roll" | "skip" | "rake";
+export type Shot = "ball" | "lob" | "roll" | "skip" | "rake";
 
 const SHOTS: Record<PlantainPhase, readonly Shot[]> = { 1: ["ball", "ball", "roll"], 2: ["ball", "skip"], 3: ["ball", "rake"] };
 
@@ -81,13 +100,18 @@ export function shotFor(phase: PlantainPhase, n: number): Shot {
   return list[n % list.length];
 }
 
-/** Along a rope swing `dx` px with an arc `arc` px high, `u` (0–1) of the way: how far across he is and how high he's lifted (px). */
-export function swingOffset(dx: number, arc: number, u: number): { dx: number; lift: number } {
+/** Along a rope swing `dx` px with an arc `arc` px high to a deck `rise` px higher, `u` (0–1) of the way: how far across he is and how high he's lifted (px). */
+export function swingOffset(dx: number, arc: number, u: number, rise = 0): { dx: number; lift: number } {
   const k = Math.max(0, Math.min(1, u));
-  return { dx: (dx * (1 - Math.cos(Math.PI * k))) / 2, lift: arc * Math.sin(Math.PI * k) };
+  const across = (1 - Math.cos(Math.PI * k)) / 2;
+  return { dx: dx * across, lift: rise * across + arc * Math.sin(Math.PI * k) };
 }
 
 const postDx = (p: Post): number => (p === "bow" ? BOW_DX : 0);
+/** How high a post stands over the main deck (px). */
+const postRise = (p: Post): number => (p === "bow" ? 0 : STERN_RISE);
+/** Arni this high over the main deck (px) is up on the stern or the rigging, not on the deck. */
+const OFF_DECK = 56;
 
 export type PlantainPhase = 1 | 2 | 3;
 
@@ -174,24 +198,50 @@ export interface PlantainState {
   /** Shots fired this phase (picks the next shot), and from this post (he swings after `shotsPerPost`). */
   shots: number;
   postShots: number;
+  /** The shot he is aiming. */
+  next: Shot;
   /** Which way he's pacing. */
   pace: 1 | -1;
   /** Skippers still to come in this rake. */
   rakeLeft: number;
 }
 
+const AIM_EVENT: Record<Exclude<Shot, "ball">, string> = { lob: "aimLob", roll: "aimRoll", skip: "aimSkip", rake: "aimRake" };
+
 const toward = (dx: number): 1 | -1 => (dx < 0 ? -1 : 1);
+
+/** The nearest (px) a skipper can be aimed: past the stern's edge when he's up there, firing over it. */
+function skipMin(sense: BossSense): number {
+  if ((sense.altitude ?? 0) < OFF_DECK || sense.homeDx === undefined || sense.arniDx > 0) return PLANTAIN.skipMinDx;
+  return Math.max(PLANTAIN.skipMinDx, PLANTAIN.muzzleDx + (-sense.homeDx - STERN_EDGE_DX - PLANTAIN.muzzleDx) * PLANTAIN.skipOverEdge);
+}
+
+/**
+ * His next shot from where he stands. The phase's list says what; a plain ball from afar is a lob (not
+ * from the nest: the water would swallow it), and a roller or skipper that would only run into the stern
+ * Arni is standing on is a plain ball instead.
+ */
+function pickShot(s: PlantainState, sense: BossSense): Shot {
+  const planned = shotFor(s.phase, s.shots);
+  if (s.phase === 3) return planned;
+  const alt = sense.altitude ?? 0;
+  const arniUp = sense.altitude !== undefined && alt - sense.arniDy >= OFF_DECK;
+  const blocked = planned === "skip" ? arniUp || Math.abs(sense.arniDx) < skipMin(sense) : planned === "roll" && arniUp && alt < OFF_DECK;
+  if (planned !== "ball" && !blocked) return planned;
+  return Math.abs(sense.arniDx) > PLANTAIN.lobBeyond ? "lob" : "ball";
+}
 
 /** Where the cannon fires: at Arni's middle (relative to the boss's feet), a little spread for a second ball; a roller along the deck at him; a skipper at the water in front of him. */
 function shotActions(s: PlantainState, sense: BossSense, shot: Shot): BossAction[] {
   if (shot === "roll") return [{ kind: "cannon", dx: toward(sense.arniDx), dy: 0, speed: PLANTAIN.rollSpeed, shot: "roll" }];
   if (shot === "skip") return [skipShot(s, sense, 0)];
+  if (shot === "lob") return [{ kind: "cannon", dx: sense.arniDx, dy: sense.arniDy, speed: s.cfg.ballSpeed, shot: "lob", ms: PLANTAIN.lobMs }];
   return volleyActions(s, sense);
 }
 
 /** The `i`th skipper of a rake (0 for a lone one): aimed at the surface a little further toward Arni each time. */
 function skipShot(s: PlantainState, sense: BossSense, i: number): BossAction {
-  const reach = Math.max(PLANTAIN.skipMinDx, Math.abs(sense.arniDx) * (PLANTAIN.skipAimShare + 0.15 * i));
+  const reach = Math.max(s.phase === 3 ? PLANTAIN.skipMinDx : skipMin(sense), Math.abs(sense.arniDx) * (PLANTAIN.skipAimShare + 0.15 * i));
   return { kind: "cannon", dx: toward(sense.arniDx) * reach, dy: 0, speed: s.cfg.ballSpeed, shot: "skip" };
 }
 
@@ -199,8 +249,8 @@ function volleyActions(s: PlantainState, sense: BossSense): BossAction[] {
   const n = s.cfg.volley[s.phase - 1];
   const out: BossAction[] = [];
   for (let i = 0; i < n; i++) {
-    const spread = n === 1 ? 0 : (i === 0 ? -1 : 1) * 90;
-    out.push({ kind: "cannon", dx: sense.arniDx, dy: sense.arniDy - 24 + spread, speed: s.cfg.ballSpeed });
+    // The first at Arni, the next a little past him.
+    out.push({ kind: "cannon", dx: sense.arniDx + i * 90 * toward(sense.arniDx), dy: sense.arniDy - 24, speed: s.cfg.ballSpeed });
   }
   return out;
 }
@@ -236,6 +286,7 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
     postX: 0,
     shots: 0,
     postShots: 0,
+    next: "ball",
     pace: -1,
     rakeLeft: 0,
   }),
@@ -268,24 +319,27 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
     }
     let vx = 0;
     const out = (state: PlantainState) => ({ state: { ...state, facing: state.mode === "swing" ? state.facing : facing, drop, crewMs, crewDue }, vx, jump: 0, actions, events });
-    const reload = (): PlantainState => ({ ...s, mode: "reload", t: 0 });
-    /** Where he is now, from his home post (px); without the sense, right on his post. */
+    /** Where he is now, from his home post (px), and how high over the main deck; without the senses, right on his post. */
     const here = sense.homeDx === undefined ? s.postX : -sense.homeDx;
-    /** After a shot: swing across the hold if he's fired enough from this post and the landing is clear of Arni. */
-    const afterShot = (st: PlantainState): PlantainState => {
-      if (st.phase === 3 || st.postShots < PLANTAIN.shotsPerPost) return { ...st, mode: "reload", t: 0 };
-      const to: Post = st.post === "bow" ? "stern" : "bow";
+    const alt = sense.altitude ?? postRise(s.post);
+    /** Onto the rope to post `to`, if there's a landing there clear of Arni; else he stays and reloads. */
+    const swingTo = (st: PlantainState, to: Post): PlantainState => {
       // The post itself, or (Arni standing on it) beside him, at whichever end of the deck is clear.
       const arniX = here + sense.arniDx;
       const post = postDx(to);
       const away = arniX < post ? 1 : -1;
-      const spot = [post, post + away * PLANTAIN.landSlack, post - away * PLANTAIN.landSlack].find((x) => !arniInTheWay(arniX - x, sense.arniDy));
+      const spot = [post, post + away * PLANTAIN.landSlack, post - away * PLANTAIN.landSlack].find((x) => !arniInTheWay(arniX - x, sense.arniDy + postRise(to) - alt));
       if (spot === undefined) return { ...st, mode: "reload", t: 0 };
       const dx = spot - here;
       events.push("swing");
-      actions.push({ kind: "ropeSwing", dx, ms: PLANTAIN.swingMs, arc: PLANTAIN.swingArc });
+      actions.push({ kind: "ropeSwing", dx, ms: PLANTAIN.swingMs, arc: PLANTAIN.swingArc, rise: postRise(to) - alt });
       return { ...st, mode: "swing", t: 0, post: to, postX: spot, postShots: 0, facing: toward(dx) };
     };
+    /** After a shot: swing to the other post if he's fired enough from this one. */
+    const afterShot = (st: PlantainState): PlantainState =>
+      st.phase === 3 || st.postShots < PLANTAIN.shotsPerPost ? { ...st, mode: "reload", t: 0 } : swingTo(st, st.post === "bow" ? "stern" : "bow");
+    /** Back to reloading; if he was knocked off his rope mid-deck, by way of the rope again. */
+    const reload = (): PlantainState => (s.phase !== 3 && Math.abs(here - s.postX) > PLANTAIN.strayed ? swingTo(s, s.post) : { ...s, mode: "reload", t: 0 });
     switch (s.mode) {
       case "intro":
         return out(t < PLANTAIN.introMs ? { ...s, t } : reload());
@@ -299,14 +353,14 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
           vx = pace * PLANTAIN.paceSpeed;
         }
         if (t < s.cfg.reloadMs[s.phase - 1]) return out({ ...s, t, pace });
-        const shot = shotFor(s.phase, s.shots);
+        const shot = pickShot(s, sense);
         events.push("aim");
-        if (shot !== "ball") events.push(shot === "roll" ? "aimRoll" : shot === "skip" ? "aimSkip" : "aimRake");
-        return out({ ...s, mode: "aim", t: 0, pace });
+        if (shot !== "ball") events.push(AIM_EVENT[shot]);
+        return out({ ...s, mode: "aim", t: 0, pace, next: shot });
       }
       case "aim": {
         if (t < s.cfg.aimMs) return out({ ...s, t });
-        const shot = shotFor(s.phase, s.shots);
+        const shot = s.next;
         const fired = { ...s, shots: s.shots + 1, postShots: s.postShots + 1 };
         events.push("fire");
         if (shot === "rake") {
@@ -354,10 +408,11 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
         return out({ ...s, mode: "flood", t: 0, phase: (s.phase + 1) as PlantainPhase, hits: 0, shots: 0, postShots: 0 });
       case "flood":
         if (t < PLANTAIN.floodMs) return out({ ...s, t });
+        actions.push({ kind: "restock" });
         if (s.phase === 3) {
           events.push("perch");
-          // The nest is over his home post's side of the ship, wherever the flood caught him.
-          actions.push({ kind: "perch", dx: NEST_OFFSET.dx - here, rise: NEST_OFFSET.rise });
+          // The nest is up the mast, counted from his home post, wherever the flood caught him.
+          actions.push({ kind: "perch", dx: NEST_OFFSET.dx - here, rise: NEST_OFFSET.rise + STERN_RISE - alt });
           return out({ ...s, mode: "perched", t: 0 });
         }
         return out(reload());
@@ -370,11 +425,12 @@ export const PLANTAIN_BOSS: BossDef<PlantainState> = {
     }
   },
   hit(s, how) {
-    // Only a whipped cannonball hurts him by itself: it stuns (when he is up and about).
+    // Two things stun him: a whipped cannonball (when he is up and about), and a stomp that knocks him off his rope.
     if (how === "reflect") {
-      const open = s.mode === "reload" || s.mode === "aim" || s.mode === "rake";
+      const open = s.mode === "reload" || s.mode === "aim" || s.mode === "rake" || s.mode === "swing";
       return open ? { state: { ...s, mode: "stunned", t: 0 }, result: "hit" } : { state: s, result: "immune" };
     }
+    if (s.mode === "swing" && how === "stomp") return { state: { ...s, mode: "stunned", t: 0 }, result: "hit" };
     if (s.mode !== "stunned") return { state: s, result: "immune" };
     const hits = s.hits + 1;
     if (s.phase === 3 && hits >= s.cfg.hitsPerPhase) return { state: { ...s, mode: "defeated", t: 0, hits }, result: "defeated" };

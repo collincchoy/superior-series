@@ -200,7 +200,7 @@ describe("the fight", () => {
   });
 });
 
-/** The dock before the old arena (50 columns, in px): the hold and the wading spot are measured from the ship. */
+/** The dock before the old arena (50 columns, in px): the wading spots are measured from the ship. */
 const DOCK = 50 * TILE_SIZE;
 
 describe("the arena (w4-5)", () => {
@@ -230,27 +230,27 @@ describe("the arena (w4-5)", () => {
     const stand = arena.rex;
     const nestCx = stand.tx + PLANTAIN.nest.dxTiles;
     const row = stand.ty + 1 - PLANTAIN.nest.riseTiles;
-    for (const dx of [-1, 0, 1]) expect(isSolidTile(level, nestCx + dx, row), `nest tile ${dx}`).toBe(true);
-    expect(isSolidTile(level, nestCx, row - 1)).toBe(false);
+    for (const dx of [-1, 0, 1]) expect(level.tiles[row][nestCx + dx], `nest tile ${dx}`).toBe("branch");
+    expect(level.tiles[row - 1][nestCx]).toBeNull();
     expect(NEST_OFFSET.rise).toBe(PLANTAIN.nest.riseTiles * TILE_SIZE);
   });
 
-  it("floods in three steps: dry, knee-deep over the deck with the hold flooded, then the whole deck under", () => {
+  it("floods in three steps: dry, knee-deep over the main deck, then the whole ship under", () => {
     expect(waterProblems(level, W4_5_WATER)).toEqual([]);
     if (W4_5_WATER.kind !== "steps") throw new Error("a stepped flood");
     const [dry, knee, deep] = W4_5_WATER.surfaces;
     expect(W4_5_WATER.moveMs).toBe(PLANTAIN.floodMs);
     const floorTop = (arena.floorTy + 1) * TILE_SIZE;
     const standing = { left: 0, right: 30, top: floorTop - 48, bottom: floorTop };
-    // dry: nothing wet, not even the hold
-    expect(waterContact(level, waterSurfaceY(W4_5_WATER, 0, 0), { ...standing, top: floorTop + 10, bottom: floorTop + 100, left: DOCK + 21 * TILE_SIZE, right: DOCK + 22 * TILE_SIZE }).inWater).toBe(false);
-    // knee-deep: standing on the deck he isn't swimming (under SWIM.enterFraction), but the hold is flooded
+    // dry: nothing wet
+    expect(waterContact(level, waterSurfaceY(W4_5_WATER, 0, 0), { ...standing, left: DOCK + 22 * TILE_SIZE, right: DOCK + 22 * TILE_SIZE + 30 }).inWater).toBe(false);
+    // knee-deep: standing on the deck he isn't swimming (under SWIM.enterFraction), anywhere along it
     const kneeY = knee * TILE_SIZE;
-    const wading = waterContact(level, kneeY, { ...standing, left: DOCK + 8 * TILE_SIZE, right: DOCK + 8 * TILE_SIZE + 30 });
-    expect(wading.submerged).toBeGreaterThan(0.2);
-    expect(wading.submerged).toBeLessThan(SWIM.enterFraction);
-    const hold = waterContact(level, kneeY, { left: DOCK + 21 * TILE_SIZE, right: DOCK + 22 * TILE_SIZE, top: floorTop + 20, bottom: floorTop + 68 });
-    expect(hold.submerged).toBe(1);
+    for (const col of [15, 20, 24]) {
+      const wading = waterContact(level, kneeY, { ...standing, left: DOCK + col * TILE_SIZE, right: DOCK + col * TILE_SIZE + 30 });
+      expect(wading.submerged).toBeGreaterThan(0.2);
+      expect(wading.submerged).toBeLessThan(SWIM.enterFraction);
+    }
     // deep: swimming everywhere on the deck, and the Captain's nest (feet at its top) stays above the water
     const deepY = deep * TILE_SIZE;
     expect(waterContact(level, deepY, { ...standing, left: DOCK + 8 * TILE_SIZE, right: DOCK + 8 * TILE_SIZE + 30 }).submerged).toBeGreaterThan(SWIM.enterFraction);
@@ -299,14 +299,14 @@ describe("phase 3 is winnable with the doggy-paddle alone", () => {
   }
 
   it("can always paddle up from the deck's depth to the surface and hop out", () => {
-    const deckDepth = (arena.rex.ty + 1) * TILE_SIZE - surface;
+    const deckDepth = (arena.floorTy + 1) * TILE_SIZE - surface;
     const r = paddleUp(deckDepth);
     expect(r.hopAt).toBeGreaterThan(0);
     // fast enough to be there well inside phase 3's stun
     expect(r.hopAt).toBeLessThan(PLANTAIN.stunMs[2] / 2);
   });
 
-  it("the hop out lands Arni on top of the solid nest, where his whip reaches the stunned Captain", () => {
+  it("the hop out lands Arni on top of the nest, where his whip reaches the stunned Captain", () => {
     const r = paddleUp(BODY_H);
     expect(r.hopAt).toBeGreaterThanOrEqual(0);
     // the apex clears the nest platform's top (so the hop lands on it, not under or inside it)
@@ -314,13 +314,13 @@ describe("phase 3 is winnable with the doggy-paddle alone", () => {
     // the real hitbox: he stands on the nest, his post moved by the perch, less the hitbox inset
     const cx = (arena.rex.tx + 0.5) * TILE_SIZE + NEST_OFFSET.dx;
     const captain = { left: cx - PLANTAIN.size.width / 2 + BOSS_HIT_INSET.side, right: cx + PLANTAIN.size.width / 2 - BOSS_HIT_INSET.side, top: nestFeet - PLANTAIN.size.height + BOSS_HIT_INSET.top, bottom: nestFeet };
-    // the nest platform is solid ground under his feet there, and nothing solid at standing height
+    // the nest platform is planks under his feet there (he hops up through them), and nothing at standing height
     const nestTy = Math.floor(nestFeet / TILE_SIZE);
-    expect(isSolidTile(level, Math.floor(cx / TILE_SIZE), nestTy)).toBe(true);
+    expect(level.tiles[nestTy][Math.floor(cx / TILE_SIZE)]).toBe("branch");
     expect(isSolidTile(level, Math.floor(cx / TILE_SIZE), nestTy - 1)).toBe(false);
     // Arni lands at the platform's left edge, beside the Captain, and whips
     let left = Math.floor(cx / TILE_SIZE);
-    while (isSolidTile(level, left - 1, nestTy)) left--;
+    while (level.tiles[nestTy][left - 1] === "branch") left--;
     const standing = { left: left * TILE_SIZE + 2, right: left * TILE_SIZE + 32, top: nestFeet - BODY_H, bottom: nestFeet };
     expect(overlaps(whipHitbox(standing), captain)).toBe(true);
   });

@@ -197,6 +197,14 @@ const THRUSTING: readonly Mode[] = ["takeoff", "hover", "aim", "bombAim", "bombR
 
 const toward = (dx: number): Facing => (dx < 0 ? -1 : 1);
 
+/** One of his hits lands: hurt, on to the next phase, or beaten. */
+function hurtHim(s: SkyRexState): { state: SkyRexState; result: "hit" | "defeated" } {
+  const hits = s.hits + 1;
+  if (hits >= 3 * s.cfg.hitsPerPhase) return { state: { ...s, hits, mode: "defeated", t: 0 }, result: "defeated" };
+  const phase = skyRexPhase(hits, s.cfg.hitsPerPhase);
+  return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, stuck: false, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
+}
+
 export const SKY_REX_BOSS: BossDef<SkyRexState> = {
   id: "skyRex",
   staysInArena: true,
@@ -483,16 +491,15 @@ export const SKY_REX_BOSS: BossDef<SkyRexState> = {
     const air = s.phase === 3;
     const knocked = { ...s, t: 0, move: null, stuck: false };
     if (how === "reflect") {
+      // On the roof a dud whipped along the floor gets him while his head is stuck in it: that one hurts.
+      if (air && s.mode === "dizzy") return hurtHim(s);
       if (s.mode === "dizzy" || s.mode === "fall" || s.mode === "hurt" || s.mode === "intro" || s.mode === "defeated") return { state: s, result: "immune" };
       return { state: { ...knocked, mode: air ? "fall" : "dizzy" }, result: "hit" };
     }
     // On the roof, a stomp on the helmet knocks him out of the sky (no health lost, but he's open from here).
     if (air && how === "stomp" && KNOCKABLE.indexOf(s.mode) >= 0) return { state: { ...knocked, mode: "fall" }, result: "hit" };
     if (s.mode !== "dizzy" && s.mode !== "fall") return { state: s, result: "immune" };
-    const hits = s.hits + 1;
-    if (hits >= 3 * s.cfg.hitsPerPhase) return { state: { ...s, hits, mode: "defeated", t: 0 }, result: "defeated" };
-    const phase = skyRexPhase(hits, s.cfg.hitsPerPhase);
-    return { state: { ...s, hits, phase, mode: "hurt", t: 0, hopPending: true, announce: phase !== s.phase, move: null, stuck: false, step: phase !== s.phase ? 0 : s.step }, result: "hit" };
+    return hurtHim(s);
   },
   // A new stage opens with him ready and waiting, whatever he was doing: hits, phase and schedule step carry over.
   // If the hit that ended the stage opened a new phase, he opens the next stage in that hit's hurt hop, and his

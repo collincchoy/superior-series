@@ -1,0 +1,56 @@
+/**
+ * The start menu and its settings screen (Arni 2 preview only): which buttons
+ * each shows. Pure; drawn by scenes/StartMenuScene.ts and scenes/SettingsScene.ts.
+ */
+export interface MenuOption<Id extends string> {
+  id: Id;
+  label: string;
+  /** Drawn in red: it erases something. */
+  danger?: boolean;
+}
+
+export type StartMenuId = "continue" | "newGame" | "settings";
+export type SettingsId = "music" | "sfx" | "controls" | "reset";
+export type ConfirmId = "keep" | "erase";
+
+/** Continue with a save, New Game without one: never both, so New Game can't erase anything. */
+export function startMenuOptions(hasSave: boolean): readonly MenuOption<StartMenuId>[] {
+  return [hasSave ? { id: "continue", label: "Continue Game" } : { id: "newGame", label: "New Game" }, { id: "settings", label: "Settings" }];
+}
+
+/** The start menu's buttons (game pixels): one column down the middle. */
+export const START_BUTTON = { w: 440, h: 76, top: 400, step: 100, fontSize: 30 } as const;
+
+export function startButtonY(i: number): number {
+  return START_BUTTON.top + i * START_BUTTON.step;
+}
+
+/** The settings' switches. (Back is in the panel's corner.) Controls: touch screens only. Reset: only when there's something to erase. */
+export function settingsRows(opts: { touch: boolean; hasSave: boolean }): readonly MenuOption<SettingsId>[] {
+  const rows: MenuOption<SettingsId>[] = [
+    { id: "music", label: "Music" },
+    { id: "sfx", label: "Sounds" },
+  ];
+  if (opts.touch) rows.push({ id: "controls", label: "Controls" });
+  if (opts.hasSave) rows.push({ id: "reset", label: "Reset Progress", danger: true });
+  return rows;
+}
+
+/** The reset's confirm step. The first one is selected when it opens. */
+export const CONFIRM_OPTIONS: readonly MenuOption<ConfirmId>[] = [
+  { id: "keep", label: "Keep My Game" },
+  { id: "erase", label: "Erase Everything", danger: true },
+];
+
+/** The start menu, or the player's home screen (hub.ts startScreen). */
+export type Landing = "menu" | "home";
+
+/**
+ * Where a boot ends up. A launch opens the menu (preview only). An art reload
+ * (`reload`, see BootScene.reloadSkins) goes where it says: the goat statue
+ * goes back to the hub, a reset from Settings back to the menu.
+ */
+export function bootLanding(preview: boolean, reload?: { to: Landing }): Landing {
+  if (!preview) return "home";
+  return reload ? reload.to : "menu";
+}

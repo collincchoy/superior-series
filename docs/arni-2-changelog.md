@@ -12,6 +12,11 @@ Status: `planned` → `building` → `done`
 - `done` Moving in, you bring one egg for every Worlds 1–2 level you've beaten, plus one more for every level where you found all 3 eggs in one go.
 - `done` A new ending once you beat Rex for good: the Golden Egg hatches, the World Hub throws a party, and the credits roll. If the game closes before it's over, it plays again next time you come home.
 
+## Start menu
+- `done` The game opens on a start menu: Continue Game (or New Game if you haven't got a save yet) and Settings. Continue goes to the World Hub, or the level map if you haven't moved in.
+- `done` Settings has Music and Sounds switches, the touch controls (Pad or Buttons, on touch screens) and, in red at the bottom, Reset Progress, which asks before erasing anything.
+- `done` The Install App button is on the start menu, under Settings, instead of the level map.
+
 ## World Hub
 - `done` Beat all 10 levels to move into the World Hub, your new home base, where you walk around instead of using the level map.
 - `done` Walk up to a world's door and whip to pick a level; the nest, shop and jukebox work the same way, so jumping around never sends you through a door by accident. Beat a world to open the door to the next one.
@@ -77,6 +82,9 @@ Built 2026-12-10 (#128–#159). Everything below is behind the preview flag. The
 - `done` Kick the ice: whip a frozen minion and its block slides off, flattening every baddie in its way, dropping off ledges, and shattering at a wall. Against Banana Split, kick a frozen half into the other one to knock both down at once (curling), and puff ice breath at him mid-slide to freeze him to the lake, dizzy, before he reaches the wall and its icicles.
 - `done` Captain Plantain, phase 2: his crew swings in on ropes, lands on deck and slashes while he keeps firing. Whip or stomp them; they never drop Lucky Amber and don't count for All baddies. The flood into phase 3 washes them overboard.
 - `done` Sky Rex's finale has three stages: climb the airship's rigging while he fires from above, fight him on the deck (hull planks, masts, the balloon above, clouds rushing past), then a sky duel on the balloon roof. Sky Rex takes off on a rocket pack for bomb runs and dive bombs (a dive leaves him stuck head first), and Arni gets a jet pack of his own right where he lands: stomp Rex's helmet in mid-air to knock him down. On deck he also rolls cannonballs you have to jump. The last blow sends him crashing into the balloon, which pops; a whipped-back ball only stuns him. A game over restarts the current stage with Sky Rex's health back to where that stage began.
+- `done` Captain Plantain's ship is rebuilt: one wide deck with no pit, a raised stern, a mast to climb, and crates that stop his cannonballs until they break (rollers and skippers smash through; the flood brings the crates back). His shots are easier to read: straight up close, or a high lob onto a marked spot from far away. A cannonball that misses lies on the deck as a dud for 4 seconds: whip it back at him, no need to stand still and wait. Stomp him in mid-swing to knock him off his rope. In phase 2 the whole main deck is knee-deep.
+- `done` Sky Rex's cannon works the same way on the deck and the roof: straight shots, and misses stay as duds. On the roof a whipped dud slides along the floor, so it only hits him while he is down there (and then it hurts).
+- `done` The cannon fights teach themselves: "Whip it!" floats over Captain Plantain's first dud, which waits for you until you've whipped one back, then "Now stomp him!" shows while he's stunned. Sky Rex points out a dud only if you've let a few go by.
 - `done` Boss reactions: every boss has a line for a miss, for two hits in a row and for hurting you twice. On the roof, the babies and Rocco's egg cheer each hit. These lines are preview only.
 
 ### Hub, shop and buddies

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <!-- Goat mode's dud: a hay bale that has come undone, no lit fuse. -->
+  <circle cx="16" cy="17" r="12" fill="#cdb877" stroke="#ffffff" stroke-width="3"/>
+  <circle cx="16" cy="17" r="12" fill="none" stroke="#6b4a14" stroke-width="1.4"/>
+  <path d="M4 12 L9 14 M27 9 L23 13 M28 24 L24 21 M7 27 L10 23" fill="none" stroke="#b8862a" stroke-width="2" stroke-linecap="round"/>
+  <path d="M18 6 L14 13 L19 17 L15 23" fill="none" stroke="#5a3c10" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M19 17 L24 19 M14 13 L10 14" fill="none" stroke="#5a3c10" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -10,6 +10,7 @@ import { TILE_SIZE } from "../../constants.js";
 import { AI } from "../../enemyAi.js";
 import { blockedByObstacle } from "../../goats.js";
 import { summonSpots } from "../../bossSummons.js";
+import { isSolidTile } from "../../level/collision.js";
 import { spawnPoint, tileCenter } from "../../level/parseLevel.js";
 import { bodyRect, centerX, type LevelContext } from "../context.js";
 import { Cannonballs, type CannonStyle } from "./Cannonballs.js";
@@ -17,11 +18,13 @@ import { RexPod } from "./RexPod.js";
 import { RexRocket, STUCK_DEPTH, STUCK_SINK } from "./RexRocket.js";
 import { SKY_REX_ART } from "../../skyRexArt.js";
 import { PLANTAIN_ART } from "../../plantainArt.js";
+import { DECK_ART } from "../../airshipDeckArt.js";
 import { LAGOON_ART } from "../../lagoonArt.js";
 import { isPreview } from "../../preview.js";
 import type { BossTuning } from "../../bossTuning.js";
-import { plantainConfig, PLANTAIN, swingOffset } from "../../plantain.js";
+import { plantainConfig, NEST_OFFSET, PLANTAIN, swingOffset } from "../../plantain.js";
 import { SPEED_LINE } from "../../speedLines.js";
+import { DudHint } from "./DudHint.js";
 import { DepthBananas } from "./DepthBananas.js";
 import { Swings } from "./Swings.js";
 import { crewLandings, crewOnDeck } from "../../crew.js";
@@ -61,6 +64,11 @@ export class Boss {
   private idle?: Phaser.Tweens.Tween;
   /** The Goat King's "Brace!" prompt (phase 2 on). */
   private brace: BraceHint | null = null;
+  /** The line floating since he last shrugged off a hit: a new one, or a hit that lands, takes it down. */
+  private shrugText: Phaser.GameObjects.Text | null = null;
+  private shrugging = false;
+  /** The cannon fights' "Whip it!" and "Now stomp him!" prompts. */
+  private dudHint: DudHint | null = null;
   private gate: Phaser.GameObjects.Image[] = [];
   private gateBodies: Phaser.Physics.Arcade.StaticBody[] = [];
   private hitThisSwing = false;
@@ -125,8 +133,12 @@ export class Boss {
   /** He's flying this frame (no gravity, through the ledges): Sky Rex's roof duel. */
   private flying = false;
   private rocket: RexRocket | null = null;
-  /** Captain Plantain's rope swing across the hold, while he's on the rope. */
-  private rope: { fromX: number; fromY: number; dx: number; arc: number; ms: number; t: number; pivotX: number; pivotY: number; img: Phaser.GameObjects.Image } | null = null;
+  /** Where the arena's crates stand (Captain Plantain's deck), to put them back after a flood. */
+  private crates: { tx: number; ty: number }[] = [];
+  /** Ms until the raised cannon's next fizz of sparks. */
+  private fizzMs = 0;
+  /** Captain Plantain's rope swing across the deck, while he's on the rope. */
+  private rope: { fromX: number; fromY: number; dx: number; rise: number; arc: number; ms: number; t: number; pivotX: number; pivotY: number; img: Phaser.GameObjects.Image } | null = null;
   private glideFrom = { x: 0, y: 0 };
   private glideTo = { x: 0, y: 0 };
   private glidePos = { x: 0, y: 0 };
@@ -193,15 +205,31 @@ export class Boss {
     if (bossId === "plantain") {
       this.depth = new DepthBananas(ctx);
       this.swings = new Swings(ctx, enemies);
+      for (let tx = a.leftTx; tx <= a.rightTx; tx++) if (ctx.level.tiles[a.floorTy][tx] === "crate") this.crates.push({ tx, ty: a.floorTy });
+      // The mast the crow's nest is on, with its stays, behind the tiles.
+      const mastX = x + NEST_OFFSET.dx;
+      const mastFoot = (a.floorTy + 1) * TILE_SIZE;
+      scene.add.image(mastX, mastFoot, DECK_ART.mast).setOrigin(0.5, 1).setDepth(-6);
+      for (const flip of [false, true]) scene.add.image(mastX, mastFoot, DECK_ART.rigging).setOrigin(flip ? 1 : 0, 1).setFlipX(flip).setDepth(-6);
     }
     // Sky Rex's balls are his own: smoky, and over the rigging some are bombs.
     const style: CannonStyle =
       bossId === "skyRex"
-        ? { ball: SKY_REX_ART.ball, bomb: SKY_REX_ART.bomb, bombLit: SKY_REX_ART.bombLit, shard: SKY_REX_ART.shard, puff: SKY_REX_ART.puff }
+        ? { ball: SKY_REX_ART.ball, dud: SKY_REX_ART.dud, bomb: SKY_REX_ART.bomb, bombLit: SKY_REX_ART.bombLit, shard: SKY_REX_ART.shard, puff: SKY_REX_ART.puff }
         : // Captain Plantain's: smoke in the air, bubbles in his flood.
-          { ball: PLANTAIN_ART.cannonball, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
+          { ball: PLANTAIN_ART.cannonball, dud: PLANTAIN_ART.dud, puff: SKY_REX_ART.puff, bubble: LAGOON_ART.bubble };
     if (this.boss.cannonballs) this.balls = new Cannonballs(ctx, () => (this.active && this.body ? this.bossRect() : null), () => void this.tryHit(undefined, "reflect"), this.reactions ? { hurt: () => this.reactHurt(), spent: () => (this.climbing || this.arniDown() ? undefined : noteCannonSpent(this.reactions!)) } : undefined, style);
-    if (this.balls) this.balls.rollBounds = { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE };
+    if (this.balls) {
+      this.balls.rollBounds = { left: a.leftTx * TILE_SIZE, right: (a.rightTx + 1) * TILE_SIZE };
+      // Misses stay as duds in the fight itself, never on the climb up to it.
+      this.balls.duds = () => {
+        const at = this.arena;
+        if (this.climbing || !this.active || !at) return null;
+        return { left: at.leftTx * TILE_SIZE, right: (at.rightTx + 1) * TILE_SIZE, floorTop: (at.floorTy + 1) * TILE_SIZE, flat: this.boss.flight() !== null };
+      };
+      this.dudHint = new DudHint(ctx, bossId, this.balls);
+      this.balls.onCrate = (tx, ty, smash) => blocks.knockCrate(tx, ty, smash);
+    }
 
     this.buildGate(a);
   }
@@ -313,6 +341,7 @@ export class Boss {
       this.crewOverboard();
       this.lake?.clear();
       this.brace?.clear();
+      this.dudHint?.clear();
       return;
     }
 
@@ -395,13 +424,19 @@ export class Boss {
         // A roller drops from low on his cannon and rolls along the deck; a skipper is aimed at the water.
         if (act.shot === "roll") this.balls?.roll({ x: muzzle.x, y: b.bottom - 24 }, act.dx < 0 ? -1 : 1, act.speed);
         else if (act.shot === "skip") this.balls?.skip(muzzle, { x: b.center.x + act.dx, y: this.water ? this.water.surfaceY() : b.bottom }, act.speed, PLANTAIN.skips);
-        // From his cannon, at Arni's middle (relative to his feet).
-        else this.balls?.fire(muzzle, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
+        else if (act.shot === "lob") {
+          const x = Phaser.Math.Clamp(b.center.x + act.dx, edgeLeft + 20, edgeRight - 20);
+          this.balls?.lobShot(muzzle, x, this.floorUnder(x, b.bottom + act.dy), act.ms ?? 1200);
+        }
+        // From his cannon, straight at Arni's middle (relative to his feet).
+        else this.balls?.straight(muzzle, { x: b.center.x + act.dx, y: b.bottom + act.dy }, act.speed);
       } else if (act.kind === "bomb") {
         // Let go from under him: it falls straight down and bursts just off the floor.
         this.balls?.lob({ x: b.center.x, y: b.bottom - 10 }, { x: b.center.x, y: floorTop - 22 }, act.fuseMs, { n: act.n, speed: act.speed, lifeMs: act.lifeMs });
       } else if (act.kind === "ropeSwing") {
-        this.startRope(act.dx, act.arc, act.ms);
+        this.startRope(act.dx, act.rise, act.arc, act.ms);
+      } else if (act.kind === "restock") {
+        for (const c of this.crates) this.blocks.restoreCrate(c.tx, c.ty, () => (this.body ? bodyRect(this.body) : null));
       } else if (act.kind === "flood") {
         if (act.step === "warn") this.water?.warn();
         else this.water?.advance();
@@ -443,6 +478,15 @@ export class Boss {
       }
     }
     if (this.rope) this.stepRope(dtMs);
+    // The raised cannon fizzes: the shot is coming.
+    if (this.balls && boss.mode() === "aim") {
+      this.fizzMs -= dtMs;
+      if (this.fizzMs <= 0) {
+        this.fizzMs = 120;
+        this.balls.fizz(b.center.x + boss.facing() * 60, b.bottom - 44);
+      }
+    }
+    this.dudHint?.update(dtMs, boss.mode(), b.center.x, b.top);
     this.balls?.update(dtMs);
     this.depth?.update(dtMs);
     this.swings?.update(dtMs);
@@ -464,26 +508,34 @@ export class Boss {
     this.view?.setScale(low ? artScale * 1.08 : artScale, artScale * (h / this.boss.height));
   }
 
-  /** Captain Plantain grabs a rope from the rigging and swings `dx` px across (over the hold). */
-  private startRope(dx: number, arc: number, ms: number): void {
+  /** The top of the floor (or a crate) under world x, looking down from `y` (px); the arena's floor if there's nothing. */
+  private floorUnder(x: number, y: number): number {
+    const a = this.arena!;
+    const tx = Math.floor(x / TILE_SIZE);
+    for (let ty = Math.max(0, Math.floor((y - 2) / TILE_SIZE)); ty <= a.floorTy; ty++) if (isSolidTile(this.ctx.level, tx, ty)) return ty * TILE_SIZE;
+    return (a.floorTy + 1) * TILE_SIZE;
+  }
+
+  /** Captain Plantain grabs a rope from the rigging and swings `dx` px across, to a deck `rise` px higher (or lower). */
+  private startRope(dx: number, rise: number, arc: number, ms: number): void {
     const b = this.body!;
     this.endRope();
     // The rope hangs from the rigging over the middle of the swing, well above his hands.
     const pivotX = b.center.x + dx / 2;
     const pivotY = b.top - 4 * TILE_SIZE;
     const img = this.ctx.host.add.image(pivotX, pivotY, PLANTAIN_ART.rope).setOrigin(0.5, 0).setDepth(7);
-    this.rope = { fromX: b.x, fromY: b.y, dx, arc, ms, t: 0, pivotX, pivotY, img };
+    this.rope = { fromX: b.x, fromY: b.y, dx, rise, arc, ms, t: 0, pivotX, pivotY, img };
     b.setAllowGravity(false);
     sound(this.ctx.host).play("ropeSwing");
     this.stepRope(0);
   }
 
-  /** Along the rope's arc; at the end he lets go on the far deck. */
+  /** Along the rope's arc; at the end he lets go at the other post. */
   private stepRope(dtMs: number): void {
     const r = this.rope!;
     const b = this.body!;
     r.t += dtMs;
-    const o = swingOffset(r.dx, r.arc, r.t / r.ms);
+    const o = swingOffset(r.dx, r.arc, r.t / r.ms, r.rise);
     b.reset(r.fromX + o.dx, r.fromY - o.lift);
     b.setVelocity(0, 0);
     // The rope runs from its pivot to his hands (the art's 64 px stretched to fit, turned to point at them).
@@ -721,6 +773,7 @@ export class Boss {
     this.balls?.clear();
     this.depth?.clear();
     this.lake?.clear();
+    this.dudHint?.clear();
     this.boss.carry();
     this.stageIdx = next;
     const a = this.arenas[arenaOfStage(stages, next)];
@@ -1062,16 +1115,23 @@ export class Boss {
   /** Hit the boss, or one of its parts. */
   private tryHit(part?: number, how?: HitHow): "hit" | "immune" | "defeated" {
     const wasMode = this.boss.mode();
+    const hitsBefore = this.boss.hitsLeft();
     const result = part === undefined ? this.boss.hit(how) : this.boss.hitPart(part);
     const { host: scene } = this.ctx;
     const v = part === undefined ? this.view! : this.partViews[part];
     if (result === "immune") {
       this.sayAs = "hit";
+      this.shrugging = true;
       this.voice.onImmune(wasMode, this.voiceApi);
+      this.shrugging = false;
       this.sayAs = "announce";
       return result;
     }
+    this.takeDownShrug();
+    // Knocked off his rope: down he comes.
+    if (this.rope && this.boss.mode() !== "swing") this.endRope();
     const hitsLeft = this.boss.hitsLeft();
+    if (hitsLeft < hitsBefore) this.dudHint?.landedHit();
     this.onHits?.(hitsLeft);
     this.ctx.sparks(v.x, v.y - v.displayHeight / 2, 30);
     scene.cameras.main.shake(200, 0.01);
@@ -1085,7 +1145,7 @@ export class Boss {
         if (this.stageApi && this.stageHook?.cheer && tryCheer(this.reactions)) this.stageHook.cheer(this.stageApi);
       }
       this.sayAs = "hit";
-      this.voice.onHit(hitsLeft, this.voiceApi, how);
+      this.voice.onHit(hitsLeft, this.voiceApi, how, wasMode);
       this.sayAs = "announce";
       return result;
     }
@@ -1251,5 +1311,17 @@ export class Boss {
     t.x = Phaser.Math.Clamp(t.x, cam.scrollX + half, cam.scrollX + cam.width - half);
     scene.tweens.add({ targets: t, y: t.y - 30, alpha: 0, delay: ms * 0.6, duration: ms * 0.4, onComplete: () => t.destroy() });
     if (this.sayAs === "reaction") this.reactText = t;
+    if (this.shrugging) {
+      this.takeDownShrug();
+      this.shrugText = t;
+    }
+  }
+
+  private takeDownShrug(): void {
+    const t = this.shrugText;
+    this.shrugText = null;
+    if (!t || !t.active) return;
+    this.ctx.host.tweens.killTweensOf(t);
+    t.destroy();
   }
 }

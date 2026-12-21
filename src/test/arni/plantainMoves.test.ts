@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { arniInTheWay, BOW_DX, NEST_OFFSET, PLANTAIN, PLANTAIN_BOSS, shotFor, type PlantainState } from "../../lib/arni/plantain.js";
+import { arniInTheWay, BOW_DX, NEST_OFFSET, PLANTAIN, PLANTAIN_BOSS, shotFor, STERN_RISE, type PlantainState } from "../../lib/arni/plantain.js";
 import type { BossAction, BossSense } from "../../lib/arni/bossDef.js";
 import { CANNON, canReflect, ballDangerous, launchBall, rollBall, skipBall, stepBall, type Ball } from "../../lib/arni/cannon.js";
 import { LEVEL_W4_5 } from "../../lib/arni/level/levels/w4-5.js";
@@ -9,8 +9,8 @@ import { isSolidTile } from "../../lib/arni/level/collision.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 
 /**
- * Captain Plantain on the move (the playtest rework): he paces his post, swings across the hold
- * on a rope, and mixes his shots per phase: rollers on the dry deck, skippers once it floods,
+ * Captain Plantain on the move (the playtest rework): he paces his post, swings from the stern to
+ * the bow and back on a rope, and mixes his shots per phase: rollers on the dry deck, skippers once it floods,
  * and a rake of skippers across the surface from the crow's nest.
  */
 const B = PLANTAIN_BOSS;
@@ -105,7 +105,7 @@ describe("he moves", () => {
     expect(Math.max(...r.vxs.map(Math.abs))).toBeLessThanOrEqual(PLANTAIN.paceSpeed);
   });
 
-  it("swings across the hold to the other deck after every second shot, harmless and unhittable on the rope", () => {
+  it("swings to the other post after every second shot, harmless on the rope", () => {
     const r = run(B.initial(5, {}), 30000, atPost);
     const swings = r.actions.filter((a): a is Extract<BossAction, { kind: "ropeSwing" }> => a.kind === "ropeSwing");
     expect(swings.length).toBeGreaterThanOrEqual(2);
@@ -122,7 +122,6 @@ describe("he moves", () => {
     for (let i = 0; i < 2000 && s.mode !== "swing"; i++) s = B.step(s, atPost(s), 16).state;
     expect(s.mode).toBe("swing");
     expect(B.harmless(s)).toBe(true);
-    expect(B.hit(s, "reflect").result).toBe("immune");
     expect(B.step(s, atPost(s), 16).vx).toBe(0);
     const landed = run(s, PLANTAIN.swingMs + 50, atPost).s;
     expect(landed.post).toBe("bow");
@@ -177,7 +176,7 @@ describe("he moves", () => {
       s = B.hit(s, "whip").state;
     }
     const r = run(s, PLANTAIN.hurtMs + PLANTAIN.warnMs + PLANTAIN.floodMs + 100, sense({ homeDx: -BOW_DX }));
-    expect(r.actions.find((a) => a.kind === "perch")).toMatchObject({ dx: NEST_OFFSET.dx - BOW_DX, rise: NEST_OFFSET.rise });
+    expect(r.actions.find((a) => a.kind === "perch")).toMatchObject({ dx: NEST_OFFSET.dx - BOW_DX, rise: NEST_OFFSET.rise + STERN_RISE });
   });
 });
 
@@ -230,11 +229,6 @@ describe("the arena (w4-5): his two posts", () => {
   const level = parseLevel(LEVEL_W4_5);
   const arena = findArena(level)!;
   const home = spawnPoint(arena.rex.tx, arena.rex.ty);
-  const holeCols = (): number[] => {
-    const out: number[] = [];
-    for (let tx = arena.gateTx + 1; tx < arena.rightTx; tx++) if (!isSolidTile(level, tx, arena.floorTy + 1)) out.push(tx);
-    return out;
-  };
   it("both posts stand on solid deck, inside the gate, with room to land off the post and pace", () => {
     for (const post of [BOW_DX, 0]) {
       const x = home.x + post;
@@ -243,13 +237,12 @@ describe("the arena (w4-5): his two posts", () => {
       const right = Math.floor((x + half - 1) / TILE_SIZE);
       expect(left).toBeGreaterThan(arena.gateTx);
       expect(right).toBeLessThanOrEqual(arena.rightTx);
-      for (let tx = left; tx <= right; tx++) expect(isSolidTile(level, tx, arena.floorTy + 1), `deck at ${tx} (post ${post})`).toBe(true);
+      for (let tx = left; tx <= right; tx++) {
+        // Clear above his own deck too: no crate or step in the way.
+        const row = post === 0 ? arena.rex.ty : arena.floorTy;
+        expect(isSolidTile(level, tx, row + 1), `deck at ${tx} (post ${post})`).toBe(true);
+        expect(level.tiles[row][tx], `clear at ${tx} (post ${post})`).toBeNull();
+      }
     }
-  });
-  it("the hold lies between the two posts (the swing crosses it)", () => {
-    const hold = holeCols();
-    expect(hold.length).toBeGreaterThanOrEqual(3);
-    expect(Math.min(...hold) * TILE_SIZE).toBeGreaterThan(home.x + BOW_DX);
-    expect((Math.max(...hold) + 1) * TILE_SIZE).toBeLessThan(home.x);
   });
 });

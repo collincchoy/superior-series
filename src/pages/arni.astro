@@ -121,7 +121,7 @@
         width: 100%;
       }
 
-      /* Install guide, themed like Arni's menus. Hidden until the level-select screen is up (installButton.ts). */
+      /* Install guide, themed like Arni's menus. Hidden until the start menu is up (the level map with the preview off): installButton.ts. */
       .arni-install {
         display: none;
         position: fixed;
@@ -152,6 +152,22 @@
         border-radius: 999px;
         padding: 6px 14px;
         font: 700 14px system-ui, -apple-system, sans-serif;
+      }
+
+      /* On the start menu: one of its buttons (placed and sized by the script below). */
+      .arni-install.in-menu {
+        right: auto;
+      }
+
+      .arni-install.in-menu .install-guide__button {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        border: 2px solid #fff;
+        border-radius: 0;
+        background: #4b3e74;
+        font-size: 16px;
+        font-size: var(--install-menu-font, 16px);
       }
 
       .hint {
@@ -206,7 +222,7 @@
     </script>
     <div id="app">
       <div class="stage"></div>
-      <!-- Shared "Install App" guide (src/lib/pwa). Shown only on the level-select screen; no auto-open for kids. -->
+      <!-- Shared "Install App" guide (src/lib/pwa). Shown only on the start menu (the level map with the preview off); no auto-open for kids. -->
       <install-guide
         class="arni-install"
         app-id="arni"
@@ -226,14 +242,31 @@
       // A plain script, not a Svelte island: Astro's island loader and the
       // Svelte runtime need Safari 13.1+, and old iPads run Safari 12.
       import { createGame } from "../lib/arni/createGame.js";
-      import { followScene } from "../lib/arni/installButton.js";
+      import { followScene, installRect, installScene } from "../lib/arni/installButton.js";
+      import { isPreview } from "../lib/arni/preview.js";
       import "../lib/pwa/installGuide.js";
 
       const stage = document.querySelector<HTMLElement>(".stage");
       if (stage) {
         const game = createGame(stage, import.meta.env.BASE_URL);
-        const install = document.querySelector("install-guide");
-        if (install) followScene(game, "select", (shown) => install.classList.toggle("is-shown", shown));
+        const install = document.querySelector<HTMLElement>("install-guide");
+        if (install) {
+          followScene(game, installScene(isPreview()), (shown) => install.classList.toggle("is-shown", shown));
+          if (isPreview()) {
+            // Under the start menu's Settings button, following the game picture as the window changes.
+            install.classList.add("in-menu");
+            const place = () => {
+              const r = installRect(game.canvas.getBoundingClientRect());
+              install.style.left = `${r.left}px`;
+              install.style.top = `${r.top}px`;
+              install.style.width = `${r.width}px`;
+              install.style.height = `${r.height}px`;
+              install.style.setProperty("--install-menu-font", `${r.fontSize}px`);
+            };
+            followScene(game, installScene(true), (shown) => shown && place());
+            game.scale.on("resize", place);
+          }
+        }
       }
     </script>
     <script>

@@ -366,7 +366,7 @@ export class LevelSelectScene extends Phaser.Scene {
       resetSave(gameStorage());
       sound(this).play("menuSelect");
       // A reset save is out of goat mode: reload the dino skin if goat mode was showing.
-      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, "Preview save reset");
+      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, { notice: "Preview save reset" });
       else this.scene.restart({ notice: "Preview save reset" } satisfies SelectStartData);
     });
   }

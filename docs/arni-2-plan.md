@@ -115,7 +115,7 @@ Each world mixes level shapes, so no two levels in a row play alike:
 - **Swimming without fins:** Arni can always doggy-paddle slowly (JUMP gives a weak stroke). Fins make you fast and agile, so levels never get stuck behind a power-up.
 - **Levels:** Banana Beach · Coral Drop (a vertical fall down a reef) · Sunken Ship (keys, flooded rooms) · Tide Pools (the tide decides the route) · boss.
 - **New minions:** *Peel Shark* (swims back and forth, then lunges), *Puffnana* (puffs up into spikes when you get close).
-- **Boss: Captain Plantain.** A pirate banana on his ship who fires banana cannonballs, while the deck floods phase by phase. In phase 3 (fully underwater, him up in the crow's nest) he also drops slow, sinking **depth bananas** (one heart each). Each one starts at the surface after a short ripple, and only where Arni has time to sidestep, even swimming up at full speed; one he has swum under fizzles out.
+- **Boss: Captain Plantain.** A pirate banana on his ship who fires banana cannonballs, while the deck floods phase by phase. In phase 3 (fully underwater, him up in the crow's nest) he also drops slow, sinking **depth bananas** (one heart each). Each one starts at the surface after a short ripple, and only where Arni has time to sidestep, even swimming up at full speed; one he has swum under fizzles out. *Reworked after playtests: one full-width deck with a raised stern (no hold), crates as cover, straight shots or marked high lobs, and misses that stay as duds to whip back. Sky Rex's deck and roof share the shots and duds; his rigging climb doesn't.*
 - **Baby Arni's look (2026-12-08):** a big-head chibi with large glossy eyes and head spikes, so he reads as a baby dino rather than a fish in the water, in a puffy diaper brief with tape tabs. Goat mode's kid matches (horns instead of spikes).
 
 ### World 5: Sky
@@ -546,6 +546,8 @@ Decided with the user, one question at a time. Milestone 9 goes before Milestone
 | Names | "Nana Tess" is **final**. The user sends the testers' names for `CREDITS_TESTERS` before release |
 | Must fix before release | The **finale roof HUD** covering Arni at the ceiling (`stageCameraBounds` one row above the world) and the **Lava Lake cave backdrop** (a dark cave backdrop). Cloud Steps' Bunchling drift and the missing goat looks (fireball, Crownie fire, thrown peel, goo) wait until after release |
 | Still to tune in balancing | Prices (treats, Golden Nest), the Lucky Amber chance, boss pacing, the Avalanche Pass chimney wait, Plantain's crew, the rigging gusts, Storm Tower and K1/K3 checkpoints |
+
+**Start menu at release (noted 2026-12-21):** the start menu shows Continue only when `hasSave()` finds an Arni 2 save, and Reset Progress deletes that save. Once the Arni 1 carry-over exists, two things need handling: an Arni 1 player with no Arni 2 save yet should see **Continue**, not New Game; and a reset must not bring the Arni 1 progress back (it would look like a first launch again).
 
 Even though everything ships at once, try to put Milestone 4 in front of the kids privately to check that the new level shapes are fun before building two more worlds the same way.
 
