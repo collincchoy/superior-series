@@ -4,8 +4,9 @@
  * The Goat King's own tower: up, sideways, up. Tower A is a stomp stair of
  * fainting goats grazing on bramble perches (stomp one, hop onto the next),
  * then a brace stair under a Screamer whose rings faint the top goat and
- * shove Arni (crouch to brace). Out along the battlements: wings in the amber,
- * an egg on the hanging beam, kids, and a ram (a sill in the doorway stops his
+ * shove Arni (crouch to brace). Two kids wait on the ledge between the
+ * stairs, and a coin amber sits off the path by the start. Out along the
+ * battlements: wings in the amber, an egg on the hanging beam, kids, and a ram (a sill in the doorway stops his
  * charge; hop him off the edge into the gap). Then the glide: 8 bottomless
  * columns to tower B's door, only with wings. In the belfry the key opens the
  * switch room, the switch opens the gate, and the shaft beyond climbs to the
@@ -64,7 +65,7 @@ export const LEVEL_W3B_3: readonly string[] = [
   "##...........Z........##........................................",
   "##..........^^........##........................................",
   "##.............Z......##........................................",
-  "##............^^......##........................................",
+  "##............^^...j.j##........................................",
   "##................######........................................",
   "##..............Z.....##........................................",
   "##..............^^....##........................................",
@@ -72,10 +73,10 @@ export const LEVEL_W3B_3: readonly string[] = [
   "##........o.o.^^......##........................................",
   "##..........Z.........##........................................",
   "##..........^^........##........................................",
-  "##........Z...........##........................................",
+  "##........Z.........A.##........................................",
   "##........^^..........##........................................",
   "##......Z.............##........................................",
-  "##..P...^^........j..j##........................................",
+  "##..P...^^............##........................................",
   "########################........................................",
   "########################........................................",
 ];

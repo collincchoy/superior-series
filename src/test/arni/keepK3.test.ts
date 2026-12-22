@@ -61,6 +61,15 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
     expect(brambles).toBe(6);
   });
 
+  it("tower A's kids are up on safe ledge 1, on the way, with a gem box left in their old corner", () => {
+    expect(byColumn(at(level, "kid").filter(([x]) => x < 24))).toEqual([[19, 46], [21, 46]]);
+    // An optional coin amber, three tiles over the floor so Arni can bonk it from below.
+    expect(level.tiles[54][20]).toBe("amber");
+    expect(level.amberContents[key(20, 54)]).toBeUndefined();
+    for (const ty of [55, 56, 57]) expect(level.tiles[ty][20]).toBeNull();
+    expect(level.tiles[58][20]).toBe("ground");
+  });
+
   it("everything can be reached", () => {
     expect(unreachableThings(level, R)).toEqual([]);
     expect(abilitiesInReach(level, R).has("wings")).toBe(true);
