@@ -10,7 +10,8 @@
  *   (their names have no hash, so new art shows up on the next visit).
  */
 
-const CACHE_NAME = "arni-v1";
+// v2: Arni 2. A new name drops the old art on installed apps.
+const CACHE_NAME = "arni-v2";
 const BASE = "/superior-series/";
 
 const PRECACHE_URLS = [
@@ -51,8 +52,9 @@ function store(request, response) {
   return response;
 }
 
-// On the very first visit the page loads before this worker controls it, so its
-// bundles and sprites never pass through "fetch". The page sends us that list.
+// On the first visit, or the one where this worker replaces an older one (and
+// its cache), the page loads before this worker controls it, so its bundles and
+// sprites never pass through "fetch". The page sends us that list.
 self.addEventListener("message", (event) => {
   const data = event.data;
   if (!data || data.type !== "cache-loaded" || !Array.isArray(data.urls)) return;

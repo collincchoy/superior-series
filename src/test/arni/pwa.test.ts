@@ -81,6 +81,10 @@ describe("Arni service worker", () => {
     }
   });
 
+  it("Arni 2 has a new cache, so installed apps drop Arni 1's old art", () => {
+    expect(/CACHE_NAME = "(arni-[^"]+)"/.exec(sw)?.[1]).not.toBe("arni-v1");
+  });
+
   it("only deletes its own caches (never Catan's)", () => {
     expect(sw).toMatch(/k\.startsWith\("arni-"\)/);
   });
