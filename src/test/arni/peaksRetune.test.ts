@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { levelById } from "../../lib/arni/level/levels/index.js";
 import { parseLevel, type Level } from "../../lib/arni/level/parseLevel.js";
 import { levelBudgetProblems, MIN_CHECKPOINT_GAP } from "../../lib/arni/level/budget.js";
+import { isEnemyKind } from "../../lib/arni/combat.js";
 import { placedMinions } from "../../lib/arni/accolades.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { BREATH } from "../../lib/arni/iceBreath.js";
@@ -57,7 +58,7 @@ describe("Snowy Foothills (w3-1): snow and the dig claws", () => {
   });
 });
 
-describe("The Big Climb (w3-2): more foes, a hazard, spaced checkpoints and an ice breath step", () => {
+describe("The Big Climb (w3-2): more foes, a hazard, spaced checkpoints and claws from the start", () => {
   const l = load("w3-2");
 
   it("meets the level budget", () => {
@@ -76,16 +77,19 @@ describe("The Big Climb (w3-2): more foes, a hazard, spaced checkpoints and an i
     for (let i = 1; i < rows.length; i++) expect(rows[i] - rows[i - 1]).toBeGreaterThanOrEqual(MIN_CHECKPOINT_GAP);
   });
 
-  it("keeps its claws, and hands out ice breath below a Frostling on an icy ledge", () => {
-    expect(amberAt(l, "claws")).toHaveLength(1);
+  it("hands out the claws first, over the start ledges, and ice breath further up with foes still ahead to freeze", () => {
+    const claws = amberAt(l, "claws");
     const breath = amberAt(l, "iceBreath");
+    expect(claws).toHaveLength(1);
     expect(breath).toHaveLength(1);
-    // a Frostling standing on ice, below the amber's row (the amber comes first on the climb: rows grow downward)
-    const onIce = l.spawns.filter((s) => s.kind === "frostling" && l.tiles[s.ty + 1]?.[s.tx] === "ice" && s.ty < breath[0].ty);
-    expect(onIce.length).toBeGreaterThanOrEqual(1);
+    // Rows grow downward: the claws are within a few rows of the start, below the icy ledge.
+    expect(l.playerStart.ty - claws[0].ty).toBeLessThanOrEqual(5);
+    expect(breath[0].ty).toBeLessThan(claws[0].ty);
+    const ahead = l.spawns.filter((s) => isEnemyKind(s.kind) && s.ty < breath[0].ty);
+    expect(ahead.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("an egg waits in a closed alcove just above that icy ledge: Arni reaches it from a frozen Frostling, not from the main climb", () => {
+  it("an egg waits in a closed alcove just above the icy ledge: a claw climb up the left wall (or a charged jump) reaches it", () => {
     const f = l.spawns.filter((s) => s.kind === "frostling" && l.tiles[s.ty + 1]?.[s.tx] === "ice" && s.ty > 40)[0];
     expect(f).toBeDefined();
     // the egg is above the Frostling, 3 or 4 rows up, within the puff's reach to the side
@@ -94,6 +98,11 @@ describe("The Big Climb (w3-2): more foes, a hazard, spaced checkpoints and an i
     // its floor is a one-way branch (jump up through it), with a roof overhead and a wall on its open side
     expect(l.tiles[egg.ty + 1][egg.tx]).toBe("branch");
     expect(l.tiles[egg.ty - 2][egg.tx]).toBe("ground");
+    // the left wall is bare from the ice up to the egg, with room to climb past the end of the alcove's floor
+    for (let ty = egg.ty; ty <= f.ty; ty++) {
+      expect(l.tiles[ty][1]).toBe("ground");
+      expect([l.tiles[ty][2], l.tiles[ty][3]]).toEqual([null, null]);
+    }
   });
 
   it("keeps its 3 eggs", () => {
