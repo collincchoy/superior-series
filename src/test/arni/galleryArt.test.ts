@@ -3,7 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { ASSETS } from "../../lib/arni/assets.js";
 import { CONCERT_ART, concertAssetList } from "../../lib/arni/concertArt.js";
-import { GALLERY_ART, GALLERY_PALETTES, GALLERY_TILES, galleryAssetList } from "../../lib/arni/galleryArt.js";
+import { GALLERY_ART, GALLERY_PALETTES, galleryAssetList, galleryTilesOf } from "../../lib/arni/galleryArt.js";
 import { PEAKS_ART } from "../../lib/arni/peaksArt.js";
 import { concertFiles } from "../../../scripts/arni/concert-draw.ts";
 import { galleryFiles } from "../../../scripts/arni/gallery-draw.ts";
@@ -15,10 +15,10 @@ const concert = concertAssetList();
 const all = [...gallery, ...concert];
 
 describe("gallery and concert art lists", () => {
-  it("lists every key exactly once, and every tile for both palettes", () => {
+  it("lists every key exactly once, and every tile of each palette", () => {
     const keys = all.map((a) => a.key);
     expect(new Set(keys).size).toBe(keys.length);
-    expect(gallery.length).toBe(GALLERY_PALETTES.length * GALLERY_TILES.length + Object.keys(GALLERY_ART).length);
+    expect(gallery.length).toBe(GALLERY_PALETTES.reduce((n, p) => n + galleryTilesOf(p).length, 0) + Object.keys(GALLERY_ART).length);
     expect(concert.map((a) => a.key).sort()).toEqual(Object.values(CONCERT_ART).sort());
   });
 

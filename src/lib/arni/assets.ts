@@ -448,7 +448,9 @@ function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTi
     "branch-right": t("branch-right"),
     "branch-solo": t("branch-solo"),
     platform: t("platform"),
-    // Painted minions: the same canvas and feet as the originals, so physics is unchanged.
+    // Painted checkpoints and minions: the same canvas and feet as the originals, so physics is unchanged.
+    checkpoint: GALLERY_ART.checkpoint,
+    "checkpoint-on": GALLERY_ART.checkpointOn,
     "banana-bunchling": GALLERY_ART.bananaBunchling,
     "banana-peelback": GALLERY_ART.bananaPeelback,
     "banana-spotter": GALLERY_ART.bananaSpotter,
@@ -456,6 +458,8 @@ function galleryTiles(palette: GalleryPalette): Partial<Record<string, GalleryTi
 }
 const SUNFLOWERS = galleryTiles("sun");
 const STARRY = galleryTiles("night");
+/** Starry Night's cypress: solid ground above the street is drawn as the tree. */
+const CYPRESS = galleryTiles("tree");
 
 /**
  * The theme a ground tile is drawn in: a level may switch to the airship's deck art from a column on
@@ -463,6 +467,22 @@ const STARRY = galleryTiles("night");
  */
 export function groundTheme(theme: Theme, deckFromCol: number | undefined, tx: number): Theme {
   return deckFromCol !== undefined && tx >= deckFromCol ? "airship" : theme;
+}
+
+/** The texture for a piece of solid ground in row `ty`: themed, but Starry Night's ground above the street is its cypress. */
+export function terrainTexture(key: Parameters<typeof themed>[0], theme: Theme, level: { height: number }, ty: number): ReturnType<typeof themed> {
+  if (theme === "starry" && ty < level.height - 2) return CYPRESS[key] ?? key;
+  return themed(key, theme);
+}
+
+/** The columns Starry Night's cypress trunk stands on: the solid ground right on top of the street. */
+export function cypressTrunk(level: { height: number; tiles: readonly (readonly (TileKind | null)[])[] }): { from: number; to: number } | null {
+  const row = level.tiles[level.height - 3];
+  const from = row.indexOf("ground");
+  if (from < 0) return null;
+  let to = from;
+  while (row[to + 1] === "ground") to++;
+  return { from, to };
 }
 
 /** The texture to draw for `key` in a level of the given theme. */

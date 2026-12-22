@@ -9,7 +9,7 @@
  */
 import { Brush, clipped, num, pick, rng } from "./brush.ts";
 
-export type GalleryPalette = "sun" | "night";
+export type GalleryPalette = "sun" | "night" | "tree";
 
 interface Pal {
   ink: string;
@@ -47,22 +47,41 @@ const PALS: Record<GalleryPalette, Pal> = {
     leafLt: "#8fdc7a",
     leafInk: "#1f4a2c",
   },
+  // a village hillside at night: warm plum earth under moonlit grass, so it never reads as water against the blue sky
   night: {
-    ink: "#080e2c",
-    bodyDk: "#15266a",
-    body: "#22409a",
-    bodyLt: "#3d69c6",
-    hi: "#8cc4f2",
-    capDk: "#17426e",
-    cap: "#2d6b98",
-    capLt: "#7fd8ea",
-    fleck: "#f6d84a",
-    brDk: "#0f2c2c",
-    br: "#1b4744",
-    brLt: "#47947c",
-    leaf: "#2a6a60",
-    leafLt: "#8fe0c8",
-    leafInk: "#06191d",
+    ink: "#140c24",
+    bodyDk: "#33244a",
+    body: "#4b3658",
+    bodyLt: "#6b4e6c",
+    hi: "#a37b7c",
+    capDk: "#1f5a48",
+    cap: "#3a8a56",
+    capLt: "#a5d66a",
+    fleck: "#c08a4e",
+    brDk: "#5a3420",
+    br: "#8a5630",
+    brLt: "#d09a58",
+    leaf: "#2f8a5e",
+    leafLt: "#a8e08a",
+    leafInk: "#0b2a20",
+  },
+  // the cypress: dark flame-green foliage (only its ground pieces are drawn)
+  tree: {
+    ink: "#04140f",
+    bodyDk: "#0a2a22",
+    body: "#134237",
+    bodyLt: "#236950",
+    hi: "#4f9f78",
+    capDk: "#134237",
+    cap: "#2f7f5c",
+    capLt: "#8fd08a",
+    fleck: "#2f7f5c",
+    brDk: "#0a2a22",
+    br: "#134237",
+    brLt: "#4f9f78",
+    leaf: "#2f7f5c",
+    leafLt: "#8fd08a",
+    leafInk: "#04140f",
   },
 };
 
@@ -105,7 +124,8 @@ const OUTLINE: Record<GroundKind, string> = {
   fill: "",
 };
 
-function groundTile(p: Pal, kind: GroundKind, seed: number, id: string): string {
+/** `rise`: the strokes run up like flames (the cypress) rather than along the ground. */
+function groundTile(p: Pal, kind: GroundKind, seed: number, id: string, rise = false): string {
   const r = rng(seed);
   const b = new Brush();
   const hasCap = kind !== "fill";
@@ -116,7 +136,7 @@ function groundTile(p: Pal, kind: GroundKind, seed: number, id: string): string 
     const y = y0 + r() * (59 - y0);
     const col = pick(r, [p.bodyDk, p.bodyDk, p.bodyLt, p.bodyLt, p.hi, p.fleck, p.body]);
     const small = col === p.fleck || col === p.hi;
-    b.dash({ color: col, width: small ? 3 : 4.6 }, x, y, (r() - 0.5) * 0.5, small ? 5 + r() * 4 : 9 + r() * 8, (r() - 0.5) * 6);
+    b.dash({ color: col, width: small ? 3 : 4.6 }, x, y, (rise ? -Math.PI / 2 : 0) + (r() - 0.5) * (rise ? 0.9 : 0.5), small ? 5 + r() * 4 : 9 + r() * 8, (r() - 0.5) * 6);
   }
   let inner = `<path d="${BODY[kind]}" fill="${p.body}"/>${b.svg()}`;
   if (hasCap) {
@@ -214,8 +234,9 @@ export function terrainFiles(pal: GalleryPalette, seed: number): Record<string, 
   const p = PALS[pal];
   const files: Record<string, string> = {};
   for (const [name, kind] of Object.entries(GALLERY_TILE_FILES)) {
-    files[`gallery/${pal}-${name}.svg`] = groundTile(p, kind as GroundKind, seed + name.length * 7 + kind.charCodeAt(0), "c");
+    files[`gallery/${pal}-${name}.svg`] = groundTile(p, kind as GroundKind, seed + name.length * 7 + kind.charCodeAt(0), "c", pal === "tree");
   }
+  if (pal === "tree") return files;
   files[`gallery/${pal}-platform.svg`] = platformTile(p, seed + 11);
   for (const kind of ["left", "mid", "right", "solo"] as const) files[`gallery/${pal}-branch-${kind}.svg`] = branchTile(p, kind, seed + 31, "c");
   return files;
@@ -226,19 +247,22 @@ export function terrainFiles(pal: GalleryPalette, seed: number): Record<string, 
 const PETALS_FRESH = ["#f4b81a", "#f9d84e", "#e88f16", "#fbe46a"];
 const PETALS_WILT = ["#c98a14", "#b8841c", "#9a6a12", "#d6a23a"];
 const PETAL_INK = "#5a3408";
+/** A bright edge round the flowers Arni can stand on, so they stand out from the painted ones behind. */
+const RIM = "#fffbe0";
 const DISC = ["#3a230b", "#7a5218", "#a0742a", "#4a2e10"];
 
 /**
  * A sunflower head seen at an angle: `k` is its height over its width (1 = facing us,
  * 0.26 = nearly edge-on). Petals are radial strokes, the seed disc is rings of dashes.
  */
-function sunflowerHead(cx: number, cy: number, R: number, k: number, seed: number, wilted = false, rot = 0): string {
+function sunflowerHead(cx: number, cy: number, R: number, k: number, seed: number, wilted = false, rot = 0, rim = false): string {
   const r = rng(seed);
   const petals = wilted ? PETALS_WILT : PETALS_FRESH;
   const n = Math.max(12, Math.min(26, Math.round(R * 0.28)));
   const wOuter = Math.min(0.26 * R, ((2 * Math.PI * 0.7 * R) / n) * 0.95);
   const P = (rad: number, th: number): [number, number] => [cx + rad * Math.cos(th), cy + k * rad * Math.sin(th)];
-  const half = (front: boolean): string => {
+  const half = (front: boolean): { glow: string; paint: string } => {
+    const glow = new Brush();
     const ink = new Brush();
     const col = new Brush();
     for (const layer of [0, 1]) {
@@ -251,6 +275,7 @@ function sunflowerHead(cx: number, cy: number, R: number, k: number, seed: numbe
         if (Math.sin(th) >= 0 !== front) continue;
         const [x0, y0] = P(r0, th);
         const [x1, y1] = P(r1 * (0.94 + r() * 0.06), th);
+        if (rim && layer === 0) glow.line({ color: RIM, width: w + 13 }, x0, y0, x1, y1);
         if (layer === 0) ink.line({ color: PETAL_INK, width: w + 5 }, x0, y0, x1, y1, (r() - 0.5) * 3);
         col.line({ color: layer === 0 ? pick(r, petals.slice(0, 3)) : pick(r, [petals[2], petals[0], petals[3]]), width: layer === 0 ? w : w * 0.85 }, x0, y0, x1, y1, (r() - 0.5) * 3);
         if (layer === 0) {
@@ -260,8 +285,10 @@ function sunflowerHead(cx: number, cy: number, R: number, k: number, seed: numbe
         }
       }
     }
-    return ink.svg() + col.svg();
+    return { glow: glow.svg(), paint: ink.svg() + col.svg() };
   };
+  const back = half(false);
+  const front = half(true);
   const disc = new Brush();
   const rings = [0.08, 0.16, 0.24, 0.32, 0.4];
   rings.forEach((rr, ri) => {
@@ -275,7 +302,7 @@ function sunflowerHead(cx: number, cy: number, R: number, k: number, seed: numbe
       disc.line({ color: rim ? pick(r, ["#9aa832", "#e8c040", "#7a5218"]) : pick(r, DISC), width: Math.max(2.4, R * 0.055) }, x0, y0, x1, y1, 0);
     }
   });
-  const body = `${half(false)}<ellipse cx="${num(cx)}" cy="${num(cy)}" rx="${num(0.46 * R)}" ry="${num(0.46 * R * k)}" fill="#5b3a12" stroke="${PETAL_INK}" stroke-width="3"/>${disc.svg()}${half(true)}`;
+  const body = `${back.glow}${front.glow}${back.paint}<ellipse cx="${num(cx)}" cy="${num(cy)}" rx="${num(0.46 * R)}" ry="${num(0.46 * R * k)}" fill="#5b3a12" stroke="${PETAL_INK}" stroke-width="3"/>${disc.svg()}${front.paint}`;
   return rot ? `<g transform="rotate(${num(rot)} ${num(cx)} ${num(cy)})">${body}</g>` : body;
 }
 
@@ -303,15 +330,15 @@ function sunflowerFrame(frame: SunflowerFrame): string {
   if (frame === "upright") {
     body += stemPath("M64 128C64 100 62 64 64 42");
     body += leaf(64, 92, -1, 46, 3) + leaf(64, 72, 1, 38, 4);
-    body += sunflowerHead(64, 30, 52, 0.4, 21);
+    body += sunflowerHead(64, 32, 50, 0.4, 21, false, 0, true);
   } else if (frame === "shaking") {
-    body += stemPath("M62 128C66 100 58 66 66 42");
+    body += stemPath("M64 128C66 100 58 66 66 42");
     body += leaf(63, 92, -1, 46, 3) + leaf(64, 72, 1, 38, 4);
-    body += sunflowerHead(66, 32, 52, 0.42, 22, false, -6);
+    body += sunflowerHead(66, 33, 50, 0.42, 22, false, -6, true);
     // little "wobble" ticks either side of the head
     body += `<g fill="none" stroke="#fff6c0" stroke-width="3" stroke-linecap="round" opacity="0.9"><path d="M3 26q-3 6 0 12M9 20q-3 12 0 24"/><path d="M125 26q3 6 0 12M119 20q3 12 0 24"/></g>`;
   } else {
-    body += stemPath("M56 128C56 92 58 44 80 30C94 22 102 32 100 44");
+    body += stemPath("M64 128C62 92 58 44 80 30C94 22 102 32 100 44");
     body += leaf(56, 100, -1, 44, 3) + leaf(57, 80, 1, 34, 4);
     body += sunflowerHead(100, 80, 38, 0.5, 23, true, 84);
   }
@@ -320,40 +347,48 @@ function sunflowerFrame(frame: SunflowerFrame): string {
 
 // ───────────────────────── swirl current marker ─────────────────────────
 
-function swirlMarker(phase: number): string {
-  const dark = new Brush();
-  const light = new Brush();
-  const r = rng(77 + phase * 10);
-  const arms = 3;
-  for (let a = 0; a < arms; a++) {
-    const base = (a / arms) * Math.PI * 2;
-    const steps = 26;
-    for (let i = 0; i < steps; i++) {
-      const t0 = (i + phase * 0.5) / steps;
-      const t1 = t0 + 0.55 / steps;
-      if (t0 > 1) continue;
-      const pt = (t: number): [number, number] => {
-        const th = base + t * 2.7 * Math.PI;
-        const rad = 14 + 72 * t;
-        return [96 + rad * Math.cos(th), 96 + rad * Math.sin(th)];
-      };
-      const [x0, y0] = pt(t0);
-      const [x1, y1] = pt(Math.min(1, t1));
-      const w = 5 + 7 * t0;
-      dark.line({ color: "#2a4fa0", width: w + 4, opacity: 0.35 }, x0, y0, x1, y1);
-      light.line({ color: pick(r, ["#e8f6ff", "#bfe2ff", "#fff3b0"]), width: w, opacity: 0.6 }, x0, y0, x1, y1);
+/**
+ * Layer 0 is the whirl: three spiral arms of broken dabs, like the ones in the painted sky, thicker and
+ * brighter towards the front of each arm so it reads which way it turns. Layer 1 is a few flecks on the
+ * ring Arni rides, which the game turns at his speed. No backing and no outlines: the sky shows through.
+ */
+function swirlMarker(layer: number): string {
+  const r = rng(77 + layer * 10);
+  const under = new Brush();
+  const paint = new Brush();
+  const at = (rad: number, th: number): [number, number] => [96 + rad * Math.cos(th), 96 + rad * Math.sin(th)];
+  const dab = (rad0: number, th0: number, rad1: number, th1: number, w: number, color: string, opacity: number): void => {
+    const [x0, y0] = at(rad0, th0);
+    const [x1, y1] = at(rad1, th1);
+    under.line({ color: "#16307c", width: w + 3, opacity: opacity * 0.45 }, x0, y0, x1, y1);
+    paint.line({ color, width: w, opacity }, x0, y0, x1, y1);
+  };
+  if (layer === 0) {
+    for (let arm = 0; arm < 3; arm++) {
+      const base = (arm / 3) * Math.PI * 2;
+      // two strands side by side, their dabs out of step, like a loaded brush
+      for (const strand of [0, 1]) {
+        const steps = 18;
+        for (let i = 0; i < steps; i++) {
+          const t0 = (i + strand * 0.5) / steps;
+          const t1 = Math.min(1, t0 + (0.6 + r() * 0.15) / steps);
+          const th = (t: number) => base + t * 2.3 * Math.PI;
+          const rad = (t: number) => 12 + 74 * t - strand * (3 + 6 * t) + (r() - 0.5) * 2;
+          const tones = t0 > 0.72 ? ["#fff8d8", "#ffe27a", "#ffe27a"] : t0 > 0.4 ? ["#fff3b0", "#f7cf5a", "#e8f6ff"] : ["#bfe2ff", "#8fc0f0", "#e8f6ff"];
+          dab(rad(t0), th(t0), rad(t1), th(t1), (2.5 + 5.5 * t0) * (strand ? 0.75 : 1), pick(r, tones), 0.55 + 0.45 * t0);
+        }
+      }
     }
-    // an arrowhead at the arm's tip, so you can see which way the wind goes
-    const th = base + 2.7 * Math.PI;
-    const rad = 86;
-    const tx = 96 + rad * Math.cos(th);
-    const ty = 96 + rad * Math.sin(th);
-    const ta = th + Math.PI / 2;
-    for (const s of [-1, 1]) {
-      light.dash({ color: "#ffffff", width: 7, opacity: 0.75 }, tx + Math.cos(ta) * 10, ty + Math.sin(ta) * 10, ta + Math.PI + s * 0.7, 20);
+  } else {
+    for (let i = 0; i < 5; i++) {
+      const th = (i / 5) * Math.PI * 2 + r() * 0.5;
+      const rad = 58 + (r() - 0.5) * 14;
+      // a fleck and its fading tail behind it
+      for (let k = 0; k < 3; k++) dab(rad, th - k * 0.17 - 0.1, rad, th - k * 0.17, 6.5 - k * 1.5, k ? "#ffe9a0" : "#ffffff", 1 - k * 0.22);
     }
   }
-  return wrap(192, 192, `Swirl current marker (frame ${phase + 1}): the wind goes round here, clockwise; flip it for the other way`, dark.svg() + light.svg());
+  // drawn on a 192 grid at twice the size: the big swirls are ten tiles across
+  return wrap(384, 384, `Swirl current marker (${layer ? "flecks at Arni's speed" : "the whirl"}): it goes round clockwise; flip it for the other way`, `<g transform="scale(2)">${under.svg()}${paint.svg()}</g>`);
 }
 
 // ───────────────────────── night-sky painting helpers ─────────────────────────
@@ -653,7 +688,9 @@ function sunFlowers(): string {
   heads.forEach(([x, y, R, k, rot], i) => {
     out += sunflowerHead(x, y, R, k, 100 + i, false, rot);
   });
-  return wrap(1280, 420, "Sunflowers foreground: giant painted sunflowers. Nothing crosses the left or right edge, so it tiles sideways", out);
+  // Far off and hazy: they must never look like the flowers Arni can stand on.
+  out = `<g opacity="0.36">${out}</g>`;
+  return wrap(1280, 420, "Sunflowers foreground: giant painted sunflowers, faded back into the sky. Nothing crosses the left or right edge, so it tiles sideways", out);
 }
 
 // ───────────────────────── the painting-frame goal ─────────────────────────
@@ -781,6 +818,83 @@ function paintedSpotter(): string {
   return wrap(56, 72, "Painted spotter (gallery theme): same canvas and feet as banana-spotter.svg", body);
 }
 
+// ───────────────────────── stem, cypress, checkpoints ─────────────────────────
+
+/** A length of sunflower stem that repeats downward, under the flower frames (their stems end at the same place). */
+function sunflowerStem(): string {
+  return wrap(64, 64, "Sunflower stem: repeats downward from the platform frames", stemPath("M32 -10V74") + leaf(32, 46, 1, 26, 9));
+}
+
+/** The great flame-shaped cypress Arni climbs in Starry Night: it stands behind the tiles, which are its solid middle. */
+function cypressTree(): string {
+  const r = rng(616);
+  const W = 640;
+  const H = 832;
+  const tongue = (cx: number, top: number, hw: number, lean: number): string => {
+    const xc = (t: number) => cx + lean * (1 - t) * (1 - t) + Math.sin(t * 6) * hw * 0.12;
+    const half = (t: number) => hw * Math.pow(Math.sin(Math.min(1, t * 1.1) * Math.PI * 0.5), 0.9) * (1 - 0.1 * Math.cos(t * 13));
+    let left = "";
+    let right = "";
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30;
+      const y = top + (H + 6 - top) * t;
+      left = `L${num(xc(t) - half(t))} ${num(y)}${left}`;
+      right += `L${num(xc(t) + half(t))} ${num(y)}`;
+    }
+    return `M${num(xc(0))} ${top}${right}${left}Z`;
+  };
+  // side flames first, the tall one over them
+  const flames: Array<[string, string, number, number, number]> = [
+    ["a", tongue(170, 330, 130, -40), 170, 330, 130],
+    ["b", tongue(480, 270, 140, 50), 480, 270, 140],
+    ["m", tongue(325, 12, 190, 26), 325, 12, 190],
+  ];
+  let out = "";
+  for (const [id, d, cx, top, hw] of flames) {
+    const b = new Brush();
+    const n = id === "m" ? 330 : 120;
+    for (let i = 0; i < n; i++) {
+      const y = top + 20 + r() * (H - top - 20);
+      const x = cx + (r() * 2 - 1) * hw;
+      b.dash({ color: pick(r, ["#0a2a22", "#134237", "#134237", "#236950", "#2f7f5c", "#4f9f78"]), width: 11 }, x, y, -Math.PI / 2 + Math.sin(y / 46 + x / 60) * 0.55, 34 + r() * 30, (r() - 0.5) * 20);
+    }
+    out += clipped(id, d, `<path d="${d}" fill="#0f352c"/>${b.svg()}`) + `<path d="${d}" fill="none" stroke="#04140f" stroke-width="5" stroke-linejoin="round"/>`;
+  }
+  return wrap(W, H, "Starry Night's cypress: a tall flame of dark foliage behind the climb", out);
+}
+
+/** A checkpoint: a painter's lantern on a post, a dim star in it; lit, the star blazes with a halo. */
+function paintedCheckpoint(lit: boolean): string {
+  const r = rng(lit ? 72 : 71);
+  const post = new Brush();
+  for (let i = 0; i < 16; i++) post.dash({ color: pick(r, ["#5a3420", "#d09a58", "#b0713a"]), width: 3 }, 20 + r() * 8, 50 + r() * 50, Math.PI / 2 + (r() - 0.5) * 0.3, 8 + r() * 6);
+  const POST = "M18 44H30L32 110H16Z";
+  const CASE = "M7 12H41L37 44H11Z";
+  const star = (R: number) => {
+    let d = "";
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i / 10) * Math.PI * 2;
+      const q = i % 2 ? R * 0.45 : R;
+      d += `${i ? "L" : "M"}${num(24 + q * Math.cos(a))} ${num(28 + q * Math.sin(a))}`;
+    }
+    return `${d}Z`;
+  };
+  const halo2 = new Brush();
+  if (lit) halo(halo2, r, 24, 28, [19, 23], ["#ffe27a", "#fff6c0", "#f7c948"], 3, 7);
+  return wrap(
+    48,
+    112,
+    `Painted checkpoint lantern (${lit ? "lit" : "unlit"}): same canvas as checkpoint.svg`,
+    clipped("p", POST, `<path d="${POST}" fill="#8a5630"/>${post.svg()}`) +
+      `<path d="${POST}" fill="none" stroke="#2a1608" stroke-width="3" stroke-linejoin="round"/>` +
+      (lit ? `<circle cx="24" cy="28" r="23.5" fill="#ffe27a" opacity="0.4"/>` : "") +
+      `<path d="${CASE}" fill="${lit ? "#f29a2a" : "#e9dcb8"}" stroke="#2a1608" stroke-width="3" stroke-linejoin="round"/>` +
+      `<path d="${star(12)}" fill="${lit ? "#fffbe0" : "#9a8a6a"}" stroke="${lit ? "#f7c02e" : "#5a4a30"}" stroke-width="2" stroke-linejoin="round"/>` +
+      halo2.svg() +
+      `<path d="M5 12H43L24 2Z" fill="#c9791c" stroke="#2a1608" stroke-width="3" stroke-linejoin="round"/>`,
+  );
+}
+
 // ───────────────────────── everything ─────────────────────────
 
 /** Every gallery SVG, keyed by its path under public/arni/assets/. */
@@ -788,6 +902,7 @@ export function galleryFiles(): Record<string, string> {
   const files: Record<string, string> = {
     ...terrainFiles("sun", 100),
     ...terrainFiles("night", 200),
+    ...terrainFiles("tree", 300),
     "gallery/bg-sun-sky.svg": sunSky(),
     "gallery/bg-sun-flowers.svg": sunFlowers(),
     "gallery/bg-night-sky.svg": nightSky(),
@@ -795,6 +910,10 @@ export function galleryFiles(): Record<string, string> {
     "gallery/sunflower-upright.svg": sunflowerFrame("upright"),
     "gallery/sunflower-shaking.svg": sunflowerFrame("shaking"),
     "gallery/sunflower-drooped.svg": sunflowerFrame("drooped"),
+    "gallery/sunflower-stem.svg": sunflowerStem(),
+    "gallery/cypress-tree.svg": cypressTree(),
+    "gallery/checkpoint.svg": paintedCheckpoint(false),
+    "gallery/checkpoint-on.svg": paintedCheckpoint(true),
     "gallery/swirl-1.svg": swirlMarker(0),
     "gallery/swirl-2.svg": swirlMarker(1),
     "gallery/goal-frame.svg": paintingFrame(),

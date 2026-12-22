@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { SWIRL, swirlPush, swirlPushAt, swirlLiftColumn, type SwirlDef } from "../../lib/arni/swirl.js";
+import { SWIRL, swirlPush, swirlPushAt, swirlRideAt, swirlLiftColumn, type SwirlDef } from "../../lib/arni/swirl.js";
 import { TILE_SIZE } from "../../lib/arni/constants.js";
 import { TUNING } from "../../lib/arni/tuning.js";
 import { stepPlayer, initialPlayer, type PlayerEnv } from "../../lib/arni/player.js";
@@ -99,8 +99,8 @@ describe("swirlLiftColumn (what the reachability model credits)", () => {
       expect(Math.hypot(c.tx - s.tx, c.top - s.ty)).toBeLessThanOrEqual(s.r);
       expect(Math.hypot(c.tx - s.tx, c.bottom - s.ty)).toBeLessThanOrEqual(s.r);
       expect(c.bottom).toBeGreaterThan(c.top);
-      // only a little above the centre: a ride at a run (below) peaks about this high
-      expect(s.ty - c.top).toBeLessThanOrEqual(Math.ceil(s.r * 0.4));
+      // no higher than the ring he rides
+      expect(s.ty - c.top).toBeLessThanOrEqual(Math.ceil(s.r * 0.6));
     }
   });
 });
@@ -118,81 +118,108 @@ describe("swirls in a level", () => {
 });
 
 describe("Arni in a swirl", () => {
-  const run = (swirl: { x: number; y: number }, grounded: boolean, ms: number, right = false) => {
-    let s = initialPlayer();
+  interface Sample { t: number; x: number; y: number; vx: number; vy: number; d: number; turns: number }
+  /** Arni's own step through one swirl in open air, from an offset in tiles from its centre; `keys` sees each sample. */
+  const ride = (def: SwirlDef, dx: number, dy: number, ms: number, keys: (s: Sample) => { left?: boolean; right?: boolean; jump?: boolean } = () => ({})): Sample[] => {
+    const ox = (def.tx + 0.5) * TILE_SIZE;
+    const oy = (def.ty + 0.5) * TILE_SIZE;
+    let x = ox + dx * TILE_SIZE;
+    let y = oy + dy * TILE_SIZE;
+    let s = { ...initialPlayer(), grounded: false, coyoteMs: 0 };
+    let angle = Math.atan2(y - oy, x - ox);
+    let turned = 0;
+    const out: Sample[] = [];
+    let last: Sample = { t: 0, x: dx, y: dy, vx: 0, vy: 0, d: Math.hypot(dx, dy), turns: 0 };
     for (let t = 0; t < ms; t += 16) {
-      const env: PlayerEnv = { grounded: grounded && s.vy >= 0, canStand: true, vx: s.vx, vy: s.vy, swirl };
-      s = stepPlayer(s, { ...emptyInput(), right }, env, 16).state;
+      const env: PlayerEnv = { grounded: false, canStand: true, vx: s.vx, vy: s.vy, swirl: swirlRideAt([def], x, y) ?? undefined };
+      s = stepPlayer(s, { ...emptyInput(), ...keys(last) }, env, 16).state;
+      x += s.vx * 0.016;
+      y += s.vy * 0.016;
+      const a = Math.atan2(y - oy, x - ox);
+      let da = a - angle;
+      if (da > Math.PI) da -= 2 * Math.PI;
+      if (da < -Math.PI) da += 2 * Math.PI;
+      turned += da;
+      angle = a;
+      last = { t: t + 16, x: (x - ox) / TILE_SIZE, y: (y - oy) / TILE_SIZE, vx: s.vx, vy: s.vy, d: Math.hypot(x - ox, y - oy) / TILE_SIZE, turns: turned / (2 * Math.PI) };
+      out.push(last);
     }
-    return s;
+    return out;
   };
+  const end = (r: Sample[]) => r[r.length - 1];
 
-  it("the top of the ring carries him along, steering still counts", () => {
-    expect(run({ x: 1, y: 0 }, true, 600).vx).toBeGreaterThan(100);
-    expect(run({ x: 1, y: 0 }, true, 600, true).vx).toBeGreaterThan(run({ x: 0, y: 0 }, true, 600, true).vx);
+  for (const r of [3, 5]) {
+    it(`letting go carries him round and round (radius ${r})`, () => {
+      const path = ride({ ...cw, r }, -r * 0.6, 0, 9000);
+      expect(end(path).turns).toBeGreaterThan(2);
+      for (const p of path.slice(60)) {
+        expect(p.d).toBeGreaterThan(r * 0.35);
+        expect(p.d).toBeLessThan(r * 0.8);
+      }
+      expect(end(ride({ ...ccw, r }, r * 0.6, 0, 9000)).turns).toBeCloseTo(-end(path).turns, 1);
+    });
+
+    it(`wherever he drops in, it picks him up (radius ${r})`, () => {
+      for (const [dx, dy] of [[0.1, 0], [0, -0.5], [0.5, 0], [-0.5, -0.3], [0.4, -0.4]]) expect(end(ride({ ...cw, r }, dx * r, dy * r, 6000)).turns, `${dx},${dy}`).toBeGreaterThan(1);
+    });
+  }
+
+  it("holding a direction breaks out on that side: he is never stuck in one", () => {
+    for (const r of [3, 5])
+      for (const spin of [cw, ccw]) {
+        const right = ride({ ...spin, r }, -r * 0.6, 0, 3500, () => ({ right: true }));
+        expect(right.some((p) => p.x > 0 && p.d > r), `right ${spin.spin} ${r}`).toBe(true);
+        const left = ride({ ...spin, r }, r * 0.6, 0, 3500, () => ({ left: true }));
+        expect(left.some((p) => p.x < 0 && p.d > r), `left ${spin.spin} ${r}`).toBe(true);
+      }
   });
 
-  it("the rising side lifts him off the ground up to a top speed", () => {
-    const s = run({ x: 0, y: -1 }, true, 1000);
-    expect(s.vy).toBeLessThan(0);
-    expect(s.vy).toBeGreaterThanOrEqual(-SWIRL.maxRise);
+  it("JUMP throws him out the way he is going: up from the rising side, along from the top", () => {
+    const launch = (when: (p: Sample) => boolean) => {
+      let at = -1;
+      const path = ride({ ...cw, r: 5 }, -3, 0, 6000, (p) => {
+        if (at < 0 && p.t > 1000 && when(p)) at = p.t;
+        return { jump: at >= 0 && p.t < at + 60 };
+      });
+      expect(at).toBeGreaterThan(0);
+      return path.filter((p) => p.t > at && p.t < at + 700);
+    };
+    const up = launch((p) => p.x < -2.5 && Math.abs(p.y) < 0.6);
+    const along = launch((p) => p.y < -2.5 && Math.abs(p.x) < 0.6);
+    expect(Math.min(...up.map((p) => p.y))).toBeLessThan(-4);
+    expect(Math.max(...along.map((p) => p.x))).toBeGreaterThan(5);
+    // it leaves the swirl's hold, rather than being caught again at once
+    expect(along.some((p) => p.d > 5)).toBe(true);
+  });
+
+  it("a launch never throws him at the ground, even from the falling side", () => {
+    let pressed = false;
+    const path = ride({ ...cw, r: 5 }, -3, 0, 6000, (p) => {
+      if (!pressed && p.t > 800 && p.x > 2.5 && Math.abs(p.y) < 0.6) pressed = true;
+      return { jump: pressed };
+    });
+    const i = path.findIndex((p) => p.t > 800 && p.x > 2.5 && Math.abs(p.y) < 0.6);
+    expect(path[i + 1].vy).toBeLessThanOrEqual(0);
+  });
+
+  it("standing on its rising side lifts him off the ground", () => {
+    const pull = swirlRideAt([cw], cx - mid, cy)!;
+    let s = initialPlayer();
+    for (let t = 0; t < 200; t += 16) s = stepPlayer(s, emptyInput(), { grounded: s.vy >= 0, canStand: true, vx: s.vx, vy: s.vy, swirl: pull }, 16).state;
+    expect(s.vy).toBeLessThan(-100);
     expect(s.grounded).toBe(false);
   });
 
-  it("the falling side carries him down, never slams him: it starts the drop, then holds it to a steady sink", () => {
-    const early = (swirl: { x: number; y: number }) => run(swirl, false, 64).vy;
-    expect(early({ x: 0, y: 1 })).toBeGreaterThan(early({ x: 0, y: 0 }));
-    expect(run({ x: 0, y: 1 }, false, 1000).vy).toBeCloseTo(SWIRL.maxSink, 0);
-    expect(SWIRL.maxSink).toBeLessThan(TUNING.maxFallSpeed / 2);
+  it("falling into one fast catches him", () => {
+    const pull = swirlRideAt([cw], cx, cy - mid)!;
+    let s = { ...initialPlayer(), grounded: false, coyoteMs: 0, vy: 1100 };
+    for (let t = 0; t < 400; t += 16) s = stepPlayer(s, emptyInput(), { grounded: false, canStand: true, vx: s.vx, vy: s.vy, swirl: pull }, 16).state;
+    expect(s.vy).toBeLessThan(TUNING.maxFallSpeed / 3);
   });
 
-  it("falling into one catches him, wherever in it he lands", () => {
-    let s = { ...initialPlayer(), grounded: false, vy: 1100 };
-    for (let t = 0; t < 250; t += 16) s = stepPlayer(s, emptyInput(), { grounded: false, canStand: true, vx: 0, vy: s.vy, swirl: { x: 0.3, y: 0 } }, 16).state;
-    expect(s.vy).toBeLessThanOrEqual(SWIRL.maxSink + 1);
-  });
-
-  it("he can still jump out of the lift: a jump faster than the lift is never slowed", () => {
-    const jumped = stepPlayer(
-      { ...initialPlayer(), grounded: true },
-      { ...emptyInput(), jump: true },
-      { grounded: true, canStand: true, vx: 0, vy: 0, swirl: { x: 0, y: -1 } },
-      16,
-    ).state;
-    expect(jumped.vy).toBeLessThan(-SWIRL.maxRise);
-  });
-});
-
-describe("riding a swirl (a flat-ground simulation of Arni's own step)", () => {
-function rideHeight(r: number, spin: "cw"|"ccw", hold: "left"|"right"|"none", startDx?: number) {
-    const T = 64;
-    const sw = [{ tx: 20, ty: 10, r, spin }];
-    const floorY = 12 * T; // feet
-    let x = (20 + (startDx ?? (spin === "cw" ? -r - 1 : r + 1)) + 0.5) * T, y = floorY;
-    let s = initialPlayer();
-    let minY = y;
-    for (let t = 0; t < 4000; t += 16) {
-      const grounded = y >= floorY && s.vy >= 0;
-      const mid = { x, y: y - 39 };
-      const push = swirlPushAt(sw, mid.x, mid.y) ?? undefined;
-      const inp = { ...emptyInput(), right: hold === "right", left: hold === "left" };
-      s = stepPlayer(s, inp, { grounded, canStand: true, vx: s.vx, vy: s.vy, swirl: push }, 16).state;
-      x += s.vx * 0.016; y += s.vy * 0.016;
-      if (y > floorY) { y = floorY; }
-      minY = Math.min(minY, y);
-    }
-    return (floorY - minY) / T;
-  }
-  
-  it("a small swirl by the ground carries him 3 tiles up when he stands in its rising side, and 2 even at a run", () => {
-    expect(rideHeight(3, "cw", "none", -2)).toBeGreaterThan(3);
-    expect(rideHeight(3, "cw", "right")).toBeGreaterThan(2);
-  });
-  it("a large one lifts him higher, and the anticlockwise one is its mirror (rises on the right)", () => {
-    expect(rideHeight(5, "cw", "none", -3)).toBeGreaterThan(rideHeight(3, "cw", "none", -2));
-    expect(rideHeight(3, "ccw", "none", 2)).toBeCloseTo(rideHeight(3, "cw", "none", -2), 1);
-  });
-  it("stays well short of a lift that would fling him out of the level", () => {
-    expect(rideHeight(5, "cw", "none", -3)).toBeLessThan(7);
+  it("he can still jump into it at full height: a rising jump is never slowed", () => {
+    const pull = swirlRideAt([cw], cx - mid, cy)!;
+    const jumped = stepPlayer({ ...initialPlayer(), grounded: true }, { ...emptyInput(), jump: true }, { grounded: true, canStand: true, vx: 0, vy: 0, swirl: pull }, 16).state;
+    expect(jumped.vy).toBeLessThan(-SWIRL.rideSpeed);
   });
 });

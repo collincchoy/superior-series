@@ -6,7 +6,7 @@
  * pose. Gravity lives here (the body has Arcade gravity disabled) so jump
  * arcs are fully controlled and testable.
  */
-import { SWIRL } from "./swirl.js";
+import { SWIRL, rideStep, swirlLaunch, type SwirlPull } from "./swirl.js";
 import { SLAM_MIN_AIR_PX } from "./slam.js";
 import type { PlayerInput } from "./input.js";
 import { BABY, CURRENT, MEGA, SWIM, TUNING as T } from "./tuning.js";
@@ -50,6 +50,10 @@ export interface PlayerState {
   wallSide: Facing | 0;
   /** Just kicked off a wall: steering is ignored until this runs out. */
   kickLockMs: number;
+  /** Riding a swirl current: how long so far (0: not in one, or on the ground). */
+  swirlRideMs: number;
+  /** Just thrown out of a swirl by JUMP: it leaves him alone until this runs out or he is clear of it. */
+  swirlLockMs: number;
   /** Flying on the jet pack's thrust. */
   jetting: boolean;
   /** Swimming: enough of Arni is under water (see SWIM). */
@@ -93,8 +97,8 @@ export interface PlayerEnv {
   canJet?: boolean;
   /** Wind where Arni is, scaled by the gust (x: -1…1 sideways, y: -1…0 up). */
   wind?: { x: number; y: number };
-  /** The swirl current where Arni is (Starry Encore; see swirl.ts): x and y in about -1…1, sideways like a tailwind and vertically like an updraft (up) or a gentle fall (down). */
-  swirl?: { x: number; y: number };
+  /** The swirl current where Arni is (Starry Encore; see swirl.ts): on the ground a tailwind that lifts him on its rising side, in the air a ride round it. */
+  swirl?: SwirlPull;
   /** Has swim fins: fast swimming in any direction. */
   canSwim?: boolean;
   /** How Arni sits in water (preview only; none when dry): the fraction of him under, and the surface's own vertical speed (px/s, negative = rising). */
@@ -198,6 +202,8 @@ export function initialPlayer(): PlayerState {
     climbMs: 0,
     wallSide: 0,
     kickLockMs: 0,
+    swirlRideMs: 0,
+    swirlLockMs: 0,
     jetting: false,
     swimming: false,
     wet: false,
@@ -230,6 +236,8 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1, knock = 1): Playe
     climbMs: 0,
     wallSide: 0,
     kickLockMs: 0,
+    swirlRideMs: 0,
+    swirlLockMs: 0,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
@@ -254,6 +262,8 @@ export function applyShove(s: PlayerState, dir: -1 | 1, power = 1): PlayerState 
     gliding: false,
     clinging: 0,
     kickLockMs: 0,
+    swirlRideMs: 0,
+    swirlLockMs: 0,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
@@ -413,6 +423,7 @@ export function stepPlayer(
     s.wallSide = 0;
   }
   s.kickLockMs = Math.max(0, s.kickLockMs - dtMs);
+  s.swirlLockMs = env.swirl && !s.grounded ? Math.max(0, s.swirlLockMs - dtMs) : 0;
   s.coyoteMs = s.grounded ? tune.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
 
   // Knockback stun: no steering, jumping or attacking
@@ -567,6 +578,29 @@ export function stepPlayer(
     s.chargeMs = 0;
   }
 
+  // Riding a swirl current: it holds him up and carries him round, and JUMP throws him out. A jump still on its way up goes through.
+  const jumpingIn = s.rising && jumpNow && s.vy < -SWIRL.rideSpeed;
+  const jumpingOff = s.coyoteMs > 0 && s.jumpBufferMs > 0;
+  if (env.swirl && !s.grounded && !jumpingOff && !stunned && !jet && s.kickLockMs === 0 && s.swirlLockMs === 0 && !jumpingIn) {
+    s.rising = false;
+    if (s.gliding) events.push("glideEnd");
+    s.gliding = false;
+    if (prev.jetting) events.push("jetEnd");
+    s.jetting = false;
+    s.swirlRideMs += dtMs;
+    if (s.jumpBufferMs > 0 && s.swirlRideMs >= SWIRL.launchAfterMs) {
+      Object.assign(s, swirlLaunch(s.vx, s.vy));
+      s.jumpBufferMs = 0;
+      s.swirlRideMs = 0;
+      s.swirlLockMs = SWIRL.launchLockMs;
+      events.push("jump");
+    } else {
+      Object.assign(s, rideStep(env.swirl, s.vx, s.vy, dir, tune.gravity, dt));
+    }
+    return { state: s, events };
+  }
+  s.swirlRideMs = 0;
+
   // Horizontal
   if (s.pose === "slide") {
     s.vx = approach(s.vx, 0, tune.slideFriction * dt);
@@ -574,10 +608,12 @@ export function stepPlayer(
     s.vx = approach(s.vx, 0, tune.airDecel * dt);
   } else if (s.kickLockMs > 0) {
     // Kicked off a wall: keep flying away from it for a moment.
+  } else if (s.swirlLockMs > 0 && (dir === 0 || dir * s.vx > tune.runSpeed)) {
+    // Thrown out of a swirl: keep the speed it gave him, unless he steers.
   } else {
     const max = s.pose === "crouch" ? tune.crawlSpeed : tune.runSpeed;
     const icy = s.grounded && !!env.icy;
-    const target = dir * max * (icy ? tune.iceSpeedMult : 1) + (env.wind ? env.wind.x * tune.windSpeed : 0) + (env.swirl ? env.swirl.x * SWIRL.speed : 0);
+    const target = dir * max * (icy ? tune.iceSpeedMult : 1) + (env.wind ? env.wind.x * tune.windSpeed : 0) + (env.swirl && s.grounded ? env.swirl.x * SWIRL.speed : 0);
     let accel = s.grounded
       ? dir !== 0 ? tune.groundAccel : tune.groundDecel
       : dir !== 0 ? tune.airAccel : tune.airDecel;
@@ -650,16 +686,11 @@ export function stepPlayer(
     if (s.vy < 0) s.grounded = false;
   }
 
-  // Swirl current: lifts on its rising side (never slowing a jump that is already faster), sinks on its falling side.
-  if (env.swirl && env.swirl.y < 0) {
-    const from = s.grounded ? 0 : s.vy;
-    if (from > -SWIRL.maxRise) s.vy = Math.max(-SWIRL.maxRise, from + env.swirl.y * SWIRL.lift * dt);
-    if (s.vy < 0) s.grounded = false;
-  } else if (env.swirl && env.swirl.y > 0 && !s.grounded) {
-    s.vy = Math.min(tune.maxFallSpeed, s.vy + env.swirl.y * SWIRL.sink * dt);
+  // Swirl current: its rising side takes him off his feet (the ride itself is above).
+  if (env.swirl && s.grounded && !jumped && env.swirl.y < -SWIRL.liftFrom) {
+    s.vy = env.swirl.y * SWIRL.lift * dt;
+    s.grounded = false;
   }
-  // Anywhere in one, a fall is caught and held to a gentle sink (a ground slam still goes through: it returned above).
-  if (env.swirl && !s.grounded && s.vy > SWIRL.maxSink) s.vy = approach(s.vy, SWIRL.maxSink, SWIRL.catch * dt);
 
   // Wings (power-up): holding JUMP on the way down glides.
   const glide = !!env.canGlide && !s.grounded && jumpNow && s.vy > 0 && !s.rising && !stunned;

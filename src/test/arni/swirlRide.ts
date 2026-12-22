@@ -1,16 +1,18 @@
 import { TILE_SIZE as T } from "../../lib/arni/constants.js";
-import { emptyInput } from "../../lib/arni/input.js";
+import { emptyInput, type PlayerInput } from "../../lib/arni/input.js";
 import type { Level } from "../../lib/arni/level/parseLevel.js";
 import { initialPlayer, stepPlayer } from "../../lib/arni/player.js";
-import { swirlPushAt } from "../../lib/arni/swirl.js";
+import { swirlRideAt } from "../../lib/arni/swirl.js";
 
 /** Half of Arni's standing width, half his height, and how tall the thorns' hitbox is (Blocks.ts). */
 const HALF_W = 22;
 const HALF_H = 39;
 const THORN_HEIGHT = 28;
 const STEP_MS = 16;
+/** How long a "coast" just rides before holding RIGHT again. */
+const COAST_MS = 5000;
 
-/** What a player does with RIGHT in the air: keeps holding it, lets go, or taps it. */
+/** What a player does with RIGHT in the air: keeps holding it, lets go (and rides round for five seconds before going on), or taps it. */
 export type Steer = "hold" | "coast" | "tap";
 
 export interface Gap {
@@ -62,8 +64,8 @@ export function crossesGap(level: Level, gap: Gap, jumpTilesBefore: number | nul
         jumpUntil = t + holdMs;
       }
     }
-    const input = { ...emptyInput(), right: grounded || steer === "hold" || (steer === "tap" && t % 600 < 300), jump: t < jumpUntil };
-    const swirl = swirlPushAt(level.swirls, x, y - HALF_H) ?? undefined;
+    const input = { ...emptyInput(), right: grounded || steer === "hold" || (steer === "tap" && t % 600 < 300) || (steer === "coast" && t > COAST_MS), jump: t < jumpUntil };
+    const swirl = swirlRideAt(level.swirls, x, y - HALF_H) ?? undefined;
     s = stepPlayer(s, input, { grounded, canStand: true, vx: s.vx, vy: s.vy, swirl }, STEP_MS).state;
     const fromY = y;
     x += (s.vx * STEP_MS) / 1000;
@@ -98,4 +100,51 @@ export function gapSuccess(level: Level, gap: Gap, steer: Steer): number {
       if (crossesGap(level, gap, before, holdMs, steer)) ok++;
     }
   return ok / tries;
+}
+
+/**
+ * A free run through a level's swirls, on its street and one-way branches: `keys` sees where Arni is
+ * (tiles: x of his middle, y of his feet) and says what he holds. Returns every step.
+ */
+export function rideThrough(level: Level, fromX: number, ms: number, keys: (at: RideStep) => Partial<PlayerInput>): RideStep[] {
+  const street = (level.height - 2) * T;
+  let x = fromX * T;
+  let y = street;
+  let s = initialPlayer();
+  let at: RideStep = { t: 0, x: fromX, y: y / T, grounded: true };
+  const path: RideStep[] = [];
+  for (let t = STEP_MS; t <= ms; t += STEP_MS) {
+    const swirl = swirlRideAt(level.swirls, x, y - HALF_H) ?? undefined;
+    s = stepPlayer(s, { ...emptyInput(), ...keys(at) }, { grounded: at.grounded, canStand: true, vx: s.vx, vy: s.vy, swirl }, STEP_MS).state;
+    const fromY = y;
+    x += (s.vx * STEP_MS) / 1000;
+    y += (s.vy * STEP_MS) / 1000;
+    let grounded = false;
+    if (s.vy >= 0) {
+      for (let ty = 0; ty <= level.height - 2 && !grounded; ty++) {
+        if (fromY > ty * T + 1 || y < ty * T) continue;
+        const under = [x - HALF_W, x + HALF_W].map((px) => level.tiles[ty]?.[Math.floor(px / T)]);
+        if (ty * T !== street && !under.some((k) => k === "branch")) continue;
+        y = ty * T;
+        grounded = true;
+      }
+    }
+    at = { t, x: x / T, y: y / T, grounded };
+    path.push(at);
+  }
+  return path;
+}
+
+export interface RideStep {
+  t: number;
+  x: number;
+  y: number;
+  grounded: boolean;
+}
+
+/** Does any step of the path touch the cell at (tx, ty)? */
+export function touches(path: readonly RideStep[], tx: number, ty: number): boolean {
+  const w = HALF_W / T;
+  const h = (2 * HALF_H) / T;
+  return path.some((p) => p.x + w > tx && p.x - w < tx + 1 && p.y > ty && p.y - h < ty + 1);
 }

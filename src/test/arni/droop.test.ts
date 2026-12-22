@@ -74,7 +74,8 @@ describe("drooping sunflower state machine", () => {
   });
 
   it("has sensible documented timings", () => {
-    expect(DROOP.standMs).toBeGreaterThanOrEqual(400);
+    // long enough to land, look and jump (playtest 2026-12-21: half a second was not)
+    expect(DROOP.standMs).toBe(700);
     expect(DROOP.shakeMs).toBeGreaterThanOrEqual(200);
     expect(DROOP.droopMs).toBeGreaterThanOrEqual(1500);
   });

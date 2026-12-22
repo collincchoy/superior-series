@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 import { goatSkinLoaded } from "./BootScene.js";
-import { ASSETS, type Theme } from "../assets.js";
+import { ASSETS, cypressTrunk, themed, type Theme } from "../assets.js";
+import { GALLERY_ART } from "../galleryArt.js";
 import { withBoss } from "../accolades.js";
 import { newAccolades } from "../endHatch.js";
 import { overlaps, whipHitbox, type Rect } from "../combat.js";
@@ -835,6 +836,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.water = waterDef ? new Water(this, waterDef) : null;
     this.currents = new Currents(this);
     this.swirls = new Swirls(this);
+    this.plantCypress();
     this.lagoon = this.theme === "lagoon" ? new Lagoon(this, () => (this.water ? this.water.surfaceY() : null)) : null;
     this.enemies = new Enemies(this, this.blocks);
     this.mechanisms.blockers = () => this.enemies.walkerRects();
@@ -1642,11 +1644,19 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       .setDepth(-10);
   }
 
+  /** Starry Night's cypress: the tree's flame shape stands behind its solid trunk (behind the tiles, over the backdrop and the swirls). */
+  private plantCypress(): void {
+    if (this.theme !== "starry" || !this.textures.exists(GALLERY_ART.cypressTree)) return;
+    const street = this.level.height - 2;
+    const trunk = cypressTrunk(this.level);
+    if (trunk) this.add.image(((trunk.from + trunk.to + 1) / 2) * TILE_SIZE, street * TILE_SIZE + 4, GALLERY_ART.cypressTree).setOrigin(0.5, 1).setDepth(-4);
+  }
+
   private createCheckpoints(): void {
     for (const s of this.level.spawns) {
       if (s.kind !== "checkpoint") continue;
       const { x, y } = spawnPoint(s.tx, s.ty);
-      const img = this.add.image(x, y, "checkpoint").setOrigin(0.5, 1);
+      const img = this.add.image(x, y, themed("checkpoint", this.theme)).setOrigin(0.5, 1);
       this.checkpoints.push({ pos: { tx: s.tx, ty: s.ty }, img, rect: { left: x - 24, right: x + 24, top: y - 112, bottom: y } });
     }
   }
@@ -1788,7 +1798,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
         canSwim: hasPower(this.powers, "fins"),
         baby: this.isBaby(),
         water: this.swimWater(),
-        swirl: this.swirls.pushAt(this.arniRect()),
+        swirl: this.swirls.pullAt(this.arniRect()),
         current: this.currents.pushAt(this.arniRect(), this.water ? this.water.surfaceY() : null),
         canClimb: hasPower(this.powers, "claws"),
         wallLeft: climbableWall(this.level, b.left, b.top, b.right, b.bottom, -1, this.isBaby()),
@@ -2139,8 +2149,8 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const { progress, activated } = activateCheckpoint(this.progress, c.pos);
       if (!activated) continue;
       this.progress = progress;
-      for (const other of this.checkpoints) other.img.setTexture("checkpoint");
-      c.img.setTexture("checkpoint-on");
+      for (const other of this.checkpoints) other.img.setTexture(themed("checkpoint", this.theme));
+      c.img.setTexture(themed("checkpoint-on", this.theme));
       sound(this).play("checkpoint");
       const perk = checkpointPerks(this.lit, c.pos, this.perks, this.health);
       const firstLight = perk.lit.length > this.lit.length;

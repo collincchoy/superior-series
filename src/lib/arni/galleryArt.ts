@@ -4,9 +4,10 @@
  * drawn by scripts/arni/build-gallery.ts. Keys are all `gallery-*`, so they never
  * collide with the live ASSETS manifest.
  *
- * Tiles come in two palettes: `sun` (Sunflowers, warm) and `night` (Starry Night).
+ * Tiles come in three palettes: `sun` (Sunflowers, warm), `night` (Starry Night's
+ * village hillside) and `tree` (its climbable cypress: ground pieces only).
  */
-export type GalleryPalette = "sun" | "night";
+export type GalleryPalette = "sun" | "night" | "tree";
 
 /** The terrain pieces each palette has. Ground and branch tiles are 64x64; `platform` is 128x28. */
 export type GalleryTile =
@@ -21,7 +22,7 @@ export type GalleryTile =
   | "branch-right"
   | "branch-solo";
 
-export const GALLERY_PALETTES: readonly GalleryPalette[] = ["sun", "night"];
+export const GALLERY_PALETTES: readonly GalleryPalette[] = ["sun", "night", "tree"];
 export const GALLERY_TILES: readonly GalleryTile[] = [
   "ground-top",
   "ground-top-left",
@@ -34,6 +35,11 @@ export const GALLERY_TILES: readonly GalleryTile[] = [
   "branch-right",
   "branch-solo",
 ];
+
+/** The pieces a palette comes in: the cypress is only ever solid ground. */
+export function galleryTilesOf(palette: GalleryPalette): readonly GalleryTile[] {
+  return palette === "tree" ? GALLERY_TILES.filter((t) => t.indexOf("ground") === 0) : GALLERY_TILES;
+}
 
 export type GalleryTileKey = `gallery-${GalleryPalette}-${GalleryTile}`;
 
@@ -49,9 +55,16 @@ export const GALLERY_ART = {
   sunflowerUpright: "gallery-sunflower-upright",
   sunflowerShaking: "gallery-sunflower-shaking",
   sunflowerDrooped: "gallery-sunflower-drooped",
-  // Swirl current marker (192x192, two frames; flip it for the other spin)
+  // Its stem below that, a piece that repeats downward (64x64)
+  sunflowerStem: "gallery-sunflower-stem",
+  // Swirl current marker (384x384: the whirl, and flecks at Arni's speed over it; flip them for the other spin)
   swirl1: "gallery-swirl-1",
   swirl2: "gallery-swirl-2",
+  // The flame-shaped cypress behind Starry Night's climb (640x832)
+  cypressTree: "gallery-cypress-tree",
+  // Painted checkpoints: a lantern with a star in it (same canvas as the originals)
+  checkpoint: "gallery-checkpoint",
+  checkpointOn: "gallery-checkpoint-on",
   // Goal: a gold painting frame with a little Starry Night in it (replaces the end nest in 4b-2)
   goalFrame: "gallery-goal-frame",
   // Painted minions (same canvas and feet as the originals)
@@ -74,7 +87,7 @@ export interface GalleryAsset {
 export function galleryAssetList(): GalleryAsset[] {
   const list: GalleryAsset[] = [];
   for (const palette of GALLERY_PALETTES) {
-    for (const tile of GALLERY_TILES) {
+    for (const tile of galleryTilesOf(palette)) {
       list.push({ key: galleryTileKey(palette, tile), file: `gallery/${palette}-${tile}.svg`, width: tile === "platform" ? 128 : 64, height: tile === "platform" ? 28 : 64 });
     }
   }
@@ -88,8 +101,12 @@ export function galleryAssetList(): GalleryAsset[] {
     a(G.sunflowerUpright, 128, 128),
     a(G.sunflowerShaking, 128, 128),
     a(G.sunflowerDrooped, 128, 128),
-    a(G.swirl1, 192, 192),
-    a(G.swirl2, 192, 192),
+    a(G.sunflowerStem, 64, 64),
+    a(G.cypressTree, 640, 832),
+    a(G.checkpoint, 48, 112),
+    a(G.checkpointOn, 48, 112),
+    a(G.swirl1, 384, 384),
+    a(G.swirl2, 384, 384),
     a(G.goalFrame, 144, 120),
     a(G.bananaBunchling, 56, 72),
     a(G.bananaPeelback, 56, 72),

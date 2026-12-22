@@ -6,19 +6,21 @@
  * (`(` `)` clockwise and anticlockwise, `/` `\\` their large kind; the char marks
  * the centre, see ../legend.ts and ../../swirl.ts), taught one idea at a time:
  *
- * 1. A single small swirl by the start, over safe ground: walk into its left
- *    (rising) side, jump as it lifts you, ride over the top, and it sets you on a
- *    ledge (a one-way branch: it never blocks the way up) with egg 1. Nothing hunts you yet.
- * 2. The village: rooftops (one-way branches), a Bunchling and a Peelback in the
+ * A swirl carries Arni round for as long as he likes; holding a direction breaks
+ * out on that side, and JUMP throws him out the way he is going.
+ *
+ * 1. A single small swirl by the start, over safe ground: run into it and it carries you
+ *    over and sets you down on a low ledge (a one-way branch) with egg 1. Nothing hunts you yet.
+ * 2. The village: rooftops (one-way branches), Peelbacks in the
  *    street and a Spotter on the high roof. Checkpoint 1.
- * 3. Swirls across a thorn pit: a large one lifts you off the near side and over,
- *    a low branch under its far side is somewhere to land and jump again, and a
- *    small one leans over the far bank to set you down on it. Egg 2 floats at the
- *    top of the large one. No Spotter in range: the ride is the challenge (starryGap.test.ts rides it).
+ * 3. Swirls across a thorn pit: a large one, then a small one over the far bank. Holding
+ *    right always gets you across, and letting go just rides round, safe above the thorns
+ *    (starryGap.test.ts); a low branch between them catches a bad jump. Timing earns egg 2:
+ *    JUMP on the large one's rising side throws you up a line of coins to it.
  * 4. Checkpoint 2 on the far lip, then a small anticlockwise swirl (it rises on the
- *    right and carries you left) to a hidden ledge with egg 3.
+ *    right and carries you left): JUMP as it turns over throws you onto a ledge, egg 3 a hop above it.
  * 5. The cypress: a big swirl lifts you from the street to the first bough of a
- *    flame-shaped tree; three boughs climb it (one-way branches, a jump apart) to
+ *    flame-shaped tree (its trunk is too tall to jump); three boughs climb it (one-way branches, a jump apart) to
  *    a crown where a Spotter lobs peels. From the third bough a hop over a
  *    wall-post drops into a little pen with a Bunchling, then a stepped branch
  *    down to checkpoint 3 and the last street.
@@ -34,15 +36,15 @@ export const LEVEL_W4B_2: readonly string[] = [
   "............................................................................................................................................",
   ".................................................................................................................s..........................",
   "................................................................................................................===.........................",
-  "................................................................................................................o.o.........................",
-  "...............................................................................................................=====..#.g..#................",
-  ".......................................................s.................E............................................######................",
-  "....................................................=======..................................................=====............oo............",
-  "..............................................oo.s........................................E..............o.o....###..........====...........",
-  "............................o.o.E............======......................./.............=====...........=====...###.........................",
-  "........................(..=======................................................(..........)......../.......#######.......................",
-  "....................................................................oo........................................#######.......................",
-  "..P...o.o.o.............................C.............y..s..y.o............=====.....C........s..y............#######.....C........y..s..N..",
+  ".......................................................................E........................................o.o.........................",
+  ".......................................................................o.......................................=====..#.g..#................",
+  ".......................................................s...............o..................E...........................######................",
+  "....................................................=======..............................................o.o.=====............oo............",
+  "..............................................oo.s......................................=====...........=====.#####..........====...........",
+  ".............................................======......................./.........................../.......#####.........................",
+  "........................(...o.o.E.................................................(..........)................#######.......................",
+  "...........................=======..................................oo........................................#######.......................",
+  "..P...o.o.o.............................C.............y..s..y.o.y.............==.....C...........s............#######.....C........y..s..N..",
   "#######################################################################^^^^^^^^^^^^#########################################################",
   "############################################################################################################################################",
 ];

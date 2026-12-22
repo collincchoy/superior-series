@@ -9,10 +9,12 @@
  * Solid: upright and shaking. The shake commits: hopping off does not stop the droop. Standing
  * time only counts while Arni is on the flower; stepping off resets it. Pure logic, no Phaser.
  */
+import { TILE_PROPS } from "./level/legend.js";
+import type { Level, TilePos } from "./level/parseLevel.js";
 
 export const DROOP = {
-  /** Standing on an upright flower this long (ms) starts the shake. */
-  standMs: 500,
+  /** Standing on an upright flower this long (ms) starts the shake: time to land, look and jump. */
+  standMs: 700,
   /** The shaking telegraph, still solid (ms). */
   shakeMs: 300,
   /** Drooped and not solid (ms). */
@@ -72,9 +74,18 @@ export const SUNFLOWER = {
   artPx: 128,
   /** How far the head's surface is below the top of the art (px). */
   surfaceInArt: 34,
-  /** One-way platform body: width (px) centred on the flower, and thickness. */
-  bodyWidthPx: 96,
+  /** One-way platform body: width (px) centred on the flower (as wide as the drawn head), and thickness. */
+  bodyWidthPx: 112,
   bodyHeightPx: 14,
   /** Shake tween (px each way). */
   shakePx: 3,
 } as const;
+
+/** The row a flower's stem ends at: the top of the first solid ground under it, or the bottom of the level over a pit. */
+export function stemFoot(level: Pick<Level, "tiles" | "height">, at: TilePos): number {
+  for (let ty = at.ty + 1; ty < level.height; ty++) {
+    const kind = level.tiles[ty][at.tx];
+    if (kind && TILE_PROPS[kind].solid && !TILE_PROPS[kind].hazard) return ty;
+  }
+  return level.height;
+}

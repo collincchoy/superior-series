@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 import { TILE_SIZE } from "../../constants.js";
-import { DROOP, SUNFLOWER, droopIsSolid, newDroop, stepDroop, type Droop, type DroopState } from "../../droop.js";
+import { DROOP, SUNFLOWER, droopIsSolid, newDroop, stemFoot, stepDroop, type Droop, type DroopState } from "../../droop.js";
 import { GALLERY_ART } from "../../galleryArt.js";
 import { landsOnTop, type LevelContext } from "../context.js";
 
@@ -38,6 +38,12 @@ export class Sunflowers {
       const top = s.ty * TILE_SIZE;
       const artBottom = top - SUNFLOWER.surfaceInArt + SUNFLOWER.artPx;
       const img = scene.add.image(cx, artBottom, TEXTURE.upright).setOrigin(0.5, 1).setDepth(5);
+      // The stem goes on down to the ground (or out of sight, over a pit): never over the soil, and behind whoever walks past.
+      const foot = stemFoot(ctx.level, s) * TILE_SIZE;
+      if (foot < artBottom) img.setCrop(0, 0, SUNFLOWER.artPx, SUNFLOWER.artPx - (artBottom - foot));
+      else if (foot > artBottom && scene.textures.exists(GALLERY_ART.sunflowerStem)) {
+        scene.add.tileSprite(cx, artBottom - 1, TILE_SIZE, foot - artBottom + 1, GALLERY_ART.sunflowerStem).setOrigin(0.5, 0).setDepth(-5);
+      }
       const body = scene.physics.add.body(cx - SUNFLOWER.bodyWidthPx / 2, top, SUNFLOWER.bodyWidthPx, SUNFLOWER.bodyHeightPx);
       body.setAllowGravity(false).setImmovable(true);
       body.pushable = false;
