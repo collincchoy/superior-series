@@ -4,7 +4,7 @@ import { FINALE_STAGES, arenaOfStage, stageProblems } from "../../lib/arni/bossS
 import { VIEW_HEIGHT, TILE_SIZE as T } from "../../lib/arni/constants.js";
 import { foeWeight } from "../../lib/arni/accolades.js";
 import { isEnemyKind } from "../../lib/arni/combat.js";
-import { DENSITY_BANDS, MIN_CHECKPOINT_GAP, levelBudgetProblems } from "../../lib/arni/level/budget.js";
+import { DENSITY_BANDS, levelBudgetProblems } from "../../lib/arni/level/budget.js";
 import { TILE_PROPS } from "../../lib/arni/level/legend.js";
 import { LEVELS } from "../../lib/arni/level/levels/index.js";
 import { parseLevel } from "../../lib/arni/level/parseLevel.js";
@@ -55,12 +55,20 @@ describe("Rex's Airship, stage 1: the rigging (w5-5)", () => {
     expect(level.spawns.filter((s) => isEnemyKind(s.kind) && s.tx > arena.gateTx).length).toBeLessThanOrEqual(8);
   });
 
-  it("meets the whole budget with no known exceptions (hazard, checkpoints at least 35 apart)", () => {
-    expect(levelBudgetProblems(def, level)).toEqual([]);
-    const cs = level.spawns.filter((s) => s.kind === "checkpoint").map((s) => s.tx).sort((a, b) => a - b);
-    for (let i = 1; i < cs.length; i++) expect(cs[i] - cs[i - 1]).toBeGreaterThanOrEqual(MIN_CHECKPOINT_GAP);
+  it("meets the whole budget except the checkpoint spacing: the deck's is deliberately close above the mid-climb one", () => {
+    expect(levelBudgetProblems(def, level).map((p) => p.code)).toEqual(["checkpoints"]);
+    const cs = level.spawns.filter((s) => s.kind === "checkpoint");
+    expect(cs).toHaveLength(2);
     // one checkpoint is inside the climb (below the deck), so a fall high up doesn't send him back to the start
-    expect(level.spawns.some((s) => s.kind === "checkpoint" && s.ty > arena.floorTy + 2)).toBe(true);
+    expect(cs.some((s) => s.ty > arena.floorTy + 2)).toBe(true);
+  });
+
+  it("the deck's checkpoint is where the climb comes up, before the deck's minions, so losing a fight there never means climbing again", () => {
+    const deck = level.spawns.filter((s) => s.kind === "checkpoint" && s.ty === arena.floorTy);
+    expect(deck).toHaveLength(1);
+    const deckStart = level.tiles[arena.floorTy + 1].findIndex((k, tx) => tx > 2 && k === "ground");
+    expect(deck[0].tx - deckStart).toBeLessThanOrEqual(3);
+    for (const s of level.spawns) if (isEnemyKind(s.kind) && s.ty <= arena.floorTy) expect(s.tx, s.kind).toBeGreaterThan(deck[0].tx);
   });
 
   it("no run-up minion that walks can run off a yardarm into the pit: each stands on something, and only ledge-turning kinds are over a drop", () => {

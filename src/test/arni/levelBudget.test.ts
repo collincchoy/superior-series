@@ -13,6 +13,7 @@ import { DENSITY_BANDS, MAX_ARENA_MINIONS, MIN_MINIONS, isBossLevel, levelBudget
  * tile (World 3 on), checkpoints = two closer than the minimum gap on both axes.
  */
 const KNOWN: Record<string, { codes: readonly BudgetCode[]; why: string }> = {
+  "w5-5": { codes: ["checkpoints"], why: "the deck's checkpoint sits where the climb comes up, close above the mid-climb one, so the climb is never replayed" },
 };
 
 function problemsOf(d: LevelDef) {
