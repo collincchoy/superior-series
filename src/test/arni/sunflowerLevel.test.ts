@@ -30,6 +30,24 @@ describe("w4b-1 Sunflowers", () => {
     for (const f of chain) expect(level.tiles[13][f.tx]).toBeNull();
   });
 
+  it("has a road of flowers over the field's minions, both spotters and the first thorn pit (part 3)", () => {
+    const road = level.spawns.filter((s) => s.kind === "sunflower" && s.ty === 9).map((s) => s.tx);
+    const from = Math.min(...road);
+    const to = Math.max(...road) + 2;
+    const under = level.spawns.filter((s) => isEnemyKind(s.kind) && s.tx >= from && s.tx < to);
+    expect(under.length).toBeGreaterThanOrEqual(4);
+    expect(level.tiles[level.height - 1].slice(from, to)).toContain("thorns");
+    // the field below isn't pens: its only walls are the two at the pit
+    expect(level.tiles[11].slice(from, to).filter((k) => k === "ground").length).toBe(2);
+  });
+
+  it("thorn pits are two tiles deep, so running through one means climbing out", () => {
+    level.tiles[level.height - 1].forEach((k, tx) => {
+      if (k !== "thorns") return;
+      expect([level.tiles[12][tx], level.tiles[13][tx]], `col ${tx}`).toEqual([null, null]);
+    });
+  });
+
   it("uses only minions that have painted art in this world", () => {
     const kinds = new Set(level.spawns.filter((s) => isEnemyKind(s.kind)).map((s) => s.kind));
     for (const k of kinds) expect(["bunchling", "peelback", "spotter"]).toContain(k);

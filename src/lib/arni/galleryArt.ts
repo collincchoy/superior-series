@@ -107,7 +107,7 @@ export function galleryAssetList(): GalleryAsset[] {
     a(G.checkpointOn, 48, 112),
     a(G.swirl1, 384, 384),
     a(G.swirl2, 384, 384),
-    a(G.goalFrame, 144, 120),
+    a(G.goalFrame, 288, 240),
     a(G.bananaBunchling, 56, 72),
     a(G.bananaPeelback, 56, 72),
     a(G.bananaSpotter, 56, 72),

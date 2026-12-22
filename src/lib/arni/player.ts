@@ -54,6 +54,8 @@ export interface PlayerState {
   swirlRideMs: number;
   /** Just thrown out of a swirl by JUMP: it leaves him alone until this runs out or he is clear of it. */
   swirlLockMs: number;
+  /** Which swirl threw him (SwirlPull.id): any other may catch him while the lock runs. */
+  swirlLockId: number;
   /** Flying on the jet pack's thrust. */
   jetting: boolean;
   /** Swimming: enough of Arni is under water (see SWIM). */
@@ -204,6 +206,7 @@ export function initialPlayer(): PlayerState {
     kickLockMs: 0,
     swirlRideMs: 0,
     swirlLockMs: 0,
+    swirlLockId: -1,
     jetting: false,
     swimming: false,
     wet: false,
@@ -238,6 +241,7 @@ export function applyHurt(s: PlayerState, fromDir: -1 | 0 | 1, knock = 1): Playe
     kickLockMs: 0,
     swirlRideMs: 0,
     swirlLockMs: 0,
+    swirlLockId: -1,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
@@ -264,6 +268,7 @@ export function applyShove(s: PlayerState, dir: -1 | 1, power = 1): PlayerState 
     kickLockMs: 0,
     swirlRideMs: 0,
     swirlLockMs: 0,
+    swirlLockId: -1,
     jetting: false,
     pose: s.pose === "slide" ? "crouch" : s.pose,
   };
@@ -423,7 +428,7 @@ export function stepPlayer(
     s.wallSide = 0;
   }
   s.kickLockMs = Math.max(0, s.kickLockMs - dtMs);
-  s.swirlLockMs = env.swirl && !s.grounded ? Math.max(0, s.swirlLockMs - dtMs) : 0;
+  s.swirlLockMs = env.swirl && !s.grounded && env.swirl.id === s.swirlLockId ? Math.max(0, s.swirlLockMs - dtMs) : 0;
   s.coyoteMs = s.grounded ? tune.coyoteMs : Math.max(0, s.coyoteMs - dtMs);
 
   // Knockback stun: no steering, jumping or attacking
@@ -593,6 +598,7 @@ export function stepPlayer(
       s.jumpBufferMs = 0;
       s.swirlRideMs = 0;
       s.swirlLockMs = SWIRL.launchLockMs;
+      s.swirlLockId = env.swirl.id;
       events.push("jump");
     } else {
       Object.assign(s, rideStep(env.swirl, s.vx, s.vy, dir, tune.gravity, dt));

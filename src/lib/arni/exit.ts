@@ -55,12 +55,12 @@ export function goalArtOf(def: { goalArt?: GoalArt } | undefined): GoalArt {
 
 /** The painting frame (gallery goal-frame art: an easel, feet on the bottom edge). */
 export const FRAME_GOAL = {
-  width: 144,
-  height: 120,
+  width: 288,
+  height: 240,
   /** Half the width Arni must reach into: the picture, not the carved edge. */
-  halfOpening: 50,
+  halfOpening: 90,
   /** How tall the touch area is, from the easel's feet up. */
-  openingHeight: 100,
+  openingHeight: 200,
 } as const;
 
 /** Where Arni has to be to go into the painting (feet at `y`, centred on `x`). */

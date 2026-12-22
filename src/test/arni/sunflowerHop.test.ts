@@ -46,13 +46,15 @@ function lands(from: Head, to: Head, off: number, vx: number, holdMs: number): b
 describe("hopping from sunflower to sunflower (playtest 2026-12-21)", () => {
   const pit = hops((h) => h.top > 10 * T && h.cx > 36 * T && h.cx < 60 * T);
   const high = hops((h) => h.top < 8 * T);
+  const road = hops((h) => h.top === 9 * T);
 
   it("covers the pit's chain and the high road", () => {
     expect(pit.length).toBeGreaterThanOrEqual(3);
     expect(high.length).toBeGreaterThanOrEqual(2);
+    expect(road.length).toBeGreaterThanOrEqual(6);
   });
 
-  for (const [name, chain] of [["pit", pit], ["high road", high]] as const)
+  for (const [name, chain] of [["pit", pit], ["high road", high], ["the road over the field", road]] as const)
     chain.forEach(([a, b], i) => {
       it(`${name}, hop ${i + 1}: a full jump from a standstill anywhere on the flower makes it, its near side too`, () => {
         for (const off of [-30, -15, 0, 15, 30, 48]) expect(lands(a, b, off, 0, 350), `from ${off}px`).toBe(true);

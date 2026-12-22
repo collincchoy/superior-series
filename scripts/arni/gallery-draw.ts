@@ -745,7 +745,7 @@ function paintingFrame(): string {
     `<rect x="17" y="17" width="110" height="72" rx="2" fill="#b8860b" stroke="#5a3a08" stroke-width="2.5"/>` +
     `<g transform="translate(20 20)">${clipped("pic", `M0 0H${W}V${H}H0Z`, painting)}</g><rect x="20" y="20" width="${W}" height="${H}" fill="none" stroke="#04081c" stroke-width="2.5"/>` +
     corner(8, 8) + corner(136, 8) + corner(8, 100) + corner(136, 100);
-  return wrap(144, 120, "Painting-frame goal: an ornate gold frame on an easel, with a little Starry Night inside. Touch it to finish the level", body);
+  return wrap(288, 240, "Painting-frame goal: a big ornate gold frame on an easel, with a little Starry Night inside. Touch it to finish the level", `<g transform="scale(2)">${body}</g>`);
 }
 
 // ───────────────────────── painted minions (same canvas and feet as the originals) ─────────────────────────

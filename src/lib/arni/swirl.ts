@@ -61,7 +61,7 @@ export const SWIRL = {
   launchUp: 300,
   /** He must have ridden this long (ms) first, so the jump that took him in isn't also the one that throws him out. */
   launchAfterMs: 100,
-  /** After a launch the swirl leaves him alone until he is out of it, or for this long (ms). */
+  /** After a launch that swirl leaves him alone until he is out of it, or for this long (ms). Another one catches him at once. */
   launchLockMs: 800,
 } as const;
 
@@ -108,6 +108,8 @@ export function swirlPushAt(swirls: readonly SwirlDef[], x: number, y: number): 
 
 /** What a swirl does to Arni at a point: the push (on the ground) and the ride (in the air). */
 export interface SwirlPull {
+  /** Which swirl has him (its place in the level's list). */
+  id: number;
   x: number;
   y: number;
   /** Which way the ride goes here (a unit vector). */
@@ -137,7 +139,7 @@ export function swirlRideAt(swirls: readonly SwirlDef[], x: number, y: number): 
     const outX = d > 0 ? dx / d : 0;
     const outY = d > 0 ? dy / d : -1;
     const sign = s.spin === "cw" ? 1 : -1;
-    best = { x: 0, y: 0, alongX: -outY * sign, alongY: outX * sign, outX, outY, offRing: d - radius * SWIRL.ring, hold };
+    best = { id: swirls.indexOf(s), x: 0, y: 0, alongX: -outY * sign, alongY: outX * sign, outX, outY, offRing: d - radius * SWIRL.ring, hold };
   }
   if (!best) return null;
   const push = swirlPushAt(swirls, x, y);

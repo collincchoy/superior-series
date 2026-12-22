@@ -223,3 +223,20 @@ describe("Arni in a swirl", () => {
     expect(jumped.vy).toBeLessThan(-SWIRL.rideSpeed);
   });
 });
+
+describe("from one swirl to the next (part 3: the chain up to the moon)", () => {
+  it("the swirl that threw him lets him go, but another one catches him straight away", () => {
+    const low: SwirlDef = { tx: 10, ty: 20, r: 5, spin: "cw" };
+    const high: SwirlDef = { tx: 13, ty: 12, r: 5, spin: "cw" };
+    const lowX = (low.tx + 0.5) * TILE_SIZE - low.r * SWIRL.ring * TILE_SIZE;
+    const lowY = (low.ty + 0.5) * TILE_SIZE;
+    const step = (s: ReturnType<typeof initialPlayer>, x: number, y: number, jump: boolean) =>
+      stepPlayer(s, { ...emptyInput(), jump }, { grounded: false, canStand: true, vx: s.vx, vy: s.vy, swirl: swirlRideAt([low, high], x, y) ?? undefined }, 16).state;
+    let s = { ...initialPlayer(), grounded: false };
+    for (let t = 0; t < 200; t += 16) s = step(s, lowX, lowY, false);
+    s = step(s, lowX, lowY, true);
+    expect(s.swirlRideMs).toBe(0);
+    expect(step(s, lowX, lowY - 20, true).swirlRideMs).toBe(0);
+    expect(step(s, (high.tx + 0.5) * TILE_SIZE - 150, (high.ty + 0.5) * TILE_SIZE, true).swirlRideMs).toBeGreaterThan(0);
+  });
+});

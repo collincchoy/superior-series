@@ -37,6 +37,8 @@ describe("Starry Night: the swirls over the thorn pit", () => {
 
 describe("Starry Night: what the swirls are for (playtest 2026-12-21)", () => {
   const level = parseLevel(LEVEL_W4B_2);
+  /** Rows of sky above the village part, whose rows are written here as if there were none. */
+  const TOP = level.height - 16;
   const eggs = level.spawns.filter((s) => s.kind === "egg").sort((a, b) => a.tx - b.tx);
   const got = (path: RideStep[], n: number) => touches(path, eggs[n].tx, eggs[n].ty);
   /** Hold `dir` all the way, and press JUMP once `when` is true. */
@@ -56,7 +58,7 @@ describe("Starry Night: what the swirls are for (playtest 2026-12-21)", () => {
 
   it("egg 2 needs a throw from the big swirl's rising side: just running across misses it", () => {
     expect(got(run(66, 5000, () => "right"), 1)).toBe(false);
-    const rising = (y: number) => run(66, 5000, (p) => (p.y < y ? null : "right"), (p) => p.x > 71 && p.y < y);
+    const rising = (y: number) => run(66, 5000, (p) => (p.y < TOP + y ? null : "right"), (p) => p.x > 71 && p.y < TOP + y);
     const hits = [12.5, 12, 11.5, 11, 10.5].filter((y) => got(rising(y), 1));
     expect(hits.length).toBeGreaterThanOrEqual(3);
   });
@@ -78,14 +80,14 @@ describe("Starry Night: what the swirls are for (playtest 2026-12-21)", () => {
   it("the anticlockwise swirl throws him onto egg 3's ledge, a hop below it", () => {
     const hits = [12.5, 12, 11.5, 11].filter((y) => {
       let turned = false;
-      const path = run(88, 5000, (p) => { turned = turned || p.x > 94.8; return p.grounded && p.y < 10 ? null : turned ? "left" : "right"; }, (p) => p.x > 93.5 && p.y < y);
-      return got(path, 2) || path.some((p) => p.grounded && p.y === 9);
+      const path = run(88, 5000, (p) => { turned = turned || p.x > 94.8; return p.grounded && p.y < TOP + 10 ? null : turned ? "left" : "right"; }, (p) => p.x > 93.5 && p.y < TOP + y);
+      return got(path, 2) || path.some((p) => p.grounded && p.y === TOP + 9);
     });
     expect(hits.length).toBeGreaterThanOrEqual(2);
   });
 
   it("holding right rides the big swirl onto the cypress's first bough", () => {
-    expect(run(97, 4000, (p) => (p.grounded && p.y < 13 ? null : "right")).some((p) => p.grounded && p.y < 10 && p.x > 103)).toBe(true);
+    expect(run(97, 4000, (p) => (p.grounded && p.y < TOP + 13 ? null : "right")).some((p) => p.grounded && p.y < TOP + 10 && p.x > 103)).toBe(true);
   });
 
   it("no minion stands inside a swirl, where he'd be carried into it", () => {
