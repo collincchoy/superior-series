@@ -18,9 +18,11 @@ import {
   bigMoment,
   brentFrame,
   concertResults,
+  concertScoreCard,
   countInLabel,
   crowdFrame,
   finishConcert,
+  formatScore,
   hopLane,
   isStrumSide,
   keyAction,
@@ -37,8 +39,10 @@ import { CONCERT_ART } from "../concertArt.js";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
 import { ENCORE_CHART } from "../encoreChart.js";
 import { applyHold, applyJudgement, expireMisses, matchPress, newScore, noteTime, stars, type ChartNote, type Judgement, type Lane, type ScoreState } from "../rhythm.js";
+import { TARGET_SETTER } from "../levelTimes.js";
 import { loadPreviewSave, updatePreviewSave } from "../saveStore.js";
 import { gameStorage } from "../storage.js";
+import { TARGET_CONCERT_SCORE } from "../targetTimes.js";
 import { TOUCH_BUTTONS } from "../touch.js";
 import { goatSkinLoaded } from "./BootScene.js";
 import { TOUCH_MODE_KEY, isTouchMode } from "./HudScene.js";
@@ -51,6 +55,8 @@ const FONT = "system-ui, sans-serif";
 /** Tall, heavy poster lettering for the show itself (each of our devices has one of these). */
 const POSTER = 'Impact, "HelveticaNeue-CondensedBlack", "Roboto Condensed", system-ui, sans-serif';
 const CX = VIEW_WIDTH / 2;
+/** The results card's scores are centred here (from the card's middle), right of Brent. */
+const RESULTS_X = 130;
 /** The middle of the stage left of the amps. */
 const STAGE_CX = AMP_X / 2 + 60;
 const AMBER = 0xffb45a;
@@ -893,23 +899,17 @@ export class ConcertScene extends Phaser.Scene {
     this.showTouchControls(false);
     this.pauseButton.setVisible(false);
     sound(this).stopMusic();
-    updatePreviewSave(gameStorage(), finishConcert);
+    const prevBest = loadPreviewSave(gameStorage()).concertBest;
+    updatePreviewSave(gameStorage(), (s) => finishConcert(s, this.score.score));
+    const scores = concertScoreCard(this.score.score, prevBest, TARGET_CONCERT_SCORE);
     const n = stars(this.score);
-    const r = concertResults(n);
     const card = this.add.container(CX, VIEW_HEIGHT / 2).setDepth(50);
-    card.add(this.add.rectangle(0, 0, 1000, 560, 0x121012, 0.96).setStrokeStyle(6, AMBER));
-    let starText = "";
-    for (let i = 0; i < 3; i++) starText += i < n ? "★" : "☆";
-    card.add(this.add.text(0, -225, starText, { fontFamily: FONT, fontSize: "84px", color: "#ffb45a", stroke: "#0a0708", strokeThickness: 8 }).setOrigin(0.5));
-    card.add(this.add.image(-380, -40, CONCERT_ART.brentPortrait).setScale(1.2));
-    card.add(this.add.text(-380, 50, BRENT_NAME, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffb45a" }).setOrigin(0.5));
-    card.add(this.add.text(-90, -140, r.line, { fontFamily: FONT, fontSize: "32px", fontStyle: "bold", color: "#ffffff", wordWrap: { width: 560 } }).setOrigin(0, 0));
-    card.add(this.add.text(-90, -50, r.pass, { fontFamily: FONT, fontSize: "24px", color: "#e6d8c8", wordWrap: { width: 560 } }).setOrigin(0, 0));
-    card.add(
-      this.add.text(-90, 22, `Perfect ${this.score.perfect}   Good ${this.score.good}   Missed ${this.score.miss}\nBest combo ${this.score.bestCombo}   Score ${this.score.score}`, { fontFamily: FONT, fontSize: "22px", color: "#b8a898", lineSpacing: 6 }).setOrigin(0, 0),
-    );
-    // The VIP backstage pass: a card on a lanyard.
-    const pass = this.add.container(340, 168).setScale(0.9);
+    card.add(this.add.rectangle(0, 0, 1000, 560, 0x121012, 0.98).setStrokeStyle(6, AMBER));
+
+    // Left: Brent, and the VIP backstage pass he hands over, on its lanyard.
+    card.add(this.add.image(-355, -135, CONCERT_ART.brentPortrait).setScale(1.3));
+    card.add(this.add.text(-355, -32, BRENT_NAME, { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffb45a" }).setOrigin(0.5));
+    const pass = this.add.container(-355, 140).setScale(0.9);
     const lanyard = this.add.rectangle(0, -92, 20, 54, 0xc22d12);
     const body = this.add.rectangle(0, 0, 260, 130, 0xfff1c9).setStrokeStyle(5, 0xc9902a);
     const hole = this.add.rectangle(0, -52, 46, 10, 0xc9902a);
@@ -918,8 +918,45 @@ export class ConcertScene extends Phaser.Scene {
     const who = this.add.text(0, 46, "ARNI", { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#c9902a" }).setOrigin(0.5);
     pass.add([lanyard, body, hole, vip, back, who]);
     card.add(pass);
-    const go = this.add.text(0, 225, isTouchMode(this.registry) ? "Tap to go back" : "Press ENTER or tap to go back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#c22d12", padding: { x: 18, y: 8 } }).setOrigin(0.5);
-    card.add(go);
+
+    // Right: the stars, Brent's line, and this show's score, the biggest thing on the card.
+    const label = (x: number, y: number, text: string, size: number, color: string) => {
+      const t = this.add.text(x, y, text, { fontFamily: FONT, fontSize: `${size}px`, fontStyle: "bold", color }).setOrigin(0.5);
+      card.add(t);
+      return t;
+    };
+    let starText = "";
+    for (let i = 0; i < 3; i++) starText += i < n ? "★" : "☆";
+    label(RESULTS_X, -218, starText, 84, "#ffb45a");
+    label(RESULTS_X, -148, concertResults(n), 28, "#ffffff");
+    const big = label(RESULTS_X, -62, formatScore(this.score.score), 112, "#ffb45a").setStroke("#0a0708", 8);
+    if (scores.newBest) {
+      const tag = this.add.text(RESULTS_X + big.width / 2 + 78, -88, "NEW BEST!", { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: "#ffffff", backgroundColor: "#c22d12", padding: { x: 10, y: 5 } }).setOrigin(0.5).setAngle(8);
+      card.add(tag);
+      this.tweens.add({ targets: tag, scale: { from: 1, to: 1.1 }, duration: 450, yoyo: true, repeat: -1, ease: "Sine.inOut" });
+    }
+    // The scores to compare it with: the best so far, and Collin's once one is set.
+    const box = (x: number, name: string, value: string, lit: boolean) => {
+      card.add(this.add.rectangle(x, 44, 280, 76, 0x2a2226).setStrokeStyle(4, lit ? 0x6fd36a : 0x6a5a50));
+      label(x, 23, name, 20, "#cdbcac");
+      label(x, 54, value, 34, lit ? "#8fe88a" : "#ffffff");
+    };
+    const { target } = scores;
+    box(target ? RESULTS_X - 150 : RESULTS_X, "Your best", formatScore(scores.best), false);
+    if (target) box(RESULTS_X + 150, `${TARGET_SETTER}'s score`, `${formatScore(target.score)}${target.beaten ? " ✓" : ""}`, target.beaten);
+    // How it went: a number over each word.
+    const counts: [string, number, string][] = [
+      ["Perfect", this.score.perfect, "#ffb45a"],
+      ["Good", this.score.good, "#ffffff"],
+      ["Missed", this.score.miss, "#b8a898"],
+      ["Best combo", this.score.bestCombo, "#ffffff"],
+    ];
+    counts.forEach(([name, value, color], i) => {
+      const x = RESULTS_X + (i - 1.5) * 150;
+      label(x, 122, String(value), 36, color);
+      label(x, 154, name, 20, "#cdbcac");
+    });
+    label(RESULTS_X, 225, isTouchMode(this.registry) ? "Tap to go back" : "Press ENTER or tap to go back", 26, "#ffffff").setBackgroundColor("#c22d12").setPadding(18, 8);
     card.setScale(0.7).setAlpha(0);
     this.tweens.add({ targets: card, scale: 1, alpha: 1, duration: 350, ease: "Back.out" });
     this.tweens.add({ targets: pass, angle: { from: -6, to: 6 }, duration: 900, yoyo: true, repeat: -1, ease: "Sine.inOut" });

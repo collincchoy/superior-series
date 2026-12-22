@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { TARGET_CONCERT_SCORE } from "../../lib/arni/targetTimes.js";
 import {
   AMP_X,
   ARNI_X,
@@ -15,9 +16,11 @@ import {
   bigMoment,
   brentFrame,
   concertResults,
+  concertScoreCard,
   countInLabel,
   crowdFrame,
   finishConcert,
+  formatScore,
   hopLane,
   isStrumSide,
   isSongOver,
@@ -226,19 +229,18 @@ describe("the lights follow the song", () => {
 });
 
 describe("results", () => {
-  it("each star count has its own kid-friendly line, and every one ends with the VIP pass", () => {
+  it("each star count has its own kid-friendly line, short enough for one row of the card", () => {
     const lines = ([1, 2, 3] as const).map((n) => concertResults(n));
-    expect(new Set(lines.map((l) => l.line)).size).toBe(3);
-    expect(lines[2].line).toBe("You rocked it, Shinedown Nation!");
+    expect(new Set(lines).size).toBe(3);
+    expect(lines[2]).toBe("You rocked it, Shinedown Nation!");
     for (const l of lines) {
-      expect(l.line.length).toBeGreaterThan(5);
-      expect(l.pass.toLowerCase()).toContain("vip");
-      expect(l.pass.toLowerCase()).toContain("backstage");
+      expect(l).toContain("Shinedown Nation");
+      expect(l.length).toBeLessThanOrEqual(38);
     }
   });
 
   it("never mentions failing", () => {
-    for (const n of [1, 2, 3] as const) expect(JSON.stringify(concertResults(n)).toLowerCase()).not.toMatch(/fail|lose|lost|bad/);
+    for (const n of [1, 2, 3] as const) expect(concertResults(n).toLowerCase()).not.toMatch(/fail|lose|lost|bad/);
   });
 });
 
@@ -252,6 +254,36 @@ describe("finishConcert", () => {
   });
 });
 
+describe("the concert's best score", () => {
+  it("is kept, and only a higher one replaces it", () => {
+    const first = finishConcert(emptySave("x"), 9_000);
+    expect(first.concertBest).toBe(9_000);
+    expect(finishConcert(first, 8_000)).toBe(first);
+    expect(finishConcert(first, 9_500).concertBest).toBe(9_500);
+  });
+
+  it("the card shows the best score so far, and says when this show beat the old one", () => {
+    expect(concertScoreCard(9_000, 0, null)).toEqual({ best: 9_000, newBest: false, target: null });
+    expect(concertScoreCard(8_000, 9_000, null)).toEqual({ best: 9_000, newBest: false, target: null });
+    expect(concertScoreCard(9_000, 9_000, null).newBest).toBe(false);
+    expect(concertScoreCard(9_500, 9_000, null)).toEqual({ best: 9_500, newBest: true, target: null });
+  });
+
+  it("shows Collin's score once one is set, beaten when any show has reached it", () => {
+    expect(concertScoreCard(9_000, 0, 10_000).target).toEqual({ score: 10_000, beaten: false });
+    expect(concertScoreCard(10_000, 0, 10_000).target).toEqual({ score: 10_000, beaten: true });
+    expect(concertScoreCard(9_000, 11_000, 10_000).target).toEqual({ score: 10_000, beaten: true });
+  });
+
+  it("scores are easy to read", () => {
+    expect([0, 950, 9_000, 29_050, 1_234_567].map(formatScore)).toEqual(["0", "950", "9,000", "29,050", "1,234,567"]);
+  });
+
+  it("the baked score to beat is a real score, or none", () => {
+    expect(TARGET_CONCERT_SCORE === null || (Number.isInteger(TARGET_CONCERT_SCORE) && TARGET_CONCERT_SCORE > 0)).toBe(true);
+  });
+});
+
 describe("saving the concert", () => {
   const load = (raw: string) => loadSave({ getItem: () => raw, setItem: () => undefined }, LEVEL_IDS);
   it("is remembered, and an old save hasn't done it", () => {
@@ -259,6 +291,13 @@ describe("saving the concert", () => {
     delete old.concertDone;
     expect(load(JSON.stringify(old)).concertDone).toBe(false);
     expect(load(JSON.stringify(finishConcert(emptySave("x")))).concertDone).toBe(true);
+  });
+  it("remembers the best score, and an old save has none", () => {
+    const old: Record<string, unknown> = { ...finishConcert(emptySave("x")) };
+    delete old.concertBest;
+    expect(load(JSON.stringify(old)).concertBest).toBe(0);
+    expect(load(JSON.stringify(old)).concertDone).toBe(true);
+    expect(load(JSON.stringify(finishConcert(emptySave("x"), 9_000))).concertBest).toBe(9_000);
   });
   it("has dev shortcuts to have done it or not", () => {
     expect(applyDevAction(emptySave("x"), "concert").concertDone).toBe(true);

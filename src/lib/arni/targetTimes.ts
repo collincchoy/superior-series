@@ -19,6 +19,12 @@
  */
 import type { LevelId } from "./levelId.js";
 
+/**
+ * Collin's concert score to beat, or null while none is set (the results card
+ * then doesn't mention one). It is the "Score" on the concert's results card.
+ */
+export const TARGET_CONCERT_SCORE: number | null = null;
+
 export const TARGET_TIMES: Partial<Record<LevelId, number>> = {
   "w1-1": 28182, // Sunny Start 0:28
   "w1-2": 47176, // Branch Hop 0:47

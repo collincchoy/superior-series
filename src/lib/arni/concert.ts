@@ -218,21 +218,32 @@ export function lighting(t: number): Lighting {
 
 // ── The results ─────────────────────────────────────────────────────
 
-export interface ConcertResults {
-  /** Brent's line for this many stars. */
-  line: string;
-  /** What he says as he hands over the pass. */
-  pass: string;
+/** Brent's line for this many stars. Short: the score is the big thing on the card. */
+export function concertResults(stars: 1 | 2 | 3): string {
+  return stars === 3 ? "You rocked it, Shinedown Nation!" : stars === 2 ? "The crowd loved it, Shinedown Nation!" : "What a night, Shinedown Nation!";
 }
 
-const PASS_LINE = "Here's your VIP backstage pass, like I promised. Come back for an encore anytime!";
-
-export function concertResults(stars: 1 | 2 | 3): ConcertResults {
-  const line = stars === 3 ? "You rocked it, Shinedown Nation!" : stars === 2 ? "That was awesome, Shinedown Nation! The crowd loved it!" : "What a night! Every show starts somewhere, Shinedown Nation!";
-  return { line, pass: PASS_LINE };
+/** Played the concert: the pass is Arni's, and the best score is kept. A repeat that isn't a new best changes nothing. */
+export function finishConcert(s: SaveData, score = 0): SaveData {
+  return s.concertDone && score <= s.concertBest ? s : { ...s, concertDone: true, concertBest: Math.max(s.concertBest, score) };
 }
 
-/** Played the concert: the pass is Arni's. Doing it again changes nothing. */
-export function finishConcert(s: SaveData): SaveData {
-  return s.concertDone ? s : { ...s, concertDone: true };
+export interface ConcertScoreCard {
+  /** The best score so far, this show's included. */
+  best: number;
+  /** This show beat an earlier best. */
+  newBest: boolean;
+  /** The score to beat, and whether any show has reached it. Null when none is set. */
+  target: { score: number; beaten: boolean } | null;
+}
+
+/** The scores beside this show's on the results card. `prevBest` is the best from before it, 0 with none. */
+export function concertScoreCard(score: number, prevBest: number, target: number | null): ConcertScoreCard {
+  const best = Math.max(score, prevBest);
+  return { best, newBest: prevBest > 0 && score > prevBest, target: target === null ? null : { score: target, beaten: best >= target } };
+}
+
+/** "29,050". */
+export function formatScore(n: number): string {
+  return String(n).replace(/\B(?=(\d{3})+$)/g, ",");
 }
