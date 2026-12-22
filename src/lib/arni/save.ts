@@ -94,6 +94,8 @@ export interface SaveData {
   encoreFound: boolean;
   /** Played the concert (concert.ts): Brent's VIP backstage pass is on the Trophy Board. */
   concertDone: boolean;
+  /** The best concert score so far, 0 with none kept yet. */
+  concertBest: number;
   goatModeUnlocked: boolean;
   goatModeOn: boolean;
   /** Hard mode's best results, kept apart from the normal run. */
@@ -159,6 +161,7 @@ export function emptySave(firstLevelId: string): SaveData {
     brentFound: false,
     encoreFound: false,
     concertDone: false,
+    concertBest: 0,
     familyPhoto: false,
     gifts: [],
     goatModeUnlocked: false,
@@ -410,6 +413,7 @@ function normalize(raw: Record<string, unknown>, levelIds: readonly string[]): S
     brentFound: bool(raw.brentFound),
     encoreFound: bool(raw.encoreFound),
     concertDone: bool(raw.concertDone),
+    concertBest: num(raw.concertBest),
     familyPhoto: bool(raw.familyPhoto),
     goatModeUnlocked: bool(raw.goatModeUnlocked),
     goatModeOn: bool(raw.goatModeOn),

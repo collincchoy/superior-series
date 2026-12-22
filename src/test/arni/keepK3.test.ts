@@ -44,9 +44,21 @@ describe("K3: The Screaming Tower (w3b-3)", () => {
     const goats = at(level, "fainter");
     // Brace stair: the lower three on the near (right) tile of their perch; the top one in the Screamer's reach.
     for (const g of [[15, 45], [13, 43], [10, 41], [7, 39]]) expect(goats).toContainEqual(g);
-    // Goat shaft: one column apart, alternating x 58 (right shelves, x 58–61) and x 57 (left shelves).
-    for (const g of [[58, 26], [57, 22], [58, 18], [57, 14], [58, 10], [57, 6]]) expect(goats).toContainEqual(g);
-    for (const ty of [27, 19, 11]) for (let tx = 58; tx <= 61; tx++) expect(level.tiles[ty][tx]).toBe("thorns");
+  });
+
+  it("the shaft is three goat jumps with open air between sides, and a rest floor halfway", () => {
+    const goats = at(level, "fainter").filter(([x]) => x >= 55);
+    expect(goats.sort((a, b) => b[1] - a[1])).toEqual([[60, 26], [57, 23], [60, 9]]);
+    // Each shelf is two brambles with at least two columns of open air to the next, so none hangs over the one below.
+    for (const [x0, ty] of [[60, 27], [56, 24], [60, 10]]) {
+      for (let tx = 55; tx <= 61; tx++) expect(level.tiles[ty][tx] === "thorns", `${tx},${ty}`).toBe(tx === x0 || tx === x0 + 1);
+    }
+    // The rest floor spans the shaft (jump up through it), with a pair of kids on it.
+    for (let tx = 55; tx <= 61; tx++) expect(level.tiles[21][tx]).toBe("branch");
+    expect(byColumn(at(level, "kid").filter(([x]) => x >= 55))).toEqual([[57, 20], [58, 20]]);
+    // Brambles are only under the three goats.
+    const brambles = level.tiles.slice(6, 28).reduce((n, row) => n + row.slice(55, 62).filter((t) => t === "thorns").length, 0);
+    expect(brambles).toBe(6);
   });
 
   it("everything can be reached", () => {

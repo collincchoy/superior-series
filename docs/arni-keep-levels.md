@@ -93,7 +93,7 @@ Each Keep level is about 2–3× a World 3 level, so they carry 4–5 checkpoint
 
 - **Main-path goat steps are at most 4 rows.**
 - **5-row goat steps are only for eggs** (and K2's optional vault key), with the goat **at the ledge's edge**, never under it.
-- **Nothing overhangs a grazing goat.** One accepted exception is in K3's goat shaft: each left shelf's corner reaches 12 px over the edge of the right goat's back below it. It is 166 px above the back, so Arni still has room to stand there (134 px).
+- **Nothing overhangs a grazing goat.**
 - Goats sit on bramble tufts so they stay at their step.
 
 ## 3. The secret trail entrance (Avalanche Pass, w3-4)
@@ -381,7 +381,7 @@ There are no bottomless pits in K2: every fall lands on a floor.
 
 ### K3: The Screaming Tower (`w3b-3`)
 
-*The King's own tower: a stomp stair, a stair a Screamer shoves you off, a glide between towers, and a belfry shaft whose only footholds are grazing goats.*
+*The King's own tower: a stomp stair, a stair a Screamer shoves you off, a glide between towers, and a belfry shaft with three goat jumps and a kid-goat rest floor.*
 
 ```
     0         1         2         3         4         5         6   
@@ -475,14 +475,14 @@ There are no bottomless pits in K2: every fall lands on a floor.
    1. **The key.** Hop up the step (46–48, s31) to the entry ledge (50–53, s29), with **checkpoint (51, 29)**. From there it's a short hop to the key ledge (44–46, s27) and the **key** (44, 27).
    2. **The door.** The **switch room** is at the bottom right, behind a **locked door** (x 55, rows 31–34). Open it and whip the **switch** (60, 34).
    3. **The gate.** The switch opens the **gate** (x 54, rows 26–29) between the entry ledge and the **goat shaft** (x 55–61). You could see the goats inside bleating all along.
-   4. **The shaft.** Its floor is the switch room's roof (s29), and its only footholds are **six goats grazing on bramble shelves**.
-      - The shelves stick out of alternate walls: the right ones are 4 wide (x 58–61) and the left ones 3 wide (x 55–57). The goats are **1 column apart** (x 58 and x 57), so each 4-row jump needs only a small sideways steer. In a headless trace, steering 150–450 ms after takeoff landed it (with the goats 2 columns apart, only 0–250 ms did).
-      - Each left shelf's corner reaches 12 px over the edge of the right goat's back below it, 166 px up (an accepted exception; Arni still has room to stand). Steering in the first instant of the jump can catch that corner, so rise first, then steer.
-      - The **first shelf is 3 rows up** (row 27): floor onto a goat is 3·64 + 55 = 247 px, a charged jump.
-      - The rest are **4 rows apart** (rows 23, 19, 15, 11, 7): goat to goat is 255 px, a charged jump.
-   5. **Up.** Stomp a goat, stand on its back, charge-jump to the next one and stomp it, and so on. The last left shelf (row 7) puts you level with the shaft wall's top (row 6). Step over it onto the top floor and the **nest (46, 6)**.
+   4. **The shaft** (retuned 2026-12-22: it was six goats 4 rows apart with shelves overhanging each other, which played as the same near-vertical full charge six times). Its floor is the switch room's roof (s29).
+      - **Two goat jumps:** 2-wide bramble shelves at (60–61, 27) and (56–57, 24), 3 rows apart, with open air between them.
+      - **A rest floor** of branches right across (row 21), with two kids on it. A slip higher up lands here.
+      - **A zig-zag of branches** 2 rows apart (rows 19, 17, 15, 13): plain jumps.
+      - **One last goat** on (60–61, 10), up to the top branch (55–57, 7).
+   5. **Up.** From the top branch you're level with the shaft wall's top (row 6). Step over it onto the top floor and the **nest (46, 6)**.
    
-   - The steps the kid can see: goats behind a gate, the key, the door, the switch, the gate opens, and the goats are the ladder.
+   - The steps the kid can see: goats behind a gate, the key, the door, the switch, the gate opens, and the goats start the climb.
    - Whip the switch again and the gate shuts (it never closes on Arni). Whip it once more to reopen it.
    - **Egg 3**: a goat grazes on a tuft at the key ledge's edge (47, 27). From its back, a 5-row step (264 px) reaches the egg ledge (44–45, s22), which ends a column clear of the goat.
 
