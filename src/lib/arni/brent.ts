@@ -2,7 +2,7 @@
  * Brent Smith, of Shinedown (the Encore bonus world, docs/arni-encore-spec.md):
  * lost on Captain Plantain's ship after rocking out too hard. Arni finds him
  * on a platform off the path in w4-5; after that he waits in the World Hub by
- * the World 4 door, and talking to him there starts the Encore world.
+ * the World 4 door, and talking to him there opens the Encore world's level map.
  *
  * His art is preview-only (World 4 is) and loads from this module's list,
  * never from the live ASSETS manifest.
@@ -48,12 +48,18 @@ export function meetBrent(s: SaveData): SaveData {
   return s.brentFound ? s : { ...s, brentFound: true };
 }
 
-/** What he asks when Arni talks to him in the hub, the first time. */
-export const BRENT_HUB_PROMPT = "Okay, ready to rock?";
+/** The hub talk the first time: it leads straight to Starry Encore's level map. */
+export const BRENT_HUB_FIRST: DialogueScript = [
+  { speaker: "brent", text: "Hey, it's you! Thanks for rescuing me!" },
+  { speaker: "brent", text: "I found a way back to my concert, but I'm going to need your help. Ready to rock? Let's go!" },
+];
 
-/** What he asks in the hub: ready to rock, then (once Starry Encore is found) back for an encore. */
-export function brentHubPrompt(s: SaveData): string {
-  return s.encoreFound ? "Back for an encore?" : BRENT_HUB_PROMPT;
+/** Every visit after that: one quick line, then the map. */
+export const BRENT_HUB_AGAIN: DialogueScript = [{ speaker: "brent", text: "Back for an encore? Let's rock!" }];
+
+/** What he says in the hub (once Starry Encore is found, the short one). */
+export function brentHubScript(s: SaveData): DialogueScript {
+  return s.encoreFound ? BRENT_HUB_AGAIN : BRENT_HUB_FIRST;
 }
 
 /** The meeting on the ship. Original lines: no song titles or lyrics. */
@@ -105,19 +111,4 @@ export function brentCue(arni: Box, foot: { x: number; y: number }): BrentCue {
 /** Where he waits in the hub: between the World 4 and World 5 doors (tile; feet on the row's bottom edge). */
 export function brentHubSpot(): { tx: number; ty: number } {
   return { tx: 36, ty: UPPER_TY };
-}
-
-/** The hub chat: nothing yet, "ready to rock?", then the Encore (not open yet: "Coming soon!"). */
-/** The hub talk: nothing yet, his question, then off to Starry Encore. */
-export type BrentHubTalk = "none" | "prompt" | "go";
-
-/** A WHIP press (`near`: Arni is by him; walking away resets). */
-export function brentHubTalk(t: BrentHubTalk, near: boolean): BrentHubTalk {
-  if (!near) return "none";
-  return t === "none" ? "prompt" : "go";
-}
-
-/** His bubble for each step of the hub talk. */
-export function brentHubBubble(t: BrentHubTalk, s: SaveData): string | null {
-  return t === "prompt" ? brentHubPrompt(s) : t === "go" ? "Let's rock!" : null;
 }

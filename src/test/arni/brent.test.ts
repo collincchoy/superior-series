@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BRENT_ART, BRENT_HUB_PROMPT, BRENT_NAME, MEET_BRENT, brentAssetList, brentWhere, meetBrent } from "../../lib/arni/brent.js";
+import { BRENT_ART, BRENT_HUB_AGAIN, BRENT_HUB_FIRST, BRENT_NAME, MEET_BRENT, brentAssetList, brentWhere, meetBrent } from "../../lib/arni/brent.js";
 import { findEncore } from "../../lib/arni/hub.js";
 import { emptySave, loadSave } from "../../lib/arni/save.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
@@ -13,7 +13,7 @@ import { SFX } from "../../lib/arni/audio/sfx.js";
 import { BLEAT_VOICE } from "../../lib/arni/audio/bleats.js";
 import { applyDevAction, devAction, hubDoors, hubStartDoor, withoutDevAction } from "../../lib/arni/hub.js";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel.js";
-import { brentCue, brentHubBubble, brentHubSpot, brentHubTalk, brentReach, brentShowsOnShip } from "../../lib/arni/brent.js";
+import { brentCue, brentHubScript, brentHubSpot, brentReach, brentShowsOnShip } from "../../lib/arni/brent.js";
 import { safariProblems, xmlProblem } from "./svgLint.js";
 
 const load = (raw: string | null) => loadSave({ getItem: () => raw, setItem: () => undefined }, LEVEL_IDS);
@@ -34,10 +34,6 @@ describe("Brent", () => {
   it("meeting him twice changes nothing more", () => {
     const once = meetBrent(fresh());
     expect(meetBrent(once)).toBe(once);
-  });
-
-  it("asks if Arni is ready to rock in the hub", () => {
-    expect(BRENT_HUB_PROMPT).toBe("Okay, ready to rock?");
   });
 
   it("is saved as met, and an old save hasn't met him", () => {
@@ -148,17 +144,19 @@ describe("Brent in the hub", () => {
     expect(r.right).toBeLessThanOrEqual((w5.tx + 0.5) * 64 - 36);
   });
 
-  it("asks if Arni is ready to rock, then let's go; walking away starts over", () => {
+  it("thanks Arni and asks for help the first time, then just offers an encore", () => {
     const met = meetBrent(fresh());
-    expect(brentHubBubble("none", met)).toBeNull();
-    expect(brentHubBubble("prompt", met)).toBe(BRENT_HUB_PROMPT);
-    expect(brentHubBubble("prompt", findEncore(met))).toBe("Back for an encore?");
-    expect(brentHubBubble("go", met)).toBe("Let's rock!");
-    expect(brentHubTalk("none", true)).toBe("prompt");
-    expect(brentHubTalk("prompt", true)).toBe("go");
-    expect(brentHubTalk("go", true)).toBe("go");
-    expect(brentHubTalk("go", false)).toBe("none");
-    expect(brentHubTalk("prompt", false)).toBe("none");
+    expect(brentHubScript(met)).toBe(BRENT_HUB_FIRST);
+    expect(brentHubScript(findEncore(met))).toBe(BRENT_HUB_AGAIN);
+    const first = BRENT_HUB_FIRST.map((l) => (l.speaker === "brent" ? l.text : "")).join(" ");
+    expect(first).toMatch(/thanks for rescuing me/i);
+    expect(first).toMatch(/found a way back/i);
+    expect(first).toMatch(/your help/i);
+    expect(BRENT_HUB_AGAIN).toHaveLength(1); // quick on every later visit
+    for (const l of [...BRENT_HUB_FIRST, ...BRENT_HUB_AGAIN]) {
+      expect(l.speaker).toBe("brent");
+      if (l.speaker === "brent") expect(l.text.length).toBeLessThanOrEqual(140);
+    }
   });
 
   it("the hub can start beside him", () => {

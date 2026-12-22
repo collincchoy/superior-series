@@ -82,7 +82,7 @@ import { onSlipperyGround, thinIceRegrowMs } from "../ice.js";
 import { backdropFor } from "../backdrop.js";
 import { CAMERA, farLayer, followOffsetY, isTallLevel } from "../camera.js";
 import { HUB_LEVEL } from "../level/levels/hubLevel.js";
-import { LAST_DOOR_KEY, choseSpot, findEncore, findGoatKeep, hubInteract, levelListFor, hubStartDoor, totalEggs, type HubArrival } from "../hub.js";
+import { LAST_DOOR_KEY, choseSpot, findEncore, findGoatKeep, hubInteract, hubStartDoor, totalEggs, type HubArrival } from "../hub.js";
 import { INTRO_IDS, REVEAL, introArrow, introDue, introSpot, markIntro, markRevealed, revealDue, revealFocus, revealSteps, type IntroId } from "../hubIntros.js";
 import { IntroGuide } from "./systems/IntroGuide.js";
 import { keeperTalkDue, keeperWalkStep, markKeeperTalk, newKeeperWalk, type KeeperWalk } from "../keeperWalk.js";
@@ -133,7 +133,7 @@ import { BabyNest } from "./systems/BabyNest.js";
 import { BrentHub } from "./systems/BrentHub.js";
 import { BrentShip } from "./systems/BrentShip.js";
 import { DialogueBox } from "./systems/DialogueBox.js";
-import { MEET_BRENT, brentShowsOnShip, brentWhere, meetBrent as saveMetBrent } from "../brent.js";
+import { MEET_BRENT, brentHubScript, brentShowsOnShip, brentWhere, meetBrent as saveMetBrent } from "../brent.js";
 import type { DialogueScript } from "../dialogue.js";
 import { Outfit, lookOf } from "./systems/Outfit.js";
 import { ShopStall } from "./systems/ShopStall.js";
@@ -909,7 +909,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       const nestAt = this.level.spawns.filter((sp) => sp.kind === "babyNest")[0];
       if (nestAt) new HubBabies(this, save, showsAllDecor(location.search, sessionStore()), spawnPoint(nestAt.tx, nestAt.ty));
       this.brentHub = isPreview() && brentWhere(save) === "hub" ? new BrentHub(this) : null;
-      if (this.brentHub) this.brentHub.onEncore = () => this.enterEncore();
+      if (this.brentHub) this.brentHub.onTalk = () => this.talkToBrent();
       if (isPreview() && keeperTalkDue(save, data.hub ?? {})) this.keeperWalk = newKeeperWalk();
       if (step) this.tourGuide = new TourGuide(this, step, eggsLeftToHatch(save));
       const startDoor = hubStartDoor({ hub: data.hub ?? {}, last: sessionStore().getItem(LAST_DOOR_KEY), save });
@@ -1498,29 +1498,16 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.buddy.pet();
   }
 
-  /** Through a hub door: that world's level list. */
-  /**
-   * Yes to Brent: the first time, Starry Encore is found and Arni goes straight into its first level;
-   * after that, its level list (like a door).
-   */
-  private enterEncore(): void {
+  /** Brent's talk in the hub, then Starry Encore's level map (like a door). The first time, that's what finds it. */
+  private talkToBrent(): void {
     if (this.won) return;
-    const before = loadPreviewSave(gameStorage());
-    if (before.encoreFound) {
+    this.holdForDialogue(brentHubScript(loadPreviewSave(gameStorage())), () => {
+      updatePreviewSave(gameStorage(), findEncore);
       this.enterWorld(ENCORE_WORLD);
-      return;
-    }
-    this.won = true;
-    updatePreviewSave(gameStorage(), findEncore);
-    sound(this).play("menuSelect");
-    const levelIndex = levelListFor(ENCORE_WORLD)[0];
-    this.cameras.main.fadeOut(420, 27, 20, 51);
-    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
-      this.scene.stop("hud");
-      this.scene.start("level", { levelIndex } satisfies LevelStartData);
     });
   }
 
+  /** Through a hub door: that world's level list. */
   private enterWorld(world: WorldId): void {
     if (this.won) return;
     this.won = true; // go through only once (also blocks the pause menu)

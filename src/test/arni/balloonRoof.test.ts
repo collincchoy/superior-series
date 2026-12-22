@@ -290,9 +290,9 @@ describe("the reachability lint with a second arena", () => {
   });
 });
 
-describe("the whole level against the budget, with no exceptions", () => {
-  it("passes", () => {
-    expect(levelBudgetProblems(def, level)).toEqual([]);
+describe("the whole level against the budget", () => {
+  it("passes, but for the deck's checkpoint being close above the mid-climb one (on purpose: riggingLevel.test.ts)", () => {
+    expect(levelBudgetProblems(def, level).map((p) => p.code)).toEqual(["checkpoints"]);
   });
   it("the roof adds no minion, and the run-up before the deck is what it was", () => {
     expect(level.spawns.filter((s) => s.kind !== "rex" && s.ty <= roof.floorTy && s.tx >= roof.gateTx).map((s) => s.kind)).toEqual(["gate"]);
