@@ -31,10 +31,10 @@ Decided so far:
      (col 63) and above all three flood heights (16, 11.7, 8.5).
 2. **The hub.** Once `brentFound` is set, Brent stands at about col 66 on row 11,
    between the World 4 door (col 63) and the World 5 door (col 71).
-   - WHIP shows "Okay, ready to rock?". WHIP again says yes; walking away says no.
-   - Yes: a swirl transition, then straight into **4b-1**. This also sets
-     `encoreFound`, which unlocks 4b-1 the way `findGoatKeep` does.
-   - After that, talking to him opens the 4-B level map, like a door does.
+   - One WHIP plays his talk in the dialogue box (§2), and when it ends the 4-B
+     level map opens, like a door does. The map's way out leads back beside him.
+   - The first time, the end of the talk sets `encoreFound`, which unlocks 4b-1
+     the way `findGoatKeep` does.
 3. **4b-1 Sunflowers → 4b-2 Starry Night.** These are normal levels with eggs,
    trophies and times. 4b-2's goal is a **painting frame** in place of the nest.
 4. **The spin.** Reaching the frame in 4b-2 plays the win sting. The camera then
@@ -65,7 +65,7 @@ logos are used anywhere.
 | Arni | *(no words: a thought bubble shows the hub door → an arrow → Brent. Arni stays a silent hero)* |
 | Brent | Alright, Shinedown Nation, come find me back at the World Hub! |
 
-**In the hub:** "Okay, ready to rock?" On later visits: "Back for an encore?"
+**In the hub:** "Hey, it's you! Thanks for rescuing me!" / "I found a way back to my concert, but I'm going to need your help. Ready to rock? Let's go!" On later visits: "Back for an encore? Let's rock!"
 
 **After the concert:** "You rocked it! Here's that VIP pass, like I promised. Come back for an encore anytime!"
 
@@ -121,7 +121,7 @@ sunflowers, swirl for the sky).
   - Name, art keys and dialogue script data.
   - `brentWhere(save) → "ship" | "hub" | "gone"`.
   - `brentSpot(hubDoors)`, placed the way `goatStatueSpot` is.
-  - `hubPrompt(save)` for the first visit versus "encore".
+  - `brentHubScript(save)` for the first visit versus "encore".
 - **New `dialogue.ts` (pure logic):** a pager. A script is a list of
   `{speaker, text, sfx?}`. It tracks state, handles advance and skip, and says
   when it's done. It's tested, and later NPCs can reuse it.

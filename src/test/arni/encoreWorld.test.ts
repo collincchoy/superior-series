@@ -12,7 +12,6 @@ import {
   worldLabel,
 } from "../../lib/arni/level/levels/index.js";
 import { doorState, findEncore, totalEggs } from "../../lib/arni/hub.js";
-import { brentHubPrompt, meetBrent } from "../../lib/arni/brent.js";
 import { emptySave, loadSave } from "../../lib/arni/save.js";
 import { LEVEL_IDS } from "../../lib/arni/level/levels/index.js";
 import { PINNED_RARE, WORLD_AREA } from "../../lib/arni/pinned.js";
@@ -86,12 +85,6 @@ describe("Starry Encore, the Van Gogh bonus world (4-B)", () => {
     const load = (raw: string) => loadSave({ getItem: () => raw, setItem: () => undefined }, LEVEL_IDS);
     expect(load(JSON.stringify(old)).encoreFound).toBe(false);
     expect(load(JSON.stringify(findEncore(fresh()))).encoreFound).toBe(true);
-  });
-
-  it("Brent asks if Arni is ready to rock, then back for an encore once it's found", () => {
-    const met = meetBrent(fresh());
-    expect(brentHubPrompt(met)).toBe("Okay, ready to rock?");
-    expect(brentHubPrompt(findEncore(met))).toBe("Back for an encore?");
   });
 
   describe("its babies", () => {
