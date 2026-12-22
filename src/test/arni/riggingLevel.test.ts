@@ -83,6 +83,15 @@ describe("Rex's Airship, stage 1: the rigging (w5-5)", () => {
     }
   });
 
+  it("each Balloon Bunch in the climb hangs over a yardarm close below, so a freed Bunchling lands by Arni and not back at the bottom", () => {
+    const bunches = level.spawns.filter((s) => s.kind === "balloonBunch" && s.ty > arena.floorTy);
+    expect(bunches.map((s) => [s.tx, s.ty])).toEqual([[19, 34], [34, 41]]);
+    for (const b of bunches) {
+      const below = [1, 2].map((d) => level.tiles[b.ty + d][b.tx]);
+      expect(below.some((k) => k !== null && TILE_PROPS[k].standable), `balloonBunch at ${b.tx},${b.ty}`).toBe(true);
+    }
+  });
+
   it("keeps its three eggs, all before the gate", () => {
     const eggs = level.spawns.filter((s) => s.kind === "egg");
     expect(eggs).toHaveLength(3);
