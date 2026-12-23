@@ -62,3 +62,15 @@ export function followScene(game: SceneHost, key: string, onChange: (active: boo
     if (scene) hook(scene);
   });
 }
+
+/** Like followScene for several scenes: on while any of them runs. */
+export function followScenes(game: SceneHost, keys: string[], onChange: (active: boolean) => void): void {
+  const running = new Set<string>();
+  for (const key of keys) {
+    followScene(game, key, (active) => {
+      if (active) running.add(key);
+      else running.delete(key);
+      onChange(running.size > 0);
+    });
+  }
+}
