@@ -121,12 +121,9 @@ Implement the plan's table (common / rare / super):
    - URL: `http://localhost:<port>/superior-series/arni/?preview=on` plus dev params (`dev=beat10`, `level=N` is 1-based, and the sandboxes; see `hub.ts`/`devPanel.ts`/`BootScene.ts`). Seed the preview save through the page's storage when that's quicker.
    - Take screenshots of the affected flow with the preview ON, plus one with `?preview=off` showing the live screen is unchanged.
    - Headless quirk: bodies move several times further than the logic dt, so don't trust distances. Stop the dev server when done.
-7. **Publish the screenshots.**
-   - `git -C <your worktree> fetch origin pr-assets`
-   - `git worktree add --detach $S/assets-pr<N> origin/pr-assets`
-   - Copy the screenshots to `arni-m55/pr<N>/`, commit them ("PR screenshots: …") and `git push origin HEAD:pr-assets`. If the push is rejected, `git pull --rebase origin pr-assets` and retry.
-   - Remove that worktree.
-   - Embed them as `https://raw.githubusercontent.com/collincchoy/superior-series/pr-assets/arni-m55/pr<N>/<file>.png`.
+7. **Attach the screenshots to the PR** with the GitHub CLI. Never commit them.
+   - In the PR body, reference the local files: `![what it shows](./shot.png)`.
+   - After opening the PR: `gh pr edit <N> --body-file body.md --attach ./shot.png` (repeat `--attach` for each file, run from the screenshots folder). It uploads them and rewrites the references.
 8. **Open the PR.** Use `gh pr create --base <base branch> --head <your branch>`, with the title `feat(arni): … (preview only)`.
    - The body has: a summary; the acceptance criteria as a checklist; test counts (vitest files/tests passed, before → after, and the new tests); the live-equivalence note; the screenshots; and known risks.
    - End the body with `🤖 Generated with [Claude Code](https://claude.com/claude-code)`.
