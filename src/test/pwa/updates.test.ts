@@ -88,6 +88,43 @@ describe("watchForUpdates", () => {
   });
 });
 
+describe("watchForUpdates, when the page on screen came fresh from the network", () => {
+  it("skips the version that matches the page, then offers later ones in the same session", () => {
+    const reg = installed(); // the worker from before this one saved the whole game
+    const onReady = vi.fn<() => void>();
+    watchForUpdates(reg, onReady, { pageIsNewest: true });
+    reg.finish(reg.find());
+    expect(onReady).not.toHaveBeenCalled();
+    reg.finish(reg.find());
+    expect(onReady).toHaveBeenCalledOnce();
+  });
+
+  it("works from a first visit too", () => {
+    const reg = new FakeRegistration();
+    const own = reg.find();
+    const onReady = vi.fn<() => void>();
+    watchForUpdates(reg, onReady, { pageIsNewest: true });
+    reg.finish(own);
+    reg.waiting = null;
+    reg.active = own;
+    own.become("activated");
+    expect(onReady).not.toHaveBeenCalled();
+    reg.finish(reg.find());
+    expect(onReady).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't count a failed download as the page's own version", () => {
+    const reg = installed();
+    const onReady = vi.fn<() => void>();
+    watchForUpdates(reg, onReady, { pageIsNewest: true });
+    const failed = reg.find();
+    reg.installing = null;
+    failed.become("redundant");
+    reg.finish(reg.find());
+    expect(onReady).not.toHaveBeenCalled();
+  });
+});
+
 describe("switchToNewVersion", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());

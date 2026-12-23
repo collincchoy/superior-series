@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { followScene } from "../../lib/arni/installButton.js";
+import { followScene, followScenes } from "../../lib/arni/installButton.js";
 
 type Handler = () => void;
 function emitter() {
@@ -56,6 +56,32 @@ describe("followScene (Arni's install button shows only on the level-select scre
     followScene(game, "select", (v) => seen.push(v));
     game.select.events.emit("create");
     expect(seen).toEqual([true]);
+  });
+});
+
+describe("followScenes (the update prompt shows on every menu screen)", () => {
+  function menus() {
+    const scenes: Record<string, { events: ReturnType<typeof emitter> }> = { startMenu: { events: emitter() }, select: { events: emitter() } };
+    const seen: boolean[] = [];
+    followScenes({ events: emitter(), scene: { getScene: (key: string) => scenes[key] ?? null } }, ["startMenu", "select"], (v) => seen.push(v));
+    return { scenes, seen };
+  }
+
+  it("is on while any of them runs", () => {
+    const { scenes, seen } = menus();
+    scenes.startMenu!.events.emit("create");
+    scenes.startMenu!.events.emit("shutdown");
+    scenes.select!.events.emit("create");
+    scenes.select!.events.emit("shutdown");
+    expect(seen).toEqual([true, false, true, false]);
+  });
+
+  it("stays on when the next one opens before the last one closes", () => {
+    const { scenes, seen } = menus();
+    scenes.startMenu!.events.emit("create");
+    scenes.select!.events.emit("create");
+    scenes.startMenu!.events.emit("shutdown");
+    expect(seen[seen.length - 1]).toBe(true);
   });
 });
 

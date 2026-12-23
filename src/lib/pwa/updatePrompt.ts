@@ -9,14 +9,16 @@
  * opens by itself once the game has been fully closed.
  *
  * The page decides where it shows: keep it off screens where a reload would
- * lose something (see `.arni-update` in arni.astro).
+ * lose something (see `.arni-update` in arni.astro). Tapping Update fires
+ * `update-prompt-start`: stop the game then, as the reload can take a few
+ * seconds and nothing started meanwhile would survive it.
  */
-import { switchToNewVersion, watchForUpdates } from "./updates.js";
+import { switchToNewVersion, watchForUpdates, type WatchOptions } from "./updates.js";
 
 export const UPDATE_PROMPT_TAG = "update-prompt";
 
 export interface UpdatePromptElement extends HTMLElement {
-  watch(registration: ServiceWorkerRegistration): void;
+  watch(registration: ServiceWorkerRegistration, options?: WatchOptions): void;
 }
 
 /** Safari 12 safe: no flex `gap`, no `inset`. */
@@ -69,6 +71,7 @@ function define() {
         if (!this.registration) return;
         go!.disabled = later!.disabled = true;
         go!.textContent = "Updating…";
+        this.dispatchEvent(new CustomEvent("update-prompt-start"));
         switchToNewVersion(this.registration, () => window.location.reload());
       });
       later!.addEventListener("click", () => {
@@ -79,13 +82,14 @@ function define() {
       this.addEventListener("keydown", (event) => event.stopPropagation());
     }
 
-    watch(registration: ServiceWorkerRegistration) {
+    watch(registration: ServiceWorkerRegistration, options?: WatchOptions) {
       if (this.registration) return;
       this.registration = registration;
-      watchForUpdates(registration, () => {
+      const onReady = () => {
         this.ready = true;
         this.render();
-      });
+      };
+      watchForUpdates(registration, onReady, options);
       document.addEventListener("visibilitychange", () => {
         if (document.visibilityState !== "visible") return;
         this.later = false;

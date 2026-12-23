@@ -170,7 +170,7 @@
         font-size: var(--install-menu-font, 16px);
       }
 
-      /* "New version" prompt, on the same screens as the install guide so a reload never costs a level. */
+      /* "New version" prompt: only on menu screens, so a reload never costs a level. */
       .arni-update {
         display: none;
         position: fixed;
@@ -263,7 +263,7 @@
       // A plain script, not a Svelte island: Astro's island loader and the
       // Svelte runtime need Safari 13.1+, and old iPads run Safari 12.
       import { createGame } from "../lib/arni/createGame.js";
-      import { followScene, installRect, installScene } from "../lib/arni/installButton.js";
+      import { followScene, followScenes, installRect, installScene } from "../lib/arni/installButton.js";
       import { isPreview } from "../lib/arni/preview.js";
       import "../lib/pwa/installGuide.js";
 
@@ -271,7 +271,11 @@
       if (stage) {
         const game = createGame(stage, import.meta.env.BASE_URL);
         const update = document.querySelector("update-prompt");
-        if (update) followScene(game, installScene(isPreview()), (shown) => update.classList.toggle("is-shown", shown));
+        if (update) {
+          // The start menu and the level map: players see the map between levels, but seldom the start menu again.
+          followScenes(game, ["startMenu", "select"], (shown) => update.classList.toggle("is-shown", shown));
+          update.addEventListener("update-prompt-start", () => game.pause());
+        }
         const install = document.querySelector<HTMLElement>("install-guide");
         if (install) {
           followScene(game, installScene(isPreview()), (shown) => install.classList.toggle("is-shown", shown));
@@ -304,7 +308,8 @@
           });
         } else {
           // The worker saves the whole game when it installs (scripts/pwa/arniWorker.ts).
-          // Without a saved copy yet, this page came from the network: it's already the newest.
+          // Without a saved copy yet, this page came from the network, so the first version to
+          // download is the one on screen: don't offer that one.
           const hadSavedCopy = caches.keys().then(
             (names) => names.some((name) => name.startsWith("arni-precache-")),
             () => false,
@@ -315,7 +320,7 @@
                 .register(`${base}arni/sw.js`, { scope: `${base}arni/`, updateViaCache: "none" })
                 .then((reg) => {
                   const prompt = document.querySelector("update-prompt");
-                  if (saved && prompt) prompt.watch(reg);
+                  if (prompt) prompt.watch(reg, { pageIsNewest: !saved });
                   // Ask for updates ourselves, now and when an iPad brings the paused game
                   // back: browsers may not check then. Offline, the check just fails.
                   const check = () => {

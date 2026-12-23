@@ -78,11 +78,13 @@ describe("Arni service worker", () => {
     expect(page).toMatch(/\.update\(\)/);
   });
 
-  it("offers new versions with the shared prompt, only on the menu screen", () => {
+  it("offers new versions with the shared prompt, only on menu screens, and stops the game while it switches", () => {
     const page = readFileSync(resolve(publicDir, "../src/pages/arni.astro"), "utf8");
     expect(page).toMatch(/<update-prompt class="arni-update"/);
     expect(page).toMatch(/import "\.\.\/lib\/pwa\/updatePrompt\.js"/);
-    expect(page).toMatch(/followScene\(game, installScene\(isPreview\(\)\), \(shown\) => update\.classList\.toggle\("is-shown", shown\)\)/);
+    // Players rarely go back to the start menu, but see the level map between levels.
+    expect(page).toContain('followScenes(game, ["startMenu", "select"], (shown) => update.classList.toggle("is-shown", shown))');
+    expect(page).toMatch(/update\.addEventListener\("update-prompt-start", \(\) => game\.pause\(\)\)/);
   });
 
   it("Catan's worker leaves Arni's offline cache alone", () => {
