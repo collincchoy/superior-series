@@ -187,7 +187,7 @@ export function creditsPlan(s: SaveData): CreditsEntry[] {
   const bosses: BossId[] = ["rex", "bananaSplit", "plantain", FINAL_BOSS];
   if (s.goatKeepFound) bosses.push("goatKing");
   return [
-    { kind: "title", text: "Arni 2" },
+    { kind: "title", text: "Arni vs. Rex" },
     { kind: "gap", px: 40 },
     // The helper carries this one up on its hands.
     { kind: "heading", text: `Made by ${CREDITS_MADE_BY}`, actors: [{ x: VIEW_WIDTH / 2, y: 98, scale: HELPER_SCALE, enter: { style: "pop", from: "left", atMs: 0, ms: 1 }, acts: [loop(0, 260, ...liftingHelper)] }] },

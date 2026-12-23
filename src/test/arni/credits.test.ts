@@ -29,6 +29,10 @@ const row = (text: string) => creditsPlan(fresh()).filter((e) => textOf(e) === t
 const framesOf = (a: CreditsActor) => a.acts.flatMap((x) => [...x.frames]);
 
 describe("the credits' words", () => {
+  it("opens with the game's name", () => {
+    expect(texts(fresh())[0]).toBe("Arni vs. Rex");
+  });
+
   it("says who made it, then the quality assurance team, then the cast", () => {
     const t = texts(fresh());
     expect(CREDITS_MADE_BY).toBe("Collin");
