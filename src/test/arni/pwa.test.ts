@@ -66,26 +66,19 @@ describe("Arni PWA manifest", () => {
 });
 
 describe("Arni service worker", () => {
-  const sw = readFileSync(resolve(publicDir, "arni/sw.js"), "utf8");
-
-  it("lives in /arni/ so its scope can never cover Catan", () => {
-    expect(existsSync(resolve(publicDir, "arni/sw.js"))).toBe(true);
+  it("is built after the site (scripts/pwa), so no hand-written copy is left to clash with it", () => {
+    expect(existsSync(resolve(publicDir, "arni/sw.js"))).toBe(false);
+    const pkg = JSON.parse(readFileSync(resolve(publicDir, "../package.json"), "utf8")) as { scripts: { build: string } };
+    expect(pkg.scripts.build).toMatch(/^astro build && .*scripts\/pwa\/build-arni-worker\.ts$/);
   });
 
-  it("precaches only files that exist", () => {
-    const urls = [...sw.matchAll(/`\$\{BASE\}(arni\/[^`]*)`/g)].map((m) => m[1]!);
-    expect(urls.length).toBeGreaterThan(0);
-    for (const u of urls) {
-      if (u.endsWith("/")) continue; // the page itself is built by Astro
-      expect(existsSync(resolve(publicDir, u)), u).toBe(true);
-    }
+  it("is registered at the address and scope installed devices already use, and looks for updates at launch", () => {
+    const page = readFileSync(resolve(publicDir, "../src/pages/arni.astro"), "utf8");
+    expect(page).toContain('.register(`${base}arni/sw.js`, { scope: `${base}arni/`, updateViaCache: "none" })');
+    expect(page).toMatch(/\.update\(\)/);
   });
 
-  it("only deletes its own caches (never Catan's)", () => {
-    expect(sw).toMatch(/k\.startsWith\("arni-"\)/);
-  });
-
-  it("Catan's worker leaves Arni's offline cache alone too", () => {
+  it("Catan's worker leaves Arni's offline cache alone", () => {
     const catanSw = readFileSync(resolve(publicDir, "catan-sw.js"), "utf8");
     expect(catanSw).toMatch(/k\.startsWith\("catan-"\)/);
   });

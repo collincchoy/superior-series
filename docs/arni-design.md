@@ -88,11 +88,14 @@ All synthesized in code (no audio files), chiptune style:
 - Gamepad + local multiplayer: future; input is abstracted per player so this slots in later.
 
 ## Installable app (PWA)
-Arni is its own home-screen app, separate from Catan. Everything lives in `public/arni/`:
+Arni is its own home-screen app, separate from Catan. Its files live in `public/arni/`:
 - `manifest.webmanifest`: scope and start URL `/superior-series/arni/`, full screen, landscape.
 - `icons/`: the split-tile icon, Arni (volcano side) vs. Rex (factory side) with a VS badge. `icon.svg` is the source, built from the game's own sprites. `icon-192.png`, `icon-512.png` (also used as maskable, with the faces inside the round safe zone) and the 180px `apple-touch-icon.png` for iPhone/iPad.
-- `sw.js`: an offline cache scoped to `/arni/`. Pages are network first; hashed `/_astro/` bundles are cache first; sprites are served from cache and refreshed in the background. On a first visit the page sends the worker its loaded files so the game also works offline from the next launch.
-- Catan's worker only clears `catan-` caches and Arni's only clears `arni-` caches, so neither wipes the other's offline copy. Tested in `src/test/arni/pwa.test.ts`.
+- `sw.js` isn't in `public/`: `pnpm build` writes `dist/arni/sw.js` with Workbox (`scripts/pwa/arniWorker.ts`). It saves the whole game (page, bundles, all art) when it installs, and always opens that saved copy, online or not. A new version downloads in the background, so a deploy shows up on the **second** launch after it. The build fails if any file the game needs would be left out.
+- **Offline needs one online launch** from the home-screen icon, left open for about a minute. The yellow loading bar doesn't show when that download is done.
+- **Never move the worker's address or scope** (`/superior-series/arni/sw.js`, `/superior-series/arni/`): installed devices are registered there. Don't add a network-first rule for the page: an interrupted update then leaves a blank screen offline.
+- **Rollback:** revert the change that built the worker. The old worker comes back at the same address and clears the new cache; devices are back on it from the second launch.
+- Catan's worker only clears `catan-` caches and Arni's only clears its own Workbox ones, so neither wipes the other's offline copy. Tested in `src/test/arni/pwa.test.ts` and `src/test/pwa/arniWorker.test.ts`.
 
 ## Tech
 - **Phaser** (arcade physics, tilemaps, cameras, tweens) inside a Svelte wrapper component on an Astro page.

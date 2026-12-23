@@ -278,23 +278,12 @@
             regs.filter((r) => r.scope.endsWith(`${base}arni/`)).forEach((r) => r.unregister());
           });
         } else {
-          const firstVisit = !navigator.serviceWorker.controller;
+          // The worker saves the whole game when it installs (scripts/pwa/arniWorker.ts).
+          // Ask for updates ourselves: a browser may not check on this launch.
           navigator.serviceWorker
             .register(`${base}arni/sw.js`, { scope: `${base}arni/`, updateViaCache: "none" })
+            .then((reg) => reg.update())
             .catch(() => {});
-          // First visit: the game loaded before the worker could see it. Once the
-          // sprites are in (a few seconds), hand the worker the list so the game
-          // also works offline from the next launch.
-          if (firstVisit) {
-            setTimeout(() => {
-              navigator.serviceWorker.ready.then((reg) =>
-                reg.active?.postMessage({
-                  type: "cache-loaded",
-                  urls: performance.getEntriesByType("resource").map((e) => e.name),
-                }),
-              );
-            }, 6000);
-          }
         }
       }
     </script>
