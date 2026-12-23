@@ -3,11 +3,13 @@
  *
  * The worker saves the whole game when it installs, and always opens that
  * saved copy: page, code and sprites come from one version, online or not. A
- * new version downloads in the background and opens on the next launch.
+ * new version downloads in the background and opens on the next launch: it
+ * waits until the game is closed, so it can't swap art under a running game.
  *
  * Don't add a network-first rule for the page. It saves the new page before
  * the new bundle, so an interrupted update leaves a blank screen offline.
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { generateSW, type GenerateSWOptions } from "workbox-build";
@@ -50,13 +52,16 @@ export function workerOptions(dist: string, bundles: string[]): GenerateSWOption
     maximumFileSizeToCacheInBytes: MAX_FILE_BYTES,
     cacheId: "arni",
     cleanupOutdatedCaches: true,
-    skipWaiting: true,
+    // No skipWaiting: see the top of this file. clientsClaim is for the first
+    // visit, so the saved copy already covers the page that installed it.
     clientsClaim: true,
     babelPresetEnvTargets: ["safari >= 12"],
     inlineWorkboxRuntime: true,
     sourcemap: false,
   };
 }
+
+const sha256 = (file: string) => `sha256-${createHash("sha256").update(readFileSync(file)).digest("base64")}`;
 
 /** Writes `arni/sw.js` into the built site. Throws if the game wouldn't be complete offline. */
 export async function buildArniWorker(dist: string): Promise<{ urls: string[]; bytes: number }> {
@@ -70,7 +75,11 @@ export async function buildArniWorker(dist: string): Promise<{ urls: string[]; b
   const { size, warnings } = await generateSW({
     ...workerOptions(dist, bundles),
     manifestTransforms: [
-      (manifest) => {
+      // The hash makes the browser refuse a file that isn't this build's, such
+      // as an old page still served just after a deploy. The install then fails
+      // and is tried again, and the saved version keeps working.
+      (entries) => {
+        const manifest = entries.map((entry) => ({ ...entry, integrity: sha256(join(dist, entry.url.slice(BASE.length))) }));
         urls = manifest.map((entry) => entry.url);
         return { manifest };
       },
@@ -80,7 +89,7 @@ export async function buildArniWorker(dist: string): Promise<{ urls: string[]; b
   if (warnings.length > 0) throw new Error(`Arni's worker is incomplete:\n${warnings.join("\n")}`);
 
   const art = readdirSync(join(dist, "arni/assets"), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
+    .filter((entry) => entry.isFile() && !entry.name.startsWith(".")) // e.g. Finder's .DS_Store
     .map((entry) => join(entry.parentPath, entry.name).slice(join(dist, "/").length));
   const saved = new Set(urls);
   const missing = [PAGE, "arni/manifest.webmanifest", ...bundles, ...art].filter((file) => !saved.has(BASE + file));

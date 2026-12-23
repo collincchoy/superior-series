@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -49,6 +50,10 @@ describe("workerOptions", () => {
     expect(options.runtimeCaching).toBeUndefined();
     expect(options.directoryIndex).toBe("index.html");
   });
+
+  it("lets a new version wait until the game closes, so it can't swap art under a running game", () => {
+    expect(workerOptions("dist", ["_astro/main.js"]).skipWaiting).toBeFalsy();
+  });
 });
 
 describe("buildArniWorker", () => {
@@ -87,6 +92,22 @@ describe("buildArniWorker", () => {
     const sw = readFileSync(join(dist, "arni/sw.js"), "utf8");
     for (const url of urls) expect(sw).toContain(url);
     expect(sw).not.toContain("importScripts(");
+  });
+
+  it("gives every file a hash, so a stale copy from the server can't be saved as the new version", async () => {
+    const { urls } = await buildArniWorker(dist);
+    const sw = readFileSync(join(dist, "arni/sw.js"), "utf8");
+    for (const url of urls) {
+      const file = readFileSync(join(dist, url.slice("/superior-series/".length)));
+      expect(sw, url).toContain(`sha256-${createHash("sha256").update(file).digest("base64")}`);
+    }
+  });
+
+  it("ignores the .DS_Store files Finder leaves behind", async () => {
+    put("arni/assets/.DS_Store");
+    put("arni/assets/babies/.DS_Store");
+    const { urls } = await buildArniWorker(dist);
+    expect(urls.filter((url) => url.includes("DS_Store"))).toEqual([]);
   });
 
   it("fails the build rather than leave out a file that's too big", async () => {
