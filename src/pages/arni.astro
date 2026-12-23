@@ -170,6 +170,25 @@
         font-size: var(--install-menu-font, 16px);
       }
 
+      /* "New version" prompt, on the same screens as the install guide so a reload never costs a level. */
+      .arni-update {
+        display: none;
+        position: fixed;
+        top: 8px;
+        top: calc(env(safe-area-inset-top, 0px) + 8px);
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 6;
+        --install-bg: #3a2f66;
+        --install-fg: #fff;
+        --install-accent: #ffcc33;
+        --install-accent-fg: #3a2f66;
+      }
+
+      .arni-update.is-shown {
+        display: block;
+      }
+
       .hint {
         position: fixed;
         left: 50%;
@@ -231,6 +250,8 @@
         intro="Play Arni full screen, even offline, with one tap from your home screen."
         after-install="Then open Arni vs. Rex from your home screen. On iPhone and iPad the home-screen app keeps its own save, so it starts from the beginning."
       ></install-guide>
+      <!-- Offers a new version once it has downloaded (src/lib/pwa/updatePrompt.ts). -->
+      <update-prompt class="arni-update"></update-prompt>
       <p class="hint">← → move · Space jump · X tail whip · ↓ crawl/slide · hold ↓ + jump: super jump · Esc pause</p>
       <!-- Phones held upright: the game is wide, so ask to turn sideways (CSS only shows this on touch + portrait). -->
       <div class="rotate" aria-live="polite">
@@ -249,6 +270,8 @@
       const stage = document.querySelector<HTMLElement>(".stage");
       if (stage) {
         const game = createGame(stage, import.meta.env.BASE_URL);
+        const update = document.querySelector("update-prompt");
+        if (update) followScene(game, installScene(isPreview()), (shown) => update.classList.toggle("is-shown", shown));
         const install = document.querySelector<HTMLElement>("install-guide");
         if (install) {
           followScene(game, installScene(isPreview()), (shown) => install.classList.toggle("is-shown", shown));
@@ -270,6 +293,8 @@
       }
     </script>
     <script>
+      import "../lib/pwa/updatePrompt.js";
+
       if ("serviceWorker" in navigator) {
         const base = import.meta.env.BASE_URL;
         if (import.meta.env.DEV) {
@@ -279,10 +304,29 @@
           });
         } else {
           // The worker saves the whole game when it installs (scripts/pwa/arniWorker.ts).
-          // Ask for updates ourselves: a browser may not check on this launch.
-          navigator.serviceWorker
-            .register(`${base}arni/sw.js`, { scope: `${base}arni/`, updateViaCache: "none" })
-            .then((reg) => reg.update())
+          // Without a saved copy yet, this page came from the network: it's already the newest.
+          const hadSavedCopy = caches.keys().then(
+            (names) => names.some((name) => name.startsWith("arni-precache-")),
+            () => false,
+          );
+          hadSavedCopy
+            .then((saved) =>
+              navigator.serviceWorker
+                .register(`${base}arni/sw.js`, { scope: `${base}arni/`, updateViaCache: "none" })
+                .then((reg) => {
+                  const prompt = document.querySelector("update-prompt");
+                  if (saved && prompt) prompt.watch(reg);
+                  // Ask for updates ourselves, now and when an iPad brings the paused game
+                  // back: browsers may not check then. Offline, the check just fails.
+                  const check = () => {
+                    reg.update().catch(() => {});
+                  };
+                  check();
+                  document.addEventListener("visibilitychange", () => {
+                    if (document.visibilityState === "visible") check();
+                  });
+                }),
+            )
             .catch(() => {});
         }
       }

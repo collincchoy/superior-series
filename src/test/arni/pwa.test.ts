@@ -78,6 +78,13 @@ describe("Arni service worker", () => {
     expect(page).toMatch(/\.update\(\)/);
   });
 
+  it("offers new versions with the shared prompt, only on the menu screen", () => {
+    const page = readFileSync(resolve(publicDir, "../src/pages/arni.astro"), "utf8");
+    expect(page).toMatch(/<update-prompt class="arni-update"/);
+    expect(page).toMatch(/import "\.\.\/lib\/pwa\/updatePrompt\.js"/);
+    expect(page).toMatch(/followScene\(game, installScene\(isPreview\(\)\), \(shown\) => update\.classList\.toggle\("is-shown", shown\)\)/);
+  });
+
   it("Catan's worker leaves Arni's offline cache alone", () => {
     const catanSw = readFileSync(resolve(publicDir, "catan-sw.js"), "utf8");
     expect(catanSw).toMatch(/k\.startsWith\("catan-"\)/);

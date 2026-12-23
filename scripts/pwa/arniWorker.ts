@@ -3,8 +3,9 @@
  *
  * The worker saves the whole game when it installs, and always opens that
  * saved copy: page, code and sprites come from one version, online or not. A
- * new version downloads in the background and opens on the next launch: it
- * waits until the game is closed, so it can't swap art under a running game.
+ * new version downloads in the background, then waits until the player taps
+ * Update (src/lib/pwa/updatePrompt.ts) or the game has been fully closed, so it
+ * can't swap art under a running game.
  *
  * Don't add a network-first rule for the page. It saves the new page before
  * the new bundle, so an interrupted update leaves a blank screen offline.
