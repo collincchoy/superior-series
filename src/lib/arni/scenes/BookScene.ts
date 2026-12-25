@@ -17,6 +17,7 @@ import type { LevelScene, LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
 import { sound } from "./sound.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
+import { onTap } from "./systems/tap.js";
 import type { Accolade } from "../accolades.js";
 
 const FONT = "system-ui, sans-serif";
@@ -129,15 +130,7 @@ export class BookScene extends Phaser.Scene {
    * tap that opened the book, or a drag that wanders off a button, never closes it.)
    */
   private lightDismiss(backdrop: Phaser.GameObjects.Rectangle, fn: () => void): Phaser.GameObjects.Rectangle {
-    let down = false;
-    backdrop.setInteractive();
-    backdrop.on("pointerdown", () => (down = true));
-    backdrop.on("pointerout", () => (down = false));
-    backdrop.on("pointerup", () => {
-      if (down) fn();
-      down = false;
-    });
-    return backdrop;
+    return onTap(backdrop.setInteractive(), fn);
   }
 
   // ── The book ───────────────────────────────────────────────────────
@@ -170,7 +163,7 @@ export class BookScene extends Phaser.Scene {
     const r = this.add.rectangle(x, y, w, h, fill).setStrokeStyle(4, WOOD).setInteractive({ useHandCursor: true });
     r.on("pointerdown", () => r.setScale(0.95));
     r.on("pointerout", () => r.setScale(1));
-    r.on("pointerup", () => {
+    onTap(r, () => {
       r.setScale(1);
       go();
     });
@@ -211,7 +204,7 @@ export class BookScene extends Phaser.Scene {
       const { x, w } = tabs[i];
       const on = i === this.page;
       const tab = this.add.rectangle(x, TAB_Y, w, TAB_H, on ? 0xffd36a : 0xe2cfa0).setStrokeStyle(3, WOOD).setInteractive({ useHandCursor: true });
-      tab.on("pointerup", () => this.turnTo(i));
+      onTap(tab, () => this.turnTo(i));
       box.add(tab);
       const hatched = p.slots.filter((s) => s.hatched).length;
       const count = `${hatched}/${p.slots.length}`;
@@ -236,7 +229,7 @@ export class BookScene extends Phaser.Scene {
       const { x, y } = this.cellPos(i);
       const style = RARITY_STYLE[slot.baby.rarity];
       const frame = this.add.rectangle(x, y, CELL_W - 12, CELL_H - 10, slot.hatched ? 0xfff6e0 : 0xd9c49a).setStrokeStyle(style.frameWidth, style.frame);
-      frame.setInteractive({ useHandCursor: true }).on("pointerup", () => this.select(i));
+      onTap(frame.setInteractive({ useHandCursor: true }), () => this.select(i));
       box.add(frame);
       this.shine(box, frame, slot.baby.rarity, x, y);
       if (slot.hatched) {
@@ -418,7 +411,7 @@ export class BookScene extends Phaser.Scene {
       this.drawBuddyStrip();
       this.drawPage();
     };
-    rect.setInteractive({ useHandCursor: true }).on("pointerup", make);
+    onTap(rect.setInteractive({ useHandCursor: true }), make);
     this.tweens.add({ targets: [rect, text], scale: { from: 1, to: 1.04 }, duration: 600, yoyo: true, repeat: -1, ease: "Sine.inOut" });
     this.makeBuddy = make;
   }
@@ -464,7 +457,7 @@ export class BookScene extends Phaser.Scene {
 
     // ✕, page dots, Back / Next.
     const close = this.add.rectangle(left + W - 50, top + 50, 84, 84, 0xe2cfa0).setStrokeStyle(4, WOOD).setInteractive({ useHandCursor: true });
-    close.on("pointerup", () => this.closeGuide());
+    onTap(close, () => this.closeGuide());
     g.add([close, this.add.text(left + W - 50, top + 50, "✕", { fontFamily: FONT, fontSize: "34px", fontStyle: "bold", color: INK }).setOrigin(0.5)]);
     const by = top + H - 52;
     const n = this.guidePages.length;
@@ -478,7 +471,7 @@ export class BookScene extends Phaser.Scene {
 
   private guideButton(g: Phaser.GameObjects.Container, x: number, y: number, w: number, label: string, main: boolean, go: () => void): void {
     const r = this.add.rectangle(x, y, w, 68, main ? 0xffd36a : 0xe2cfa0).setStrokeStyle(4, WOOD).setInteractive({ useHandCursor: true });
-    r.on("pointerup", go);
+    onTap(r, go);
     g.add([r, this.add.text(x, y, label, { fontFamily: FONT, fontSize: "24px", fontStyle: "bold", color: INK }).setOrigin(0.5)]);
   }
 
