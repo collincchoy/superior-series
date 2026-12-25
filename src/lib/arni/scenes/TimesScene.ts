@@ -10,6 +10,7 @@ import { TARGET_TIMES } from "../targetTimes.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
 import { wireDragList } from "./systems/DragList.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { shareOut, type ShareResult } from "./systems/share.js";
 import { stopwatchMedal } from "./systems/TrophyMedal.js";
 import { onTap } from "./systems/tap.js";
@@ -60,8 +61,9 @@ export class TimesScene extends Phaser.Scene {
     const save = loadPreviewSave(gameStorage());
     this.rows = bestTimesRows(save, TARGET_TIMES);
 
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0).setInteractive();
-    this.add.rectangle(CX, VIEW_HEIGHT / 2, 1000, 680, 0xf3e3bf).setStrokeStyle(8, 0x8a5a2a);
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0);
+    const panel = this.add.rectangle(CX, VIEW_HEIGHT / 2, 1000, 680, 0xf3e3bf).setStrokeStyle(8, 0x8a5a2a);
+    lightDismiss(this, backdrop, [panel], () => this.close());
     this.add.text(CX, 52, "Best Times", { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5);
     const anyTarget = this.rows.some((r) => !!r.stopwatch);
     // Only a perfect run (every egg and baddie, one run) sets a time.

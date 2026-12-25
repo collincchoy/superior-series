@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { onTap } from "../../lib/arni/scenes/systems/tap.js";
 
-type Handler = (p: { id: number }) => void;
+type Handler = (p: { id: number; wasCanceled?: boolean }) => void;
 
 function button() {
   const handlers: Record<string, Handler[]> = {};
@@ -15,7 +15,7 @@ function button() {
   };
   let taps = 0;
   onTap(obj, () => taps++);
-  return { send: (event: string, id = 1) => (handlers[event] || []).forEach((fn) => fn({ id })), taps: () => taps };
+  return { send: (event: string, id = 1, wasCanceled = false) => (handlers[event] || []).forEach((fn) => fn({ id, wasCanceled })), taps: () => taps };
 }
 
 describe("onTap (a button in a menu that opens under a finger)", () => {
@@ -69,6 +69,14 @@ describe("onTap (a button in a menu that opens under a finger)", () => {
     b.send("pointerup");
     b.send("pointerup");
     expect(b.taps()).toBe(1);
+  });
+
+  it("ignores a press the system cancelled, and forgets it", () => {
+    const b = button();
+    b.send("pointerdown");
+    b.send("pointerup", 1, true);
+    b.send("pointerup");
+    expect(b.taps()).toBe(0);
   });
 
   it("is what menus use: no screen acts on a bare release", () => {

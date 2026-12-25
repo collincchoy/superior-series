@@ -16,6 +16,7 @@ import { gameStorage } from "../storage.js";
 import type { LevelScene, LevelStartData } from "./LevelScene.js";
 import { freshPress } from "../input.js";
 import { sound } from "./sound.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import { onTap } from "./systems/tap.js";
 import type { Accolade } from "../accolades.js";
@@ -95,7 +96,8 @@ export class BookScene extends Phaser.Scene {
     this.page = Math.max(0, this.pages.findIndex((p) => p.slots.some((s) => s.baby.id === this.save.buddy)));
     this.selected = firstSelection(this.pages[this.page].slots, this.save.buddy);
 
-    this.lightDismiss(this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0), () => this.close());
+    // Like Esc, a tap outside closes the top layer only.
+    lightDismiss(this, this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0), [], () => (this.guideLayer ? this.closeGuide() : this.close()));
 
     if (this.talkMode) this.openGuide();
     else this.drawBook();
@@ -123,14 +125,6 @@ export class BookScene extends Phaser.Scene {
         kb.removeCapture("TAB");
       });
     }
-  }
-
-  /**
-   * Tap outside to close: a press that starts AND ends on this backdrop. (So the
-   * tap that opened the book, or a drag that wanders off a button, never closes it.)
-   */
-  private lightDismiss(backdrop: Phaser.GameObjects.Rectangle, fn: () => void): Phaser.GameObjects.Rectangle {
-    return onTap(backdrop.setInteractive(), fn);
   }
 
   // ── The book ───────────────────────────────────────────────────────
@@ -424,7 +418,7 @@ export class BookScene extends Phaser.Scene {
     const g = this.add.container(0, 0).setDepth(50);
     this.guideLayer = g;
     // In talk mode the guide sits straight on the dim backdrop; over the book it gets its own, which closes just the guide.
-    if (this.bookLayer) g.add(this.lightDismiss(this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0), () => this.closeGuide()));
+    if (this.bookLayer) g.add(onTap(this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0).setInteractive(), () => this.closeGuide()));
     this.drawGuidePage();
     sound(this).play("menuSelect");
   }

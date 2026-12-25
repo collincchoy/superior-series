@@ -8,6 +8,7 @@ import { gameStorage } from "../storage.js";
 import { wishBook, wishCount, type WishEntry } from "../wishBook.js";
 import type { LevelScene } from "./LevelScene.js";
 import { sound } from "./sound.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
@@ -48,8 +49,9 @@ export class WishBookScene extends Phaser.Scene {
     const book = wishBook(this.save, showAll);
     this.entries = book.flatMap((sec) => sec.entries);
 
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0).setInteractive();
-    this.add.rectangle(CX, VIEW_HEIGHT / 2, 1040, 680, 0xfdf3dc).setStrokeStyle(8, 0x3f6fb0);
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0);
+    const panel = this.add.rectangle(CX, VIEW_HEIGHT / 2, 1040, 680, 0xfdf3dc).setStrokeStyle(8, 0x3f6fb0);
+    lightDismiss(this, backdrop, [panel], () => this.close());
     this.add.text(CX, 52, "Barnaby's Wish Book", { fontFamily: FONT, fontSize: "42px", fontStyle: "bold", color: "#24497a" }).setOrigin(0.5);
     const count = wishCount(this.save, showAll);
     this.add.text(CX + 490, 52, `★ ${count.got} / ${count.total}`, { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#24497a" }).setOrigin(1, 0.5);

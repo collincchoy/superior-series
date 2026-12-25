@@ -9,6 +9,7 @@ import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
 import { wireDragList } from "./systems/DragList.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
 import { onTap } from "./systems/tap.js";
 import { ACCOLADES } from "../accolades.js";
@@ -44,8 +45,9 @@ export class BoardScene extends Phaser.Scene {
     this.top = 0;
     this.entries = boardEntries(loadPreviewSave(gameStorage()));
 
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0).setInteractive();
-    this.add.rectangle(CX, VIEW_HEIGHT / 2, 1000, 680, 0xf3e3bf).setStrokeStyle(8, 0x8a5a2a);
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0);
+    const panel = this.add.rectangle(CX, VIEW_HEIGHT / 2, 1000, 680, 0xf3e3bf).setStrokeStyle(8, 0x8a5a2a);
+    lightDismiss(this, backdrop, [panel], () => this.close());
     this.add.text(CX, 52, "Missing Trophies", { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5);
     this.add.text(CX, 112, "Pick a level and you're off!", { fontFamily: FONT, fontSize: "22px", color: "#8a5a2a" }).setOrigin(0.5);
     const back = this.add.text(CX - 470, 52, "◀ Back", { fontFamily: FONT, fontSize: "26px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0, 0.5);
