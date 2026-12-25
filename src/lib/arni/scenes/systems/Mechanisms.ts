@@ -8,6 +8,7 @@ import { HUD_KEYS } from "../HudScene.js";
 import { sound } from "../sound.js";
 import type { LevelContext } from "../context.js";
 import type { Blocks } from "./Blocks.js";
+import { PoundHint } from "./PoundHint.js";
 
 interface KeyPickup {
   tx: number;
@@ -29,6 +30,7 @@ export class Mechanisms {
   private gatesWaiting = false;
   private readonly gateBlockers: Rect[] = [];
   private hintAt = -Infinity;
+  private readonly poundHint: PoundHint;
   /** Other things a shutting gate must wait for (the walking minions). */
   blockers: () => Rect[] = () => [];
   /** Shows "Find a key!" when Arni bumps a door without one. */
@@ -39,6 +41,7 @@ export class Mechanisms {
     private blocks: Blocks,
   ) {
     const { host: scene } = ctx;
+    this.poundHint = new PoundHint(ctx);
     let hasKeys = false;
     for (const s of ctx.level.spawns) {
       if (s.kind === "key") {
@@ -79,6 +82,7 @@ export class Mechanisms {
       for (const s of switchesHit(this.ctx.level, whip)) this.flip(s);
     }
     if (this.gatesWaiting) this.setGates();
+    this.poundHint.update(this.state.gatesOpen);
   }
 
   /** Each swing flips a switch once (the whip hitbox lasts several frames). */
