@@ -12,6 +12,7 @@ import { sound } from "./sound.js";
 import { wireDragList } from "./systems/DragList.js";
 import { shareOut, type ShareResult } from "./systems/share.js";
 import { stopwatchMedal } from "./systems/TrophyMedal.js";
+import { onTap } from "./systems/tap.js";
 
 const FONT = "system-ui, sans-serif";
 const CX = VIEW_WIDTH / 2;
@@ -124,8 +125,8 @@ export class TimesScene extends Phaser.Scene {
         box.add(this.add.text(CX + 232, y, "–", { fontFamily: FONT, fontSize: "28px", fontStyle: "bold", color: "#c8a76a" }).setOrigin(0, 0.5));
       }
     });
-    if (first > 0) box.add(this.add.text(CX + 420, HEAD_Y, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top - ROWS)));
-    if (first + ROWS < this.rows.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top + ROWS)));
+    if (first > 0) box.add(onTap(this.add.text(CX + 420, HEAD_Y, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }), () => this.scrollTo(this.top - ROWS)));
+    if (first + ROWS < this.rows.length) box.add(onTap(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 26, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }), () => this.scrollTo(this.top + ROWS)));
     if (!this.rows.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "Nothing to race yet", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
   }
 
@@ -136,7 +137,7 @@ export class TimesScene extends Phaser.Scene {
     this.note = this.add.text(CX + 150, SHARE_Y, "", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#2f7d1a" }).setOrigin(0, 0.5);
     btn.on("pointerover", () => btn.setScale(1.04));
     btn.on("pointerout", () => btn.setScale(1));
-    btn.on("pointerup", () => {
+    onTap(btn, () => {
       if (this.sharing || this.leaving) return;
       this.sharing = true;
       sound(this).play("menuSelect");

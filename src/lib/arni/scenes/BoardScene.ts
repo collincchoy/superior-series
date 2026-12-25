@@ -10,6 +10,7 @@ import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
 import { wireDragList } from "./systems/DragList.js";
 import { trophyMedal } from "./systems/TrophyMedal.js";
+import { onTap } from "./systems/tap.js";
 import { ACCOLADES } from "../accolades.js";
 
 const FONT = "system-ui, sans-serif";
@@ -94,8 +95,8 @@ export class BoardScene extends Phaser.Scene {
         box.add(trophyMedal(this, CX + 260 + j * 56, y, a, !missing, 22));
       });
     });
-    if (first > 0) box.add(this.add.text(CX, LIST_TOP - 50, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top - ROWS)));
-    if (first + ROWS < this.entries.length) box.add(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 14, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }).on("pointerup", () => this.scrollTo(this.top + ROWS)));
+    if (first > 0) box.add(onTap(this.add.text(CX, LIST_TOP - 50, "▲", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }), () => this.scrollTo(this.top - ROWS)));
+    if (first + ROWS < this.entries.length) box.add(onTap(this.add.text(CX, LIST_TOP + ROWS * ROW_H - 14, "▼", { fontFamily: FONT, fontSize: "26px", color: "#8a5a2a" }).setOrigin(0.5).setInteractive({ useHandCursor: true }), () => this.scrollTo(this.top + ROWS)));
     if (!this.entries.length) box.add(this.add.text(CX, VIEW_HEIGHT / 2, "Every trophy is yours!", { fontFamily: FONT, fontSize: "36px", fontStyle: "bold", color: "#5c3a1a" }).setOrigin(0.5));
   }
 

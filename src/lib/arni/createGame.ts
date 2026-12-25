@@ -19,6 +19,7 @@ import { PhotoScene } from "./scenes/PhotoScene.js";
 import { WishBookScene } from "./scenes/WishBookScene.js";
 import { gameStorage, sessionStore } from "./storage.js";
 import { installDevPanel } from "./devPanel.js";
+import { installPageUiGuard } from "./pageUiGuard.js";
 import { takeLevelJump } from "./devTools.js";
 import { BootScene } from "./scenes/BootScene.js";
 import { HudScene, TOUCH_MODE_KEY, TOUCH_STYLE_KEY } from "./scenes/HudScene.js";
@@ -88,6 +89,7 @@ export function createGame(parent: HTMLElement, baseUrl: string): Phaser.Game {
   game.events.once(Phaser.Core.Events.DESTROY, () => sounds.destroy());
 
   installDevPanel(game, parent);
+  installPageUiGuard(parent);
 
   if (import.meta.env.DEV) {
     // Dev-only handle for poking at the game from the browser console:
