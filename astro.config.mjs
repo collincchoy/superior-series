@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from "astro/config";
 import svelte from "@astrojs/svelte";
+import { arniDevWorker } from "./scripts/pwa/devWorker.ts";
 
 // https://astro.build/config
 export default defineConfig({
@@ -8,6 +9,7 @@ export default defineConfig({
   base: "/superior-series/",
   integrations: [svelte()],
   vite: {
+    plugins: [arniDevWorker()],
     build: {
       // Vite 7 defaults to safari16, and old iPads (iPadOS 12–15) can't parse
       // that output (class fields, `??=`, `?.`): the page loads blank. Lower
