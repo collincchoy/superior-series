@@ -47,6 +47,7 @@ import { LEVEL_W5_5 } from "./w5-5.js";
 import { LEVEL_W4B_1 } from "./w4b-1.js";
 import { LEVEL_W4B_2 } from "./w4b-2.js";
 import type { WaterDef } from "../../water.js";
+import type { TilePos } from "../parseLevel.js";
 
 /** The numbered worlds, in play order. */
 const NUMBERED_WORLDS = ["1", "2", "3", "4", "5"] as const;
@@ -139,6 +140,8 @@ export interface LevelDef {
   cutieGuide?: GuideDef;
   /** Water (Arni 2 preview, the Lagoon): a fixed surface, a tide, or a stepped flood. See water.ts. */
   water?: WaterDef;
+  /** The bottom left tile of a wall where a prompt teaches the super jump (the same in both maps). See superJumpHint.ts. */
+  superJumpWall?: TilePos;
   rows: readonly string[];
   /**
    * A redesigned map for the Arni 2 preview (Worlds 1–2 are shared with the live game, so their
@@ -190,7 +193,7 @@ const secretLevel = (world: WorldId, id: string, number: number, name: string, t
  * Secret worlds come last, so the levels in play are always a prefix.
  */
 export const LEVELS: readonly LevelDef[] = [
-  { ...def(1, "Sunny Start", "volcano", LEVEL_01), previewRows: LEVEL_01_PREVIEW },
+  { ...def(1, "Sunny Start", "volcano", LEVEL_01), previewRows: LEVEL_01_PREVIEW, superJumpWall: { tx: 73, ty: 11 } },
   { ...def(2, "Branch Hop", "volcano", LEVEL_02), previewRows: LEVEL_02_PREVIEW },
   def(3, "Thorny Trail", "volcano", LEVEL_03),
   { ...def(4, "Lava Lake", "volcano", LEVEL_04), previewRows: LEVEL_04_PREVIEW },

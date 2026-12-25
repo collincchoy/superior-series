@@ -171,6 +171,7 @@ import { Icicles } from "./systems/Icicles.js";
 import { Wind } from "./systems/Wind.js";
 import { Swirls } from "./systems/Swirls.js";
 import { Mechanisms } from "./systems/Mechanisms.js";
+import { SuperJumpHint } from "./systems/SuperJumpHint.js";
 import { Cutie } from "./systems/Cutie.js";
 import { CutieScout } from "./systems/CutieScout.js";
 import { KeepDoor } from "./systems/KeepDoor.js";
@@ -383,6 +384,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
   private blocks!: Blocks;
   private pickups!: Pickups;
   private mechanisms!: Mechanisms;
+  private superJumpHint: SuperJumpHint | null = null;
   private platforms!: Platforms;
   private sunflowers!: Sunflowers;
   private enemies!: Enemies;
@@ -822,6 +824,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     this.blocks = new Blocks(this);
     this.pickups = new Pickups(this);
     this.mechanisms = new Mechanisms(this, this.blocks);
+    this.superJumpHint = def?.superJumpWall ? new SuperJumpHint(this, def.superJumpWall) : null;
     this.mechanisms.onNeedKey = (at) => this.banner("Find a key!", at);
     this.platforms = new Platforms(this);
     this.sunflowers = new Sunflowers(this);
@@ -1122,6 +1125,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
       if (whip) this.blocks.whip(whip);
       if (this.isMega()) this.blocks.smashTouching(this.arniRect());
       this.mechanisms.update(whip);
+      this.superJumpHint?.update();
       const enemyHit = this.enemies.contact(whip, this.lastBottom, sword ? POWER.swordDamage : 1);
       const bossHit = this.boss.contact(whip, this.lastBottom);
       if (enemyHit === "stomp" || bossHit !== "none") {
