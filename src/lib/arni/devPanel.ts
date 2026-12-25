@@ -233,13 +233,13 @@ function buildPanel(close: () => void): HTMLElement {
   }, "dev-danger");
   carry.disabled = !preview;
   saveBits.push(carry);
-  card.appendChild(section("Preview save", saveBits));
+  card.appendChild(section("Arni 2 save", saveBits));
 
   // The preview flag.
   card.appendChild(
-    section("Arni 2 preview", [
-      el("p", { class: "dev-note" }, [preview ? "On: unreleased Arni 2 content shows on this device." : "Off: this device plays the live game."]),
-      button(preview ? "Turn preview off" : "Turn preview on", () => {
+    section("Arni 2", [
+      el("p", { class: "dev-note" }, [preview ? "On, as for everyone." : "Off: this device plays classic Arni 1, with its own save."]),
+      button(preview ? "Play classic Arni 1" : "Play Arni 2", () => {
         setPreview(storage, !preview);
         reload();
       }),
@@ -252,9 +252,9 @@ function buildPanel(close: () => void): HTMLElement {
 
 function statusLine(preview: boolean): string {
   const build = import.meta.env.DEV ? "dev server" : "live build";
-  if (!preview) return `Preview off · ${build}`;
+  if (!preview) return `Classic Arni 1 · ${build}`;
   const s = loadPreviewSave(gameStorage());
-  return [`Preview on`, s.goatModeOn ? "goat mode on" : "goat mode off", s.goatKeepFound ? "Goat Keep found" : "Goat Keep hidden", build].join(" · ");
+  return [`Arni 2`, s.goatModeOn ? "goat mode on" : "goat mode off", s.goatKeepFound ? "Goat Keep found" : "Goat Keep hidden", build].join(" · ");
 }
 
 // ── DOM helpers ────────────────────────────────────────────────────

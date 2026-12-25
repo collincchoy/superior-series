@@ -17,7 +17,7 @@ export interface SceneHost {
   scene: { getScene(key: string): { events: Emitter } | null };
 }
 
-/** The screen the button shows on: the start menu in the Arni 2 preview, the level map in the live game (it has no start menu). */
+/** The screen the button shows on: the start menu in Arni 2, the level map in classic Arni 1 (it has no start menu). */
 export function installScene(preview: boolean): "startMenu" | "select" {
   return preview ? "startMenu" : "select";
 }

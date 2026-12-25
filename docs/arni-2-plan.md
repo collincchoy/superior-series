@@ -556,7 +556,7 @@ Decided with the user, one question at a time. Milestone 9 goes before Milestone
 | Owned cosmetics | Nothing to carry: the Arni 1 save has no wallet and no shop |
 | Existing preview saves | **Kept as they are.** A device that already has an Arni 2 save carries on and skips the Arni 1 carry-over entirely (no welcome gift there either: it moved in already) |
 | The Arni 1 save | Kept untouched as a backup; never deleted or written by Arni 2 |
-| Release switch | Arni 2 is **on by default**; a hidden dev switch can bring back classic Arni 1. Deleting the classic code paths is a cleanup after release |
+| Release switch | **Built 2026-12-22.** Arni 2 is **on by default**; a hidden dev switch can bring back classic Arni 1. Deleting the classic code paths is a cleanup after release |
 | When it goes live | The flip is **its own PR**; the user merges it when ready. No fixed gate written down |
 | What's new | **The story intro is enough** (the "Rex escaped!" intro and Nana Tess's walkthrough). The changelog stays a doc for the user, not an in-game screen |
 | Names | "Nana Tess" is **final**. The user sends the testers' names for `CREDITS_TESTERS` before release |

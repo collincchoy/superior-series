@@ -7,7 +7,6 @@ import { hubReturn, levelListFor } from "../hub.js";
 import { goHome } from "./home.js";
 import { freshPress } from "../input.js";
 import { tapOnLevel } from "../mapTap.js";
-import { needsReskin } from "../goatArt.js";
 import { loadLevelMap, loadPreviewSave, type MapEntry } from "../saveStore.js";
 import { isPreview } from "../preview.js";
 import { levelBadges } from "../levelMap.js";
@@ -20,10 +19,9 @@ import { LAGOON_ART } from "../lagoonArt.js";
 import { SKY_ART } from "../skyArt.js";
 import { GALLERY_ART } from "../galleryArt.js";
 import { KEEP_ART } from "../keepArt.js";
-import { emptySave, resetSave } from "../save.js";
+import { emptySave } from "../save.js";
 import { nodeColour, worldLevelLabel } from "../mapNodes.js";
 import { gameStorage } from "../storage.js";
-import { goatSkinLoaded, reloadSkins } from "./BootScene.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound, soundBank } from "./sound.js";
 
@@ -157,7 +155,6 @@ export class LevelSelectScene extends Phaser.Scene {
 
     sound(this).playMusic("volcano");
     this.addSoundToggles();
-    if (preview) this.addPreviewBadge();
     if (this.world) this.addBackButton();
     if (this.world === ENCORE_WORLD && preview && this.previewSave.concertDone) this.addConcertButton();
     this.marker = this.add.image(0, 0, "arni-idle").setScale(0.6).setDepth(10);
@@ -305,44 +302,6 @@ export class LevelSelectScene extends Phaser.Scene {
   private backToHub(): void {
     sound(this).play("menuSelect");
     this.scene.start("level", { hub: hubReturn(this.world ?? undefined) } satisfies LevelStartData);
-  }
-
-  /**
-   * Tells grown-ups the unreleased Arni 2 preview is on (?preview=off turns it
-   * off), with a button to wipe the preview save. It takes two taps (no
-   * browser confirm dialog: that would freeze the game).
-   */
-  private addPreviewBadge(): void {
-    const x = VIEW_WIDTH - 90;
-    this.add.rectangle(x, 34, 140, 44, 0xff4f7b, 0.95).setStrokeStyle(3, 0xffffff);
-    this.add.text(x, 34, "PREVIEW", { fontFamily: FONT, fontSize: "20px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
-
-    const idle = "Reset preview save";
-    const bx = VIEW_WIDTH - 130;
-    const bg = this.add.rectangle(bx, 86, 220, 40, 0x3a2f66, 0.9).setStrokeStyle(3, 0xff4f7b).setInteractive({ useHandCursor: true });
-    const label = this.add.text(bx, 86, idle, { fontFamily: FONT, fontSize: "18px", fontStyle: "bold", color: "#ffffff" }).setOrigin(0.5);
-    let armed = false;
-    let disarm: Phaser.Time.TimerEvent | null = null;
-    bg.on("pointerdown", () => {
-      if (!armed) {
-        armed = true;
-        sound(this).play("menuMove");
-        bg.setFillStyle(0xff4f7b, 0.95);
-        label.setText("Tap again to reset");
-        disarm = this.time.delayedCall(3000, () => {
-          armed = false;
-          bg.setFillStyle(0x3a2f66, 0.9);
-          label.setText(idle);
-        });
-        return;
-      }
-      disarm?.remove();
-      resetSave(gameStorage());
-      sound(this).play("menuSelect");
-      // A reset save is out of goat mode: reload the dino skin if goat mode was showing.
-      if (needsReskin(goatSkinLoaded(this), loadPreviewSave(gameStorage()), isPreview())) reloadSkins(this, { to: "menu" });
-      else this.scene.start("startMenu");
-    });
   }
 
   /** Small Music / Sounds switches in the top-left corner. */
