@@ -7,6 +7,8 @@ import { LOWER_TY, UPPER_TY } from "../../lib/arni/hubFloors";
 import { FURNITURE_SPOTS, TIME_BOARD, TROPHY_BOARD, WISH_STAND, hubSpringFires } from "../../lib/arni/hubLayout";
 import { HUB_LEVEL } from "../../lib/arni/level/levels/hubLevel";
 import { parseLevel } from "../../lib/arni/level/parseLevel";
+import { PLATFORM } from "../../lib/arni/platforms";
+import { bodyFor } from "../../lib/arni/player";
 import { TUNING } from "../../lib/arni/tuning";
 
 const T = 64;
@@ -98,6 +100,32 @@ describe("getting between the floors", () => {
       expect(level.tiles[UPPER_TY + 1][tx]).toBe("branch");
       for (let ty = UPPER_TY + 2; ty <= LOWER_TY; ty++) expect(level.tiles[ty][tx]).toBeNull();
     }
+  });
+
+  it("a moving platform in the gap over home is a way up without the mushrooms", () => {
+    const lifts = level.spawns.filter((s) => s.kind === "platformV");
+    expect(lifts).toHaveLength(1);
+    const { tx, ty } = lifts[0];
+    // It fills the gap, so he never has to squeeze past it.
+    const floor = level.tiles[UPPER_TY + 1];
+    for (let i = 0; i < PLATFORM.widthTiles; i++) expect(floor[tx + i]).toBeNull();
+    expect(floor[tx - 1]).toBe("branch");
+    expect(floor[tx + PLATFORM.widthTiles]).toBe("branch");
+    // A plain jump gets him on at the bottom; at the top it is level with the upper floor.
+    const jump = (TUNING.jumpVelocity * TUNING.jumpVelocity) / (2 * TUNING.gravity);
+    expect((LOWER_TY + 1 - ty) * T).toBeLessThan(jump - 30);
+    expect(ty - PLATFORM.rangeTiles).toBe(UPPER_TY + 1);
+    // High enough at the bottom to walk under.
+    expect((LOWER_TY + 1 - ty) * T - PLATFORM.heightPx).toBeGreaterThan(bodyFor("stand").height);
+    // Beside the start, so a new player sees it move.
+    expect(Math.abs(tx - level.playerStart.tx)).toBeLessThanOrEqual(4);
+  });
+
+  it("the moving platform passes in front of nothing at home", () => {
+    const { tx } = level.spawns.filter((s) => s.kind === "platformV")[0];
+    const right = (tx + PLATFORM.widthTiles) * T;
+    expect(right - (TROPHY_BOARD.x - TROPHY_BOARD.width / 2)).toBeLessThanOrEqual(0);
+    for (const s of FURNITURE_SPOTS) for (const m of mushrooms) expect(m * T >= s.x + s.width / 2 || (m + 1) * T <= s.x - s.width / 2, s.id).toBe(true);
   });
 
   it("stepping down: off either end, or through the gap over home; nothing stands over a gap", () => {

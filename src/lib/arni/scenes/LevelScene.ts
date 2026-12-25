@@ -1111,7 +1111,7 @@ export class LevelScene extends Phaser.Scene implements LevelContext {
     if (!this.dying && this.timeBoard && this.timeBoard.update(use)) usedElsewhere = true;
     if (!this.dying && this.wishStand && this.wishStand.update(use)) usedElsewhere = true;
     if (!this.dying && this.decorations && this.decorations.update(use)) usedElsewhere = true;
-    this.tourGuide?.update(this.body.bottom);
+    this.tourGuide?.update({ x: this.body.center.x, feetY: this.body.bottom }, this.platforms.lift(), this.cameras.main.scrollX);
     this.introGuide?.update({ x: this.body.center.x, bottom: this.body.bottom, grounded: this.player.grounded });
     if (this.hub && !this.dying) this.petBuddy(use, usedElsewhere);
 

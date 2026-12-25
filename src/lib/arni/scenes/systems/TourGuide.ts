@@ -1,10 +1,9 @@
 import { ASSETS } from "../../assets.js";
 import type Phaser from "phaser";
-import { TILE_SIZE, VIEW_WIDTH } from "../../constants.js";
+import { VIEW_WIDTH } from "../../constants.js";
 import { hubDoors } from "../../hub.js";
-import { LOWER_TY, UPPER_TY } from "../../hubFloors.js";
 import { spawnPoint } from "../../level/parseLevel.js";
-import type { TourStep } from "../../tour.js";
+import { doorArrow, type TourStep } from "../../tour.js";
 import { NEST_KEEPER_NAME, NEST_KEEPER_SIZE, keeperSpot, tourLine } from "../../nestKeeper.js";
 import type { LevelContext } from "../context.js";
 
@@ -39,40 +38,31 @@ export function guideHint(scene: Phaser.Scene, x: number, y: number, text: strin
 
 /**
  * World Hub's first-visit walkthrough (tour.ts): a bouncing arrow over where
- * to go next (the keeper, then the mushroom up and the World 1 door), and the keeper's one-line
+ * to go next (the keeper, then the moving platform up and the World 1 door), and the keeper's one-line
  * bubble pinned between the floors so it's never off camera. `left` is
  * the eggs still waiting to hatch.
  */
 export class TourGuide {
   private arrow: Phaser.GameObjects.Text | null = null;
   private door: { x: number; y: number } | null = null;
-  private up: { x: number; y: number } | null = null;
 
   constructor(ctx: LevelContext, step: TourStep, left: number) {
     const scene = ctx.host;
-    if (step === "door") {
-      this.door = doorTop(ctx);
-      this.up = mushroomTop(ctx);
-    }
-    const target = step === "door" ? (this.up ?? this.door) : keeperTop(ctx);
+    if (step === "door") this.door = doorTop(ctx);
+    const target = this.door ?? keeperTop(ctx);
     if (!target) return;
     this.arrow = guideArrow(scene, target);
-    guideHint(scene, VIEW_WIDTH / 2, HINT_Y, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, HINT_DELAY_MS);
+    const hint = guideHint(scene, VIEW_WIDTH / 2, HINT_Y, `${NEST_KEEPER_NAME}: ${tourLine(step, left)}`, HINT_DELAY_MS);
+    // The moving platform (depth 5) rises through the line's spot: keep it, Arni and the arrow in front.
+    if (this.door) hint.setDepth(4);
   }
 
-  /** The door step: over the mushroom while he's downstairs (`feetY`), over the World 1 door once he's up. */
-  update(feetY: number): void {
-    if (!this.arrow || !this.door || !this.up) return;
-    const upstairs = feetY <= (UPPER_TY + 1) * TILE_SIZE + 8;
-    const to = upstairs ? this.door : this.up;
-    this.arrow.setPosition(to.x, to.y).setText(upstairs ? "◀" : "▼");
+  /** The door step: over the moving platform (`lift`) while he's downstairs, then to the World 1 door. */
+  update(arni: { x: number; feetY: number }, lift: { x: number; top: number } | null, scrollX: number): void {
+    if (!this.arrow || !this.door || !lift) return;
+    const to = doorArrow({ arni, lift, door: this.door, scrollX });
+    this.arrow.setPosition(to.x, to.y).setText(to.arrow);
   }
-}
-
-/** Above the mushroom on the shop's side of home: it comes up nearest the World 1 door. */
-function mushroomTop(ctx: LevelContext): { x: number; y: number } | null {
-  const tx = ctx.level.tiles[LOWER_TY + 1].indexOf("bounce");
-  return tx < 0 ? null : { x: (tx + 0.5) * TILE_SIZE, y: (LOWER_TY + 1) * TILE_SIZE - 24 };
 }
 
 /** Above the nest keeper's head and her chat bubble. */

@@ -11,6 +11,9 @@
  * - "door": nothing left to hatch.
  */
 import { claimFirstBuddy } from "./buddy.js";
+import { TILE_SIZE } from "./constants.js";
+import { UPPER_TY } from "./hubFloors.js";
+import { guidePoint, type GuidePoint } from "./hubIntros.js";
 import { waitingEggs } from "./nest.js";
 import type { SaveData } from "./save.js";
 
@@ -42,4 +45,17 @@ export function settleTour(s: SaveData): SaveData {
 
 export function finishTour(s: SaveData): SaveData {
   return s.tourDone ? s : { ...s, tourDone: true };
+}
+
+/**
+ * The "door" step's arrow: over the moving platform (`lift`: its middle and
+ * top) until he's aboard or upstairs, then at the World 1 door, or at the
+ * screen's edge pointing that way while the door is out of view.
+ */
+export function doorArrow(o: { arni: { x: number; feetY: number }; lift: { x: number; top: number }; door: { x: number; y: number }; scrollX: number }): GuidePoint {
+  const { arni, lift, door } = o;
+  const upstairs = arni.feetY <= (UPPER_TY + 1) * TILE_SIZE + 8;
+  const aboard = arni.feetY <= lift.top + 8 && Math.abs(arni.x - lift.x) <= 1.5 * TILE_SIZE;
+  if (!upstairs && !aboard) return { x: lift.x, y: lift.top - 24, arrow: "▼" };
+  return guidePoint({ ...door, arrow: "◀" }, o.scrollX);
 }
