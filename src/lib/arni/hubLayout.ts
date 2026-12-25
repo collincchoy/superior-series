@@ -24,14 +24,14 @@ export interface HubSpot {
  * The missing-trophies board, a little right of the nest keeper: whip it,
  * pick a level, and it starts that level straight away.
  */
-export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 25.75 * T, width: 128, height: 160, groundTy: LOWER_TY };
+export const TROPHY_BOARD: HubSpot = { id: "trophyBoard", x: 27 * T, width: 128, height: 160, groundTy: LOWER_TY };
 
 /**
  * The Best Times board, beside the trophy board (home): a big
  * stopwatch on a post. Whip it to see each level's best time, and share them
  * (TimesScene).
  */
-export const TIME_BOARD: HubSpot = { id: "timeBoard", x: 29 * T, width: 112, height: 160, groundTy: LOWER_TY };
+export const TIME_BOARD: HubSpot = { id: "timeBoard", x: 29.875 * T, width: 112, height: 160, groundTy: LOWER_TY };
 
 /**
  * Barnaby's Wish Book on its stand, between home and the baby rewards: whip
@@ -56,7 +56,7 @@ export function hubSpringFires(o: { /** He was on the ground already last frame.
  */
 export const FURNITURE_SPOTS: readonly HubSpot[] = [
   { id: "furniture1", x: 9.75 * T, width: 96, height: 128, groundTy: LOWER_TY },
-  { id: "furniture2", x: 31.75 * T, width: 96, height: 128, groundTy: LOWER_TY },
+  { id: "furniture2", x: 32.75 * T, width: 96, height: 128, groundTy: LOWER_TY },
 ];
 
 /** The tile Arni stands on to use the board (and comes back to after closing it). */

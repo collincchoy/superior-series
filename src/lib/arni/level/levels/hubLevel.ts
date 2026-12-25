@@ -11,7 +11,9 @@
  * gap between the floors, so it stands past the end of the upper one.
  * A mushroom (`U`) each side of home bounces Arni up through the upper floor;
  * he steps down off either end, or through the gap over home. Walking across
- * one doesn't launch him (hubLayout.ts hubSpringFires).
+ * one doesn't launch him (hubLayout.ts hubSpringFires). A moving platform (`V`)
+ * in that gap is the other way up: a plain jump gets on, and it stops level
+ * with the upper floor.
  * No minions, hazards, pickups or goal; the bottom row is solid, so nobody
  * can fall out. Where each decoration stands: decorations.ts.
  * Legend: see ../legend.ts.
@@ -27,8 +29,8 @@ export const HUB_LEVEL: readonly string[] = [
   "##..====================..=====================.......##",
   "##....................................................##",
   "##....................................................##",
-  "##....................................................##",
-  "##...........$.....n.......P..........................##",
-  "################U################U######################",
+  "##......................V.............................##",
+  "##...........$.....n........P.........................##",
+  "################U##############U########################",
   "########################################################",
 ];

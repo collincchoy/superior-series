@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { eggsLeftToHatch, finishTour, settleTour, tourStep } from "../../lib/arni/tour.js";
+import { doorArrow, eggsLeftToHatch, finishTour, settleTour, tourStep } from "../../lib/arni/tour.js";
 import { setBuddy } from "../../lib/arni/buddy.js";
 import { emptySave, loadSave, recordWin, storeSave, type SaveData } from "../../lib/arni/save.js";
 import { hatchNext } from "../../lib/arni/nest.js";
@@ -80,5 +80,33 @@ describe("settling a walkthrough that can't ask for a buddy any more", () => {
     expect(settleTour(none)).toBe(none);
     const done = finishTour(hatchNext(hatchNext(movedIn(all), 0.5)!.save, 0.5)!.save);
     expect(settleTour(done)).toBe(done);
+  });
+});
+
+describe("the arrow on the way to the World 1 door", () => {
+  const lift = { x: 25 * 64, top: 10 * 64 };
+  const door = { x: 420, y: 398 };
+  const at = (arni: { x: number; feetY: number }, scrollX: number, top = lift.top) => doorArrow({ arni, lift: { x: lift.x, top }, door, scrollX });
+
+  it("downstairs, sits over the moving platform and goes up and down with it", () => {
+    const low = at({ x: 28.5 * 64, feetY: 12 * 64 }, 1184);
+    expect(low).toMatchObject({ x: lift.x, arrow: "▼" });
+    expect(low.y).toBeLessThan(lift.top);
+    expect(at({ x: 28.5 * 64, feetY: 12 * 64 }, 1184, 7 * 64).y).toBe(low.y - 3 * 64);
+  });
+
+  it("stays on the platform while he stands right under it", () => {
+    expect(at({ x: lift.x, feetY: 12 * 64 }, 960).arrow).toBe("▼");
+  });
+
+  it("once he's aboard, or upstairs, points to the door: from the screen's edge while the door is out of view", () => {
+    for (const arni of [{ x: lift.x, feetY: lift.top }, { x: 22 * 64, feetY: 7 * 64 + 2 }]) {
+      const a = at(arni, 960);
+      expect(a.arrow).toBe("◀");
+      expect(a.y).toBe(door.y);
+      expect(a.x).toBeGreaterThan(960);
+      expect(a.x).toBeLessThan(960 + 200);
+    }
+    expect(at({ x: 10 * 64, feetY: 7 * 64 + 2 }, 0)).toEqual({ ...door, arrow: "◀" });
   });
 });

@@ -119,6 +119,12 @@ export class Platforms {
     }
   }
 
+  /** The first rising slab's middle and top (the World Hub's way up), or null. */
+  lift(): { x: number; top: number } | null {
+    const s = this.slabs.filter((x) => x.kind === "platformV")[0];
+    return s ? { x: s.body.x + W / 2, top: s.body.y } : null;
+  }
+
   /** After physics: record how far each slab moved, and place its image. */
   syncViews(): void {
     for (const s of this.slabs) {
