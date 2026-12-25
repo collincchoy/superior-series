@@ -11,6 +11,7 @@ import type { ConcertScene } from "./ConcertScene.js";
 import type { LevelScene, LevelStartData } from "./LevelScene.js";
 import type { SelectStartData } from "./LevelSelectScene.js";
 import { sound, soundBank } from "./sound.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { isTouchMode, touchStyle, TOUCH_STYLE_KEY } from "./HudScene.js";
 import { controlsLabel, canChooseTouchStyle, otherTouchStyle, storeTouchStyle } from "../touchSettings.js";
 
@@ -29,6 +30,8 @@ export interface PauseStartData {
 export class PauseScene extends Phaser.Scene {
   private selected = 0;
   private concert = false;
+  /** A choice has been made: the menu goes at the end of the frame, and a second finger mustn't choose again. */
+  private closing = false;
   private buttons: { id: PauseOptionId; bg: Phaser.GameObjects.Rectangle; label: Phaser.GameObjects.Text }[] = [];
 
   constructor() {
@@ -37,6 +40,7 @@ export class PauseScene extends Phaser.Scene {
 
   create(data: PauseStartData = {}): void {
     this.concert = !!data.concert;
+    this.closing = false;
     this.selected = 0;
     this.buttons = [];
     const cx = VIEW_WIDTH / 2;
@@ -54,7 +58,7 @@ export class PauseScene extends Phaser.Scene {
     const below = main.length * (BUTTON_H + GAP) + (title ? 70 : 142);
     const top = title ? (VIEW_HEIGHT - below + 130 + line) / 2 : VIEW_HEIGHT / 2 - 120 + line / 2;
 
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0).setInteractive(); // eat clicks
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.6).setOrigin(0);
     this.add
       .text(cx, top - 72 - line, "Paused", { fontFamily: FONT, fontSize: "52px", fontStyle: "bold", color: "#ffd36a", stroke: "#271f40", strokeThickness: 8 })
       .setOrigin(0.5)
@@ -70,9 +74,10 @@ export class PauseScene extends Phaser.Scene {
     // The panel fits the buttons (World Hub's menu is shorter).
     const panelTop = top - 130 - line;
     const panelBottom = top + below;
-    this.add
+    const panel = this.add
       .rectangle(cx, (panelTop + panelBottom) / 2, BUTTON_W + 80, panelBottom - panelTop, 0x3a2f66, 0.95)
       .setStrokeStyle(6, 0xffd36a);
+    lightDismiss(this, backdrop, [panel], () => this.choose("resume"));
     if (buddy) {
       const t = this.add
         .text(cx + 16, top - 50, `Buddy: ${buddy.name} · ${speciesPerkName(buddy.species)}`, { fontFamily: FONT, fontSize: "22px", fontStyle: "bold", color: "#7df9ff" })
@@ -150,6 +155,8 @@ export class PauseScene extends Phaser.Scene {
       this.buttons.find((x) => x.id === "controls")?.label.setText(controlsLabel(touchStyle(this.registry)));
       return;
     }
+    if (this.closing) return;
+    this.closing = true;
     sound(this).play("menuSelect");
     if (this.concert) {
       this.scene.stop();

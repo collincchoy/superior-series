@@ -19,6 +19,7 @@ import { buy, cosmeticId, equip, itemById, owns, priceOf, shopStock, wornSlot, t
 import { gameStorage } from "../storage.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { dressedArni, lookOf, type Look } from "./systems/Outfit.js";
 
 const FONT = "system-ui, sans-serif";
@@ -65,8 +66,9 @@ export class ShopScene extends Phaser.Scene {
     this.selected = 0;
     this.special = specialIdFor(new Date());
 
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0).setInteractive();
-    this.add.rectangle(CX, VIEW_HEIGHT / 2, 1040, 680, 0xfff1d6).setStrokeStyle(8, 0xc0602a);
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.85).setOrigin(0);
+    const panel = this.add.rectangle(CX, VIEW_HEIGHT / 2, 1040, 680, 0xfff1d6).setStrokeStyle(8, 0xc0602a);
+    lightDismiss(this, backdrop, [panel], () => this.close());
     this.add.text(CX, 52, "Barnaby's Shop", { fontFamily: FONT, fontSize: "44px", fontStyle: "bold", color: "#7a3510" }).setOrigin(0.5);
     this.add.image(CX + 400, 52, "coin").setScale(0.9);
     this.wallet = this.add.text(CX + 490, 52, "", { fontFamily: FONT, fontSize: "30px", fontStyle: "bold", color: "#7a3510" }).setOrigin(1, 0.5);

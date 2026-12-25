@@ -1,9 +1,11 @@
 import Phaser from "phaser";
 import { VIEW_HEIGHT, VIEW_WIDTH } from "../constants.js";
+import { FRAME_SIZE } from "../familyArt.js";
 import type { EndingStartData } from "./EndingScene.js";
 import type { LevelStartData } from "./LevelScene.js";
 import { sound } from "./sound.js";
 import { framedPhoto } from "./systems/FramedPhoto.js";
+import { lightDismiss } from "./systems/lightDismiss.js";
 import { menuButtons } from "./systems/MenuButtons.js";
 
 const CX = VIEW_WIDTH / 2;
@@ -21,7 +23,11 @@ export class PhotoScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
-    this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.88).setOrigin(0).setInteractive();
+    const backdrop = this.add.rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, 0x1b1433, 0.88).setOrigin(0);
+    // No panel is drawn here: the photo, and the strip its buttons sit in, count as the inside.
+    const frame = this.add.zone(CX, PHOTO_Y, FRAME_SIZE.width * PHOTO_SCALE, FRAME_SIZE.height * PHOTO_SCALE);
+    const strip = this.add.zone(CX, 615, 440, 140);
+    lightDismiss(this, backdrop, [frame, strip], () => this.close());
     const photo = framedPhoto(this, 0, 0).setPosition(CX, PHOTO_Y).setScale(PHOTO_SCALE).setAlpha(0);
     this.tweens.add({ targets: photo, alpha: 1, duration: 250 });
     menuButtons(
